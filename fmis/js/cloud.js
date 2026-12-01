@@ -72,6 +72,7 @@
     putLocal(ch.coll, ch.id, ch.deleted ? null : ch.data); return true;
   }
   function afterApply() {
+    { const c = cl(); const me = c && c.memberId; if (c && me) { const sig = (DB.members || []).filter((m) => m.supervisorId === me).map((m) => m.id).sort().join(','); if (c.teamSig !== undefined && c.teamSig !== sig) c.resync = true; c.teamSig = sig; } }   // a supervisor given a new team must receive that team's older records too
     let cert = (DB.seq && DB.seq.cert) || 0;                             // certificate numbers keep counting from the highest one issued anywhere
     for (const x of (DB.certificates || [])) { const m = /^CERT-(\d+)$/.exec(x.serial || ''); if (m) cert = Math.max(cert, +m[1]); }
     DB.seq = DB.seq || { cert: 0 }; DB.seq.cert = cert;
@@ -108,11 +109,12 @@
       };
       return step().then(() => {
         c.lastSync = Date.now(); if (touched) afterApply(); suppress = true; Store.save(DB); suppress = false;
+        if (c.resync) { c.resync = false; c.cursor = 0; touched = false; return round(); }
         if (firstPull) { c.pulled = true; touched = false; return round(); }
         if (touched && passes < 3) { touched = false; return round(); }
       });
     };
-    return round().then(() => { say('ok'); refreshUI(); renderCard(); })
+    return round().then(() => { say('ok'); refreshUI(); renderCard(); try { if (typeof afterSync === 'function') afterSync(); } catch (e) { /* the alerts must never stop a sync */ } })
       .catch((e) => { suppress = false; say('error', (e && e.msg) || 'Could not sync. It will try again.'); if (e && e.out) renderCard(); })
       .then(() => { running = false; if (again) { again = false; changed(); } });
   }
@@ -204,11 +206,12 @@
     };
   }
   const welcomeCard = () => '<div class="ucard" data-act="cloudJoin"><span class="ue">☁️</span><div><b>Join a workspace online</b><small>Use a code from your manager</small></div></div>';
-  function start() {
-    if (!linked()) return;
+  let started = false;
+  function start() {                                                      // runs once at app start; syncNow does nothing until a workspace is linked, so turning sync on or joining later is covered too
+    if (started) return; started = true;
     setTimeout(syncNow, 2500); window.addEventListener('online', syncNow);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
     setInterval(() => { if (!document.hidden) syncNow(); }, 90000);
   }
-  window.Cloud = { install, card, welcomeCard, changed, start, syncNow, linked, paintDot, _canon: canon, _hash: hashOf };
+  window.Cloud = { apiBase: () => base().replace(/\/v1\/acct$/, ''), call, install, card, welcomeCard, changed, start, syncNow, linked, paintDot, _canon: canon, _hash: hashOf };
 })();

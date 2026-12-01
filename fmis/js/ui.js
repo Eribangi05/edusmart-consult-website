@@ -9,7 +9,11 @@ function toast(msg, bad) {
   const el = document.createElement('div'); el.className = 'toast' + (bad ? ' bad' : ''); el.textContent = msg; el.setAttribute('role', bad ? 'alert' : 'status');
   box.appendChild(el); setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 300); }, bad ? 4200 : 2600);
 }
-function closeModal() { const m = $('#modal-root'); if (m) m.innerHTML = ''; }
+let MODAL_OPTS = null;
+function closeModal() { const m = $('#modal-root'); if (m) m.innerHTML = ''; MODAL_OPTS = null; }
+// a form that people type into is "sticky": a tap outside it or the Escape key does not close it; Cancel asks onCancel first (return false to stay open)
+function tryCloseModal() { const o = MODAL_OPTS; if (o && o.onCancel && o.onCancel() === false) return; closeModal(); }
+const modalSticky = () => !!(MODAL_OPTS && MODAL_OPTS.sticky);
 const modalOpen = () => { const m = $('#modal-root'); return !!(m && m.innerHTML.trim()); };
 
 function fld(f) {
@@ -23,13 +27,15 @@ function fld(f) {
 }
 const F = (fields) => `<div class="fg">${fields.map(fld).join('')}</div>`;
 
-function modal({ title, body, wide, submit = 'Save', onSubmit, onInput, footer, cancel = 'Cancel', danger }) {
+function modal({ title, body, wide, submit = 'Save', onSubmit, onInput, footer, cancel = 'Cancel', danger, sticky, onCancel }) {
+  MODAL_OPTS = { sticky, onCancel };
   $('#modal-root').innerHTML = `<div class="scrim" data-act="closeModalScrim"><form class="modal ${wide ? 'wide' : ''}" id="mform" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><h3>${title}</h3><button type="button" class="iconbtn" data-act="closeModal" aria-label="Close">✕</button></header><div class="bd">${body}</div>
     <footer>${footer || ''}<span class="sp"></span>${cancel ? `<button type="button" class="btn" data-act="closeModal">${cancel}</button>` : ''}${onSubmit ? `<button class="btn ${danger ? 'r' : 'p'}" type="submit">${submit}</button>` : ''}</footer></form></div>`;
   const form = $('#mform');
   form.onsubmit = async (e) => { e.preventDefault(); if (!onSubmit) return; const v = Object.fromEntries(new FormData(form).entries()); form.querySelectorAll('input[type=checkbox]').forEach((c) => { if (c.name) { const all = form.querySelectorAll(`input[type=checkbox][name="${c.name}"]`); if (all.length > 1) v[c.name] = [...all].filter((x) => x.checked).map((x) => x.value); } }); const r = await onSubmit(v, form); if (r !== false) closeModal(); };
   if (onInput) { form.oninput = () => onInput(Object.fromEntries(new FormData(form).entries()), form); onInput(Object.fromEntries(new FormData(form).entries()), form); }
   const first = form.querySelector('input:not([type=hidden]):not([readonly]),select,textarea'); if (first && !window.matchMedia('(pointer:coarse)').matches) first.focus();
+  if (typeof afterModal === 'function') afterModal();
 }
 function confirmBox(text, onYes, yes = 'Yes, continue', danger) {
   modal({ title: 'Please confirm', body: `<p>${text}</p>`, submit: yes, danger, onSubmit: () => { onYes(); } });
@@ -51,7 +57,7 @@ const tabsBar = (key, items, cur) => `<div class="tabs" role="tablist">${items.m
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
-  if (a === 'closeModalScrim') { if (e.target === el) closeModal(); return; }
+  if (a === 'closeModalScrim') { if (e.target === el && !modalSticky()) tryCloseModal(); return; }
   if (ACT[a]) { const r = ACT[a](el.dataset, e, el); if (r && typeof r.catch === 'function') r.catch((err) => { console.error(err); toast('Something went wrong: ' + (err && err.message || err), true); }); }
 });
 document.addEventListener('input', (e) => {
@@ -59,5 +65,5 @@ document.addEventListener('input', (e) => {
   VS.q[el.dataset.filter] = el.value;
   const pos = el.selectionStart; render(); const again = $(`[data-filter="${el.dataset.filter}"]`); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (err) { /* not supported for this input */ } }
 });
-ACT.closeModal = () => closeModal();
+ACT.closeModal = () => tryCloseModal();
 ACT.setTab = ({ key, v }) => { VS.tab[key] = v; render(); };

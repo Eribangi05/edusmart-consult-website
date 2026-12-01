@@ -3,10 +3,10 @@
 let ROUTE = 'dashboard', PICK = null, PIN = '', TRIES = {}, LOCK = 0;
 
 const NAV = {
-  ADMIN: [['overview', ['dashboard', '🏠'], ['map', '🗺️'], ['performance', '🏆']], ['field', ['projects', '📁'], ['tasks', '✅'], ['forms', '📝'], ['submissions', '📥'], ['attendance', '📍']], ['team', ['team', '👥'], ['messages', '💬'], ['certificates', '🎓'], ['library', '📚']], ['admin', ['reports', '📊'], ['audit', '🛡️'], ['settings', '⚙️']]],
-  SUPERVISOR: [['overview', ['dashboard', '🏠'], ['map', '🗺️'], ['performance', '🏆']], ['field', ['tasks', '✅'], ['forms', '📝'], ['submissions', '📥'], ['attendance', '📍']], ['team', ['team', '👥'], ['messages', '💬'], ['library', '📚']], ['admin', ['reports', '📊'], ['settings', '⚙️']]],
-  AGENT: [['field', ['dashboard', '🏠'], ['collect', '✍️'], ['submissions', '📥'], ['tasks', '✅'], ['attendance', '📍']], ['team', ['messages', '💬'], ['reports', '📊'], ['library', '📚'], ['profile', '👤']]],
-  VIEWER: [['overview', ['dashboard', '🏠'], ['projects', '📁'], ['tasks', '✅'], ['submissions', '📥'], ['map', '🗺️']], ['team', ['library', '📚'], ['reports', '📊'], ['profile', '👤']]],
+  ADMIN: [['overview', ['dashboard', '🏠'], ['insights', '📈'], ['map', '🗺️'], ['performance', '🏆']], ['field', ['projects', '📁'], ['tasks', '✅'], ['forms', '📝'], ['submissions', '📥'], ['attendance', '📍'], ['leave', '🌴'], ['equipment', '🧰']], ['team', ['team', '👥'], ['messages', '💬'], ['certificates', '🎓'], ['library', '📚']], ['admin', ['reports', '📊'], ['audit', '🛡️'], ['settings', '⚙️'], ['help', '❓']]],
+  SUPERVISOR: [['overview', ['dashboard', '🏠'], ['insights', '📈'], ['map', '🗺️'], ['performance', '🏆']], ['field', ['tasks', '✅'], ['forms', '📝'], ['submissions', '📥'], ['attendance', '📍'], ['leave', '🌴'], ['equipment', '🧰']], ['team', ['team', '👥'], ['messages', '💬'], ['library', '📚']], ['admin', ['reports', '📊'], ['settings', '⚙️'], ['help', '❓']]],
+  AGENT: [['field', ['dashboard', '🏠'], ['collect', '✍️'], ['submissions', '📥'], ['tasks', '✅'], ['attendance', '📍'], ['leave', '🌴'], ['equipment', '🧰']], ['team', ['messages', '💬'], ['reports', '📊'], ['library', '📚'], ['profile', '👤'], ['help', '❓']]],
+  VIEWER: [['overview', ['dashboard', '🏠'], ['insights', '📈'], ['projects', '📁'], ['tasks', '✅'], ['submissions', '📥'], ['map', '🗺️']], ['team', ['library', '📚'], ['reports', '📊'], ['profile', '👤'], ['help', '❓']]],
 };
 NAV.MANAGER = NAV.ADMIN;
 const BOTTOM = { ADMIN: ['dashboard', 'projects', 'tasks', 'submissions', 'messages'], MANAGER: ['dashboard', 'projects', 'tasks', 'submissions', 'messages'], SUPERVISOR: ['dashboard', 'tasks', 'submissions', 'attendance', 'messages'], AGENT: ['dashboard', 'collect', 'tasks', 'attendance', 'messages'], VIEWER: ['dashboard', 'projects', 'submissions', 'map', 'library'] };
@@ -19,6 +19,9 @@ async function boot() {
   if (!DB) { welcome(); return; }
   migrate(); applyPrefs(); if (window.Cloud) Cloud.start(); loginScreen();
 }
+// write the latest changes when the page is closed, reloaded or put in the background (the save is otherwise delayed by a quarter of a second)
+window.addEventListener('pagehide', () => { try { if (DB) Store.flush(DB); } catch (e) { /* ignore */ } });
+document.addEventListener('visibilitychange', () => { try { if (document.hidden && DB) Store.flush(DB); } catch (e) { /* ignore */ } });
 function applyPrefs() { document.documentElement.dataset.theme = DB.prefs.theme || 'light'; LANG = DB.prefs.lang || 'en'; document.documentElement.lang = LANG; }
 
 /* ---------- welcome, setup and demo ---------- */
@@ -70,13 +73,13 @@ function loginScreen() {
     <div class="ulist">${users.filter((u) => u.name.toLowerCase().includes(q)).map((u) => `<div class="ucard" data-act="pickUser" data-id="${esc(u.id)}" tabindex="0" role="button">${avatar(u.name, 42)}<div class="sp"><b>${esc(u.name)}</b>${roleTag(u.role)}</div><span class="muted">→</span></div>`).join('') || empty('🔎', 'No one found')}</div>
     <div class="row mt"><button class="btn s" data-act="toggleTheme">🌓 Theme</button><span class="sp"></span><button class="btn s" data-act="langCycle">🌍 ${LANGS[LANG]}</button></div></div></div></div>`;
 }
-ACT.pickUser = ({ id }) => { PICK = S.member(id); PIN = ''; pinScreen(); };
+ACT.pickUser = ({ id }) => { PICK = S.member(id); PIN = ''; pinScreen(); if (typeof bioAuto === 'function') bioAuto(id); };
 function pinScreen(shake) {
   const u = PICK;
   $('#app').innerHTML = `<div class="auth">${authLeft()}<div class="right"><div class="box c">
    <div style="display:grid;place-items:center">${avatar(u.name, 76)}</div><h2 style="margin-top:12px">${esc(u.name)}</h2>${roleTag(u.role)}<p class="muted">Enter your 4-digit PIN</p>
    <div class="dots ${shake ? 'shake' : ''}" aria-live="polite">${[0, 1, 2, 3].map((i) => `<i class="${i < PIN.length ? 'on' : ''}"></i>`).join('')}</div>
-   <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-act="key" data-k="${n}">${n}</button>`).join('')}<button type="button" data-act="pinBack">← Back</button><button type="button" data-act="key" data-k="0">0</button><button type="button" data-act="pinDel">⌫</button></div></div></div></div>`;
+   <div class="keypad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => `<button type="button" data-act="key" data-k="${n}">${n}</button>`).join('')}<button type="button" data-act="pinBack">← Back</button><button type="button" data-act="key" data-k="0">0</button><button type="button" data-act="pinDel">⌫</button></div>${typeof bioButton === 'function' ? bioButton(u) : ''}</div></div></div>`;
 }
 ACT.pinBack = () => loginScreen(); ACT.pinDel = () => { PIN = PIN.slice(0, -1); pinScreen(); };
 ACT.key = ({ k }) => { if (PIN.length >= 4) return; PIN += k; pinScreen(); if (PIN.length === 4) setTimeout(tryLogin, 120); };
@@ -84,14 +87,17 @@ async function tryLogin() {
   const u = PICK; if (Date.now() < LOCK) { toast(`Too many attempts. Try again in ${Math.ceil((LOCK - Date.now()) / 1000)} s.`, true); PIN = ''; return pinScreen(true); }
   const ok = (await hashPin(PIN, u.salt)) === u.pinHash;
   if (!ok) { TRIES[u.id] = (TRIES[u.id] || 0) + 1; PIN = ''; if (TRIES[u.id] >= 5) { LOCK = Date.now() + 30000; TRIES[u.id] = 0; toast('Locked for 30 seconds.', true); } else toast('Wrong PIN', true); return pinScreen(true); }
-  TRIES[u.id] = 0; SESSION = u; ROUTE = 'dashboard'; DB.prefs.lastUser = u.id; audit('Signed in', ROLES[u.role]); commit(); shell(); toast(`Welcome, ${u.name.split(' ')[0]}!`);
+  TRIES[u.id] = 0; completeLogin(u);
+}
+function completeLogin(u) {
+  SESSION = u; ROUTE = 'dashboard'; DB.prefs.lastUser = u.id; audit('Signed in', ROLES[u.role]); if (typeof afterLogin === 'function') afterLogin(); commit(); shell(); toast(`Welcome, ${u.name.split(' ')[0]}!`);
 }
 document.addEventListener('keydown', (e) => {
   if (PICK && !SESSION && /^\d$/.test(e.key)) ACT.key({ k: e.key }); else if (PICK && !SESSION && e.key === 'Backspace') ACT.pinDel(); else if (PICK && !SESSION && e.key === 'Escape') loginScreen();
-  if (e.key === 'Escape') { closeModal(); const p = $('#pop'); if (p) p.remove(); }
+  if (e.key === 'Escape') { if (!modalSticky()) tryCloseModal(); const p = $('#pop'); if (p) p.remove(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.ucard[tabindex]')) { e.preventDefault(); e.target.click(); }
 });
-let idleT; function bumpIdle() { clearTimeout(idleT); if (SESSION) idleT = setTimeout(() => { toast('Locked after 15 minutes without use.'); loginScreen(); }, 900000); }
+let idleT; function bumpIdle() { clearTimeout(idleT); if (SESSION) idleT = setTimeout(() => { try { if (MODAL_OPTS && MODAL_OPTS.onCancel) MODAL_OPTS.onCancel(); } catch (e) { /* keep going */ } toast('Locked after 15 minutes without use. Anything you were filling in was kept as a draft.'); loginScreen(); }, 900000); }
 ['pointerdown', 'keydown'].forEach((ev) => document.addEventListener(ev, bumpIdle));
 ACT.signout = () => { audit('Signed out', ''); commit(); loginScreen(); };
 ACT.toggleTheme = () => { DB.prefs.theme = DB.prefs.theme === 'dark' ? 'light' : 'dark'; applyPrefs(); Store.save(DB); };
@@ -106,8 +112,8 @@ function unreadCount() {
 }
 function pendingCount() {
   if (!SESSION) return 0;
-  if (can.review()) return DB.submissions.filter((s) => s.status === 'SUBMITTED').length + DB.reports.filter((r) => r.status === 'SENT').length;
-  return DB.submissions.filter((s) => s.memberId === SESSION.id && (s.status === 'RETURNED' || (s.status === 'REJECTED' && !s.seen))).length;
+  if (can.review()) return DB.submissions.filter((s) => s.status === 'SUBMITTED' && inScope(s.memberId)).length + DB.reports.filter((r) => r.status === 'SENT' && inScope(r.memberId)).length;
+  return DB.submissions.filter((s) => s.memberId === SESSION.id && (s.status === 'RETURNED' || (s.status === 'REJECTED' && !seenMap()[s.id]))).length;
 }
 function shell() {
   const nav = NAV[role()].map(([sec, ...items]) => `<div class="sec">${t(sec)}</div>` + items.map(([r, ic]) => `<a data-act="go" data-r="${r}" class="${ROUTE === r ? 'on' : ''}" tabindex="0"><span class="ic">${ic}</span><span>${t(r)}</span>${badgeFor(r)}</a>`).join('')).join('');
@@ -115,7 +121,7 @@ function shell() {
   $('#app').innerHTML = `<div class="shell"><aside class="side" id="side"><div class="brand"><img class="logo" src="assets/logo-96.png" alt="" width="40" height="40"><div><b>FMIS</b><span>${esc(DB.org.name)}</span></div></div><nav class="nav" aria-label="Main">${nav}</nav>
     <div class="me"><span data-act="go" data-r="profile" style="cursor:pointer">${avatar(SESSION.name, 38)}</span><div data-act="go" data-r="profile" style="cursor:pointer;min-width:0"><b>${esc(SESSION.name.split(' ').slice(0, 2).join(' '))}</b><span>${esc(ROLES[role()])}</span></div><button class="iconbtn dark" title="${t('signout')}" data-act="signout" aria-label="${t('signout')}">⎋</button></div></aside><div class="scrim2" data-act="closeNav"></div>
     <section class="main"><div class="top"><button class="iconbtn menu" data-act="openNav" aria-label="Menu">☰</button><div class="tt"><h1 id="ttl"></h1><div class="sub" id="sub"></div></div><span class="sp"></span><span class="syncdot" id="syncdot" title="Sync status"></span>
-    <button class="iconbtn" data-act="toggleTheme" title="Theme" aria-label="Theme">🌓</button><button class="iconbtn" data-act="bell" title="Notifications" aria-label="Notifications">🔔${nn ? `<span class="dot">${nn}</span>` : ''}</button></div>
+    <button class="iconbtn" data-act="search" title="Search (press /)" aria-label="Search">🔎</button><button class="iconbtn" data-act="toggleTheme" title="Theme" aria-label="Theme">🌓</button><button class="iconbtn" data-act="bell" title="Notifications" aria-label="Notifications">🔔${nn ? `<span class="dot">${nn}</span>` : ''}</button></div>
     <div class="view" id="view" tabindex="-1"></div></section>
     <nav class="bottombar" aria-label="Quick">${BOTTOM[role()].map((r) => `<a data-act="go" data-r="${r}" class="${ROUTE === r ? 'on' : ''}" tabindex="0"><span class="ic">${ICONS[r] || '•'}</span><small>${t(r)}</small>${badgeFor(r)}</a>`).join('')}</nav></div>`;
   render(); bumpIdle(); if (window.Cloud) Cloud.paintDot();
@@ -135,7 +141,7 @@ function render() {
   const sub = $('#sub'); if (sub) sub.textContent = subtitle();
   const v = $('#view'); if (!v) return; const st = v.scrollTop;
   try { v.innerHTML = (VIEWS[ROUTE] || VIEWS.dashboard)(); } catch (e) { console.error(e); v.innerHTML = empty('⚠️', 'This screen could not be shown', esc(e.message || e)); }
-  v.scrollTop = st;
+  v.scrollTop = st; if (typeof afterRender === 'function') afterRender();
 }
 function refresh() {
   render();
@@ -148,14 +154,18 @@ function refresh() {
 function notifications() {
   if (!SESSION) return []; const out = []; const me = SESSION.id;
   if (can.review()) {
-    const subs = DB.submissions.filter((s) => s.status === 'SUBMITTED').length; if (subs) out.push({ icon: '📥', text: `${subs} submission${subs > 1 ? 's' : ''} waiting for review`, go: 'submissions' });
-    const reps = DB.reports.filter((r) => r.status === 'SENT').length; if (reps) out.push({ icon: '📊', text: `${reps} report${reps > 1 ? 's' : ''} waiting for review`, go: 'reports' });
-    const late = DB.tasks.filter((t) => S.isOverdue(t)).length; if (late) out.push({ icon: '⏰', text: `${late} overdue task${late > 1 ? 's' : ''}`, go: 'tasks' });
+    const subs = DB.submissions.filter((s) => s.status === 'SUBMITTED' && inScope(s.memberId)).length; if (subs) out.push({ icon: '📥', text: `${subs} submission${subs > 1 ? 's' : ''} waiting for review`, go: 'submissions' });
+    const reps = DB.reports.filter((r) => r.status === 'SENT' && inScope(r.memberId)).length; if (reps) out.push({ icon: '📊', text: `${reps} report${reps > 1 ? 's' : ''} waiting for review`, go: 'reports' });
+    const late = DB.tasks.filter((t) => S.isOverdue(t) && inScope(t.assigneeId)).length; if (late) out.push({ icon: '⏰', text: `${late} overdue task${late > 1 ? 's' : ''}`, go: 'tasks' });
+    const lv = DB.leaves.filter((l) => l.status === 'PENDING' && inScope(l.memberId) && l.memberId !== me).length; if (lv) out.push({ icon: '🌴', text: `${lv} leave request${lv > 1 ? 's' : ''} waiting`, go: 'leave' });
+    const low = typeof lowStock === 'function' && can.manageWork() ? lowStock().length : 0; if (low) out.push({ icon: '🧰', text: `${low} item${low > 1 ? 's are' : ' is'} low on stock`, go: 'equipment' });
   } else if (role() === 'AGENT') {
     const mine = DB.tasks.filter((t) => t.assigneeId === me && S.isOverdue(t)).length; if (mine) out.push({ icon: '⏰', text: `${mine} of your tasks ${mine > 1 ? 'are' : 'is'} overdue`, go: 'tasks' });
+    const soon = DB.tasks.filter((t) => t.assigneeId === me && t.status !== 'DONE' && t.due && !S.isOverdue(t) && t.due < dayStart(Date.now()) + 3 * DAY).length; if (soon) out.push({ icon: '📅', text: `${soon} of your tasks ${soon > 1 ? 'are' : 'is'} due in the next 2 days`, go: 'tasks' });
     const ret = DB.submissions.filter((s) => s.memberId === me && s.status === 'RETURNED').length; if (ret) out.push({ icon: '↩️', text: `${ret} of your submissions ${ret > 1 ? 'were' : 'was'} returned for correction`, go: 'collect' });
-    const rej = DB.submissions.filter((s) => s.memberId === me && s.status === 'REJECTED' && !s.seen).length; if (rej) out.push({ icon: '❌', text: `${rej} of your submissions ${rej > 1 ? 'were' : 'was'} rejected. Open them to see why.`, go: 'submissions' });
+    const rej = DB.submissions.filter((s) => s.memberId === me && s.status === 'REJECTED' && !seenMap()[s.id]).length; if (rej) out.push({ icon: '❌', text: `${rej} of your submissions ${rej > 1 ? 'were' : 'was'} rejected. Open them to see why.`, go: 'submissions' });
     if (!S.checkedIn(me)) out.push({ icon: '📍', text: 'You have not checked in today', go: 'attendance' });
+    const lvd = DB.leaves.filter((l) => l.memberId === me && l.review && !seenMap()['lv' + l.id]).length; if (lvd) out.push({ icon: '🌴', text: `${lvd} of your leave requests ${lvd > 1 ? 'were' : 'was'} decided`, go: 'leave' });
   }
   const un = unreadCount(); if (un) out.push({ icon: '💬', text: `${un} unread message${un > 1 ? 's' : ''}`, go: 'messages' });
   return out;

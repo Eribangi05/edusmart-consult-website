@@ -1,0 +1,35 @@
+/* ===== FMIS feature additions: signature, Rwanda location, templates, flags, board, map, search, help ===== */
+.sigbox{border:1px dashed var(--line);border-radius:12px;padding:10px;display:grid;gap:8px;background:var(--card)}
+.sigpad{width:100%;height:150px;touch-action:none;border-radius:10px;background:#fff;border:1px solid var(--line);cursor:crosshair;display:block}
+.subphoto.sigshow{background:#fff;max-width:260px;padding:6px}
+.rwloc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tplgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.tpl{display:grid;gap:6px;text-align:left;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:14px;padding:14px;cursor:pointer;transition:transform .12s,border-color .12s,box-shadow .12s}
+.tpl:hover{transform:translateY(-2px);border-color:var(--teal);box-shadow:var(--shadow)}.tpl .ti{font-size:28px}.tpl small{color:var(--muted);line-height:1.35}
+.pill.flag{margin:3px 4px 0 0;font-weight:600}
+.livemap{height:340px;border-radius:12px;overflow:hidden;border:1px solid var(--line);margin-bottom:8px;z-index:0}
+.card details summary{cursor:pointer;color:var(--teal);font-weight:600;margin:8px 0}
+.gsr{margin-top:12px;max-height:55vh;overflow:auto}.gsi{cursor:pointer;border-radius:10px;padding:8px 6px}.gsi:hover,.gsi:focus-visible{background:var(--soft)}.gsk{font-size:22px;width:34px;text-align:center}
+.helpsteps{margin:0;padding-left:20px;display:grid;gap:10px;line-height:1.5}
+.faq{border-bottom:1px solid var(--line);padding:6px 0}.faq summary{cursor:pointer;font-weight:600;padding:6px 0}.faq p{margin:4px 0 10px;color:var(--muted)}
+kbd{display:inline-block;border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font:600 12px/1.6 ui-monospace,Consolas,monospace;background:var(--soft)}
+td .pill{margin:1px 0}
+.subck,[data-act=selAll]{width:18px;height:18px;accent-color:var(--teal)}
+@media (max-width:640px){.rwloc{grid-template-columns:1fr}.livemap{height:280px}}
+.setstep{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}.setstep .ti{font-size:22px}.setstep.done{opacity:.65}
+.card.setup{border-color:color-mix(in srgb,var(--teal) 45%,var(--line));background:linear-gradient(180deg,color-mix(in srgb,var(--teal) 7%,var(--card)),var(--card))}
+@media (max-width:760px){.setup .g3{grid-template-columns:1fr}}
+/* ---- advanced pack: leave, stock, scanner, translations, formula, history, charts ---- */
+.awaydot{color:var(--amber);font-size:18px}
+.otherin{margin-top:8px}.calcin{background:var(--soft);font-weight:700}
+.langbar{margin:0 0 12px;padding:8px 12px;background:var(--soft);border-radius:12px}
+.trbox{border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin-top:8px}.trbox summary{cursor:pointer;font-weight:600;color:var(--teal)}
+.trrow{display:grid;gap:6px;margin:8px 0;padding-top:8px;border-top:1px solid var(--line)}
+.timeline{border-left:3px solid var(--line);margin-left:6px;padding-left:12px;display:grid;gap:8px}.tl{position:relative}.tl:before{content:"";position:absolute;left:-18px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--teal)}
+.scan-overlay{position:fixed;inset:0;z-index:300;background:rgba(6,20,30,.72);display:grid;place-items:center;padding:16px}
+.scan-card{background:var(--card);color:var(--text);border-radius:18px;padding:16px;width:min(460px,100%);display:grid;gap:10px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.scanbox{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:4/3}.scanbox video{width:100%;height:100%;object-fit:cover}
+.scanline{position:absolute;left:8%;right:8%;top:50%;height:2px;background:var(--red);box-shadow:0 0 10px var(--red);animation:scanmove 2s ease-in-out infinite}
+@keyframes scanmove{0%,100%{top:22%}50%{top:78%}}
+.chartcard .chart{width:100%;height:auto}
+@media (prefers-reduced-motion:reduce){.scanline{animation:none}}

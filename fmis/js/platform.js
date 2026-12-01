@@ -16,11 +16,16 @@
     importFile: () => ask((id) => N.importFile(id)).then((v) => (typeof v === 'string' ? unb64(v) : null)),
     savePdf: (o) => ask((id) => N.printHtml(id, o.name, b64(o.html))).then((ok) => (ok ? o.name : false)),
     openExternal: async (u) => { N.openExternal(u); return true; },
+    exportBinary: (o) => ask((id) => N.exportBinary(id, o.name, o.b64)).then((ok) => (ok ? o.name : false)),
+    notify: (t, b) => { try { N.notify(String(t), String(b)); } catch (e) { /* no notifications */ } },
+    askNotify: () => ask((id) => N.askNotify(id)).then((v) => v === true || v === 'true'),
+    biometricAvailable: async () => { try { return !!N.biometricAvailable(); } catch (e) { return false; } },
+    biometric: (title) => ask((id) => N.biometric(id, String(title))).then((v) => v === true || v === 'true'),
   };
   // The hardware back button: close what is open, then go back to the dashboard, and only then leave the app.
   window.__androidBack = () => {
     try {
-      if (typeof modalOpen === 'function' && modalOpen()) { closeModal(); return true; }
+      if (typeof modalOpen === 'function' && modalOpen()) { if (typeof tryCloseModal === 'function') tryCloseModal(); else closeModal(); return true; }
       const p = document.getElementById('pop'); if (p) { p.remove(); return true; }
       if (document.body.classList.contains('nav-open')) { document.body.classList.remove('nav-open'); return true; }
       if (typeof VS !== 'undefined' && VS.sel && VS.sel.thread && ROUTE === 'messages') { ACT.closeThread(); return true; }

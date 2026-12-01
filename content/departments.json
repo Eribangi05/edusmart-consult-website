@@ -1,0 +1,48 @@
+{
+  "education-training": {
+    "problems": ["Teachers have new tools but little practical training in using them", "Courses do not always match what a real classroom can do", "There is no simple record of how learners are progressing", "School leaders need support to plan and run staff training"],
+    "deliverables": ["Course outlines and learning materials", "Training sessions with attendance records", "Assessment tools and learner progress reports", "A short report with recommendations for follow up"],
+    "related": [["Smart School App", "smart-school-app.html"], ["Take the product tour", "tour.html"]]
+  },
+  "inclusive-education": {
+    "problems": ["Learners with different needs are not always supported in ordinary classes", "Teachers want practical ways to adapt lessons and materials", "Parents are unsure how to help at home", "School communities need awareness of inclusion"],
+    "deliverables": ["Support plans for individual learners", "Adapted lessons and learning materials", "Guidance notes for teachers and parents", "Awareness session materials and a short report"],
+    "related": [["Smart School App reading options", "smart-school-app.html"], ["Education and Training", "education-training.html"]]
+  },
+  "research-consulting": {
+    "problems": ["Programmes need evidence of what is working and what is not", "Donors and partners ask for baseline and evaluation reports", "Data is collected but not analysed or presented clearly", "Decisions are made without reliable local information"],
+    "deliverables": ["A research design with sampling plan and instruments", "Cleaned datasets and an analysis summary", "A clear technical report with findings and recommendations", "Tables, charts and a presentation for decision makers"],
+    "areas": ["Research design and methodology", "Baseline, midline and endline studies", "Monitoring, evaluation and learning", "Impact assessments and programme evaluations", "Quantitative, qualitative and mixed methods research", "Field data collection and supervision", "Statistical analysis and data visualisation", "Institutional assessments", "Education sector studies", "Policy and strategic studies", "Technical reports and evidence synthesis"],
+    "related": [["FMIS field data collection", "field-management.html"], ["Data and Information Services", "data-information.html"]]
+  },
+  "elearning": {
+    "problems": ["Schools want digital learning but have little or no internet", "Online courses need assessments, records and certificates", "Remote schools are hard to reach with training", "Teachers need help to start using digital tools"],
+    "deliverables": ["A working learning platform set up for your school or programme", "Courses, quizzes and assessments loaded and tested", "Learner records and reports", "Staff training and handover notes"],
+    "related": [["Smart School App", "smart-school-app.html"], ["Smart School Cloud", "smart-school-cloud.html"], ["Pricing and licences", "pricing.html"]]
+  },
+  "software-development": {
+    "problems": ["An organisation needs a website or portal that is simple and reliable", "Records live in spreadsheets and paper that do not talk to each other", "Off the shelf software does not fit how the organisation works", "Existing systems need maintenance and updates"],
+    "deliverables": ["A written scope with screens or a prototype", "A tested website or application delivered in stages", "Documentation and training for your staff", "A maintenance and support arrangement"],
+    "related": [["All our products", "products.html"], ["Web apps", "apps.html"], ["FMIS", "field-management.html"]]
+  },
+  "data-information": {
+    "problems": ["Paper records are hard to search, share or back up", "Data arrives with errors and missing values", "Reports take days to produce by hand", "Managers do not have a clear picture in one place"],
+    "deliverables": ["Digitised and validated records", "Cleaned and documented datasets", "Reports, tables and dashboards", "A quality check summary with every delivery"],
+    "related": [["Research and Consulting", "research-consulting.html"], ["FMIS", "field-management.html"]]
+  },
+  "ict-support": {
+    "problems": ["Computer labs and devices are set up but not kept running", "There is no backup routine and data is at risk", "Staff have no one to ask when something breaks", "New devices arrive without a plan for using them"],
+    "deliverables": ["Systems set up and documented", "Backup and data safety routines in place", "Staff orientation and a support contact", "A short technology advice note"],
+    "related": [["Smart School App", "smart-school-app.html"], ["Downloads", "downloads.html"]]
+  },
+  "environmental-technical": {
+    "problems": ["A project needs technical input that the team does not have", "Documents and reports must be prepared to a clear standard", "Community and school projects need environmental awareness", "Specialist partners need coordinating"],
+    "deliverables": ["Technical documents and reports", "Awareness programme materials and sessions", "Field survey data and a summary", "A coordination plan with specialist partners where needed"],
+    "related": [["Research and Consulting", "research-consulting.html"], ["Administrative and Fundraising Support", "admin-support.html"]]
+  },
+  "admin-support": {
+    "problems": ["Small teams do not have time for administration", "Funding proposals need to be written to a deadline", "Equipment must be sourced and supplied", "Projects need tidy reporting and documentation"],
+    "deliverables": ["Proposals and funding applications", "Equipment lists, quotations and supply", "Event and workshop coordination", "Project reports and documentation"],
+    "related": [["Environmental and Technical Consulting", "environmental-technical.html"], ["Request a consultation", "request.html"]]
+  }
+}
