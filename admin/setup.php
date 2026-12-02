@@ -5,6 +5,18 @@ require __DIR__ . '/inc/layout.php';
 send_admin_headers();
 start_admin_session();
 
+/* Plain-language checks first, so a set-up mistake explains itself instead of showing a generic error. */
+try { edu_config(); }
+catch (Throwable $e) {
+    error_log('[edusmart-cms] setup: configuration problem: ' . get_class($e));
+    fail_page(500, 'The configuration file "edusmart-cms-config.php" was not found or is not valid. It must be saved in the folder that contains public_html (not inside public_html). See step 1 of the setup guide.');
+}
+try { db(); }
+catch (Throwable $e) {
+    error_log('[edusmart-cms] setup: database connection failed: ' . $e->getMessage());
+    fail_page(500, 'The website cannot connect to the database. In the configuration file, check db_name, db_user and db_pass: copy the exact names from cPanel (they start with your account prefix) and re-type the password.');
+}
+
 $token = (string) cfg('setup_token', '');
 if ($token === '' || strlen($token) < 16) { fail_page(403, 'Setup is switched off. Add a setup_token of at least 16 characters to the configuration file to use it.'); }
 
