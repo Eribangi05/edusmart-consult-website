@@ -22,6 +22,14 @@ Tested in headless Chromium against the repo files. Speed numbers use a local se
 - 322 "Learn more" / "Read more" links now name their destination (hidden text), which fixed the Lighthouse SEO score.
 - Header/footer logo served at 2x display size (21 KB instead of 44 KB) on every page.
 
+## Added on 2 December 2026: product comparison and solution finder
+
+- **Compare products** (products page, EN/FR/RW): tick up to 3 product cards, press Compare, see category, status, devices, offline support and purpose side by side. It reads the site's own product cards, so there is no second list of products to keep up to date.
+- **Find the right solution** (`solution-finder.html`, `fr/`, `rw/`): three questions (who you are, what you need, internet quality) give up to 2 services and up to 3 products, plus links to request a consultation or message on WhatsApp with the answers pre-filled. Nothing is stored or sent from the browser. Banners on the homepage and products page lead to it.
+- Recommendations come from a fixed table in `assets/discover.js` (which product suits which audience and need). Products built for one named client (VJN-IMS, MPMS-DRC, Jus Champion, CodeVault Manager), in-development products and lifestyle apps are deliberately left out of recommendations.
+- Tests (headless Chromium): comparison and finder pass in all three languages (selection limit, dialog open/close with Escape, answers to results, every recommended link returns 200, no JavaScript errors). Layout at 320 to 1920 px: no overflow on the 10 pages tested. Accessibility (axe): 0 violations. Lighthouse on the three finder pages: performance 100 on mobile and desktop, CLS 0, accessibility 98 to 99, best practices 100, SEO 100.
+- The Kinyarwanda text of the finder (questions, answers, results) is my own wording built from terms already on the site. Please have a native speaker review it.
+
 ## Open items
 
 - Homepage mobile LCP is 3.0 to 3.3 s on throttled 4G. The intro text waits on four stylesheets and a font. Next step would be inlining critical CSS, which needs a build step and was not done blind.
