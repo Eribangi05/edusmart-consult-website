@@ -381,3 +381,13 @@ p a:not(.btn):not(.more):not(.ra):not(.chip),li a:not(.btn):not(.more),.notice a
 
 /* form messages must be visible (the base rule hides .msg until it has .show) */
 .msg.err{display:block;padding:.8rem 1rem;border-radius:12px;background:#fdecec;border:1px solid #f1b5b5;color:#8f1d1d}
+
+
+/* QA fixes (Dec 2026): stat tiles must shrink on narrow screens; no mid-word breaks in hero/lead text; floating buttons and consent notice must not cover the mobile action bar */
+.stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats .tile{min-width:0}
+.stats .tile b,.stats .tile span{overflow-wrap:break-word}
+@media(max-width:760px){main .hero p,main .page-hero p,main .lead{hyphens:manual;-webkit-hyphens:manual}}
+@media(max-width:760px){.edu-wa-fab{bottom:76px!important}.edu-wa-toast{bottom:76px!important}.consent{bottom:132px}}
+@media(min-width:761px){.consent{bottom:92px}}
