@@ -12,6 +12,7 @@ catch (Throwable $e) {
     $where = edu_config_candidates(); $where = (string) end($where);
     $code = (int) $e->getCode();
     if ($code === 2)      { fail_page(500, 'The configuration file was found, but it contains a typing error that PHP cannot read. Check for a missing quote, comma or semicolon. Every setting line ends with a comma, and the file ends with  ];'); }
+    elseif ($code === 4)  { fail_page(500, 'The configuration file was found, but the server is not allowed to read it. In cPanel File Manager, right-click the file, choose Change Permissions, and set it to 644 (or 640).'); }
     elseif ($code === 3)  { fail_page(500, 'The configuration file was found, but it is not in the right format. The first line must be exactly  <?php  and the settings must be written as  return [ ... ];'); }
     else                  { fail_page(500, 'The configuration file was not found. Save it with exactly this name, edusmart-cms-config.php, in the folder that CONTAINS public_html (not inside public_html). On this server that folder is: ' . dirname($where) . ' . See step 1 of the setup guide.'); }
 }

@@ -17,13 +17,14 @@ function edu_config_candidates(): array {
     $c[] = dirname(__DIR__, 3) . '/edusmart-cms-config.php';          // admin/inc -> admin -> public_html -> its parent
     return array_values(array_unique($c));
 }
-/** Codes: 1 = file not found, 2 = file has a typing error, 3 = file does not return a settings list */
+/** Codes: 1 = file not found, 2 = file has a typing error, 3 = file does not return a settings list, 4 = file exists but cannot be read */
 function edu_config(): array {
     static $cfg = null;
     if ($cfg !== null) return $cfg;
     $path = null;
     foreach (edu_config_candidates() as $p) { if (is_file($p)) { $path = $p; break; } }
     if ($path === null) { throw new RuntimeException('config file missing', 1); }
+    if (!is_readable($path)) { throw new RuntimeException('config file not readable', 4); }
     // Anything the file prints (for example text outside the <?php tags) is caught and thrown away, never sent to the browser.
     ob_start();
     try { $cfg = require $path; }

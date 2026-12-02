@@ -13,7 +13,7 @@ What it does: every message sent through the contact form, the consultation requ
 3. Right-click it, choose **Edit**, and paste in the contents of `docs/cms/edusmart-cms-config.sample.php` (a copy is in the update package notes, or ask me to paste it again).
 4. Replace `PASTE-THE-DATABASE-PASSWORD-HERE` with the password of `edusmart_cmsuser`.
 5. Replace `CHOOSE-A-LONG-RANDOM-STRING-AND-KEEP-IT-SECRET` with a long random string of your own (30 or more characters). This is your one-time setup token. Write it down; you need it in step 3.
-6. Save. Then right-click the file, choose **Change Permissions**, and set it to `600` (owner can read and write, nobody else).
+6. Save. Leave the file's permissions at the default (644). The file is outside `public_html`, so visitors cannot open it. If the page later says the server is not allowed to read it, set permissions to 644 or 640.
 
 Never share this file or paste its contents in a chat.
 
