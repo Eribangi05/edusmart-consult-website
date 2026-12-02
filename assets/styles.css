@@ -5,7 +5,7 @@
   --gold:#fdb813; --gold-600:#e0a000; --gold-100:#fff6dc;
   --ink:#0f1b33; --muted:#51607d; --line:#dfe6f1; --bg:#ffffff; --soft:#f5f8fd; --heading:#041f52; --card-bg:#ffffff;
   --ok:#1f9d55; --radius:18px; --shadow:0 10px 30px rgba(6,48,122,.10); --shadow-lg:0 24px 60px rgba(6,48,122,.18);
-  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; --font-head:"Manrope","Inter",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 }
 *{box-sizing:border-box}
 html{scroll-padding-top:96px;scroll-behavior:smooth;-webkit-text-size-adjust:100%}
@@ -13,7 +13,7 @@ body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);line
 img{max-width:100%;height:auto;display:block}
 a{color:var(--navy-700);text-decoration:none}
 a:hover{text-decoration:underline}
-h1,h2,h3,h4{line-height:1.15;margin:0 0 .5em;color:var(--heading);letter-spacing:-.02em}
+h1,h2,h3,h4{font-family:var(--font-head);line-height:1.15;margin:0 0 .5em;color:var(--heading);letter-spacing:-.02em}
 h1{font-size:clamp(2.1rem,5vw,3.6rem);font-weight:800}
 h2{font-size:clamp(1.7rem,3.4vw,2.5rem);font-weight:800}
 h3{font-size:1.2rem;font-weight:700}

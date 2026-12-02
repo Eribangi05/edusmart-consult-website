@@ -1,9 +1,16 @@
-/* Interactive Rwanda sectors map: real sector boundaries (NISR/OCHA, CC BY-IGO) shaded by how many
-   NESA-accredited schools they contain; click a sector to see the real school names in it. Loaded
-   only on the pages that use it (see rwmap() in build.py) - not part of the site-wide bundle. */
 (function () {
   var el = document.getElementById('rwMap');
-  if (!el || !window.L) return;
+  if (!el) return;
+  // Leaflet (library and styles) comes from the CDN only when the map is about to be seen, so the first paint of the page never waits for a third party.
+  var LEAFLET = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min';
+  function loadLeaflet(cb) {
+    if (window.L) { cb(); return; }
+    var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = LEAFLET + '.css'; css.integrity = 'sha256-tXCrvaljxgtN5LT/Syb5Mm9T+yzPFGH98JVcoJT7JTk='; css.crossOrigin = 'anonymous'; document.head.appendChild(css);
+    var js = document.createElement('script'); js.src = LEAFLET + '.js'; js.integrity = 'sha256-XJrs/DDkVkUZ29zdzFOkGCJ9zHVo5hnpdi3c7HYJ7Uc='; js.crossOrigin = 'anonymous';
+    js.onload = cb; js.onerror = function () { el.innerHTML = '<p class="muted" style="padding:1.2rem">The map could not be loaded right now.</p>'; };
+    document.head.appendChild(js);
+  }
+  function init() {
   var panel = document.getElementById('rwMapPanel');
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
@@ -45,7 +52,8 @@
     });
   }
 
-  fetch('assets/data/rwanda-sectors.json').then(function (r) { return r.json(); }).then(function (gj) {
+  function loadSectors() {
+  fetch((window.EDU_ROOT || '') + 'assets/data/rwanda-sectors.json').then(function (r) { return r.json(); }).then(function (gj) {
     var layer = L.geoJSON(gj, {
       style: styleFor,
       onEachFeature: function (f, lyr) {
@@ -60,4 +68,21 @@
   }).catch(function () {
     el.innerHTML = '<p class="muted" style="padding:1.2rem">The map could not be loaded right now.</p>';
   });
+  }
+  var started = false;
+  function go() { if (started) return; started = true; loadSectors(); }
+  // safety net: if the map is never scrolled into view (or the observer never fires), load it a few seconds after the page is ready
+  window.addEventListener('load', function () { setTimeout(go, 4000); });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { io.disconnect(); go(); } }, { rootMargin: '500px 0px' });
+    io.observe(el);
+  } else { go(); }
+  }
+  var booted = false;
+  function boot() { if (booted) return; booted = true; loadLeaflet(init); }
+  window.addEventListener('load', function () { setTimeout(boot, 6000); });
+  if ('IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function (en) { if (en.some(function (x) { return x.isIntersecting; })) { obs.disconnect(); boot(); } }, { rootMargin: '600px 0px' });
+    obs.observe(el);
+  } else { boot(); }
 })();

@@ -1,5 +1,6 @@
 (function () {
   var C = window.EDUSMART || {};
+  var TT = window.EDU_I18N || {};   // declared first: the cloud note below uses it before the contact form code runs
 
   // mobile menu: the panel sits under a sticky header, so it stays pinned to the top of the screen as the
   // page scrolls behind it. Its own height can be taller than the screen (many departments and products),
@@ -16,7 +17,7 @@
       t.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) { fitNav(); n.scrollTop = 0; } else { n.style.maxHeight = ''; }
     });
-    n.addEventListener('click', function (e) { if (e.target.tagName === 'A') { n.classList.remove('open'); n.style.maxHeight = ''; t.setAttribute('aria-expanded', 'false'); } });
+    n.addEventListener('click', function (e) { if (e.target.tagName === 'A' && !e.defaultPrevented) { n.classList.remove('open'); n.style.maxHeight = ''; t.setAttribute('aria-expanded', 'false'); } });
     window.addEventListener('resize', fitNav);
     window.addEventListener('orientationchange', function () { setTimeout(fitNav, 200); });
   }
@@ -59,7 +60,7 @@
 
   // screenshot lightbox
   var note = document.querySelector('[data-cloud-note]');
-  if (note && appUrl && !cl.embed) note.innerHTML = '<b>The online app opens in its own tab.</b> <a href="' + appUrl + '" target="_blank" rel="noopener">Open Smart School App online</a> <small style="display:block;opacity:.8">Sign in with your school code, your learner code or staff ID, and your PIN. The first load can take a minute.</small>';
+  if (note && appUrl && !cl.embed) note.innerHTML = '<b>' + (TT.cloudOpens || 'The online app opens in its own tab.') + '</b> <a href="' + appUrl + '" target="_blank" rel="noopener">' + (TT.cloudLink || 'Open Smart School App online') + '</a> <small style="display:block;opacity:.8">' + (TT.cloudSignIn || 'Sign in with your school code, your learner code or staff ID, and your PIN. The first load can take a minute.') + '</small>';
   var lb = document.getElementById('lb');
   if (lb) {
     document.querySelectorAll('img.shot, .phone img').forEach(function (im) {
@@ -84,18 +85,19 @@
     var qs = new URLSearchParams(location.search);
     if (qs.get('topic')) { var s = form.elements.subject; if (s) s.value = qs.get('topic'); }
     if (qs.get('service')) { var sv = form.elements.service; if (sv) sv.value = qs.get('service'); }
+    if (qs.get('category')) { var ct = form.elements.category; if (ct) ct.value = qs.get('category'); }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (form.elements.website && form.elements.website.value) return;         // spam trap
       var data = {}; new FormData(form).forEach(function (v, k) { if (k !== 'website') data[k] = v; });
       var msg = document.getElementById('formMsg');
       var body = 'Name: ' + data.name + '\nOrganisation: ' + (data.org || '-') + '\nEmail: ' + data.email + '\nPhone: ' + (data.phone || '-') +
-        '\nService: ' + data.service + '\n\n' + data.message;
+        '\nCountry: ' + (data.country || '-') + '\nPreferred contact: ' + (data.contactMethod || '-') + '\nType: ' + (data.category || '-') + '\nService: ' + data.service + '\n\n' + data.message;
       function done(text) { msg.textContent = text; msg.classList.add('show'); form.reset(); }
       if (C.formEndpoint) {
-        fetch(C.formEndpoint, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-          .then(function (r) { if (!r.ok) throw new Error(); done('Thank you. Your message has been sent. We will reply within two working days.'); })
-          .catch(function () { msg.textContent = 'The message could not be sent. Please email ' + C.email + ' or call ' + C.phone + '.'; msg.classList.add('show'); });
+        fetch(C.formEndpoint, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ _subject: '[Website] ' + (data.category || 'Enquiry') + ' | ' + (data.org || data.name) }, data)) })
+          .then(function (r) { if (!r.ok) throw new Error(); done(TT.contactOk || 'Thank you. Your message has been sent. We will reply within two working days.'); })
+          .catch(function () { msg.textContent = TT.contactFail ? TT.contactFail.replace('{email}', C.email).replace('{phone}', C.phone) : 'The message could not be sent. Please email ' + C.email + ' or call ' + C.phone + '.'; msg.classList.add('show'); });
       } else {
         location.href = 'mailto:' + C.email + '?subject=' + encodeURIComponent('[Website] ' + (data.subject || data.service)) + '&body=' + encodeURIComponent(body);
         done('Your email app has opened with the message ready to send. If it did not open, write to ' + C.email + ' or message us on WhatsApp.');
