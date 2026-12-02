@@ -391,3 +391,7 @@ p a:not(.btn):not(.more):not(.ra):not(.chip),li a:not(.btn):not(.more),.notice a
 @media(max-width:760px){main .hero p,main .page-hero p,main .lead{hyphens:manual;-webkit-hyphens:manual}}
 @media(max-width:760px){.edu-wa-fab{bottom:76px!important}.edu-wa-toast{bottom:76px!important}.consent{bottom:132px}}
 @media(min-width:761px){.consent{bottom:92px}}
+
+/* footer social icons: keep Facebook at the same size as the other round icons (a general .ico svg rule made it oversized) */
+.foot-social .ico{width:100%;height:100%;display:grid;place-items:center;background:none;box-shadow:none;border-radius:50%;margin:0}
+.foot-social .ico svg,.foot-social a svg{width:19px;height:19px}
