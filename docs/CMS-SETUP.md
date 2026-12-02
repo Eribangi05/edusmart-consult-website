@@ -3,6 +3,7 @@
 What it does: every message sent through the contact form, the consultation request form and the quote wizard is **also** saved in a private inbox at `https://www.edusmartconsult.rw/admin/`. You can search it, set a status (New, Under review, Contacted, Proposal requested, Proposal submitted, Won, Lost, Archived), add private notes, export to CSV and delete an enquiry if someone asks you to. The email through Formspree keeps working exactly as before. If the inbox is ever down, visitors still see "message sent".
 
 ## Before you start
+- **PHP version.** The main site runs on PHP 5.6 (cPanel > MultiPHP Manager), which is too old. The `admin` and `api` folders each contain a line in their `.htaccess` that switches just those folders to PHP 8.2, so nothing else changes. Do not change the PHP version of the main domain: it would also change abasare, app, connect, lessonplan and timetable.
 - The database `edusmart_cms` and the user `edusmart_cmsuser` exist, and you have saved the user's password somewhere safe.
 - You have uploaded the update zip (it adds the `admin` and `api` folders and updated website files).
 
@@ -42,6 +43,7 @@ Edit `edusmart-cms-config.php` again and delete the whole `setup_token` line. Sa
 | What you see | What to do |
 |---|---|
 | "Setup is switched off" | The `setup_token` line is missing or shorter than 16 characters. Check step 1. |
+| Blank page, "HTTP ERROR 500" | The folder is running on the old PHP 5.6. Check that `admin/.htaccess` and `api/.htaccess` contain the `AddHandler application/x-httpd-ea-php82` line. The server's PHP error log is `/home/edusmart/logs/php.error.log`. |
 | "Something went wrong" | The configuration file is missing, in the wrong folder, or the database password is wrong. Check step 1. Details are in cPanel under **Metrics > Errors**. |
 | "The setup token is not correct" | The token you typed differs from the one in the file. |
 | "Too many attempts" | Wait 15 minutes. This limit protects against password guessing. |
