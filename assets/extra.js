@@ -489,3 +489,89 @@
     lead.addEventListener('submit', function () { setTimeout(function () { try { if (!document.getElementById('leadDone').classList.contains('hidden')) localStorage.removeItem(KEY); } catch (e) {} }, 800); });
   }
 })();
+
+/* ===== MOTION: scroll reveals, count-up numbers and the Animations switch =====
+   Nothing is hidden unless JavaScript runs AND motion is allowed, so every page stays fully readable without it. */
+(function () {
+  'use strict';
+  var root = document.documentElement, KEY = 'edu_motion';
+  var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function put(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
+  function allowed() { var p = get(); if (p === 'on') return true; if (p === 'off') return false; return !(mq && mq.matches); }
+  function apply() { root.classList.toggle('mv-ok', allowed()); if (allowed()) { startReveal(); startCounters(); } }
+
+  var SEL = '.section-head, .card, .dept, .pcard, .tile, .ncard, .tcard, .step, .aud, .appcard, .win, .phone, .prod-head, .split > *, .grid > *, .chip-row, .stats > *';
+  var GENERIC = 'section > .container > :is(div, article, ul, ol, form, figure, table, aside, details, blockquote)';   // pages built from plain blocks (contact, pricing, product pages)
+  var SKIP = '.hero, .page-hero, .rv, .feat-slide, .lm-track, .ticker, dialog, #finder, [data-mv-skip]';
+  var revealed = false, counted = false;
+
+  function startReveal() {
+    if (revealed || !('IntersectionObserver' in window)) return; revealed = true;
+    var vh = window.innerHeight, picked = [];
+    var q = SEL.split(',').map(function (s) { return 'main ' + s.trim(); }).concat('main ' + GENERIC).join(', ');
+    [].slice.call(document.querySelectorAll(q)).forEach(function (e) {              // document order: parents come before their children
+      if (e.closest(SKIP)) return;
+      if (e.parentElement && e.parentElement.closest('.mv')) return;              // never animate a child inside an animated parent
+      if (!e.matches(SEL) && e.querySelector(SEL)) return;                        // a plain wrapper around cards: animate the cards one by one instead
+      var r = e.getBoundingClientRect(); if (r.height < 8 || r.width < 8) return;
+      if (r.top < vh * 0.92 && r.bottom > 0) return;                              // already on screen at load: leave it alone
+      e.classList.add('mv'); picked.push(e);
+    });
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!(en.isIntersecting || en.boundingClientRect.top < 0)) return;        // above the screen counts as "already passed"
+        var t = en.target; t.classList.add('mv-in'); io.unobserve(t);
+        setTimeout(function () { t.classList.add('mv-done'); }, 1300);
+      });
+    }, { threshold: 0, rootMargin: '0px 0px -8% 0px' });
+    var last = null, idx = 0;
+    picked.forEach(function (e) {
+      idx = (e.parentElement === last) ? idx + 1 : 0; last = e.parentElement;
+      e.style.setProperty('--mvd', Math.min(idx, 6) * 70 + 'ms');
+    });
+    void document.body.offsetHeight;                                              // let the browser apply the hidden state first...
+    picked.forEach(function (e) { e.classList.add('mv-ready'); io.observe(e); }); // ...then switch the transition on
+  }
+
+  function startCounters() {
+    if (counted || !('IntersectionObserver' in window)) return; counted = true;
+    var els = [].slice.call(document.querySelectorAll('main .stats b, main .tile b')).filter(function (e) {
+      var t = e.textContent.trim(); if (!/^\d{1,6}$/.test(t) || e.hasAttribute('data-count')) return false;
+      var n = parseInt(t, 10); return !(n >= 1900 && n <= 2100) && n > 1;          // never animate years or 0/1
+    });
+    if (!els.length) return;
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (en) {
+        if (!en.isIntersecting) return; var e = en.target; io.unobserve(e);
+        if (!allowed()) return;
+        var to = parseInt(e.textContent.trim(), 10), t0 = null;
+        function step(ts) {
+          if (t0 === null) t0 = ts; var p = Math.min(1, (ts - t0) / 1100), v = 1 - Math.pow(1 - p, 3);
+          e.textContent = String(Math.round(to * v)); if (p < 1) requestAnimationFrame(step); else e.textContent = String(to);
+        }
+        requestAnimationFrame(step);
+      });
+    }, { threshold: 0.5 });
+    els.forEach(function (e) { io.observe(e); });
+  }
+
+  apply();
+  if (mq && mq.addEventListener) mq.addEventListener('change', apply);
+
+  var sw = document.getElementById('dispMotion');
+  if (sw) {
+    function paint() { var on = allowed(); sw.classList.toggle('on', on); sw.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    paint();
+    sw.addEventListener('click', function () { put(allowed() ? 'off' : 'on'); apply(); paint(); });
+  }
+})();
+
+/* Publish the cookie bar's height (plus a small gap) so other bottom bars can sit above it while it is showing. */
+(function () {
+  var c = document.getElementById('consent'); if (!c) return;
+  function set() { var show = !c.classList.contains('hidden'); document.documentElement.style.setProperty('--consent-h', show ? (c.offsetHeight + 10) + 'px' : '0px'); }
+  if (window.ResizeObserver) new ResizeObserver(set).observe(c);
+  if (window.MutationObserver) new MutationObserver(set).observe(c, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', set); set();
+})();

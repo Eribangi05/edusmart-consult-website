@@ -389,9 +389,85 @@ p a:not(.btn):not(.more):not(.ra):not(.chip),li a:not(.btn):not(.more),.notice a
 .stats .tile{min-width:0}
 .stats .tile b,.stats .tile span{overflow-wrap:break-word}
 @media(max-width:760px){main .hero p,main .page-hero p,main .lead{hyphens:manual;-webkit-hyphens:manual}}
-@media(max-width:760px){.edu-wa-fab{bottom:76px!important}.edu-wa-toast{bottom:76px!important}.consent{bottom:132px}}
-@media(min-width:761px){.consent{bottom:92px}}
+
+
 
 /* footer social icons: keep Facebook at the same size as the other round icons (a general .ico svg rule made it oversized) */
 .foot-social .ico{width:100%;height:100%;display:grid;place-items:center;background:none;box-shadow:none;border-radius:50%;margin:0}
 .foot-social .ico svg,.foot-social a svg{width:19px;height:19px}
+
+/* ===== Floating buttons: two tidy columns instead of separate positions that overlapped content and each other =====
+   Right column, bottom to top: WhatsApp chat (desktop only; phones have the bottom bar), assistant, back-to-top.
+   Left column, bottom to top: community button, display settings. */
+:root{--fab:52px;--gap:10px;--edge:16px;--base:18px}
+@media(max-width:760px){:root{--fab:48px;--base:76px}}   /* 76px = above the Call / WhatsApp / Get a quote bar */
+.wa-float{right:var(--edge)!important;bottom:var(--base)!important;width:var(--fab)!important;height:var(--fab)!important}
+.f-ask{right:var(--edge)!important;bottom:calc(var(--base) + var(--fab) + var(--gap))!important;width:var(--fab);height:var(--fab);padding:0!important;justify-content:center;gap:0!important}
+.f-ask span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}   /* label stays for screen readers */
+.to-top{right:calc(var(--edge) + 4px)!important;bottom:calc(var(--base) + 2 * (var(--fab) + var(--gap)))!important}
+@media(max-width:760px){
+  .f-ask{bottom:var(--base)!important}
+  .to-top{bottom:calc(var(--base) + var(--fab) + var(--gap))!important}
+}
+.edu-wa-fab{left:var(--edge)!important;right:auto!important;align-items:flex-start!important;bottom:var(--base)!important}
+.edu-wa-btn.fab{width:var(--fab);height:var(--fab);padding:0!important;justify-content:center;gap:0}
+.edu-wa-btn.fab .lbl-long{display:none!important}
+.disp-toggle{left:var(--edge)!important;bottom:calc(var(--base) + var(--fab) + var(--gap))!important}
+.disp-panel{left:var(--edge)!important;bottom:calc(var(--base) + 2 * (var(--fab) + var(--gap)))!important}
+.install{left:var(--edge)!important;bottom:calc(var(--base) + 2 * (var(--fab) + var(--gap)))!important}
+/* cookie notice: a slim bar, and the floating buttons wait until it is dismissed */
+.consent{left:12px!important;right:12px!important;max-width:none!important;bottom:12px!important;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.7rem 1rem}
+.consent p{margin:0;flex:1 1 320px;font-size:.92rem}
+.consent>div{display:flex;gap:.5rem;flex-wrap:wrap}
+@media(max-width:760px){.consent{bottom:68px!important}}
+body:has(.consent:not(.hidden)) :is(.edu-wa-fab,.wa-float,.f-ask,.to-top,.disp-toggle,.install){display:none!important}
+/* while the assistant chat is open it owns the right-hand corner */
+body:has(.f-chat.open) :is(.wa-float,.to-top){display:none!important}
+@media(max-width:760px){body:has(.f-chat.open) :is(.edu-wa-fab,.disp-toggle){display:none!important}}
+.edu-wa-toast{bottom:calc(var(--base) + 2px + var(--consent-h,0px))!important}
+
+/* ===== Short desktop screens (laptops): scale the hero with the screen height so its buttons stay on the first screen ===== */
+@media(min-width:901px) and (max-height:860px){
+  .hero h1{font-size:clamp(2rem,6.2vh,3.4rem)!important;line-height:1.08!important;margin-bottom:.7rem!important}
+  .hero{padding-top:clamp(.9rem,2.4vh,1.6rem)!important;padding-bottom:clamp(1.2rem,3vh,2rem)!important}
+  .hero .eyebrow{margin-bottom:.7rem}
+  .hero .lead{font-size:1rem!important;line-height:1.5!important;margin-bottom:1rem!important}
+  .hero .actions{margin-top:.9rem!important}
+}
+
+/* ===== MOTION: gentle animations. Everything below applies only when html.mv-ok is set by extra.js, which happens when the
+   visitor's device allows motion OR the visitor switched "Animations" on in the display settings. Only opacity and the separate
+   "translate" property are animated (never layout), so nothing shifts and the page is never slower to read. ===== */
+html.mv-ok .mv{opacity:0;translate:0 24px}                         /* hidden instantly: no fade-out flash when the script tags a block */
+html.mv-ok .mv.mv-ready{transition:opacity .75s cubic-bezier(.2,.7,.2,1) var(--mvd,0ms),translate .75s cubic-bezier(.2,.7,.2,1) var(--mvd,0ms)!important}
+html.mv-ok .mv.mv-in{opacity:1;translate:0 0}
+html.mv-ok .mv.mv-done{transition:opacity .25s,translate .28s cubic-bezier(.2,.7,.2,1),transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s!important}
+/* hover: small lift on cards, soft press on buttons */
+html.mv-ok :is(.pcard,.ncard,.tcard,.aud,.appcard,.fnd-prod,.step,.tile):hover{translate:0 -5px;box-shadow:var(--shadow-lg)}
+html.mv-ok :is(.pcard,.ncard,.tcard,.aud,.appcard,.fnd-prod,.step,.tile){transition:translate .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s,border-color .28s!important}
+html.mv-ok :is(.card,.dept,.pcard):hover :is(.ico,.plogo){scale:1.08}
+html.mv-ok :is(.card,.dept,.pcard) :is(.ico,.plogo){transition:scale .28s cubic-bezier(.2,.7,.2,1)!important}
+html.mv-ok .btn{transition:translate .2s,box-shadow .2s,background-color .2s,color .2s,border-color .2s!important}
+html.mv-ok .btn:hover{translate:0 -2px;box-shadow:0 8px 20px rgba(6,48,122,.22)}
+html.mv-ok .btn:active{translate:0 0;scale:.98}
+/* page headers and the hero photo arrive gently (text stays visible from the first frame, so reading is never delayed) */
+@keyframes mvUp{from{translate:0 16px}to{translate:0 0}}
+@keyframes mvZoom{from{scale:1.06}to{scale:1}}
+html.mv-ok .page-hero .crumbs{animation:mvUp .6s cubic-bezier(.2,.7,.2,1) .02s both}
+html.mv-ok .page-hero h1{animation:mvUp .7s cubic-bezier(.2,.7,.2,1) .08s both}
+html.mv-ok .page-hero p{animation:mvUp .7s cubic-bezier(.2,.7,.2,1) .16s both}
+html.mv-ok .hero-visual img.ph{animation:mvZoom 1.8s cubic-bezier(.2,.7,.2,1) both}
+.hero-visual{overflow:hidden}
+/* the site's older reveal (.rv) also works for visitors who switched Animations on while their device asks for less motion */
+@media(prefers-reduced-motion:reduce){
+  html.mv-ok .rv:not(.in){opacity:0;transform:translateY(18px)}
+  html.mv-ok .rv{transition:opacity .6s ease,transform .6s ease!important}
+  html.mv-ok .rv.in{opacity:1;transform:none}
+}
+@media print{.mv,.rv{opacity:1!important;translate:none!important;transform:none!important}}
+/* smooth page-to-page navigation (Chrome and Edge; ignored elsewhere). Off when the device asks for less motion. */
+@media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
+  .site-header{view-transition-name:site-header}
+}

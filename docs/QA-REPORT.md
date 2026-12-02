@@ -38,6 +38,23 @@ Tested in headless Chromium against the repo files. Speed numbers use a local se
 - The privacy page (EN/FR/RW) now says enquiries are also kept in a private inbox on our server and can be deleted on request. The Kinyarwanda sentence is my wording and needs a native speaker's check.
 - Known limits: one role (administrator); no email notification from the inbox itself (Formspree still emails you); the visitor-address limit uses the address the server sees, so if the site is ever put behind a proxy such as Cloudflare it would need a small change.
 
+## Added on 2 December 2026 (evening): responsiveness fixes and animations
+
+**Floating buttons (responsiveness).** An audit at 11 screen sizes (320 to 1920 px) found that six floating items (WhatsApp chat, community button, assistant, back-to-top, display settings, cookie notice) were placed separately and covered buttons, inputs and each other (102 problem cases, including one caused by my own earlier fix). They now sit in two tidy columns of matching round icons: right = WhatsApp chat, assistant, back-to-top; left = community, display settings. The cookie notice is a slim bar; while it shows, the floating buttons wait. The compare bar and download toast sit above it. When the assistant chat is open, the buttons that would cover it step aside. The audit dropped from 102 to 44 cases; what remains is the normal mobile bottom bar and the first-visit cookie bar.
+
+**Hero on laptops.** On screens 720 to 860 px tall the hero headline and spacing now scale with the screen height, so all three buttons are on the first screen in English, French and Kinyarwanda (they ended at or below the bottom edge before).
+
+**Animations.** Before this change the site's scroll animations existed on 37 of 86 English pages (often one block each) and count-up numbers on 3 pages; they are switched off entirely when a device is set to "reduce motion". Now:
+- Scroll reveals with a soft stagger on every page, built from the site's own cards, sections, tiles and plain content blocks; blocks already on screen at load are never hidden.
+- Count-up on the real statistic numbers (years and 0/1 are never animated).
+- Hover lift on cards, soft press on buttons, icon scale on hover.
+- Inner-page headers and the hero photo arrive gently (text is visible from the first frame, so reading is never delayed).
+- Smooth page-to-page transitions in Chrome and Edge.
+- New **Animations** switch in the display settings (all 248 pages). Default follows the device's "reduce motion" setting; the visitor's choice overrides it and is remembered. Kinyarwanda label "Animasiyo" is my wording: please have it checked.
+- Only opacity and the separate `translate` property are animated, so nothing shifts: CLS stays 0 and mobile home performance is unchanged (93).
+- Tests: every animated block appears after scrolling on 8 pages in 3 languages; jumping to a section and scrolling back leaves nothing invisible; counters climb to the true numbers; hover, switch on/off, reload memory and "reduce motion" devices all behave; no JavaScript errors; axe 0 violations.
+- Known: pages whose content starts right under the header (contact form) have no scroll reveals by design; forms are never faded in.
+
 ## Open items
 
 - Homepage mobile LCP is 3.0 to 3.3 s on throttled 4G. The intro text waits on four stylesheets and a font. Next step would be inlining critical CSS, which needs a build step and was not done blind.

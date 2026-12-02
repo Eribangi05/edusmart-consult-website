@@ -8,14 +8,14 @@
 .cmp-pick:has(input:disabled){opacity:.55;cursor:not-allowed}
 .pcard.cmp-on{border-color:var(--cyan);box-shadow:0 0 0 2px var(--cyan)}
 
-.cmp-bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);padding:.65rem 1rem;background:var(--navy-900);color:#fff;border-radius:16px;box-shadow:var(--shadow-lg)}
+.cmp-bar{position:fixed;left:50%;bottom:calc(16px + var(--consent-h,0px));transform:translateX(-50%);z-index:95;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px);padding:.65rem 1rem;background:var(--navy-900);color:#fff;border-radius:16px;box-shadow:var(--shadow-lg)}
 .cmp-bar[hidden]{display:none}
 .cmp-bar .cmp-count{font-weight:700;font-size:.95rem}
 .cmp-bar .btn{padding:.55rem 1.1rem;font-size:.92rem}
 .cmp-bar .btn-ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
 .cmp-bar .btn-ghost:hover{background:rgba(255,255,255,.12)}
 .cmp-bar .btn[disabled]{opacity:.55;cursor:not-allowed}
-@media(max-width:760px){.cmp-bar{bottom:76px;left:12px;right:76px;transform:none;max-width:none;justify-content:space-between}}
+@media(max-width:760px){.cmp-bar{bottom:calc(76px + var(--consent-h,0px));left:12px;right:76px;transform:none;max-width:none;justify-content:space-between}}
 
 dialog.cmp-dialog{width:min(980px,calc(100% - 24px));max-height:calc(100% - 24px);padding:0;border:0;border-radius:18px;background:var(--card-bg);color:var(--ink);box-shadow:var(--shadow-lg);overflow:hidden}
 dialog.cmp-dialog::backdrop{background:rgba(4,31,82,.6)}
