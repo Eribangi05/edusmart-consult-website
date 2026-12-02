@@ -8,8 +8,12 @@ start_admin_session();
 /* Plain-language checks first, so a set-up mistake explains itself instead of showing a generic error. */
 try { edu_config(); }
 catch (Throwable $e) {
-    error_log('[edusmart-cms] setup: configuration problem: ' . get_class($e));
-    fail_page(500, 'The configuration file "edusmart-cms-config.php" was not found or is not valid. It must be saved in the folder that contains public_html (not inside public_html). See step 1 of the setup guide.');
+    error_log('[edusmart-cms] setup: configuration problem code ' . $e->getCode());
+    $where = edu_config_candidates(); $where = (string) end($where);
+    $code = (int) $e->getCode();
+    if ($code === 2)      { fail_page(500, 'The configuration file was found, but it contains a typing error that PHP cannot read. Check for a missing quote, comma or semicolon. Every setting line ends with a comma, and the file ends with  ];'); }
+    elseif ($code === 3)  { fail_page(500, 'The configuration file was found, but it is not in the right format. The first line must be exactly  <?php  and the settings must be written as  return [ ... ];'); }
+    else                  { fail_page(500, 'The configuration file was not found. Save it with exactly this name, edusmart-cms-config.php, in the folder that CONTAINS public_html (not inside public_html). On this server that folder is: ' . dirname($where) . ' . See step 1 of the setup guide.'); }
 }
 try { db(); }
 catch (Throwable $e) {

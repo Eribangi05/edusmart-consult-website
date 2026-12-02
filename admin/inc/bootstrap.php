@@ -9,13 +9,28 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
 /* ---------- configuration: lives OUTSIDE the public folder, one level above public_html ---------- */
+/** Places the configuration file may be, most likely first. None of them is inside public_html. */
+function edu_config_candidates(): array {
+    $c = [];
+    if (getenv('EDU_CMS_CONFIG')) { $c[] = getenv('EDU_CMS_CONFIG'); }
+    if (!empty($_SERVER['DOCUMENT_ROOT'])) { $c[] = dirname(rtrim($_SERVER['DOCUMENT_ROOT'], '/')) . '/edusmart-cms-config.php'; }
+    $c[] = dirname(__DIR__, 3) . '/edusmart-cms-config.php';          // admin/inc -> admin -> public_html -> its parent
+    return array_values(array_unique($c));
+}
+/** Codes: 1 = file not found, 2 = file has a typing error, 3 = file does not return a settings list */
 function edu_config(): array {
     static $cfg = null;
     if ($cfg !== null) return $cfg;
-    $path = getenv('EDU_CMS_CONFIG') ?: (dirname($_SERVER['DOCUMENT_ROOT'] ?? '') . '/edusmart-cms-config.php');
-    if (!is_file($path)) { throw new RuntimeException('config file missing'); }
-    $cfg = require $path;
-    if (!is_array($cfg)) { throw new RuntimeException('config file invalid'); }
+    $path = null;
+    foreach (edu_config_candidates() as $p) { if (is_file($p)) { $path = $p; break; } }
+    if ($path === null) { throw new RuntimeException('config file missing', 1); }
+    // Anything the file prints (for example text outside the <?php tags) is caught and thrown away, never sent to the browser.
+    ob_start();
+    try { $cfg = require $path; }
+    catch (ParseError $e) { ob_end_clean(); $cfg = null; throw new RuntimeException('config file has a syntax error', 2); }
+    catch (Throwable $e) { ob_end_clean(); $cfg = null; throw $e; }
+    $printed = ob_get_clean();
+    if ($printed !== '' || !is_array($cfg)) { $cfg = null; throw new RuntimeException('config file does not return a list of settings', 3); }
     return $cfg;
 }
 function cfg(string $k, $default = null) { $c = edu_config(); return $c[$k] ?? $default; }
