@@ -30,6 +30,14 @@ Tested in headless Chromium against the repo files. Speed numbers use a local se
 - Tests (headless Chromium): comparison and finder pass in all three languages (selection limit, dialog open/close with Escape, answers to results, every recommended link returns 200, no JavaScript errors). Layout at 320 to 1920 px: no overflow on the 10 pages tested. Accessibility (axe): 0 violations. Lighthouse on the three finder pages: performance 100 on mobile and desktop, CLS 0, accessibility 98 to 99, best practices 100, SEO 100.
 - The Kinyarwanda text of the finder (questions, answers, results) is my own wording built from terms already on the site. Please have a native speaker review it.
 
+## Added on 2 December 2026 (later): enquiries inbox, phase 1
+
+- `admin/` (login-protected inbox) and `api/enquiry.php` (receives a copy of each enquiry from the contact form, the consultation request form and the quote wizard). Uses PHP with MariaDB (`mysqli`, prepared statements). The configuration and database password live outside `public_html`.
+- Tested against MariaDB 10.11 and PHP 8.3 on a test copy (your host runs PHP 8.4 and MariaDB 10.11): 63 scripted checks pass (first-time setup, wrong and right sign-in, brute-force lockout, forged requests, script and SQL injection attempts, spam limits, signed-out access, status/notes/CSV/delete, audit log), plus 11 browser checks (real forms in English, French and Kinyarwanda land in the inbox; if the inbox is down the visitor still sees success).
+- Not tested on your real hosting. First sign-in on the live site is the real test: follow `docs/CMS-SETUP.md` and send a test message.
+- The privacy page (EN/FR/RW) now says enquiries are also kept in a private inbox on our server and can be deleted on request. The Kinyarwanda sentence is my wording and needs a native speaker's check.
+- Known limits: one role (administrator); no email notification from the inbox itself (Formspree still emails you); the visitor-address limit uses the address the server sees, so if the site is ever put behind a proxy such as Cloudflare it would need a small change.
+
 ## Open items
 
 - Homepage mobile LCP is 3.0 to 3.3 s on throttled 4G. The intro text waits on four stylesheets and a font. Next step would be inlining critical CSS, which needs a build step and was not done blind.

@@ -1,0 +1,6 @@
+# The site-wide setting is "DirectoryIndex index.html"; this folder starts at index.php.
+DirectoryIndex index.php login.php
+Options -Indexes
+<FilesMatch "\.(sql|log|md|sample|inc)$">
+  Require all denied
+</FilesMatch>

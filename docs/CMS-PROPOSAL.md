@@ -1,6 +1,8 @@
-# Content management system: proposal (not built yet)
+# Content management system: proposal and progress
 
-## Why it was not built in this round
+**Status (2 December 2026):** phase 1, the enquiries inbox, is built and tested locally (see `docs/CMS-SETUP.md`). Phases 2 to 4 are not built.
+
+## Why the full system was not built in the first round
 A content system is a secure back end: logins, a database, file uploads and enquiries with personal data. It cannot be tested on your real hosting from here, it needs decisions only you can make, and a half-finished or untested admin area on a live site is a security risk. A dashboard that looks real but does not save would be worse than none. So it is proposed as the next phase, not delivered.
 
 ## What already works without it

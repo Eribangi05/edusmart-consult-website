@@ -1,3 +1,10 @@
+/* Keep a copy of each enquiry in the website's own inbox (admin/). It never blocks the visitor: the email through Formspree is unchanged. */
+window.EDU_STORE = function (source, fields, message) {
+  try {
+    fetch('/api/enquiry.php', { method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ source: source, lang: document.documentElement.lang || 'en', page: location.pathname, fields: fields, message: message }) }).catch(function () {});
+  } catch (x) {}
+};
 (function () {
   var C = window.EDUSMART || {};
   var TT = window.EDU_I18N || {};   // declared first: the cloud note below uses it before the contact form code runs
@@ -94,6 +101,7 @@
       var body = 'Name: ' + data.name + '\nOrganisation: ' + (data.org || '-') + '\nEmail: ' + data.email + '\nPhone: ' + (data.phone || '-') +
         '\nCountry: ' + (data.country || '-') + '\nPreferred contact: ' + (data.contactMethod || '-') + '\nType: ' + (data.category || '-') + '\nService: ' + data.service + '\n\n' + data.message;
       function done(text) { msg.textContent = text; msg.classList.add('show'); form.reset(); }
+      window.EDU_STORE('contact', data, data.message);
       if (C.formEndpoint) {
         fetch(C.formEndpoint, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ _subject: '[Website] ' + (data.category || 'Enquiry') + ' | ' + (data.org || data.name) }, data)) })
           .then(function (r) { if (!r.ok) throw new Error(); done(TT.contactOk || 'Thank you. Your message has been sent. We will reply within two working days.'); })

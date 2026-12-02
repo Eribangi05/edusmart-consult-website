@@ -166,6 +166,7 @@
         box.focus(); window.scrollTo({ top: Math.max(0, box.getBoundingClientRect().top + window.scrollY - 140), behavior: 'smooth' });
       }
       function fail() { send.disabled = false; send.textContent = t('send'); msg.className = 'msg err'; msg.textContent = t('qFail', { email: C.email || '', phone: C.phone || '' }); }
+      if (window.EDU_STORE) window.EDU_STORE('quote', d, text);
       try { if (C.cloud && C.cloud.baseUrl) fetch(C.cloud.baseUrl + '/v1/public/enquiry', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: d.name, email: d.email, organisation: d.organisation, message: text }), keepalive: true }).catch(function () {}); } catch (x) {}
       if (C.formEndpoint) fetch(C.formEndpoint, { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }).then(function (r) { if (!r.ok) throw new Error(); done(); }).catch(fail);
       else { location.href = 'mailto:' + (C.email || '') + '?subject=' + encodeURIComponent(payload._subject) + '&body=' + encodeURIComponent(text); done(); }
