@@ -57,11 +57,11 @@ Tested in headless Chromium against the repo files. Speed numbers use a local se
 
 ## Added on 3 December 2026: use the whole laptop screen
 
-Reported: on a laptop the content sat in a narrow column with wide empty strips on both sides, the floating buttons sat alone in those strips, and the clock banner took a full extra row.
-- The content column was fixed at 1160 px. It now follows the screen: 1376 px at 1536 wide (was 24% empty, now 10%), 1600 px at 1920 wide (was 40% empty, now 17%). Phones, small tablets and 1280 px screens are unchanged.
-- The side margins stay 60 to 80 px so the floating buttons sit inside them; an audit at 1536x730, 1440x900, 1366x768 and 1280x720 on four pages found 0 cases of a button covering content.
+Reported: on a laptop the content sat in a narrow column with wide empty strips on both sides, and the floating buttons sat alone in those strips. The owner prefers a clean, full-width screen and is happy for the floating buttons to sit over the content as the page scrolls.
+- The content column was fixed at 1160 px. It now follows the screen with a thin, even edge: 1462 px at 1536 wide (about 37 px each side, 5% of the width; was 24% empty), 1800 px at 1920 wide (6%; was 40%), 1300 px at 1366 wide. Phones and small tablets are unchanged.
+- The floating buttons (WhatsApp chat, assistant, back-to-top, community, display settings) are smaller round icons (46 px, 48 px on phones) that hug the screen edge and may cover content while scrolling. They never overlap each other, except the community button's one-time nudge bubble on phones.
 - On screens under 960 px tall the top banner is one slim line (32 px, was 42) and, on wide screens, the header is slimmer (62 px, was 82). Together 94 px instead of 124 px at 1536x730.
-- The hero photo is capped at 36% of the screen height on laptops, so the hero buttons end 551 to 773 px down on every laptop size tested, in English, French and Kinyarwanda.
+- The hero photo is capped at 36% of the screen height on laptops, so the hero buttons end 551 to 754 px down on every laptop size tested, in English, French and Kinyarwanda.
 - Plain paragraphs keep a comfortable line length (84 characters) inside the wider column.
 - Tests: no sideways scroll on 12 pages at 5 widths, axe 0 violations (the phone link in the slim banner was enlarged to meet the 24 px tap-target rule).
 

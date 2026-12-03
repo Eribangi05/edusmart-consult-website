@@ -399,7 +399,7 @@ p a:not(.btn):not(.more):not(.ra):not(.chip),li a:not(.btn):not(.more),.notice a
 /* ===== Floating buttons: two tidy columns instead of separate positions that overlapped content and each other =====
    Right column, bottom to top: WhatsApp chat (desktop only; phones have the bottom bar), assistant, back-to-top.
    Left column, bottom to top: community button, display settings. */
-:root{--fab:52px;--gap:10px;--edge:16px;--base:18px}
+:root{--fab:46px;--gap:10px;--edge:16px;--base:18px}
 @media(max-width:760px){:root{--fab:48px;--base:76px}}   /* 76px = above the Call / WhatsApp / Get a quote bar */
 .wa-float{right:var(--edge)!important;bottom:var(--base)!important;width:var(--fab)!important;height:var(--fab)!important}
 .f-ask{right:var(--edge)!important;bottom:calc(var(--base) + var(--fab) + var(--gap))!important;width:var(--fab);height:var(--fab);padding:0!important;justify-content:center;gap:0!important}
@@ -472,11 +472,11 @@ html.mv-ok .hero-visual img.ph{animation:mvZoom 1.8s cubic-bezier(.2,.7,.2,1) bo
   .site-header{view-transition-name:site-header}
 }
 
-/* ===== Use the screen: the content column now follows the screen on laptops and large monitors (it was fixed at 1160px, which left
-   a quarter of a laptop screen and up to 40% of a big monitor empty). The side margins stay wide enough (about 70 to 80px) to hold
-   the floating buttons, so those never sit on top of the content. Phones and small tablets are unchanged. ===== */
-:root{--gutter:clamp(16px,5.2vw,80px)}
-.container{width:max(min(1160px,92%),min(1600px,calc(100% - 2 * var(--gutter))))}
+/* ===== Use the screen: the content column follows the screen on laptops and large monitors (it was fixed at 1160px, which left a quarter of a laptop
+   screen and up to 40% of a big monitor empty). Side margins are a thin, even edge. The floating buttons are allowed to sit over the content
+   edges as the page scrolls. Phones and small tablets are unchanged. ===== */
+:root{--gutter:clamp(16px,2.4vw,44px)}
+.container{width:max(min(1160px,92%),min(1800px,calc(100% - 2 * var(--gutter))))}
 /* long plain paragraphs keep a comfortable line length inside the wider column */
 main section > .container > p:not([class]),main section > .container > ul:not([class]),main section > .container > ol:not([class]){max-width:84ch}
 /* laptops (short screens): slimmer top banner and header, and a hero photo that does not push the rest down */
@@ -496,5 +496,5 @@ main section > .container > p:not([class]),main section > .container > ul:not([c
 @media(min-width:901px) and (max-height:860px){
   .hero-visual img.ph{width:100%;max-height:36vh;object-fit:cover}
 }
-/* on laptops the side margins are about 60 to 80px: keep the floating buttons fully inside them */
-@media(min-width:761px) and (max-width:1400px){:root{--edge:8px}}
+/* floating buttons hug the screen edge so they cover as little as possible */
+@media(min-width:761px){:root{--edge:10px}}
