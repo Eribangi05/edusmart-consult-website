@@ -1,0 +1,1835 @@
+{
+ "count": 99,
+ "worlds": [
+  {
+   "id": "letters",
+   "title": {
+    "en": "Letters and Words",
+    "fr": "Lettres et mots",
+    "rw": "Inyuguti n’amagambo"
+   },
+   "about": {
+    "en": "Language: letters, sounds, words and polite talk",
+    "fr": "Langage : lettres, sons, mots et politesse",
+    "rw": "Ururimi: inyuguti, amagambo n’imvugo nziza"
+   },
+   "games": [
+    {
+     "id": "balloon",
+     "e": "🎈",
+     "skill": "letters",
+     "title": {
+      "en": "Balloon Pop",
+      "fr": "Ballons",
+      "rw": "Ibaloni"
+     },
+     "skillName": {
+      "en": "Letters and reading",
+      "fr": "Lettres et lecture",
+      "rw": "Inyuguti no gusoma"
+     }
+    },
+    {
+     "id": "traceL",
+     "e": "✏️",
+     "skill": "motor",
+     "title": {
+      "en": "Trace the Letter",
+      "fr": "Trace la lettre",
+      "rw": "Andika inyuguti"
+     },
+     "skillName": {
+      "en": "Hands and fingers",
+      "fr": "Mains et doigts",
+      "rw": "Gukoresha intoki"
+     }
+    },
+    {
+     "id": "firstletter",
+     "e": "🔤",
+     "skill": "letters",
+     "title": {
+      "en": "First Letter",
+      "fr": "Première lettre",
+      "rw": "Inyuguti ya mbere"
+     },
+     "skillName": {
+      "en": "Letters and reading",
+      "fr": "Lettres et lecture",
+      "rw": "Inyuguti no gusoma"
+     }
+    },
+    {
+     "id": "missingletter",
+     "e": "🧩",
+     "skill": "letters",
+     "title": {
+      "en": "Missing Letter",
+      "fr": "Lettre manquante",
+      "rw": "Inyuguti ibuze"
+     },
+     "skillName": {
+      "en": "Letters and reading",
+      "fr": "Lettres et lecture",
+      "rw": "Inyuguti no gusoma"
+     }
+    },
+    {
+     "id": "bigsmall",
+     "e": "🔠",
+     "skill": "letters",
+     "title": {
+      "en": "Big and Small Letters",
+      "fr": "Majuscules et minuscules",
+      "rw": "Inyuguti nini n’into"
+     },
+     "skillName": {
+      "en": "Letters and reading",
+      "fr": "Lettres et lecture",
+      "rw": "Inyuguti no gusoma"
+     }
+    },
+    {
+     "id": "alphabet",
+     "e": "🔡",
+     "skill": "letters",
+     "title": {
+      "en": "Alphabet Order",
+      "fr": "Ordre de l’alphabet",
+      "rw": "Gutondeka inyuguti"
+     },
+     "skillName": {
+      "en": "Letters and reading",
+      "fr": "Lettres et lecture",
+      "rw": "Inyuguti no gusoma"
+     }
+    },
+    {
+     "id": "readword",
+     "e": "📖",
+     "skill": "vocab",
+     "title": {
+      "en": "Read the Word",
+      "fr": "Lis le mot",
+      "rw": "Soma ijambo"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "greetings",
+     "e": "👋",
+     "skill": "vocab",
+     "title": {
+      "en": "Greetings",
+      "fr": "Salutations",
+      "rw": "Indamutso"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    }
+   ]
+  },
+  {
+   "id": "numbers",
+   "title": {
+    "en": "Numbers and Maths",
+    "fr": "Nombres et maths",
+    "rw": "Imibare"
+   },
+   "about": {
+    "en": "Imibare: counting, adding, money, time and directions",
+    "fr": "Imibare : compter, additionner, argent, temps et directions",
+    "rw": "Imibare: kubara, guteranya, amafaranga, igihe n’amerekezo"
+   },
+   "games": [
+    {
+     "id": "feed",
+     "e": "🍎",
+     "skill": "counting",
+     "title": {
+      "en": "Feed the Monster",
+      "fr": "Nourris le monstre",
+      "rw": "Fungurira igisimba"
+     },
+     "skillName": {
+      "en": "Counting",
+      "fr": "Compter",
+      "rw": "Kubara"
+     }
+    },
+    {
+     "id": "count",
+     "e": "🔢",
+     "skill": "counting",
+     "title": {
+      "en": "How Many?",
+      "fr": "Combien ?",
+      "rw": "Ni zingahe?"
+     },
+     "skillName": {
+      "en": "Counting",
+      "fr": "Compter",
+      "rw": "Kubara"
+     }
+    },
+    {
+     "id": "more",
+     "e": "⚖️",
+     "skill": "compare",
+     "title": {
+      "en": "Which Has More?",
+      "fr": "Lequel en a plus ?",
+      "rw": "Ni iyihe nyinshi?"
+     },
+     "skillName": {
+      "en": "Comparing",
+      "fr": "Comparer",
+      "rw": "Kugereranya"
+     }
+    },
+    {
+     "id": "path",
+     "e": "🔗",
+     "skill": "counting",
+     "title": {
+      "en": "Number Path",
+      "fr": "Chemin des nombres",
+      "rw": "Inzira y’imibare"
+     },
+     "skillName": {
+      "en": "Counting",
+      "fr": "Compter",
+      "rw": "Kubara"
+     }
+    },
+    {
+     "id": "traceN",
+     "e": "✍️",
+     "skill": "motor",
+     "title": {
+      "en": "Trace the Number",
+      "fr": "Trace le nombre",
+      "rw": "Andika umubare"
+     },
+     "skillName": {
+      "en": "Hands and fingers",
+      "fr": "Mains et doigts",
+      "rw": "Gukoresha intoki"
+     }
+    },
+    {
+     "id": "groups",
+     "e": "🧺",
+     "skill": "logic",
+     "title": {
+      "en": "Make Groups",
+      "fr": "Fais des groupes",
+      "rw": "Gukora ibirundo"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "add",
+     "e": "➕",
+     "skill": "addsub",
+     "title": {
+      "en": "Add It",
+      "fr": "Additionne",
+      "rw": "Guteranya"
+     },
+     "skillName": {
+      "en": "Adding and taking away",
+      "fr": "Additionner et soustraire",
+      "rw": "Guteranya no gukuramo"
+     }
+    },
+    {
+     "id": "sub",
+     "e": "➖",
+     "skill": "addsub",
+     "title": {
+      "en": "Take Away",
+      "fr": "Retire",
+      "rw": "Gukuramo"
+     },
+     "skillName": {
+      "en": "Adding and taking away",
+      "fr": "Additionner et soustraire",
+      "rw": "Guteranya no gukuramo"
+     }
+    },
+    {
+     "id": "share",
+     "e": "🍰",
+     "skill": "sharing",
+     "title": {
+      "en": "Share Fairly",
+      "fr": "Partage équitablement",
+      "rw": "Kugabanya"
+     },
+     "skillName": {
+      "en": "Sharing equally",
+      "fr": "Partager",
+      "rw": "Kugabanya"
+     }
+    },
+    {
+     "id": "missing",
+     "e": "❓",
+     "skill": "counting",
+     "title": {
+      "en": "Missing Number",
+      "fr": "Nombre manquant",
+      "rw": "Umubare ubuze"
+     },
+     "skillName": {
+      "en": "Counting",
+      "fr": "Compter",
+      "rw": "Kubara"
+     }
+    },
+    {
+     "id": "nextnum",
+     "e": "🔢",
+     "skill": "counting",
+     "title": {
+      "en": "Before and After",
+      "fr": "Avant et après",
+      "rw": "Mbere na nyuma"
+     },
+     "skillName": {
+      "en": "Counting",
+      "fr": "Compter",
+      "rw": "Kubara"
+     }
+    },
+    {
+     "id": "money",
+     "e": "💰",
+     "skill": "money",
+     "title": {
+      "en": "Pay with Coins",
+      "fr": "Paie avec des pièces",
+      "rw": "Kwishyura n’ibiceri"
+     },
+     "skillName": {
+      "en": "Money",
+      "fr": "L’argent",
+      "rw": "Amafaranga"
+     }
+    },
+    {
+     "id": "clock",
+     "e": "🕒",
+     "skill": "time",
+     "title": {
+      "en": "What Time Is It?",
+      "fr": "Quelle heure est-il ?",
+      "rw": "Ni saa zingahe?"
+     },
+     "skillName": {
+      "en": "Time",
+      "fr": "Le temps",
+      "rw": "Igihe"
+     }
+    },
+    {
+     "id": "daynight",
+     "e": "🌗",
+     "skill": "time",
+     "title": {
+      "en": "Day or Night?",
+      "fr": "Jour ou nuit ?",
+      "rw": "Amanywa cyangwa ijoro?"
+     },
+     "skillName": {
+      "en": "Time",
+      "fr": "Le temps",
+      "rw": "Igihe"
+     }
+    },
+    {
+     "id": "weekdays",
+     "e": "📅",
+     "skill": "time",
+     "title": {
+      "en": "Days of the Week",
+      "fr": "Jours de la semaine",
+      "rw": "Iminsi y’icyumweru"
+     },
+     "skillName": {
+      "en": "Time",
+      "fr": "Le temps",
+      "rw": "Igihe"
+     }
+    },
+    {
+     "id": "where",
+     "e": "🧭",
+     "skill": "direction",
+     "title": {
+      "en": "Where Is It?",
+      "fr": "Où est-il ?",
+      "rw": "Biri he?"
+     },
+     "skillName": {
+      "en": "Directions",
+      "fr": "Les directions",
+      "rw": "Amerekezo"
+     }
+    },
+    {
+     "id": "size",
+     "e": "📏",
+     "skill": "compare",
+     "title": {
+      "en": "Big or Small?",
+      "fr": "Grand ou petit ?",
+      "rw": "Kinini cyangwa gito?"
+     },
+     "skillName": {
+      "en": "Comparing",
+      "fr": "Comparer",
+      "rw": "Kugereranya"
+     }
+    },
+    {
+     "id": "ordinal",
+     "e": "🥇",
+     "skill": "counting",
+     "title": {
+      "en": "First, Second, Third",
+      "fr": "Premier, deuxième, troisième",
+      "rw": "Uwa mbere, uwa kabiri, uwa gatatu"
+     },
+     "skillName": {
+      "en": "Counting",
+      "fr": "Compter",
+      "rw": "Kubara"
+     }
+    }
+   ]
+  },
+  {
+   "id": "shapes",
+   "title": {
+    "en": "Shapes, Colours and Patterns",
+    "fr": "Formes, couleurs et suites",
+    "rw": "Amashushongero, amabara n’uruhererekane"
+   },
+   "about": {
+    "en": "Thinking: shapes, colours, patterns and memory",
+    "fr": "Réflexion : formes, couleurs, suites et mémoire",
+    "rw": "Gutekereza: amashushongero, amabara, uruhererekane no kwibuka"
+   },
+   "games": [
+    {
+     "id": "sorter",
+     "e": "🧩",
+     "skill": "shapes",
+     "title": {
+      "en": "Shape Sorter",
+      "fr": "Tri des formes",
+      "rw": "Gushyira ishusho aho ihuye"
+     },
+     "skillName": {
+      "en": "Shapes",
+      "fr": "Les formes",
+      "rw": "Amashushongero"
+     }
+    },
+    {
+     "id": "splash",
+     "e": "🎨",
+     "skill": "colours",
+     "title": {
+      "en": "Colour Splash",
+      "fr": "Couleurs",
+      "rw": "Amabara"
+     },
+     "skillName": {
+      "en": "Colours",
+      "fr": "Les couleurs",
+      "rw": "Amabara"
+     }
+    },
+    {
+     "id": "pattern",
+     "e": "🚂",
+     "skill": "patterns",
+     "title": {
+      "en": "Pattern Train",
+      "fr": "Train des motifs",
+      "rw": "Gari ya moshi y’imiterere"
+     },
+     "skillName": {
+      "en": "Patterns",
+      "fr": "Les suites logiques",
+      "rw": "Uruhererekane"
+     }
+    },
+    {
+     "id": "shapehunt",
+     "e": "🔍",
+     "skill": "shapes",
+     "title": {
+      "en": "Shape Hunt",
+      "fr": "Chasse aux formes",
+      "rw": "Gushaka amashushongero"
+     },
+     "skillName": {
+      "en": "Shapes",
+      "fr": "Les formes",
+      "rw": "Amashushongero"
+     }
+    },
+    {
+     "id": "shapeobjects",
+     "e": "⚽",
+     "skill": "shapes",
+     "title": {
+      "en": "Shapes Around Us",
+      "fr": "Formes autour de nous",
+      "rw": "Amashusho tubona"
+     },
+     "skillName": {
+      "en": "Shapes",
+      "fr": "Les formes",
+      "rw": "Amashushongero"
+     }
+    },
+    {
+     "id": "colourfruit",
+     "e": "🍌",
+     "skill": "colours",
+     "title": {
+      "en": "What Colour?",
+      "fr": "Quelle couleur ?",
+      "rw": "Ni irihe bara?"
+     },
+     "skillName": {
+      "en": "Colours",
+      "fr": "Les couleurs",
+      "rw": "Amabara"
+     }
+    },
+    {
+     "id": "mixcolours",
+     "e": "🎨",
+     "skill": "colours",
+     "title": {
+      "en": "Mix Colours",
+      "fr": "Mélange les couleurs",
+      "rw": "Kuvanga amabara"
+     },
+     "skillName": {
+      "en": "Colours",
+      "fr": "Les couleurs",
+      "rw": "Amabara"
+     }
+    },
+    {
+     "id": "copybeads",
+     "e": "📿",
+     "skill": "patterns",
+     "title": {
+      "en": "Copy the Beads",
+      "fr": "Copie les perles",
+      "rw": "Kwigana imirimbo"
+     },
+     "skillName": {
+      "en": "Patterns",
+      "fr": "Les suites logiques",
+      "rw": "Uruhererekane"
+     }
+    },
+    {
+     "id": "echo",
+     "e": "💡",
+     "skill": "memory",
+     "title": {
+      "en": "Colour Echo",
+      "fr": "Écho des couleurs",
+      "rw": "Gusubiramo amabara"
+     },
+     "skillName": {
+      "en": "Memory",
+      "fr": "La mémoire",
+      "rw": "Kwibuka"
+     }
+    },
+    {
+     "id": "sortcolour",
+     "e": "❤️",
+     "skill": "colours",
+     "title": {
+      "en": "Sort by Colour",
+      "fr": "Trie par couleur",
+      "rw": "Gutondeka ukurikije ibara"
+     },
+     "skillName": {
+      "en": "Colours",
+      "fr": "Les couleurs",
+      "rw": "Amabara"
+     }
+    }
+   ]
+  },
+  {
+   "id": "animals",
+   "title": {
+    "en": "Animals",
+    "fr": "Animaux",
+    "rw": "Inyamaswa n’amatungo"
+   },
+   "about": {
+    "en": "Farm animals, wild animals, insects and where they live",
+    "fr": "Animaux de la ferme, sauvages, insectes et leurs habitats",
+    "rw": "Amatungo, inyamaswa zo mu gasozi, udusimba n’aho ziba"
+   },
+   "games": [
+    {
+     "id": "animals",
+     "e": "🐘",
+     "skill": "vocab",
+     "title": {
+      "en": "Animal Friends",
+      "fr": "Amis animaux",
+      "rw": "Inshuti z’inyamaswa"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "memory",
+     "e": "🃏",
+     "skill": "memory",
+     "title": {
+      "en": "Memory Match",
+      "fr": "Mémoire",
+      "rw": "Kwibuka"
+     },
+     "skillName": {
+      "en": "Memory",
+      "fr": "La mémoire",
+      "rw": "Kwibuka"
+     }
+    },
+    {
+     "id": "babies",
+     "e": "🐣",
+     "skill": "science",
+     "title": {
+      "en": "Mothers and Babies",
+      "fr": "Mamans et petits",
+      "rw": "Inyamaswa n’ibyana byazo"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "gifts",
+     "e": "🥛",
+     "skill": "science",
+     "title": {
+      "en": "What Animals Give Us",
+      "fr": "Ce que donnent les animaux",
+      "rw": "Akamaro k’amatungo"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "homes",
+     "e": "🏠",
+     "skill": "science",
+     "title": {
+      "en": "Where Do They Live?",
+      "fr": "Où vivent-ils ?",
+      "rw": "Ziba he?"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "wildfarm",
+     "e": "🦁",
+     "skill": "science",
+     "title": {
+      "en": "Farm or Wild?",
+      "fr": "Ferme ou sauvage ?",
+      "rw": "Amatungo cyangwa inyamaswa zo mu gasozi?"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "eats",
+     "e": "🍽️",
+     "skill": "science",
+     "title": {
+      "en": "What Do They Eat?",
+      "fr": "Que mangent-ils ?",
+      "rw": "Zirya iki?"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "insects",
+     "e": "🐝",
+     "skill": "science",
+     "title": {
+      "en": "Helpful or Harmful Insects",
+      "fr": "Insectes utiles ou nuisibles",
+      "rw": "Udusimba"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "shadow",
+     "e": "🌑",
+     "skill": "logic",
+     "title": {
+      "en": "Shadow Match",
+      "fr": "Ombres",
+      "rw": "Igicucu"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "oddanimal",
+     "e": "🧐",
+     "skill": "logic",
+     "title": {
+      "en": "Odd One Out",
+      "fr": "Intrus",
+      "rw": "Ikidasa n’ibindi"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "farmfind",
+     "e": "🐄",
+     "skill": "vocab",
+     "title": {
+      "en": "Farm Animals",
+      "fr": "Animaux de la ferme",
+      "rw": "Amatungo"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "wildfind",
+     "e": "🦁",
+     "skill": "vocab",
+     "title": {
+      "en": "Wild Animals",
+      "fr": "Animaux sauvages",
+      "rw": "Inyamaswa zo mu gasozi"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "insectfind",
+     "e": "🦋",
+     "skill": "science",
+     "title": {
+      "en": "Little Creatures",
+      "fr": "Petites bêtes",
+      "rw": "Udusimba"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "babyfind",
+     "e": "🐣",
+     "skill": "science",
+     "title": {
+      "en": "Animal Babies",
+      "fr": "Bébés animaux",
+      "rw": "Ibyana by’amatungo"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    }
+   ]
+  },
+  {
+   "id": "nature",
+   "title": {
+    "en": "Plants, Water and Weather",
+    "fr": "Plantes, eau et météo",
+    "rw": "Ibimera, amazi n’ikirere"
+   },
+   "about": {
+    "en": "Environment: plants, food, water, weather and light",
+    "fr": "Environnement : plantes, nourriture, eau, météo et lumière",
+    "rw": "Ibidukikije: ibimera, ibiribwa, amazi, ikirere n’urumuri"
+   },
+   "games": [
+    {
+     "id": "seed",
+     "e": "🌱",
+     "skill": "science",
+     "title": {
+      "en": "How a Plant Grows",
+      "fr": "Comment pousse une plante",
+      "rw": "Uko igimera gikura"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "grows",
+     "e": "🌳",
+     "skill": "science",
+     "title": {
+      "en": "On a Tree or in the Ground?",
+      "fr": "Sur l’arbre ou sous terre ?",
+      "rw": "Ku giti cyangwa mu butaka?"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "fruitveg",
+     "e": "🥕",
+     "skill": "logic",
+     "title": {
+      "en": "Fruit or Vegetable?",
+      "fr": "Fruit ou légume ?",
+      "rw": "Imbuto cyangwa imboga?"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "fruitfind",
+     "e": "🍍",
+     "skill": "vocab",
+     "title": {
+      "en": "Fruits and Vegetables",
+      "fr": "Fruits et légumes",
+      "rw": "Imbuto n’imboga"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "weather",
+     "e": "⛅",
+     "skill": "science",
+     "title": {
+      "en": "Weather",
+      "fr": "La météo",
+      "rw": "Ikirere"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "dressweather",
+     "e": "☂️",
+     "skill": "logic",
+     "title": {
+      "en": "Dress for the Weather",
+      "fr": "Habille-toi selon la météo",
+      "rw": "Kwambara ukurikije ikirere"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "light",
+     "e": "💡",
+     "skill": "science",
+     "title": {
+      "en": "Sources of Light",
+      "fr": "Sources de lumière",
+      "rw": "Ibitanga urumuri"
+     },
+     "skillName": {
+      "en": "Nature and science",
+      "fr": "Nature et sciences",
+      "rw": "Ibidukikije"
+     }
+    },
+    {
+     "id": "waterwhere",
+     "e": "💧",
+     "skill": "vocab",
+     "title": {
+      "en": "Where Is Water?",
+      "fr": "Où trouve-t-on l’eau ?",
+      "rw": "Amazi aboneka he?"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "fruitrain",
+     "e": "🌧️",
+     "skill": "logic",
+     "title": {
+      "en": "Fruit Rain",
+      "fr": "Pluie de fruits",
+      "rw": "Imvura y’imbuto"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "fruitpic",
+     "e": "🥭",
+     "skill": "vocab",
+     "title": {
+      "en": "Fruit Pictures",
+      "fr": "Images de fruits",
+      "rw": "Amashusho y’imbuto"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    }
+   ]
+  },
+  {
+   "id": "body",
+   "title": {
+    "en": "My Body and Health",
+    "fr": "Mon corps et ma santé",
+    "rw": "Umubiri wanjye n’ubuzima"
+   },
+   "about": {
+    "en": "Ibonezabuzima: body, hygiene, healthy food and moving",
+    "fr": "Santé : corps, hygiène, alimentation saine et mouvement",
+    "rw": "Ibonezabuzima: umubiri, isuku, imirire myiza n’imiyego"
+   },
+   "games": [
+    {
+     "id": "bodytouch",
+     "e": "🧍",
+     "skill": "body",
+     "title": {
+      "en": "Touch Your Body",
+      "fr": "Touche ton corps",
+      "rw": "Kora ku mubiri wawe"
+     },
+     "skillName": {
+      "en": "My body",
+      "fr": "Mon corps",
+      "rw": "Umubiri wanjye"
+     }
+    },
+    {
+     "id": "senses",
+     "e": "👀",
+     "skill": "body",
+     "title": {
+      "en": "Five Senses",
+      "fr": "Les cinq sens",
+      "rw": "Ibyumviro bitanu"
+     },
+     "skillName": {
+      "en": "My body",
+      "fr": "Mon corps",
+      "rw": "Umubiri wanjye"
+     }
+    },
+    {
+     "id": "washhands",
+     "e": "🧼",
+     "skill": "health",
+     "title": {
+      "en": "Wash Your Hands",
+      "fr": "Lave-toi les mains",
+      "rw": "Gukaraba intoki"
+     },
+     "skillName": {
+      "en": "Health and hygiene",
+      "fr": "Santé et hygiène",
+      "rw": "Ubuzima n’isuku"
+     }
+    },
+    {
+     "id": "teeth",
+     "e": "😁",
+     "skill": "health",
+     "title": {
+      "en": "Brush Your Teeth",
+      "fr": "Brosse-toi les dents",
+      "rw": "Koza amenyo"
+     },
+     "skillName": {
+      "en": "Health and hygiene",
+      "fr": "Santé et hygiène",
+      "rw": "Ubuzima n’isuku"
+     }
+    },
+    {
+     "id": "routine",
+     "e": "🌅",
+     "skill": "time",
+     "title": {
+      "en": "My Day",
+      "fr": "Ma journée",
+      "rw": "Umunsi wanjye"
+     },
+     "skillName": {
+      "en": "Time",
+      "fr": "Le temps",
+      "rw": "Igihe"
+     }
+    },
+    {
+     "id": "healthyfood",
+     "e": "🥗",
+     "skill": "health",
+     "title": {
+      "en": "Healthy Food",
+      "fr": "Aliments sains",
+      "rw": "Imirire myiza"
+     },
+     "skillName": {
+      "en": "Health and hygiene",
+      "fr": "Santé et hygiène",
+      "rw": "Ubuzima n’isuku"
+     }
+    },
+    {
+     "id": "foodrain",
+     "e": "🍎",
+     "skill": "health",
+     "title": {
+      "en": "Healthy Food Catch",
+      "fr": "Attrape les aliments sains",
+      "rw": "Gufata ibiribwa byiza"
+     },
+     "skillName": {
+      "en": "Health and hygiene",
+      "fr": "Santé et hygiène",
+      "rw": "Ubuzima n’isuku"
+     }
+    },
+    {
+     "id": "moves",
+     "e": "🤸",
+     "skill": "move",
+     "title": {
+      "en": "Move Like Kiki",
+      "fr": "Bouge comme Kiki",
+      "rw": "Kora nka Kiki"
+     },
+     "skillName": {
+      "en": "Moving the body",
+      "fr": "Bouger le corps",
+      "rw": "Imiyego y’umubiri"
+     }
+    },
+    {
+     "id": "breathe",
+     "e": "🫧",
+     "skill": "emotion",
+     "title": {
+      "en": "Calm Breathing",
+      "fr": "Respiration calme",
+      "rw": "Guhumeka utuje"
+     },
+     "skillName": {
+      "en": "Feelings",
+      "fr": "Les émotions",
+      "rw": "Ibyiyumvo"
+     }
+    },
+    {
+     "id": "drinkfind",
+     "e": "🥤",
+     "skill": "social",
+     "title": {
+      "en": "What We Drink",
+      "fr": "Ce que nous buvons",
+      "rw": "Ibyo tunywa"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    }
+   ]
+  },
+  {
+   "id": "community",
+   "title": {
+    "en": "Family, School and Community",
+    "fr": "Famille, école et communauté",
+    "rw": "Umuryango, ishuri n’aho dutuye"
+   },
+   "about": {
+    "en": "My family, my school, my village and my country",
+    "fr": "Ma famille, mon école, mon village et mon pays",
+    "rw": "Umuryango wanjye, ishuri, umudugudu n’igihugu cyanjye"
+   },
+   "games": [
+    {
+     "id": "family",
+     "e": "👨‍👩‍👧",
+     "skill": "social",
+     "title": {
+      "en": "My Family",
+      "fr": "Ma famille",
+      "rw": "Umuryango wanjye"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "places",
+     "e": "🏫",
+     "skill": "social",
+     "title": {
+      "en": "Who Works Here?",
+      "fr": "Qui travaille ici ?",
+      "rw": "Hakora nde?"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "jobs",
+     "e": "🛠️",
+     "skill": "social",
+     "title": {
+      "en": "Tools for Jobs",
+      "fr": "Outils des métiers",
+      "rw": "Ibikoresho by’imirimo"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "transport",
+     "e": "🚌",
+     "skill": "logic",
+     "title": {
+      "en": "Ways to Travel",
+      "fr": "Moyens de transport",
+      "rw": "Uburyo bwo gutwara"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "communicate",
+     "e": "📱",
+     "skill": "vocab",
+     "title": {
+      "en": "Talking Far Away",
+      "fr": "Communiquer de loin",
+      "rw": "Itumanaho"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "flag",
+     "e": "🇷🇼",
+     "skill": "social",
+     "title": {
+      "en": "Our Flag",
+      "fr": "Notre drapeau",
+      "rw": "Ibendera ryacu"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "schoolfind",
+     "e": "🎒",
+     "skill": "vocab",
+     "title": {
+      "en": "My School Things",
+      "fr": "Mon matériel scolaire",
+      "rw": "Ibikoresho byanjye by’ishuri"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "kitchen",
+     "e": "🍳",
+     "skill": "logic",
+     "title": {
+      "en": "Kitchen or Bedroom?",
+      "fr": "Cuisine ou chambre ?",
+      "rw": "Igikoni cyangwa icyumba?"
+     },
+     "skillName": {
+      "en": "Thinking and sorting",
+      "fr": "Réfléchir et classer",
+      "rw": "Gutekereza no gutandukanya"
+     }
+    },
+    {
+     "id": "homefind",
+     "e": "🏠",
+     "skill": "vocab",
+     "title": {
+      "en": "My Home",
+      "fr": "Ma maison",
+      "rw": "Iwacu mu rugo"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "jobfind",
+     "e": "👩‍🏫",
+     "skill": "social",
+     "title": {
+      "en": "Who Works Here?",
+      "fr": "Qui travaille ?",
+      "rw": "Abakozi"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "placefind",
+     "e": "🏫",
+     "skill": "social",
+     "title": {
+      "en": "Places We Know",
+      "fr": "Lieux que nous connaissons",
+      "rw": "Ahantu tuzi"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "rwfood",
+     "e": "🍲",
+     "skill": "vocab",
+     "title": {
+      "en": "Foods We Eat",
+      "fr": "Aliments que nous mangeons",
+      "rw": "Ibyo turya"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "ridefind",
+     "e": "🚲",
+     "skill": "vocab",
+     "title": {
+      "en": "Ways to Travel",
+      "fr": "Moyens de transport",
+      "rw": "Uko dukora ingendo"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "thingsfind",
+     "e": "📻",
+     "skill": "vocab",
+     "title": {
+      "en": "Things We Use",
+      "fr": "Objets que nous utilisons",
+      "rw": "Ibikoresho dukoresha"
+     },
+     "skillName": {
+      "en": "Words and talking",
+      "fr": "Mots et expression",
+      "rw": "Amagambo no kuvuga"
+     }
+    },
+    {
+     "id": "drinkfind",
+     "e": "🥤",
+     "skill": "social",
+     "title": {
+      "en": "What We Drink",
+      "fr": "Ce que nous buvons",
+      "rw": "Ibyo tunywa"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    }
+   ]
+  },
+  {
+   "id": "feelings",
+   "title": {
+    "en": "Feelings and Friends",
+    "fr": "Émotions et amis",
+    "rw": "Ibyiyumvo n’inshuti"
+   },
+   "about": {
+    "en": "Social and emotional learning: feelings, kindness, safety",
+    "fr": "Apprentissage socio-émotionnel : émotions, gentillesse, sécurité",
+    "rw": "Ibyiyumvo, ineza n’umutekano"
+   },
+   "games": [
+    {
+     "id": "faces",
+     "e": "😊",
+     "skill": "emotion",
+     "title": {
+      "en": "Feelings Faces",
+      "fr": "Visages des émotions",
+      "rw": "Isura y’ibyiyumvo"
+     },
+     "skillName": {
+      "en": "Feelings",
+      "fr": "Les émotions",
+      "rw": "Ibyiyumvo"
+     }
+    },
+    {
+     "id": "howfeel",
+     "e": "🤔",
+     "skill": "emotion",
+     "title": {
+      "en": "How Would You Feel?",
+      "fr": "Que ressentirais-tu ?",
+      "rw": "Wakumva ute?"
+     },
+     "skillName": {
+      "en": "Feelings",
+      "fr": "Les émotions",
+      "rw": "Ibyiyumvo"
+     }
+    },
+    {
+     "id": "kind",
+     "e": "🤝",
+     "skill": "kindness",
+     "title": {
+      "en": "Be Kind",
+      "fr": "Sois gentil",
+      "rw": "Kugira ineza"
+     },
+     "skillName": {
+      "en": "Kindness and manners",
+      "fr": "Gentillesse et politesse",
+      "rw": "Ineza n’ikinyabupfura"
+     }
+    },
+    {
+     "id": "safe",
+     "e": "⚠️",
+     "skill": "safety",
+     "title": {
+      "en": "Safe or Not Safe?",
+      "fr": "Sûr ou dangereux ?",
+      "rw": "Bitekanye cyangwa biteje akaga?"
+     },
+     "skillName": {
+      "en": "Staying safe",
+      "fr": "Sécurité",
+      "rw": "Umutekano"
+     }
+    },
+    {
+     "id": "manners",
+     "e": "🙏",
+     "skill": "kindness",
+     "title": {
+      "en": "Good Manners",
+      "fr": "Bonnes manières",
+      "rw": "Ikinyabupfura"
+     },
+     "skillName": {
+      "en": "Kindness and manners",
+      "fr": "Gentillesse et politesse",
+      "rw": "Ineza n’ikinyabupfura"
+     }
+    },
+    {
+     "id": "helping",
+     "e": "🧹",
+     "skill": "social",
+     "title": {
+      "en": "Helping at Home",
+      "fr": "Aider à la maison",
+      "rw": "Gufasha mu rugo"
+     },
+     "skillName": {
+      "en": "Family and community",
+      "fr": "Famille et communauté",
+      "rw": "Umuryango n’aho dutuye"
+     }
+    },
+    {
+     "id": "traffic",
+     "e": "🚦",
+     "skill": "safety",
+     "title": {
+      "en": "Traffic Lights",
+      "fr": "Feux de circulation",
+      "rw": "Amatara y’umuhanda"
+     },
+     "skillName": {
+      "en": "Staying safe",
+      "fr": "Sécurité",
+      "rw": "Umutekano"
+     }
+    },
+    {
+     "id": "simonsays",
+     "e": "👂",
+     "skill": "listen",
+     "title": {
+      "en": "Listen and Do",
+      "fr": "Écoute et fais",
+      "rw": "Umva ukore"
+     },
+     "skillName": {
+      "en": "Listening",
+      "fr": "Écouter",
+      "rw": "Kumva"
+     }
+    }
+   ]
+  },
+  {
+   "id": "create",
+   "title": {
+    "en": "Arts, Music and Movement",
+    "fr": "Arts, musique et mouvement",
+    "rw": "Ubugeni, umuziki n’imikino"
+   },
+   "about": {
+    "en": "Ubugeni n’umuco: painting, music, dance and rhythm",
+    "fr": "Arts et culture : peinture, musique, danse et rythme",
+    "rw": "Ubugeni n’umuco: gushushanya, umuziki, kubyina n’injyana"
+   },
+   "games": [
+    {
+     "id": "paint",
+     "e": "🖌️",
+     "skill": "creative",
+     "title": {
+      "en": "Magic Paint",
+      "fr": "Peinture magique",
+      "rw": "Gushushanya"
+     },
+     "skillName": {
+      "en": "Creating",
+      "fr": "Créer",
+      "rw": "Guhanga"
+     }
+    },
+    {
+     "id": "piano",
+     "e": "🎹",
+     "skill": "music",
+     "title": {
+      "en": "Piano Songs",
+      "fr": "Chansons au piano",
+      "rw": "Indirimbo kuri piyano"
+     },
+     "skillName": {
+      "en": "Music and rhythm",
+      "fr": "Musique et rythme",
+      "rw": "Umuziki n’injyana"
+     }
+    },
+    {
+     "id": "drum",
+     "e": "🥁",
+     "skill": "music",
+     "title": {
+      "en": "Rhythm Echo",
+      "fr": "Écho du rythme",
+      "rw": "Gusubiramo injyana"
+     },
+     "skillName": {
+      "en": "Music and rhythm",
+      "fr": "Musique et rythme",
+      "rw": "Umuziki n’injyana"
+     }
+    },
+    {
+     "id": "intore",
+     "e": "💃",
+     "skill": "move",
+     "title": {
+      "en": "Dance Time",
+      "fr": "C’est l’heure de danser",
+      "rw": "Kubyina"
+     },
+     "skillName": {
+      "en": "Moving the body",
+      "fr": "Bouger le corps",
+      "rw": "Imiyego y’umubiri"
+     }
+    },
+    {
+     "id": "agaseke",
+     "e": "🧺",
+     "skill": "patterns",
+     "title": {
+      "en": "Weave a Basket",
+      "fr": "Tisse un panier",
+      "rw": "Kuboha agaseke"
+     },
+     "skillName": {
+      "en": "Patterns",
+      "fr": "Les suites logiques",
+      "rw": "Uruhererekane"
+     }
+    },
+    {
+     "id": "instruments",
+     "e": "🎻",
+     "skill": "music",
+     "title": {
+      "en": "Musical Instruments",
+      "fr": "Instruments de musique",
+      "rw": "Ibikoresho by’umuziki"
+     },
+     "skillName": {
+      "en": "Music and rhythm",
+      "fr": "Musique et rythme",
+      "rw": "Umuziki n’injyana"
+     }
+    }
+   ]
+  }
+ ],
+ "skills": [
+  {
+   "id": "letters",
+   "name": {
+    "en": "Letters and reading",
+    "fr": "Lettres et lecture",
+    "rw": "Inyuguti no gusoma"
+   }
+  },
+  {
+   "id": "vocab",
+   "name": {
+    "en": "Words and talking",
+    "fr": "Mots et expression",
+    "rw": "Amagambo no kuvuga"
+   }
+  },
+  {
+   "id": "listen",
+   "name": {
+    "en": "Listening",
+    "fr": "Écouter",
+    "rw": "Kumva"
+   }
+  },
+  {
+   "id": "counting",
+   "name": {
+    "en": "Counting",
+    "fr": "Compter",
+    "rw": "Kubara"
+   }
+  },
+  {
+   "id": "addsub",
+   "name": {
+    "en": "Adding and taking away",
+    "fr": "Additionner et soustraire",
+    "rw": "Guteranya no gukuramo"
+   }
+  },
+  {
+   "id": "sharing",
+   "name": {
+    "en": "Sharing equally",
+    "fr": "Partager",
+    "rw": "Kugabanya"
+   }
+  },
+  {
+   "id": "money",
+   "name": {
+    "en": "Money",
+    "fr": "L’argent",
+    "rw": "Amafaranga"
+   }
+  },
+  {
+   "id": "time",
+   "name": {
+    "en": "Time",
+    "fr": "Le temps",
+    "rw": "Igihe"
+   }
+  },
+  {
+   "id": "direction",
+   "name": {
+    "en": "Directions",
+    "fr": "Les directions",
+    "rw": "Amerekezo"
+   }
+  },
+  {
+   "id": "compare",
+   "name": {
+    "en": "Comparing",
+    "fr": "Comparer",
+    "rw": "Kugereranya"
+   }
+  },
+  {
+   "id": "shapes",
+   "name": {
+    "en": "Shapes",
+    "fr": "Les formes",
+    "rw": "Amashushongero"
+   }
+  },
+  {
+   "id": "colours",
+   "name": {
+    "en": "Colours",
+    "fr": "Les couleurs",
+    "rw": "Amabara"
+   }
+  },
+  {
+   "id": "patterns",
+   "name": {
+    "en": "Patterns",
+    "fr": "Les suites logiques",
+    "rw": "Uruhererekane"
+   }
+  },
+  {
+   "id": "memory",
+   "name": {
+    "en": "Memory",
+    "fr": "La mémoire",
+    "rw": "Kwibuka"
+   }
+  },
+  {
+   "id": "logic",
+   "name": {
+    "en": "Thinking and sorting",
+    "fr": "Réfléchir et classer",
+    "rw": "Gutekereza no gutandukanya"
+   }
+  },
+  {
+   "id": "science",
+   "name": {
+    "en": "Nature and science",
+    "fr": "Nature et sciences",
+    "rw": "Ibidukikije"
+   }
+  },
+  {
+   "id": "health",
+   "name": {
+    "en": "Health and hygiene",
+    "fr": "Santé et hygiène",
+    "rw": "Ubuzima n’isuku"
+   }
+  },
+  {
+   "id": "body",
+   "name": {
+    "en": "My body",
+    "fr": "Mon corps",
+    "rw": "Umubiri wanjye"
+   }
+  },
+  {
+   "id": "social",
+   "name": {
+    "en": "Family and community",
+    "fr": "Famille et communauté",
+    "rw": "Umuryango n’aho dutuye"
+   }
+  },
+  {
+   "id": "emotion",
+   "name": {
+    "en": "Feelings",
+    "fr": "Les émotions",
+    "rw": "Ibyiyumvo"
+   }
+  },
+  {
+   "id": "safety",
+   "name": {
+    "en": "Staying safe",
+    "fr": "Sécurité",
+    "rw": "Umutekano"
+   }
+  },
+  {
+   "id": "kindness",
+   "name": {
+    "en": "Kindness and manners",
+    "fr": "Gentillesse et politesse",
+    "rw": "Ineza n’ikinyabupfura"
+   }
+  },
+  {
+   "id": "motor",
+   "name": {
+    "en": "Hands and fingers",
+    "fr": "Mains et doigts",
+    "rw": "Gukoresha intoki"
+   }
+  },
+  {
+   "id": "move",
+   "name": {
+    "en": "Moving the body",
+    "fr": "Bouger le corps",
+    "rw": "Imiyego y’umubiri"
+   }
+  },
+  {
+   "id": "music",
+   "name": {
+    "en": "Music and rhythm",
+    "fr": "Musique et rythme",
+    "rw": "Umuziki n’injyana"
+   }
+  },
+  {
+   "id": "creative",
+   "name": {
+    "en": "Creating",
+    "fr": "Créer",
+    "rw": "Guhanga"
+   }
+  }
+ ]
+}

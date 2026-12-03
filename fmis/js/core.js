@@ -8,24 +8,40 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 /* ---------- storage: Electron and Android bridges, or the browser ---------- */
 const Store = {
+  /* Browser: IndexedDB (no 5 MB limit, so photos and audio fit), migrated from the old localStorage copy. Windows and Android: their own file bridge. */
+  _idb: null,
+  _open() {
+    if (this._idb) return this._idb;
+    this._idb = new Promise((res) => { try { const r = indexedDB.open('fmis', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); r.onblocked = () => res(null); } catch (e) { res(null); } });
+    return this._idb;
+  },
+  async _get() { const db = await this._open(); if (!db) return undefined; return new Promise((res) => { try { const q = db.transaction('kv').objectStore('kv').get('db'); q.onsuccess = () => res(q.result === undefined ? null : q.result); q.onerror = () => res(undefined); } catch (e) { res(undefined); } }); },
+  async _put(data) { const db = await this._open(); if (!db) return false; return new Promise((res) => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(data, 'db'); tx.oncomplete = () => res(true); tx.onerror = tx.onabort = () => res(false); } catch (e) { res(false); } }); },
+  async _persist(db) {
+    if (window.api) { const ok = await window.api.save(db); if (ok === false) toastSafe('Could not save. Free some space on this device.'); return; }
+    const copy = JSON.parse(JSON.stringify(db));                           // a snapshot, so later edits cannot change what is being written
+    if (await this._put(copy)) { try { localStorage.removeItem('fmis-db'); } catch (e) { /* ignore */ } return; }
+    try { localStorage.setItem('fmis-db', JSON.stringify(db)); } catch (e) { toastSafe('Could not save. Free some space on this device.'); }
+  },
   async load() {
     if (window.api) return await window.api.load();
-    try { return JSON.parse(localStorage.getItem('fmis-db')); } catch { return null; }
+    const fromIdb = await this._get();
+    if (fromIdb) return fromIdb;
+    try { const old = JSON.parse(localStorage.getItem('fmis-db')); if (old && fromIdb !== undefined) this._put(old); return old; } catch { return null; }
   },
-  _t: null,
-  save(db) {
-    clearTimeout(this._t);
-    this._t = setTimeout(() => { try { if (window.api) window.api.save(db); else localStorage.setItem('fmis-db', JSON.stringify(db)); } catch (e) { toastSafe('Could not save. Free some space on this device.'); } }, 250);
-  },
-  flush(db) { clearTimeout(this._t); try { if (window.api) window.api.save(db); else localStorage.setItem('fmis-db', JSON.stringify(db)); } catch (e) { /* ignore */ } },
+  async clear() { if (window.api) return window.api.save(null); const db = await this._open(); if (db) await new Promise((res) => { try { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete('db'); tx.oncomplete = tx.onerror = tx.onabort = () => res(); } catch (e) { res(); } }); try { localStorage.removeItem('fmis-db'); } catch (e) { /* ignore */ } },
+  _t: null, _cur: null,
+  save(db) { this._cur = db; clearTimeout(this._t); this._t = setTimeout(() => { if (this._cur) this._persist(this._cur); }, 250); },
+  flush(db) { clearTimeout(this._t); this._cur = db || this._cur; if (this._cur) this._persist(this._cur); },
+  cancel() { clearTimeout(this._t); this._cur = null; },
 };
 const toastSafe = (m) => { try { toast(m, true); } catch (e) { /* ui not ready */ } };
 
 /* ---------- languages ---------- */
 const LANGS = { en: 'English', fr: 'Français', rw: 'Ikinyarwanda' };
 const TR = {
-  fr: { dashboard: 'Tableau de bord', team: 'Équipe', projects: 'Projets', tasks: 'Tâches', forms: 'Formulaires', collect: 'Collecte', submissions: 'Réponses', attendance: 'Présence', map: 'Carte', messages: 'Messages', reports: 'Rapports', performance: 'Performance', library: 'Bibliothèque', certificates: 'Certificats', audit: 'Journal', settings: 'Paramètres', profile: 'Profil', signout: 'Déconnexion', save: 'Enregistrer', cancel: 'Annuler', search: 'Rechercher…', overview: 'Vue d’ensemble', field: 'Terrain', manage: 'Gestion', admin: 'Administration', welcome: 'Bienvenue', new: 'Nouveau', status: 'Statut', name: 'Nom', role: 'Rôle', close: 'Fermer', delete: 'Supprimer', edit: 'Modifier', export: 'Exporter' },
-  rw: { dashboard: 'Ibigenderwaho', team: 'Ikipe', projects: 'Imishinga', tasks: 'Imirimo', forms: 'Impapuro', collect: 'Gukusanya', submissions: 'Ibyakusanyijwe', attendance: 'Kuboneka', map: 'Ikarita', messages: 'Ubutumwa', reports: 'Raporo', performance: 'Imikorere', library: 'Ibitabo', certificates: 'Impamyabumenyi', audit: 'Amateka', settings: 'Igenamiterere', profile: 'Umwirondoro', signout: 'Sohoka', save: 'Bika', cancel: 'Hagarika', search: 'Shakisha…', overview: 'Incamake', field: 'Mu murima', manage: 'Imicungire', admin: 'Ubuyobozi', welcome: 'Murakaza neza', new: 'Gishya', status: 'Uko bimeze', name: 'Izina', role: 'Inshingano', close: 'Funga', delete: 'Siba', edit: 'Hindura', export: 'Sohora' },
+  fr: { dashboard: 'Tableau de bord', team: 'Équipe', projects: 'Projets', tasks: 'Tâches', forms: 'Formulaires', collect: 'Collecte', submissions: 'Réponses', attendance: 'Présence', map: 'Carte', messages: 'Messages', reports: 'Rapports', performance: 'Performance', library: 'Bibliothèque', certificates: 'Certificats', audit: 'Journal', settings: 'Paramètres', profile: 'Profil', signout: 'Déconnexion', save: 'Enregistrer', cancel: 'Annuler', search: 'Rechercher…', overview: 'Vue d’ensemble', field: 'Terrain', manage: 'Gestion', admin: 'Administration', welcome: 'Bienvenue', new: 'Nouveau', status: 'Statut', name: 'Nom', role: 'Rôle', close: 'Fermer', delete: 'Supprimer', edit: 'Modifier', export: 'Exporter', help: 'Aide' },
+  rw: { dashboard: 'Ibigenderwaho', team: 'Ikipe', projects: 'Imishinga', tasks: 'Imirimo', forms: 'Impapuro', collect: 'Gukusanya', submissions: 'Ibyakusanyijwe', attendance: 'Kuboneka', map: 'Ikarita', messages: 'Ubutumwa', reports: 'Raporo', performance: 'Imikorere', library: 'Ibitabo', certificates: 'Impamyabumenyi', audit: 'Amateka', settings: 'Igenamiterere', profile: 'Umwirondoro', signout: 'Sohoka', save: 'Bika', cancel: 'Hagarika', search: 'Shakisha…', overview: 'Incamake', field: 'Mu murima', manage: 'Imicungire', admin: 'Ubuyobozi', welcome: 'Murakaza neza', new: 'Gishya', status: 'Uko bimeze', name: 'Izina', role: 'Inshingano', close: 'Funga', delete: 'Siba', edit: 'Hindura', export: 'Sohora', help: 'Ubufasha' },
 };
 let LANG = 'en';
 const t = (k, fallback) => (TR[LANG] && TR[LANG][k]) || fallback || k.charAt(0).toUpperCase() + k.slice(1);
@@ -63,7 +79,7 @@ const fdate = (ts, o) => { if (!ts) return '—'; const d = new Date(ts); o = o 
 const ftime = (ts) => (ts ? new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false }) : '');
 const fdt = (ts) => (ts ? fdate(ts) + ' ' + ftime(ts) : '—');
 const ago = (ts) => { const m = Math.floor((Date.now() - ts) / 60000); if (m < 1) return 'now'; if (m < 60) return m + ' min ago'; const h = Math.floor(m / 60); if (h < 24) return h + ' h ago'; const d = Math.floor(h / 24); return d < 30 ? d + ' d ago' : fdate(ts); };
-const toInputDate = (ts) => new Date(ts).toISOString().slice(0, 10);
+const toInputDate = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };   // the local calendar day, not the UTC one
 const fromInputDate = (s) => (s ? new Date(s + 'T12:00:00').getTime() : null);
 const dayStart = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const initials = (n) => String(n || '?').split(' ').filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -82,7 +98,7 @@ async function makeCred(pin) { const salt = uid(); return { salt, pinHash: await
 /* ---------- data model ----------
    org, members, projects, tasks, forms, submissions, checkins, messages, reports, library, certificates, audit  (all synced)
    prefs, seq, notes                                                                                           (this device only) */
-const COLLECTIONS = ['members', 'projects', 'tasks', 'forms', 'submissions', 'checkins', 'messages', 'reports', 'library', 'certificates', 'audit'];
+const COLLECTIONS = ['members', 'projects', 'tasks', 'forms', 'submissions', 'checkins', 'messages', 'reports', 'library', 'certificates', 'audit', 'leaves', 'equipment', 'stockmoves'];
 const STATUS = {
   task: { TODO: 'To do', DOING: 'In progress', DONE: 'Done', BLOCKED: 'Blocked' },
   project: { PLANNING: 'Planning', ACTIVE: 'Active', PAUSED: 'Paused', DONE: 'Completed' },
@@ -92,8 +108,9 @@ const STATUS = {
   member: { ACTIVE: 'Active', INACTIVE: 'Inactive' },
 };
 const PRIORITY = { LOW: 'Low', NORMAL: 'Normal', HIGH: 'High', URGENT: 'Urgent' };
-const FIELD_TYPES = { text: 'Short text', longtext: 'Long text', number: 'Number', decimal: 'Decimal number', date: 'Date', time: 'Time', datetime: 'Date and time', choice: 'Single choice', multi: 'Multiple choice', yesno: 'Yes / No', rating: 'Rating (1 to 5)', gps: 'GPS location', photo: 'Photo', audio: 'Audio recording', barcode: 'Barcode / QR code', phone: 'Phone number', note: 'Note (instructions, no answer)' };
-const REPORT_TYPES = { DAILY: 'Daily report', WEEKLY: 'Weekly report', INCIDENT: 'Incident', CHALLENGE: 'Challenge or need', SUCCESS: 'Success story' };
+const FIELD_TYPES = { text: 'Short text', longtext: 'Long text', number: 'Number', decimal: 'Decimal number', date: 'Date', time: 'Time', datetime: 'Date and time', choice: 'Single choice', multi: 'Multiple choice', yesno: 'Yes / No', rating: 'Rating (1 to 5)', gps: 'GPS location', photo: 'Photo', audio: 'Audio recording', barcode: 'Barcode / QR code', phone: 'Phone number', signature: 'Signature (finger or mouse)', calc: 'Calculated (formula)', rwloc: 'Rwanda location (province, district, sector)', note: 'Note (instructions, no answer)' };
+const REPORT_TYPES = { DAILY: 'Daily report', WEEKLY: 'Weekly report', INCIDENT: 'Incident', CHALLENGE: 'Challenge or need', SUCCESS: 'Success story', EXPENSE: 'Expense claim' };
+const isMedia = (t) => t === 'photo' || t === 'audio' || t === 'signature';        // answers that are stored as data URLs (big)
 
 function migrate() {
   DB.org = DB.org || { name: 'My workspace', sector: '', country: 'Rwanda', createdAt: Date.now() };
@@ -106,11 +123,14 @@ function audit(action, details) { DB.audit.unshift({ id: uid(), action, details:
 function commit() { Store.save(DB); if (window.Cloud) Cloud.changed(); }
 
 /* ---------- selectors ---------- */
+// supervisor hierarchy: once anyone has a "reports to", a supervisor works with their own team (the server enforces the same rule)
+const hierarchyOn = () => DB.members.some((m) => m.supervisorId);
+const inScope = (mid) => { if (!SESSION || SESSION.role !== 'SUPERVISOR' || !hierarchyOn()) return true; if (mid === SESSION.id) return true; const m = DB.members.find((x) => x.id === mid); return !!m && m.supervisorId === SESSION.id; };
 const S = {
   member: (id) => DB.members.find((m) => m.id === id),
   name: (id) => (S.member(id) || { name: 'Unknown' }).name,
   active: () => DB.members.filter((m) => m.status !== 'INACTIVE'),
-  agents: () => DB.members.filter((m) => m.role === 'AGENT' && m.status !== 'INACTIVE'),
+  agents: () => DB.members.filter((m) => m.role === 'AGENT' && m.status !== 'INACTIVE' && inScope(m.id)),
   project: (id) => DB.projects.find((p) => p.id === id),
   form: (id) => DB.forms.find((f) => f.id === id),
   tasksOf: (mid) => DB.tasks.filter((t) => t.assigneeId === mid),
@@ -189,7 +209,7 @@ function parseCSV(text) {
 const PRINT_CSS = `body{font-family:Segoe UI,Arial,sans-serif;color:#10222b;margin:0;padding:30px;font-size:12px}h1{margin:0;font-size:22px;color:#0a3f5c}h2{font-size:14px;margin:20px 0 8px;color:#0a3f5c;border-bottom:2px solid #f5a623;padding-bottom:4px}
 .top{display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #0f8a8f;padding-bottom:10px;margin-bottom:14px}.muted{color:#5a6f78}table{width:100%;border-collapse:collapse}th{background:#0a3f5c;color:#fff;text-align:left;padding:6px 8px;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #dfe9ed}tr:nth-child(even) td{background:#f4f9fa}.r{text-align:right}.kpis{display:flex;gap:10px;margin:10px 0;flex-wrap:wrap}.k{flex:1;min-width:110px;background:#eef7f8;border-left:4px solid #f5a623;padding:9px;border-radius:6px}.k b{display:block;font-size:17px;color:#0a3f5c}.foot{margin-top:26px;color:#5a6f78;font-size:10px;text-align:center}.cert{border:8px double #0f8a8f;padding:50px;text-align:center;margin:30px}.cert h1{font-size:38px}.cert .big{font-size:30px;font-weight:800;color:#0a3f5c;margin:18px 0}`;
 function printShell(title, body) {
-  return `<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body><div class="top"><div style="display:flex;gap:12px;align-items:center"><img src="${LOGO_DATA}" alt="" width="44" height="44"><div><h1>${esc(DB.org.name)}</h1><div class="muted">${esc([DB.org.sector, DB.org.country].filter(Boolean).join(' · '))}</div></div></div><div style="text-align:right"><b>${esc(title)}</b><div class="muted">Generated ${fdate(Date.now())}</div></div></div>${body}<div class="foot">Generated by FMIS · Field Management Information System</div></body></html>`;
+  return `<html><head><meta charset="utf-8"><title>${esc(title)}</title><style>${PRINT_CSS}</style></head><body><div class="top"><div style="display:flex;gap:12px;align-items:center"><img src="${orgLogo()}" alt="" width="44" height="44"><div><h1>${esc(DB.org.name)}</h1><div class="muted">${esc([DB.org.sector, DB.org.country].filter(Boolean).join(' · '))}</div></div></div><div style="text-align:right"><b>${esc(title)}</b><div class="muted">Generated ${fdate(Date.now())}</div></div></div>${body}<div class="foot">Generated by FMIS · Field Management Information System</div></body></html>`;
 }
 async function printDoc(name, title, body, raw) {
   const html = raw ? body : printShell(title, body);
@@ -278,6 +298,7 @@ async function buildDemo() {
     { id: 'l2', title: 'Uganda Bureau of Statistics: Survey methodology', category: 'References', kind: 'link', body: '', url: 'https://www.ubos.org', at: now - 20 * DAY, by: 'm2' }];
   const certificates = [{ id: 'c1', memberId: 'm6', title: 'Refresher training completed', detail: 'Completed the two-day enumerator refresher training with distinction.', issuedBy: 'm2', at: now - 10 * DAY, serial: 'CERT-0001' }];
   DB = { v: 1, org, members, projects, tasks, forms, submissions, checkins, messages, reports, library, certificates, audit: [{ id: uid(), action: 'Workspace created', details: 'Demo workspace', by: 'System', byId: null, at: now - 40 * DAY }], seq: { cert: 1 }, notes: [], prefs: { theme: 'light', lang: 'en', lastUser: null, read: {} }, demo: true };
+  if (typeof enrichDemo === 'function') enrichDemo(DB);
   return DB;
 }
 async function buildEmpty(orgInfo, admin) {

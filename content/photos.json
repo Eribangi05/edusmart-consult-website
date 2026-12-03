@@ -1,0 +1,78 @@
+{
+ "team-group": {
+  "file": "assets/photos/team-group.webp",
+  "alt": "The EduSmart Consult team"
+ },
+ "office-building": {
+  "file": "assets/photos/office-building.webp",
+  "alt": "The EduSmart Consult office building"
+ },
+ "classroom-tablet": {
+  "file": "assets/photos/classroom-tablet.webp",
+  "alt": "A teacher helping a pupil with a tablet in a classroom"
+ },
+ "data-analysis": {
+  "file": "assets/photos/data-analysis.webp",
+  "alt": "A researcher reviewing charts on a computer screen"
+ },
+ "developer": {
+  "file": "assets/photos/developer.webp",
+  "alt": "A software developer working on a laptop"
+ },
+ "training-session": {
+  "file": "assets/photos/training-session.webp",
+  "alt": "A trainer leading a workshop for a group of adults"
+ },
+ "field-survey": {
+  "file": "assets/photos/field-survey.webp",
+  "alt": "Two field workers collecting data on a tablet"
+ },
+ "digital-learning": {
+  "file": "assets/photos/digital-learning.webp",
+  "alt": "Books, a mortarboard and digital learning icons"
+ },
+ "graduate": {
+  "file": "assets/photos/graduate.webp",
+  "alt": "A smiling graduate holding her certificate"
+ },
+ "pupil-hand-up": {
+  "file": "assets/photos/pupil-hand-up.webp",
+  "alt": "A pupil raising her hand in a classroom"
+ },
+ "me-board": {
+  "file": "assets/photos/me-board.webp",
+  "alt": "A researcher at a desk beside a monitoring and evaluation board"
+ },
+ "elearning": {
+  "file": "assets/photos/elearning.webp",
+  "alt": "A learner with headphones studying on a laptop in a library"
+ },
+ "field-interview": {
+  "file": "assets/photos/field-interview.webp",
+  "alt": "A field officer using a tablet while speaking with a community member"
+ },
+ "team-laptop": {
+  "file": "assets/photos/team-laptop.webp",
+  "alt": "Four colleagues working together around a laptop"
+ },
+ "consultation": {
+  "file": "assets/photos/consultation.webp",
+  "alt": "A consultant advising a client at a desk"
+ },
+ "digital-hand": {
+  "file": "assets/photos/digital-hand.webp",
+  "alt": "A hand holding a glowing open book surrounded by technology icons"
+ },
+ "graduates": {
+  "file": "assets/photos/graduates.webp",
+  "alt": "Graduates in caps and gowns"
+ },
+ "coding": {
+  "file": "assets/photos/coding.webp",
+  "alt": "A developer at a desk with two monitors of code"
+ },
+ "happy-pupils": {
+  "file": "assets/photos/happy-pupils.webp",
+  "alt": "Smiling primary school pupils together"
+ }
+}
