@@ -62,7 +62,7 @@ Tested in headless Chromium against the repo files. Speed numbers use a local se
 - axe could not judge about 60 text/background pairs on the homepage because of gradients and decorative layers. Check by eye.
 - 18 titles over 70 characters and 50 descriptions over 170 characters may be cut off in search results.
 - Kinyarwanda wording added in this pass (titles reuse existing page headings; the two descriptions are new) should be reviewed by a native speaker.
-- Cloudflare Pages build fails on `main` too, probably because of the 78 MB `assets/downloads/Ikimina-Setup-1.2.1.exe` (limit 25 MB per file).
+- The 78 MB Ikimina installer was moved to the Cloudflare R2 bucket and is now served from `https://downloads.edusmartconsult.com/Ikimina-Setup-1.2.1.exe`; it was removed from the repository (it was the only file over the 25 MB Cloudflare Pages limit). It remains in the git history. The Ikimina Android file (6.8 MB) stays in `assets/downloads/`.
 
 ## Pages whose whole content is still English in /fr and /rw (needs full translation by a person)
 
