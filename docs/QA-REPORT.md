@@ -55,6 +55,16 @@ Tested in headless Chromium against the repo files. Speed numbers use a local se
 - Tests: every animated block appears after scrolling on 8 pages in 3 languages; jumping to a section and scrolling back leaves nothing invisible; counters climb to the true numbers; hover, switch on/off, reload memory and "reduce motion" devices all behave; no JavaScript errors; axe 0 violations.
 - Known: pages whose content starts right under the header (contact form) have no scroll reveals by design; forms are never faded in.
 
+## Added on 3 December 2026: use the whole laptop screen
+
+Reported: on a laptop the content sat in a narrow column with wide empty strips on both sides, the floating buttons sat alone in those strips, and the clock banner took a full extra row.
+- The content column was fixed at 1160 px. It now follows the screen: 1376 px at 1536 wide (was 24% empty, now 10%), 1600 px at 1920 wide (was 40% empty, now 17%). Phones, small tablets and 1280 px screens are unchanged.
+- The side margins stay 60 to 80 px so the floating buttons sit inside them; an audit at 1536x730, 1440x900, 1366x768 and 1280x720 on four pages found 0 cases of a button covering content.
+- On screens under 960 px tall the top banner is one slim line (32 px, was 42) and, on wide screens, the header is slimmer (62 px, was 82). Together 94 px instead of 124 px at 1536x730.
+- The hero photo is capped at 36% of the screen height on laptops, so the hero buttons end 551 to 773 px down on every laptop size tested, in English, French and Kinyarwanda.
+- Plain paragraphs keep a comfortable line length (84 characters) inside the wider column.
+- Tests: no sideways scroll on 12 pages at 5 widths, axe 0 violations (the phone link in the slim banner was enlarged to meet the 24 px tap-target rule).
+
 ## Open items
 
 - Homepage mobile LCP is 3.0 to 3.3 s on throttled 4G. The intro text waits on four stylesheets and a font. Next step would be inlining critical CSS, which needs a build step and was not done blind.

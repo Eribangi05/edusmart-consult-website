@@ -471,3 +471,30 @@ html.mv-ok .hero-visual img.ph{animation:mvZoom 1.8s cubic-bezier(.2,.7,.2,1) bo
   ::view-transition-old(root),::view-transition-new(root){animation-duration:.22s}
   .site-header{view-transition-name:site-header}
 }
+
+/* ===== Use the screen: the content column now follows the screen on laptops and large monitors (it was fixed at 1160px, which left
+   a quarter of a laptop screen and up to 40% of a big monitor empty). The side margins stay wide enough (about 70 to 80px) to hold
+   the floating buttons, so those never sit on top of the content. Phones and small tablets are unchanged. ===== */
+:root{--gutter:clamp(16px,5.2vw,80px)}
+.container{width:max(min(1160px,92%),min(1600px,calc(100% - 2 * var(--gutter))))}
+/* long plain paragraphs keep a comfortable line length inside the wider column */
+main section > .container > p:not([class]),main section > .container > ul:not([class]),main section > .container > ol:not([class]){max-width:84ch}
+/* laptops (short screens): slimmer top banner and header, and a hero photo that does not push the rest down */
+@media(min-width:941px) and (max-height:960px){
+  .tb-in{min-height:32px;padding-bottom:2px}
+  .tb-clock{gap:.45rem}
+  .tb-clock .ico,.tb-call .ico{width:24px;height:24px}
+  .tb-call{display:inline-flex;align-items:center;min-height:28px}
+  .tb-clock .ico svg,.tb-call .ico svg{width:14px;height:14px}
+  .tb-clock span:not(.ico){flex-direction:row;align-items:baseline;gap:.5rem}
+  .tb-clock small{font-size:.72rem}
+}
+@media(min-width:1421px) and (max-height:960px){
+  .brand img{height:50px;width:auto}
+  .nav-wrap{padding:.35rem 0}
+}
+@media(min-width:901px) and (max-height:860px){
+  .hero-visual img.ph{width:100%;max-height:36vh;object-fit:cover}
+}
+/* on laptops the side margins are about 60 to 80px: keep the floating buttons fully inside them */
+@media(min-width:761px) and (max-width:1400px){:root{--edge:8px}}
