@@ -65,6 +65,14 @@ Reported: on a laptop the content sat in a narrow column with wide empty strips 
 - Plain paragraphs keep a comfortable line length (84 characters) inside the wider column.
 - Tests: no sideways scroll on 12 pages at 5 widths, axe 0 violations (the phone link in the slim banner was enlarged to meet the 24 px tap-target rule).
 
+## Added on 4 December 2026: new Smart School Cloud address
+
+- The "open the online app" buttons (smart-school-cloud, try, smart-school-app, downloads, in EN/FR/RW) now go to `https://smart-school-cloud-sync-y8bj.onrender.com/app/` (the Render service in the "Jean Paul" workspace). Before, they went to the older service in "INGABIRE's workspace". The address lives in one place: `assets/config.js` (`cloud.baseUrl` and `cloud.appPath`).
+- `config.js` is now loaded without a version number on every page, so a later change to it needs only that one file (browsers and the service worker re-check it each time).
+- Not changed on purpose: the FMIS and Amategeko web apps and the FMIS API pages still use the older server, and the Ikimina demo links still use the older Ikimina service. They need a decision first (they have their own accounts on that server).
+- The demo app asks for a personal access code because the server's tester access gate is on (`TESTER_ACCESS_CODES` in the Render service settings). That is a server setting, not a website setting.
+- Heads-up: each enquiry sent through the site's forms is also copied to the Smart School Cloud server (existing behaviour); with this change those copies go to the new server.
+
 ## Open items
 
 - Homepage mobile LCP is 3.0 to 3.3 s on throttled 4G. The intro text waits on four stylesheets and a font. Next step would be inlining critical CSS, which needs a build step and was not done blind.
