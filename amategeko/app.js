@@ -959,7 +959,7 @@ VIEWS.home = function(){
   const groups=[
     ['g_learn',[
       ['sim','🛞',{rw:"Fata ibyemezo mu muhanda, urebe icyo bitera",en:"Make road decisions and see what happens",fr:"Décidez sur la route et voyez le résultat"}],
-      ['play','🧩',{rw:"Imikino 10: umupolisi, amatara, ibyapa, umuvuduko",en:"10 activities: officer, lights, signs, speed",fr:"10 activités : agent, feux, panneaux, vitesse"}],
+      ['play','🧩',{rw:"Imikino 11: umupolisi, amatara, ibyapa, umuvuduko",en:"11 activities: officer, lights, signs, speed",fr:"11 activités : agent, feux, panneaux, vitesse"}],
       ['lessons','📚',{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
       ['study','🔎',{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
       ['flash','🃏',{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
