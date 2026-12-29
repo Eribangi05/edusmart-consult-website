@@ -19,6 +19,7 @@
   var HAND = {
     rest: p('M-5.4-1h10.8c1.4 5 1.6 10 .4 14.500-.7 3.400-3 5.500-5.600 5.500-3.200 0-5-2.200-5.500-5.500-.5-4.500-.5-9.500-.1-14.500z', GLOVE) + ln('M-1.600 10v7M1.800 10v7', LINE, .9) + p('M4.800 2c3 1 4.200 4.500 3.400 8.500-.4 1.800-2.600 1.800-3 0z', GLOVE),
     open: p('M-6-1H6l1.200 11.500c0 2.500-14.400 2.500-14.400 0z', GLOVE) + ln('M-5.400 10.500-6.200 20M-1.900 11.500-2.200 24M1.900 11.500 2.200 24M5.400 10.500 6 20.500', GLOVE, 3.500) + ln('M6.200 3.500C9.500 5 11 8 12 11.500', GLOVE, 3.600) + ln('M-3.600 11.500v7M0 12v8M3.600 11.500v7', LINE, .8) + ln('M-4.500 5.500q4.500 2.500 9 0', LINE, .8),
+    lamp: '<circle cy="25" r="26" fill="#ff2a2a" opacity=".25"/><circle cy="25" r="17" fill="#ff2a2a" opacity=".4"/>' + p('M-4 6h8v8h-8z', '#262f49') + '<circle cy="25" r="11.5" fill="#ff3030" stroke="#262f49" stroke-width="3"/><circle cx="-3" cy="21" r="3" fill="#ffc0c0"/>' + p('M-6-1H6l1 8c0 5-14 5-14 0z', GLOVE),
     flat: p('M-5-1H5l.8 8c0 6-1.200 11-3 14.500-1 1.800-3.600 1.800-4.600 0C-4.600 17-6 12-5.800 7z', GLOVE) + ln('M5 3c2.500 1.500 3.200 4 3 7', GLOVE, 3)
   };
   function arm(x, y, sh, el, wr, hand, flip) {
@@ -63,6 +64,7 @@
     stop_front: { L: 'to', R: DOWN_R },
     beckon: { L: DOWN_L, R: [{ k: -62, a: -56, b: -66, m: 'wave' }, { k: -88, a: -40, b: -128, m: 'wave' }, { k: -14, a: 12, b: -34, m: 'wave' }, 'open'] },
     slow: { L: DOWN_L, R: [{ k: -76, a: -96, b: -58, m: 'wave' }, { k: -8, a: -10, b: -4, m: 'wave' }, { k: 4, a: 14, b: -8, m: 'wave' }, 'flat'] },
+    lamp: { L: DOWN_L, R: [{ k: -58, a: -34, b: -82, m: 'wave' }, { k: -10, a: -4, b: -16, m: 'wave' }, 0, 'lamp'] },
     side: { side: 1 }, side_arms: { side: 1, near: 1 }
   };
   POSES.go = POSES.beckon;

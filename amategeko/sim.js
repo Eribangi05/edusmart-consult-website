@@ -246,5 +246,5 @@
   var GRIP = { dry: 17.7 * .3048, wet: 13.8 * .3048 };
   function stopping(kmh, reaction, grip, slope) { var v = kmh / 3.6, a = GRIP[grip] + 9.81 * (slope || 0) / 100, r = v * reaction, b = v * v / (2 * a); return { reaction: r, braking: b, total: r + b }; }
 
-  window.Sim = { mount: mount, stopping: stopping, curve: curve, route: route, GRIP: GRIP };
+  window.Sim = { art: { body: body, ground: ground }, mount: mount, stopping: stopping, curve: curve, route: route, GRIP: GRIP };
 })();

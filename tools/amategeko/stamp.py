@@ -5,7 +5,7 @@ pictures and documents in assets.json for "save everything for offline use"."""
 import hashlib, json, os, re, sys
 
 W = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "amategeko")
-CODE = ["styles.css", "web.css", "theme.css", "icons.js", "web-shim.js", "cloud.js", "engine.js", "reader.js", "officer.js", "diagrams.js", "sim.js", "simview.js", "guide.js", "boot.js", "app.js", "manifest.webmanifest"]
+CODE = ["styles.css", "web.css", "theme.css", "icons.js", "web-shim.js", "cloud.js", "engine.js", "reader.js", "officer.js", "diagrams.js", "sim.js", "simview.js", "play.js", "plays.js", "guide.js", "boot.js", "app.js", "manifest.webmanifest"]
 DATA = ["data/" + n + ".json" for n in ("questions", "signs", "glossary", "lessons", "gazette", "meta", "register", "sims")]
 ICONS = ["assets/icons/appicon.png", "assets/icons/app-192.png", "assets/photos/road.svg", "assets/fonts/inter.woff2"]
 
