@@ -263,28 +263,6 @@ const ROAD = '<rect width="120" height="80" fill="#41474e"/>';
 const LIGHT = c=>`<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/>`+
   `<circle cx="60" cy="20" r="10" fill="${c[0]}"/><circle cx="60" cy="40" r="10" fill="${c[1]}"/><circle cx="60" cy="60" r="10" fill="${c[2]}"/>`;
 const DIM={r:'#4a1d1f',a:'#4a3a12',g:'#153a1c'}, ON={r:'#e5484d',a:'#ffb020',g:'#1db954'};
-// Traffic officer, facing the viewer - a solid figure, not stick lines. Body is drawn first,
-// then each arm is a jacketed upper-arm (blue) + skin forearm + a rounded white glove.
-const COP_BODY =
-  // legs + shoes
-  '<rect x="52" y="58" width="7" height="18" rx="3" fill="#0f1f52"/><rect x="61" y="58" width="7" height="18" rx="3" fill="#0f1f52"/>'+
-  '<rect x="49" y="73" width="12" height="5" rx="2.5" fill="#08122e"/><rect x="59" y="73" width="12" height="5" rx="2.5" fill="#08122e"/>'+
-  // jacket (torso), rounded shoulders, sash, belt
-  '<path d="M46 41 Q46 35 52 35 L68 35 Q74 35 74 41 L72 58 Q72 60 70 60 L50 60 Q48 60 48 58 Z" fill="#1c3aa9"/>'+
-  '<circle cx="49" cy="41" r="6.5" fill="#1c3aa9"/><circle cx="71" cy="41" r="6.5" fill="#1c3aa9"/>'+
-  '<rect x="48" y="41" width="24" height="5" fill="#ffd24a"/><rect x="49" y="54" width="22" height="4" fill="#0f1f52"/>'+
-  // neck + head
-  '<rect x="56" y="30" width="8" height="6" fill="#e6b58c"/>'+
-  '<circle cx="60" cy="23" r="8.5" fill="#e6b58c"/>'+
-  // cap dome + peak + badge
-  '<path d="M50 17 Q50 8 60 8 Q70 8 70 17 Z" fill="#0f1f52"/><rect x="46" y="16" width="28" height="4" rx="2" fill="#08122e"/><rect x="57" y="10" width="6" height="4" rx="1" fill="#ffd24a"/>';
-const GLOVE = (x,y,r=6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#0f1f52" stroke-width="1.5"/>`;
-// A full arm: jacketed upper arm (shoulder→elbow) + skin forearm (elbow→hand) + gloved hand.
-const arm = (sx,sy,ex,ey,hx,hy) =>
-  `<polyline points="${sx},${sy} ${ex},${ey}" fill="none" stroke="#1c3aa9" stroke-width="11" stroke-linecap="round"/>`+
-  `<polyline points="${ex},${ey} ${hx},${hy}" fill="none" stroke="#e6b58c" stroke-width="9" stroke-linecap="round"/>`+
-  GLOVE(hx,hy);
-const ARM_DOWN_L = arm(49,42, 47,51, 46,60);   // resting left arm along the body
 const MK_SVG = {
   solid_white: ROAD+'<rect x="57" y="8" width="6" height="64" fill="#fff"/>',
   broken_white: ROAD+'<rect x="57" y="8" width="6" height="16" fill="#fff"/><rect x="57" y="32" width="6" height="16" fill="#fff"/><rect x="57" y="56" width="6" height="16" fill="#fff"/>',
@@ -309,27 +287,11 @@ const MK_SVG = {
   light_arrow_straight: LIGHT([DIM.r,DIM.a,'#15181c'])+'<polygon points="60,50 70,62 63,62 63,70 57,70 57,62 50,62" fill="#1db954"/>',
   light_ped_stop: '<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/><circle cx="60" cy="22" r="6" fill="#e5484d"/><rect x="56" y="30" width="8" height="20" rx="3" fill="#e5484d"/><rect x="52" y="34" width="16" height="6" rx="3" fill="#e5484d"/><rect x="55" y="48" width="4" height="16" fill="#e5484d"/><rect x="61" y="48" width="4" height="16" fill="#e5484d"/>',
   light_ped_go: '<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/><circle cx="58" cy="20" r="6" fill="#1db954"/><rect x="55" y="28" width="8" height="18" rx="3" fill="#1db954" transform="rotate(8 59 37)"/><rect x="52" y="30" width="14" height="5" rx="2" fill="#1db954" transform="rotate(20 59 32)"/><rect x="54" y="44" width="5" height="18" fill="#1db954" transform="rotate(18 56 53)"/><rect x="60" y="44" width="5" height="18" fill="#1db954" transform="rotate(-14 62 53)"/>',
-  // One arm raised straight up = everyone stops.
-  police_stop_all: COP_BODY+ARM_DOWN_L+arm(71,41, 72,27, 72,11),
-  // Both arms straight out sideways = traffic to front/back stops, sides may go.
-  police_arms_side: COP_BODY+arm(49,41, 35,41, 22,41)+arm(71,41, 85,41, 98,41),
-  // One arm raised with an open palm facing the viewer = stop, you in front.
-  police_stop_front: COP_BODY+ARM_DOWN_L+
-    `<polyline points="71,41 78,31 82,24" fill="none" stroke="#1c3aa9" stroke-width="11" stroke-linecap="round"/>`+
-    `<polyline points="82,24 83,20" fill="none" stroke="#e6b58c" stroke-width="9" stroke-linecap="round"/>`+
-    '<rect x="76" y="8" width="15" height="15" rx="5" fill="#fff" stroke="#0f1f52" stroke-width="1.5"/>'+
-    [80,83.5,87].map(x=>`<line x1="${x}" y1="9" x2="${x}" y2="15" stroke="#0f1f52" stroke-width="1.3" stroke-linecap="round"/>`).join(''),
-  // Forearm brought up across the chest with a curved arrow = beckoning you to proceed.
-  police_beckon: COP_BODY+ARM_DOWN_L+arm(71,41, 76,49, 62,34)+
-    '<path d="M90,28 A 24 24 0 0 1 66 26" fill="none" stroke="#1db954" stroke-width="3.5"/>'+
-    '<polygon points="66,20 66,32 58,26" fill="#1db954"/>',
-  // Arm held out to the side with a flat palm-down hand and an up/down arrow = slow down.
-  police_slow: COP_BODY+ARM_DOWN_L+
-    `<polyline points="71,43 84,46 95,47" fill="none" stroke="#1c3aa9" stroke-width="11" stroke-linecap="round"/>`+
-    '<rect x="93" y="44" width="14" height="6" rx="3" fill="#fff" stroke="#0f1f52" stroke-width="1.5"/>'+
-    '<line x1="100" y1="26" x2="100" y2="40" stroke="#e5484d" stroke-width="3"/><line x1="100" y1="54" x2="100" y2="66" stroke="#e5484d" stroke-width="3"/>'+
-    '<polygon points="100,22 95,31 105,31" fill="#e5484d"/><polygon points="100,70 95,61 105,61" fill="#e5484d"/>',
 };
+// the police signals are drawn by officer.js: a jointed figure that makes the gesture
+const COP_POSE={police_stop_all:'stop_all',police_arms_side:'arms_side',police_stop_front:'stop_front',police_beckon:'beckon',police_slow:'slow'};
+const COP_BACK='<rect x="-60" y="-70" width="320" height="380" fill="#d9e8f6"/><path d="M-60 190V96h34V70h40v60h26v-24h30v84zM170 190v-70h26V84h44v36h20v70z" fill="#bccfe3"/><path d="M-60 188h320v122H-60z" fill="#8fae7d"/><path d="M-60 212h320v98H-60z" fill="#59616f"/><path d="M-60 216h320" stroke="#e9edf3" stroke-width="3"/><path d="M-50 262h44M206 262h44" stroke="#fff" stroke-width="5"/>';
+function mkArt(k){ return COP_POSE[k]?`<svg class="mk-cop" viewBox="-54 -62 308 368" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COP_BACK}${Officer.svg(COP_POSE[k],{inner:1})}</svg>`:`<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[k]||''}</svg>`; }
 function mkName(m){ return m.name[S.lang]||m.name.rw; }
 function mkMeaning(m){ return m.meaning[S.lang]||m.meaning.rw; }
 
@@ -1489,8 +1451,8 @@ VIEWS.markings = function(){
   view().innerHTML=`<div class="chips" id="mkTabs">${MK_GROUPS.map((g,i)=>`<div class="chip ${i===0?'active':''}" data-k="${g}">${loc(MK_GROUP_LABEL[g])}</div>`).join('')}</div><div class="mk-grid" id="mkGrid"></div>`;
   const draw=(g)=>{ document.getElementById('mkGrid').innerHTML=MARKINGS.filter(m=>m.group===g).map(m=>`
     <button type="button" class="mk-card" ${act('speak',mkName(m)+'. '+mkMeaning(m))}>
-      <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[m.kind]||''}</svg>
-      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span></span></button>`).join(''); };
+      ${mkArt(m.kind)}
+      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span>${COP_POSE[m.kind]?`<small class="mk-src">${/stop_all|arms_side/.test(m.kind)?loc({rw:'Ingingo ya 5 y’Iteka 85/01',en:'Article 5, Decree 85/01',fr:'Article 5, arrêté 85/01'}):loc({rw:'Ikoreshwa mu muhanda; ntikiri mu Iteka 85/01',en:'Common practice; not described in Decree 85/01',fr:'Usage courant ; absent de l’arrêté 85/01'})}</small>`:''}</span></button>`).join(''); };
   view().querySelectorAll('#mkTabs .chip').forEach(c=>c.onclick=()=>{ view().querySelectorAll('#mkTabs .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); draw(c.dataset.k); });
   draw('imirongo');
 };
@@ -1504,7 +1466,7 @@ VIEWS.diagrams = function(){
   view().querySelectorAll('.dg-thumb').forEach(x=>Diagrams.mount(x,Diagrams.get(x.dataset.dg),()=>{}).go(1));
 };
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
-window.simOfficer=k=>MK_SVG[k]||'';
+window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
