@@ -250,7 +250,7 @@ const sim = (p, ...a) => p.evaluate((x) => SimView.act(...x), a);
 const option = (p, k) => p.evaluate((n) => document.querySelector(`#smAsk .opt[data-k="${n}"]`).click(), k);
 async function simHome(o) { const x = await signedUp(o); await x.p.click('#tabMore').catch(() => {}); await go(x.p, 'sim'); await x.p.waitForSelector('.sm-card'); return x; }
 test('simulator: list, a wrong and a right answer, the law and back, result, progress after a reload', async () => {
-  const { c, p } = await simHome(); assert.equal(await p.locator('.sm-card').count(), 10); assert.match(await p.innerText('.sm-next'), /good place to start/);
+  const { c, p } = await simHome(); assert.equal(await p.locator('.sm-card').count(), 17); assert.match(await p.innerText('.sm-next'), /good place to start/);
   await p.click('.sm-card >> nth=0'); await p.waitForSelector('#smAsk'); assert.equal(await p.locator('.sm-zone').count(), 2);
   await p.click('#smHint'); assert.ok(await p.isVisible('#smHintT')); await p.locator('.sm-zone >> nth=0').click(); await p.waitForSelector('#smFb .is-bad'); assert.match(await p.innerText('#smFb'), /The right choice/); assert.ok(await p.isVisible('#smWrong'));
   await p.click('.sm-law .btn >> nth=0'); await p.waitForSelector('.rd-top'); await p.evaluate(() => ACTIONS.closeGazette()); await p.waitForSelector('#smFb .is-bad');
@@ -263,7 +263,7 @@ test('simulator: list, a wrong and a right answer, the law and back, result, pro
 test('simulator: every situation of every scenario runs right, wrong and in each mode', async () => {
   const { c, p } = await simHome({ reducedMotion: 'reduce' }), list = JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/data/sims.json'), 'utf8')).sims;
   for (const s of list) {
-    if (s.id === 'hazards') continue;
+    if (s.rounds.some((r) => r.hazards)) continue;
     for (const right of [true, false]) {
       await sim(p, 'open', s.id, right ? 'guided' : 'solo');
       for (let i = 0; i < s.rounds.length; i++) {
@@ -285,7 +285,7 @@ test('simulator: hazards are found by tapping, by the button and listed when mis
 test('simulator: brake laboratory, assessment, challenge, and never during an exam', async () => {
   const { c, p } = await simHome({ reducedMotion: 'reduce' }); await sim(p, 'open', 'distance', 'guided'); await option(p, 1); await p.waitForSelector('#smLab input');
   const d = async () => +(await p.innerText('.sm-svg text[font-size="16"]').catch(() => p.textContent('.sm-svg text[font-size="16"]'))).match(/(\d+) m/)[1], one = await d(); await p.click('[data-key=slope][data-v="-6"]'); assert.ok(await d() > one); await p.locator('#smSpeed').fill('80'); assert.ok(await d() > 2 * one); await p.click('#smRun'); assert.match(await p.innerText('#smNow'), /not enough/);
-  await sim(p, 'mix', 'test'); assert.match(await p.innerText('.sm-dots'), /1\/10/); assert.equal(await p.locator('#smHint').count(), 0); await sim(p, 'mix', 'challenge'); assert.match(await p.innerText('.sm-dots'), /1\/8/); assert.equal(await p.locator('#smAgain:visible').count(), 0);
+  await sim(p, 'mix', 'test'); assert.match(await p.innerText('.sm-dots'), /1\/17/); assert.equal(await p.locator('#smHint').count(), 0); await sim(p, 'mix', 'challenge'); assert.match(await p.innerText('.sm-dots'), /1\/8/); assert.equal(await p.locator('#smAgain:visible').count(), 0);
   await go(p, 'exam'); await p.click('#exStart'); await sim(p, 'open', 'priority', 'guided'); assert.equal(await p.locator('#smAsk').count(), 0); assert.ok(await p.evaluate(() => EX && !EX.done)); assert.deepEqual(p.problems, []); await c.close();
 });
 test('a teacher gives a simulation; the learner sees it, does it, and the teacher sees that it is done', async () => {

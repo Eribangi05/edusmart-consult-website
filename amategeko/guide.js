@@ -146,7 +146,7 @@
     topics: ['📚', 'Kugerageza amasomo yose', 'Practise every topic', 'S’exercer sur tous les thèmes'],
     fixed: ['↻', 'Gukosora ibibazo 10 wari wibeshyeho', 'Put right 10 questions you had missed', 'Corriger 10 questions manquées'],
     half: ['📈', 'Kumenya neza kimwe cya kabiri cy’ibibazo', 'Know half of the questions well', 'Bien connaître la moitié des questions'],
-    known: ['🏁', 'Kumenya neza ibibazo byose', 'Know all the questions well', 'Bien connaître toutes les questions'],
+    known: ['🏅', 'Kumenya neza ibibazo byose', 'Know all the questions well', 'Bien connaître toutes les questions'],
     signs: ['🚸', 'Kumenya ibyapa byose ku makarita', 'Know every sign on the cards', 'Connaître tous les panneaux (cartes)'],
     pass: ['📝', 'Gutsinda ikizamini cy’imyitozo cya mbere', 'Pass a first practice exam', 'Réussir un premier examen blanc'],
     sims: ['🛞', 'Gukora imyitozo yose yo mu muhanda', 'Try every road simulation', 'Essayer toutes les simulations'],
