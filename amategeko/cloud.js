@@ -4,7 +4,7 @@
    Server: the Smart School Cloud (POST /v1/acct/...). Set window.AMG_CLOUD_URL to point at another server. */
 (function () {
   'use strict';
-  var DEFAULT_URL = 'https://smart-school-cloud-sync.onrender.com';
+  var DEFAULT_URL = 'https://smart-school-cloud-sync-y8bj.onrender.com';
   var running = false, timer = null, suppress = false, again = false;
   var status = { state: 'idle', msg: '' };
 

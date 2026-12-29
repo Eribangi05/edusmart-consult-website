@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '../..'), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', webmanifest: 'application/manifest+json', svg: 'image/svg+xml' };
-const CLOUD = 'https://smart-school-cloud-sync.onrender.com/**';
+const CLOUD = 'https://smart-school-cloud-sync-y8bj.onrender.com/**';
 let srv, U, browser, online = true;
 test.before(async () => {
   srv = http.createServer((q, r) => {

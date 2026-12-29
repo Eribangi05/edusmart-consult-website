@@ -3,7 +3,7 @@
    the Smart School Cloud server and kept in this browser, so the app then also works without a connection. */
 (function () {
   'use strict';
-  var CLOUD = 'https://smart-school-cloud-sync.onrender.com';
+  var CLOUD = 'https://smart-school-cloud-sync-y8bj.onrender.com';
   window.AMG_PLATFORM = 'web';
   var SCRIPT = document.currentScript && document.currentScript.src;
   var BASE = SCRIPT ? new URL('.', SCRIPT).href : './';
