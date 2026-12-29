@@ -387,6 +387,7 @@ function weakCatsFrom(qstats, all){
 }
 
 async function persist(){
+  document.documentElement.lang=S.lang;
   const ok=await window.api.setStore({
     lang:S.lang, theme:S.theme, school:S.school, owner:S.owner, textScale:S.textScale,
     accounts:S.accounts, currentPhone:S.currentPhone, progress:S.progress,
@@ -483,7 +484,7 @@ let CONTENT_BUNDLE = null;
 
 // ---------- Boot ----------
 async function boot(){
-  applyTheme();
+  applyTheme(); document.documentElement.lang=S.lang;
   buildLang();
   document.getElementById('themeToggle').onclick = toggleTheme;
   // Node-locked activation: the app is unusable on this computer until a valid
@@ -493,23 +494,22 @@ async function boot(){
   await bootAfterLicense();
 }
 async function activationGate(machineId){
-  gate(`<h2>🔐 ${t('act_title')}</h2>
-    <p class="muted" style="margin:4px 0 14px">${t('act_intro')}</p>
+  gate(`<h1>${t('act_title')}</h1>
+    <p class="g-lead">${t('act_intro')}</p>
     <div class="field"><label>${t('act_machine')}</label>
       <div class="row"><input id="actMid" value="${machineId}" readonly style="flex:1;font-family:monospace;letter-spacing:1px"/>
       <button class="btn ghost sm" id="actCopy">📋</button></div></div>
     <div class="field"><label>${t('act_code')}</label>
       <input id="actCode" placeholder="INGA-XXXX-XXXX-DESK-ROAD" style="font-family:monospace;letter-spacing:1px;text-transform:uppercase"/></div>
     <div class="err" id="actErr"></div>
-    <button class="btn wide" id="actGo">✓ ${t('act_activate')}</button>`);
+    <button class="btn sign wide" id="actGo">${t('act_activate')}</button>`,{again:()=>activationGate(machineId)});
   document.getElementById('actCopy').onclick=()=>{ navigator.clipboard.writeText(machineId); toast('📋 '+machineId); };
   const go=async()=>{
     const r=await window.api.activate(document.getElementById('actCode').value);
     if(r&&r.ok){ toast('✓ '+t('act_ok')); await bootAfterLicense(); }
     else gateErr('actErr', t('act_bad'));
   };
-  document.getElementById('actGo').onclick=go;
-  document.getElementById('actCode').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+  gateGo('actGo',go);
 }
 async function bootAfterLicense(){
   CONTENT_BUNDLE = await window.api.loadContentUpdate();
@@ -544,36 +544,57 @@ async function bootAfterLicense(){
   authGate();
 }
 
-// Decide what to show: onboarding (once) → school setup → candidate login → the app.
+// Decide what to show: school setup (installed app only), welcome for a new person, the account list for people already here, or the app.
 function authGate(){
-  if(!S.onboarded){ return onboardingGate(); }
-  if(!S.school || !S.school.name){ return schoolSetup(); }
+  if(!S.school || !S.school.name){ return S.onboarded ? schoolSetup() : introScreen(schoolSetup); }
   if(!S.currentPhone || !accGet(S.currentPhone)){ S.currentPhone=null; return loginScreen(); }
   enterApp();
 }
-function onboardingGate(){
-  const slides=[
-    {ic:'🚗',logo:true,t:{rw:'Murakaza neza',en:'Welcome',fr:'Bienvenue'},b:{rw:"Iyi porogaramu igufasha kwitegura ikizamini cy'uruhushya rw'agateganyo. Umaze kuyifungura rimwe, ikora nta interineti.",en:'This app prepares you for the provisional driving-licence theory test. After the first visit it also works without internet.',fr:"Cette application vous prépare à l'examen théorique du permis provisoire. Fonctionne hors ligne."}},
-    {ic:'📚',t:{rw:'Iga kandi wimenyereze',en:'Learn & practise',fr:'Apprenez et entraînez-vous'},b:{rw:"Soma amasomo, wimenyereze ibibazo bigufasha aho udahagaze neza, wisuzume mu 'Iga ibibazo'.",en:'Read lessons, practise questions targeted at your weak spots, and review answers in Study mode.',fr:'Lisez les leçons, entraînez-vous sur vos points faibles et révisez en mode Étude.'}},
-    {ic:'📝',t:{rw:'Ikizamini',en:'Mock exam',fr:'Examen blanc'},b:{rw:'Ibibazo 20 mu minota 20. Utsinda ku manota 12/20. Bimeze nk\'ikizamini nyacyo.',en:'20 questions in 20 minutes. Pass at 12/20. Just like the real test.',fr:'20 questions en 20 minutes. Réussite à 12/20. Comme le vrai examen.'}},
-    {ic:'🚦',t:{rw:'Ibyapa n\'amategeko',en:'Signs & the law',fr:'Panneaux et loi'},b:{rw:'Reba ibyapa byose, imirongo n\'amatara, ndetse usome amategeko nyayo (Igazeti ya Leta).',en:'Browse all road signs, markings & lights, and read the actual law (Official Gazette).',fr:'Parcourez les panneaux, marquages et feux, et lisez la loi officielle.'}},
-  ];
-  let i=0;
-  const render=()=>{ const sl=slides[i];
-    gate(`<div style="text-align:center">
-      <div class="ob-pic">${sl.logo?'<img src="assets/icons/appicon.png" alt="" style="width:120px;height:120px;object-fit:contain"/>':sl.ic}</div>
-      <h2 style="margin:6px 0">${loc(sl.t)}</h2>
-      <p class="muted" style="line-height:1.6;margin:8px 0 18px">${loc(sl.b)}</p>
-      <div class="row" style="justify-content:center;gap:6px;margin-bottom:16px">${slides.map((_,j)=>`<span style="width:8px;height:8px;border-radius:50%;background:${j===i?'var(--blue-600)':'var(--border)'}"></span>`).join('')}</div>
-      <button class="btn wide" id="obNext">${i<slides.length-1?t('ob_next')+' →':'✓ '+t('ob_start')}</button>
-      ${i<slides.length-1?`<button class="btn ghost wide" id="obSkip" style="margin-top:10px">${t('ob_skip')}</button>`:''}
-      ${window.Cloud?Cloud.gateLink():''}
-    </div>`);
-    if(window.Cloud) Cloud.bindGateLink();
-    document.getElementById('obNext').onclick=()=>{ if(i<slides.length-1){ i++; render(); } else finish(); };
-    const sk=document.getElementById('obSkip'); if(sk) sk.onclick=finish;
+function welcomeScreen(){
+  gate(`<h1>${loc({rw:'Murakaza neza',en:'Welcome',fr:'Bienvenue'})}</h1>
+    <p class="g-lead">${loc({rw:"Itegure ikizamini cy'uruhushya rw'agateganyo rwo gutwara ibinyabiziga: ibyapa, ibibazo n'amategeko.",en:'Prepare for the provisional driving-licence theory test: road signs, questions and the law.',fr:"Préparez l'examen théorique du permis provisoire : panneaux, questions et loi."})}</p>
+    <button class="btn sign wide" id="wcNew">${t('create_account')} →</button>
+    <button class="btn ghost wide" id="wcIn">${t('login')}</button>
+    <button class="g-link" id="wcIntro">${loc({rw:'Reba uko porogaramu ikora',en:'See how the app works',fr:"Voir comment fonctionne l'application"})}</button>
+    ${canTeach()?`<button class="g-link" id="toOwner">🏫 ${t('owner_login')}</button>`:''}
+    <p class="g-safe"><span aria-hidden="true">🛡</span><span>${loc({rw:'Umutekano wo mu muhanda ureba buri wese.',en:'Road safety is everyone’s responsibility.',fr:"La sécurité routière est l'affaire de tous."})}</span></p>`,{kind:'welcome',again:welcomeScreen});
+  document.getElementById('wcNew').onclick=()=>S.onboarded?registerScreen():introScreen(registerScreen);
+  document.getElementById('wcIn').onclick=()=>window.Cloud?Cloud.signInGate():registerScreen();
+  document.getElementById('wcIntro').onclick=()=>introScreen(welcomeScreen);
+  const ow=document.getElementById('toOwner'); if(ow) ow.onclick=ownerLogin;
+}
+// The four introduction screens. Shown once before the first registration, and again from the welcome screen or Settings. `then` is where it leads.
+const INTRO=[
+  {t:{rw:"Menya ibyapa n'amategeko y'umuhanda.",en:'Understand road signs and traffic rules.',fr:'Comprenez les panneaux et les règles.'},
+   b:{rw:'Reba ibyapa byose, icyo bisobanura, kandi usome amategeko mu Igazeti ya Leta.',en:'See every sign and what it means, and read the law in the Official Gazette.',fr:'Voyez chaque panneau et son sens, et lisez la loi au Journal officiel.'},
+   pic:()=>`<div class="in-signs" role="img" aria-label="${loc({rw:"Ibyapa bitandatu byo mu muhanda",en:'Six road signs',fr:'Six panneaux routiers'})}">${['B.2a','A.1a','C.1','C.13a','D.1a','A.19'].map(c=>DB.signs.find(s=>s.code===c)).filter(s=>s&&s.assetId).map(s=>`<span>${signImg(s)}</span>`).join('')}</div>`},
+  {t:{rw:'Imenyereze wigirire icyizere.',en:'Practise with confidence.',fr:'Entraînez-vous avec confiance.'},
+   b:{rw:"Subiza ibibazo, urebe impamvu y'igisubizo n'aho ugeze. Ikizamini cyo kwimenyereza gifite ibibazo 20 mu minota 20.",en:'Answer questions, see why, and follow your progress. The mock exam has 20 questions in 20 minutes.',fr:"Répondez, voyez pourquoi et suivez vos progrès. L'examen blanc compte 20 questions en 20 minutes."},
+   pic:()=>{ const s=c=>DB.signs.find(x=>x.code===c), n=c=>{ const x=s(c); return x?esc(loc(x.meaning).split(/[:.(]/)[0].trim()):''; };
+     return `<div class="in-q" role="img" aria-label="${loc({rw:"Urugero rw'ikibazo gisubije neza",en:'Example of a question answered correctly',fr:"Exemple de question bien répondue"})}"><div class="in-bar"><i></i></div><img src="assets/signs/images/${(s('A.1a')||{}).assetId}.png" alt=""/><b>${loc({rw:'Iki cyapa gisobanura iki?',en:'What does this sign mean?',fr:'Que signifie ce panneau ?'})}</b>
+      <p>${n('C.1')}</p><p class="on"><span>${n('A.1a')}</span>✓</p><p>${n('A.1b')}</p></div>`; }},
+  {t:{rw:'Reba uko ibinyabiziga bigenda mu muhanda.',en:'Understand real road situations visually.',fr:'Visualisez les situations de la route.'},
+   b:{rw:'Ibishushanyo bigenda bikwereka ugomba gutambuka mbere, intambwe ku yindi.',en:'Moving diagrams show who goes first, step by step.',fr:'Des schémas animés montrent qui passe en premier, étape par étape.'},
+   pic:()=>`<div class="in-dg" id="inDg" role="img" aria-label="${loc({rw:"Igishushanyo cy'isangano ry'umuhanda n'imodoka ebyiri",en:'Diagram of a crossroads with two cars',fr:"Schéma d'un carrefour avec deux voitures"})}"></div>`,
+   run:()=>{ const b=document.getElementById('inDg'), sc=window.Diagrams&&Diagrams.get('right'); return b&&sc?Diagrams.mount(b,sc,()=>{}):null; }},
+  {photo:'kigali',t:{rw:'Itegure gutwara mu mutekano.',en:'Prepare yourself for safer driving.',fr:'Préparez-vous à conduire plus sûrement.'},
+   b:{rw:'Umaze gufungura porogaramu rimwe, wiga aho uri hose, nubwo nta interineti waba ufite.',en:'Once you have opened the app, you can learn anywhere, even without internet.',fr:"Une fois l'application ouverte, apprenez partout, même sans internet."}},
+];
+ACTIONS.replayIntro=()=>introScreen(()=>{ hideGate(); go('settings'); buildLang(); });
+function introScreen(then,at){
+  let i=at||0, m=null;
+  const n=INTRO.length, stop=()=>{ if(m) m.stop(); m=null; };
+  const done=async()=>{ stop(); if(!S.onboarded){ S.onboarded=true; await persist(); } then(); };
+  const render=()=>{ const sl=INTRO[i], last=i===n-1; stop();
+    gate(`<div class="in-dots" role="img" aria-label="${i+1} / ${n}">${INTRO.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>
+      <h1>${loc(sl.t)}</h1><p class="g-lead">${loc(sl.b)}</p>
+      <div class="in-nav">${i?`<button class="btn ghost" id="obBack">← ${loc({rw:'Inyuma',en:'Previous',fr:'Précédent'})}</button>`:`<button class="btn ghost" id="obSkip">${t('ob_skip')}</button>`}<button class="btn sign" id="obNext">${last?t('ob_start'):t('ob_next')} →</button></div>
+      ${i&&!last?`<button class="g-link" id="obSkip">${t('ob_skip')}</button>`:''}`,{kind:'intro'+(sl.photo?' g-photo':''),stage:sl.pic?sl.pic():'',photo:sl.photo,again:render});
+    if(sl.run){ m=sl.run(); if(m) m.play(); }
+    document.getElementById('obNext').onclick=()=>{ if(last) done(); else { i++; render(); } };
+    const b=document.getElementById('obBack'), sk=document.getElementById('obSkip');
+    if(b) b.onclick=()=>{ i--; render(); }; if(sk) sk.onclick=done;
   };
-  const finish=async()=>{ S.onboarded=true; await persist(); authGate(); };
   render();
 }
 function enterApp(){
@@ -583,6 +604,7 @@ function enterApp(){
   S.progress[k] = S.progress[k] || { qstats:{}, history:[] };
   S.qstats = S.progress[k].qstats;
   S.history = S.progress[k].history;
+  if(!S.onboarded){ S.onboarded=true; persist(); }   // someone with an account does not need the introduction
   hideGate();
   buildNav(); updateCandidateChip();
   if(!resumeExam()) go('home');
@@ -669,7 +691,7 @@ function go(key){
   document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null;
   openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
-  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view());
+  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
   document.getElementById('view').scrollTop=0;
 }
 const view=()=>document.getElementById('view');
@@ -688,7 +710,9 @@ function updateCandidateChip(){
 
 // ---------- helpers ----------
 function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(); return d.firstElementChild; }
-function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1900); }
+function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.className='toast show'+(/^✓/.test(msg)?' is-ok':/^[⚠❌]/.test(msg)?' is-bad':''); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),Math.min(7000,(/^[⚠❌]/.test(msg)?3500:1700)+msg.length*30)); }
+// A friendly page for "nothing here yet": picture, title, one line, one button.
+function emptyState(o){ return `<div class="es${o.photo?' has-photo':''}">${o.photo?`<div class="es-pic">${photo(o.photo)}</div>`:`<span class="es-ico">${o.ic}</span>`}<div class="es-t"><h2>${o.h}</h2>${o.p?`<p>${o.p}</p>`:''}${o.extra||''}${o.btn||''}</div></div>`; }
 function speak(text){ if(!text||!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=.92; speechSynthesis.speak(u); }
 // Audio-first Listen mode (#5): read the stem, then each option prefixed by its letter.
 function speakQuestion(q,opts){
@@ -776,7 +800,7 @@ function modal(html){
   const r=document.getElementById('modalRoot');
   r.innerHTML=`<div class="modal"><button class="close">✕</button>${html}</div>`;
   r.classList.add('open');
-  r.querySelector('.close').onclick=closeModal; r.querySelector('.close').setAttribute('aria-label',loc({rw:'Funga',en:'Close',fr:'Fermer'})); nameFields(r);
+  r.querySelector('.close').onclick=closeModal; r.querySelector('.close').setAttribute('aria-label',loc({rw:'Funga',en:'Close',fr:'Fermer'})); nameFields(r); pinEyes(r);
   r.onclick=e=>{ if(e.target===r) closeModal(); };
 }
 let ASK=null;
@@ -794,29 +818,67 @@ function ask(msg){
 }
 function closeModal(){ document.getElementById('modalRoot').classList.remove('open'); }
 
-// ---------- Auth gate (full-screen overlay: school setup → candidate login) ----------
-function gate(html){
-  let g=document.getElementById('gate');
-  if(!g){ g=document.createElement('div'); g.id='gate'; document.body.appendChild(g); }
-  const gbadge = S.school && S.school.logo
-    ? `<div class="brand-badge" style="background:#fff;padding:4px"><img src="${esc(S.school.logo)}" alt="" style="max-width:100%;max-height:100%;object-fit:contain"/></div>`
-    : `<div class="brand-badge brand-logo"><img src="assets/icons/appicon.png" alt=""/></div>`;
-  g.innerHTML=`<div class="gate-card">
-    <div class="gate-brand">${gbadge}
-      <div><div style="font-weight:800;font-size:20px">Amategeko y'Umuhanda</div>
-      <div class="muted" style="font-size:13px">${S.school&&S.school.name?('🏫 '+esc(S.school.name)):t('tagline')}</div></div></div>
-    ${html}
-    <div class="gate-lang" id="gateLang"></div></div>`;
-  const gl=document.getElementById('gateLang');
-  ['rw','en','fr'].forEach(l=>{ const b=document.createElement('button'); b.className='lang-btn'+(S.lang===l?' active':''); b.textContent=l.toUpperCase(); b.onclick=()=>{ S.lang=l; persist(); authGate(); }; gl.appendChild(b); });
-  nameFields(g); return g;
+// ---------- Screens before the app: photo and brand on one side, one short form on the other ----------
+let GATE=null;      // draws the current screen again, for a change of language
+function photo(name){ return `<picture><source media="(min-width:861px)" srcset="assets/photos/${name}-1280.webp"/><img src="assets/photos/${name}-720.webp" alt="" decoding="async"/></picture>`; }
+// o.kind: welcome | form | intro. o.again: the function that draws this screen. o.stage: a picture that takes the place of the headline.
+function gate(html,o){
+  o=o||{}; let g=document.getElementById('gate');
+  if(!g){
+    g=document.createElement('div'); g.id='gate'; g.setAttribute('role','dialog'); g.setAttribute('aria-modal','true'); g.setAttribute('aria-label',"Amategeko y'Umuhanda");
+    g.innerHTML=`<div class="g-hero"><div class="g-pic"></div><div class="g-over"><div class="gate-brand"></div><div class="g-stage"></div></div></div>
+      <div class="g-panel"><div class="gate-lang" id="gateLang" role="group" aria-label="Ururimi / Language / Langue"></div><div class="gate-card"></div></div>`;
+    g.addEventListener('input',e=>{ e.target.removeAttribute('aria-invalid'); g.querySelectorAll('.err').forEach(x=>{ x.style.display='none'; x.textContent=''; }); });
+    g.addEventListener('keydown',e=>{ if(e.key!=='Enter'||e.target.tagName!=='INPUT') return; const b=g.querySelector('[data-main]'); if(b){ e.preventDefault(); b.click(); } });
+    document.body.appendChild(g); const app=document.getElementById('app'); if(app) app.inert=true;
+  }
+  GATE=o.again||null;
+  g.className='g-'+(o.kind||'form')+(g.classList.contains('no-photo')?' no-photo':'');
+  const pic=o.photo||'nyungwe', gp=g.querySelector('.g-pic');
+  if(gp.dataset.n!==pic){ gp.dataset.n=pic; g.classList.remove('no-photo'); gp.innerHTML=photo(pic); gp.querySelector('img').addEventListener('error',()=>g.classList.add('no-photo')); }   // the drawn road behind it shows instead
+  const own=S.school&&S.school.logo;
+  g.querySelector('.gate-brand').innerHTML=`<div class="brand-badge brand-logo${own?' own':''}"><img src="${own?esc(S.school.logo):'assets/icons/app-192.png'}" alt=""/></div><div><b>Amategeko y'Umuhanda</b>${S.school&&S.school.name&&S.school.name!=="Amategeko y'Umuhanda"?`<span>${esc(S.school.name)}</span>`:''}</div>`;
+  g.querySelector('.g-stage').innerHTML=o.stage||`<p class="g-head">${loc({rw:"Menya amategeko y'umuhanda. Twara ufite icyizere.",en:'Learn the rules. Drive with confidence.',fr:'Apprenez les règles. Conduisez avec confiance.'})}</p><p class="g-sub">${loc({rw:'Irinde kandi urinde abandi.',en:'Stay safe.',fr:'Restez en sécurité.'})}</p>`;
+  const card=g.querySelector('.gate-card'); card.innerHTML=html;
+  const gl=document.getElementById('gateLang'); gl.innerHTML='';
+  [['rw','Kinyarwanda'],['en','English'],['fr','Français']].forEach(([l,name])=>{ const b=document.createElement('button'); b.type='button'; b.className='lang-btn'+(S.lang===l?' active':''); b.lang=l; b.textContent=name; b.setAttribute('aria-pressed',S.lang===l); b.onclick=()=>gateLang(l); gl.appendChild(b); });
+  nameFields(card); pinEyes(card); g.scrollTop=0;
+  const h=card.querySelector('h1'); if(h){ h.tabIndex=-1; h.focus({preventScroll:true}); }
+  return g;
 }
-function hideGate(){ const g=document.getElementById('gate'); if(g) g.remove(); }
-function gateErr(id,msg){ const e=document.getElementById(id); if(e){ e.textContent=msg; e.style.display='block'; } }
+// Changing the language redraws the same screen and puts back everything already typed.
+function gateLang(l){
+  const keep=[...document.querySelectorAll('#gate input')].filter(i=>i.id&&!i.readOnly).map(i=>[i.id,i.value]);
+  S.lang=l; persist(); (GATE||authGate)();
+  keep.forEach(([id,v])=>{ const i=document.getElementById(id); if(i) i.value=v; });
+  const b=document.querySelector('#gateLang .active'); if(b) b.focus({preventScroll:true});
+}
+function hideGate(){ const g=document.getElementById('gate'); if(g) g.remove(); GATE=null; const app=document.getElementById('app'); if(app) app.inert=false; }
+function gateErr(id,msg,field){
+  const e=document.getElementById(id); if(e){ e.setAttribute('role','alert'); e.classList.remove('is-wait'); e.textContent=msg; e.style.display=msg?'block':'none'; }
+  const i=field&&document.getElementById(field); if(i){ i.setAttribute('aria-invalid','true'); i.setAttribute('aria-describedby',id); i.focus(); }
+}
+function gateWait(id,msg){ gateErr(id,msg); const e=document.getElementById(id); if(e) e.classList.add('is-wait'); }
+// The main button of a screen: Enter presses it, and a second press while it works does nothing.
+function gateGo(id,fn){
+  const b=document.getElementById(id); b.dataset.main='1';
+  b.onclick=async()=>{ if(b.getAttribute('aria-busy')) return; b.setAttribute('aria-busy','true'); try{ await fn(); } finally{ b.removeAttribute('aria-busy'); } };
+}
+// A show/hide button on every PIN box. PINs are hidden again each time a screen is drawn.
+function pinEyes(root){
+  root.querySelectorAll('input[type=password]').forEach(i=>{ if(i.closest('.pin-box')) return;
+    const w=document.createElement('span'), b=document.createElement('button'); w.className='pin-box'; i.replaceWith(w); w.append(i,b); b.type='button'; b.className='pin-eye';
+    const set=on=>{ i.type=on?'text':'password'; b.textContent=on?'🙈':'👁'; b.setAttribute('aria-pressed',on); b.setAttribute('aria-label',loc({rw:'Erekana PIN',en:'Show PIN',fr:'Afficher le PIN'})); };
+    set(false); b.onclick=()=>{ set(i.type==='password'); i.focus(); };
+  });
+}
+function gateTop(back,title,lead){ return `${back?`<button class="g-back" id="${back}">← ${t('back')}</button>`:''}<h1>${title}</h1>${lead?`<p class="g-lead">${lead}</p>`:''}`; }
+const pinField=(id,label,help)=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" class="pin-in" type="password" inputmode="numeric" maxlength="8"${help?` aria-describedby="${id}H"`:''}/>${help?`<small id="${id}H">${help}</small>`:''}</div>`;
+const pinRule=()=>loc({rw:'Imibare 4 kugeza ku 8. Yibike ahantu hizewe.',en:'4 to 8 digits. Keep it somewhere safe.',fr:'4 à 8 chiffres. Gardez-le en lieu sûr.'});
 
 function schoolSetup(){
-  gate(`<h2>${t('school_setup')} 🏫</h2>
-    <p class="muted" style="margin:4px 0 16px">${loc({rw:"Uzuza amakuru y'ishuri rimwe mbere yo guha abanyeshuri iyi mudasobwa.",en:"Set up the school once before candidates use this computer.",fr:"Configurez l'école une fois avant que les candidats utilisent cet ordinateur."})}</p>
+  gate(`<h1>${t('school_setup')}</h1>
+    <p class="g-lead">${loc({rw:"Uzuza amakuru y'ishuri rimwe mbere yo guha abanyeshuri iyi mudasobwa.",en:"Set up the school once before candidates use this computer.",fr:"Configurez l'école une fois avant que les candidats utilisent cet ordinateur."})}</p>
     <div class="field"><label>${t('school_name')}</label><input id="scName" value="${esc(S.school.name||'')}"/></div>
     <div class="field"><label>${t('location')}</label><input id="scLoc" value="${esc(S.school.location||'')}"/></div>
     <div class="field"><label>${t('contact')}</label><input id="scContact" value="${esc(S.school.contact||'')}"/></div>
@@ -824,136 +886,131 @@ function schoolSetup(){
       <div style="font-weight:800;margin-bottom:8px">👤 ${t('owner_account')}</div>
       <p class="muted" style="font-size:13px;margin-bottom:10px">${t('owner_intro')}</p>
       <div class="field"><label>${t('owner_name')}</label><input id="scOwner" placeholder="${t('owner_name')}"/></div>
-      <div class="row"><div class="field" style="flex:1"><label>${t('owner_pin')}</label><input id="scPin" type="password" inputmode="numeric" maxlength="8"/></div>
-        <div class="field" style="flex:1"><label>${t('confirm_pin')}</label><input id="scPin2" type="password" inputmode="numeric" maxlength="8"/></div></div>
+      ${pinField('scPin',t('owner_pin'),pinRule())}${pinField('scPin2',t('confirm_pin'))}
     </div>
     <div class="err" id="scErr"></div>
     <button class="btn wide" id="scSave">${t('save_continue')} →</button>
-    ${window.Cloud?Cloud.gateLink():''}`);
+    ${window.Cloud?Cloud.gateLink():''}`,{again:schoolSetup});
   if(window.Cloud) Cloud.bindGateLink();
-  document.getElementById('scSave').onclick=async()=>{
+  gateGo('scSave',async()=>{
     const name=document.getElementById('scName').value.trim();
-    if(!name) return gateErr('scErr', t('school_name'));
+    if(!name) return gateErr('scErr', t('school_name'),'scName');
     const pin=document.getElementById('scPin').value, pin2=document.getElementById('scPin2').value;
-    if(!validPin(pin)) return gateErr('scErr', t('invalid_pin'));
-    if(pin!==pin2) return gateErr('scErr', t('pin_mismatch'));
+    if(!validPin(pin)) return gateErr('scErr', t('invalid_pin'),'scPin');
+    if(pin!==pin2) return gateErr('scErr', t('pin_mismatch'),'scPin2');
     S.school={ name, location:document.getElementById('scLoc').value.trim(), contact:document.getElementById('scContact').value.trim(), logo:S.school.logo||null, stamp:S.school.stamp||null };
     await ownerCreate(document.getElementById('scOwner').value, pin);
     await persist(); authGate();
-  };
+  });
 }
 
 function loginScreen(){
-  const cands=S.accounts;
-  gate(`<h2>${t('login')} 👋</h2>
-    ${cands.length?`<p class="muted" style="margin:4px 0 12px">${t('choose_candidate')}</p>
-      <div class="cand-list">${cands.map(a=>`<button class="cand-btn" data-p="${esc(a.phone)}"><span class="dot"></span><div><div style="font-weight:700">${esc(a.name)}</div><div class="muted" style="font-size:12px">${esc(a.phone)}</div></div></button>`).join('')}</div>`
-      :`<p class="muted" style="margin:4px 0 12px">${loc({rw:'Nta konti irahari. Fungura iyawe.',en:'No accounts yet. Create yours.',fr:'Aucun compte. Créez le vôtre.'})}</p>`}
-    <button class="btn ghost wide" id="toRegister" style="margin-top:12px">＋ ${t('create_account')}</button>
+  const cands=S.accounts; if(!cands.length) return welcomeScreen();
+  gate(`${gateTop('',loc({rw:'Ongera wisange',en:'Welcome back',fr:'Bon retour'}),t('choose_candidate'))}
+    <div class="cand-list">${cands.map(a=>`<button class="cand-btn" data-p="${esc(a.phone)}"><span class="av" aria-hidden="true">${esc(initials(a.name))}</span><span class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small></span><span class="go" aria-hidden="true">→</span></button>`).join('')}</div>
+    <button class="btn ghost wide" id="toRegister">＋ ${t('create_account')}</button>
     ${window.Cloud?Cloud.gateLink():''}
-    ${canTeach()?`<div style="border-top:1px solid var(--border);margin:14px 0 0;padding-top:12px">
-      <button class="btn ghost wide" id="toOwner">🏫 ${t('owner_login')}</button></div>`:''}`);
+    ${canTeach()?`<button class="g-link" id="toOwner">🏫 ${t('owner_login')}</button>`:''}`,{again:loginScreen});
   document.querySelectorAll('.cand-btn').forEach(b=>b.onclick=()=>pinPrompt(b.dataset.p));
   document.getElementById('toRegister').onclick=registerScreen;
   const ow=document.getElementById('toOwner'); if(ow) ow.onclick=ownerLogin;
   if(window.Cloud) Cloud.bindGateLink();
 }
+function initials(n){ const w=String(n||'').trim().split(/\s+/); return /^\d/.test(w[0]||'')?'#':((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase(); }
 // On the public website a teacher account can only be set up where a school code has unlocked the full version.
 function canTeach(){ return !!S.owner || !window.api.canSetupOwner || window.api.canSetupOwner(); }
 function ownerLogin(){
   if(!canTeach()) return loginScreen();
   if(!S.owner) return ownerSetup();   // legacy install without an owner yet
-  gate(`<h2>🏫 ${t('owner_login')}</h2>
-    <p class="muted" style="margin:4px 0 14px">${esc(S.owner.name)} · ${esc(S.school.name)}</p>
-    <div class="field"><input id="owPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center;letter-spacing:8px;font-size:20px"/></div>
+  gate(`${gateTop('owBack',t('owner_login'),esc(S.owner.name)+' · '+esc(S.school.name))}
+    ${pinField('owPin',t('pin'))}
     <div class="err" id="owErr"></div>
-    <button class="btn wide" id="owGo">${t('login')}</button>
-    <button class="btn ghost wide" id="owBack" style="margin-top:10px">← ${t('back')}</button>`);
-  const go=async()=>{ const pin=document.getElementById('owPin').value; const bad=await guardedPin(OWNER_KEY,()=>ownerAuth(pin)); if(bad) return gateErr('owErr',bad); S.role='owner'; S.currentPhone=null; enterApp(); };
-  document.getElementById('owGo').onclick=go;
-  document.getElementById('owPin').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
-  document.getElementById('owPin').focus();
+    <button class="btn sign wide" id="owGo">${t('login')}</button>`,{again:ownerLogin});
+  gateGo('owGo',async()=>{ const pin=document.getElementById('owPin').value; const bad=await guardedPin(OWNER_KEY,()=>ownerAuth(pin)); if(bad) return gateErr('owErr',bad,'owPin'); S.role='owner'; S.currentPhone=null; enterApp(); });
   document.getElementById('owBack').onclick=loginScreen;
+  document.getElementById('owPin').focus();
 }
 function ownerSetup(){
-  gate(`<h2>🏫 ${t('owner_account')}</h2>
-    <p class="muted" style="margin:4px 0 14px">${t('owner_intro')}</p>
-    <div class="field"><label>${t('owner_name')}</label><input id="owName"/></div>
-    <div class="row"><div class="field" style="flex:1"><label>${t('owner_pin')}</label><input id="owP1" type="password" inputmode="numeric" maxlength="8"/></div>
-      <div class="field" style="flex:1"><label>${t('confirm_pin')}</label><input id="owP2" type="password" inputmode="numeric" maxlength="8"/></div></div>
+  gate(`${gateTop('owsBack',t('owner_account'),t('owner_intro'))}
+    <div class="field"><label for="owName">${t('owner_name')}</label><input id="owName"/></div>
+    ${pinField('owP1',t('owner_pin'),pinRule())}${pinField('owP2',t('confirm_pin'))}
     <div class="err" id="owsErr"></div>
-    <button class="btn wide" id="owsGo">${t('save')}</button>
-    <button class="btn ghost wide" id="owsBack" style="margin-top:10px">← ${t('back')}</button>`);
-  document.getElementById('owsGo').onclick=async()=>{
+    <button class="btn sign wide" id="owsGo">${t('save')}</button>`,{again:ownerSetup});
+  gateGo('owsGo',async()=>{
     const p1=document.getElementById('owP1').value, p2=document.getElementById('owP2').value;
-    if(!validPin(p1)) return gateErr('owsErr', t('invalid_pin'));
-    if(p1!==p2) return gateErr('owsErr', t('pin_mismatch'));
+    if(!validPin(p1)) return gateErr('owsErr', t('invalid_pin'),'owP1');
+    if(p1!==p2) return gateErr('owsErr', t('pin_mismatch'),'owP2');
     await ownerCreate(document.getElementById('owName').value, p1);
     S.role='owner'; S.currentPhone=null; enterApp();
-  };
+  });
   document.getElementById('owsBack').onclick=loginScreen;
 }
 // Backups hold no PINs, so an account that came from one gets a new PIN the first time it is opened here.
 function newPinScreen(phone){
   const a=accGet(phone);
-  gate(`<h2>${t('new_pin')} 🔑</h2>
-    <p class="muted" style="margin:4px 0 14px">${esc(a.name)} · ${esc(a.phone)}<br>${loc({rw:'Iyi konti yavuye muri backup. Shyiraho PIN nshya.',en:'This account came from a backup. Set a new PIN for it.',fr:'Ce compte vient d\'une sauvegarde. Définissez un nouveau PIN.'})}</p>
-    <div class="field"><label>${t('pin')}</label><input id="npPin" type="password" inputmode="numeric" maxlength="8"/></div>
-    <div class="field"><label>${t('confirm_pin')}</label><input id="npPin2" type="password" inputmode="numeric" maxlength="8"/></div>
+  gate(`${gateTop('npBack',t('new_pin'),`${esc(a.name)} · ${esc(a.phone)}<br>${loc({rw:'Iyi konti yavuye muri backup. Shyiraho PIN nshya.',en:'This account came from a backup. Set a new PIN for it.',fr:'Ce compte vient d\'une sauvegarde. Définissez un nouveau PIN.'})}`)}
+    ${pinField('npPin',t('pin'),pinRule())}${pinField('npPin2',t('confirm_pin'))}
     <div class="err" id="npErr"></div>
-    <button class="btn wide" id="npGo">${t('save')}</button>
-    <button class="btn ghost wide" id="npBack" style="margin-top:10px">← ${t('back')}</button>`);
+    <button class="btn sign wide" id="npGo">${t('save')}</button>`,{again:()=>newPinScreen(phone)});
   document.getElementById('npBack').onclick=loginScreen;
-  document.getElementById('npGo').onclick=async()=>{
+  gateGo('npGo',async()=>{
     const p1=document.getElementById('npPin').value;
-    if(!validPin(p1)) return gateErr('npErr',t('invalid_pin'));
-    if(p1!==document.getElementById('npPin2').value) return gateErr('npErr',t('pin_mismatch'));
+    if(!validPin(p1)) return gateErr('npErr',t('invalid_pin'),'npPin');
+    if(p1!==document.getElementById('npPin2').value) return gateErr('npErr',t('pin_mismatch'),'npPin2');
     await setPin(a,p1); S.currentPhone=phone; await persist(); enterApp();
-  };
+  });
 }
 function pinPrompt(phone){
   const a=accGet(phone); if(!a) return loginScreen();
   if(a.needsPin||!a.pinHash) return newPinScreen(phone);
-  gate(`<h2>${t('enter_pin')} 🔑</h2>
-    <p class="muted" style="margin:4px 0 14px"><span class="dot"></span> ${esc(a.name)} · ${esc(a.phone)}</p>
-    <div class="field"><input id="pinIn" type="password" inputmode="numeric" maxlength="8" placeholder="••••" style="text-align:center;letter-spacing:8px;font-size:20px"/></div>
+  gate(`${gateTop('pinBack',t('enter_pin'))}
+    <div class="g-who"><span class="av" aria-hidden="true">${esc(initials(a.name))}</span><span class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small></span></div>
+    ${pinField('pinIn',t('pin'))}
     <div class="err" id="pinErr"></div>
-    <button class="btn wide" id="pinGo">${t('login')}</button>
-    <button class="btn ghost wide" id="pinBack" style="margin-top:10px">← ${t('back')}</button>`);
-  const go=async()=>{
+    <button class="btn sign wide" id="pinGo">${t('login')}</button>
+    <button class="g-link" id="pinHelp">${loc({rw:'Wibagiwe PIN?',en:'Forgot your PIN?',fr:'PIN oublié ?'})}</button>`,{again:()=>pinPrompt(phone)});
+  gateGo('pinGo',async()=>{
     const pin=document.getElementById('pinIn').value;
     const bad=await guardedPin(phone,()=>accAuth(phone,pin));
-    if(bad) return gateErr('pinErr',bad);
+    if(bad) return gateErr('pinErr',bad,'pinIn');
     S.currentPhone=phone; await persist(); enterApp();
-  };
-  document.getElementById('pinGo').onclick=go;
-  document.getElementById('pinIn').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
-  document.getElementById('pinIn').focus();
+  });
   document.getElementById('pinBack').onclick=loginScreen;
+  document.getElementById('pinHelp').onclick=()=>pinHelp(()=>pinPrompt(phone));
+  document.getElementById('pinIn').focus();
+}
+// Only what the system can really do: nobody can read or reset a PIN today, so this page says so and offers the working ways in.
+function pinHelp(back){
+  gate(`${gateTop('phBack',loc({rw:'Wibagiwe PIN?',en:'Forgot your PIN?',fr:'PIN oublié ?'}))}
+    <ol class="g-steps">
+      <li><b>${loc({rw:'Banza ugerageze PIN zose ukunda gukoresha',en:'Try the PINs you usually use',fr:'Essayez vos PIN habituels'})}</b><span>${loc({rw:'Umaze kwibeshya inshuro 5, utegereza gato mbere yo kongera kugerageza.',en:'After 5 wrong tries you wait a little before trying again.',fr:"Après 5 erreurs, il faut patienter un peu avant de réessayer."})}</span></li>
+      ${window.Cloud?`<li><b>${loc({rw:'Ufite konti kuri interineti?',en:'Do you have an online account?',fr:'Vous avez un compte en ligne ?'})}</b><span>${loc({rw:"Injira ukoresheje PIN yayo. Ni yo iki gikoresho gihita gikoresha.",en:'Sign in with its PIN. This device then uses that PIN too.',fr:"Connectez-vous avec son PIN. Cet appareil l'utilisera aussi."})}</span><button class="btn ghost sm" id="toCloud">☁ ${loc({rw:'Injira kuri interineti',en:'Sign in online',fr:'Se connecter en ligne'})}</button></li>`:''}
+      <li><b>${loc({rw:'Nta na kimwe gikunze?',en:'Neither works?',fr:'Rien ne fonctionne ?'})}</b><span>${loc({rw:"PIN ntishobora kurebwa cyangwa guhindurwa n'undi muntu. Fungura konti nshya ukoresheje indi nimero; iyi igumana ibyayo.",en:'Nobody can see or reset a PIN. Create a new account with another number; this one keeps its data.',fr:"Personne ne peut voir ni réinitialiser un PIN. Créez un compte avec un autre numéro ; celui-ci garde ses données."})}</span><button class="btn ghost sm" id="phNew">＋ ${t('create_account')}</button></li>
+    </ol>`,{again:()=>pinHelp(back)});
+  document.getElementById('phBack').onclick=back; document.getElementById('phNew').onclick=registerScreen;
+  if(window.Cloud) Cloud.bindGateLink();
 }
 function registerScreen(){
-  gate(`<h2>${t('create_account')} 🆕</h2>
-    <div class="field"><label>${t('name')}</label><input id="rgName"/></div>
-    <div class="field"><label>${t('phone10')}</label><input id="rgPhone" inputmode="numeric" maxlength="10"/></div>
-    <div class="row" style="gap:10px">
-      <div class="field" style="flex:1"><label>${t('pin')}</label><input id="rgPin" type="password" inputmode="numeric" maxlength="8"/></div>
-      <div class="field" style="flex:1"><label>${t('confirm_pin')}</label><input id="rgPin2" type="password" inputmode="numeric" maxlength="8"/></div>
-    </div>
+  gate(`${gateTop('rgBack',t('create_account'),loc({rw:'Konti ibikwa kuri iki gikoresho kugira ngo umenye aho ugeze.',en:'Your account is kept on this device so you can follow your progress.',fr:'Votre compte est gardé sur cet appareil pour suivre vos progrès.'}))}
+    <div class="field"><label for="rgName">${t('name')}</label><input id="rgName" autocomplete="name"/></div>
+    <div class="field"><label for="rgPhone">${t('phone10')}</label><input id="rgPhone" inputmode="numeric" maxlength="10" placeholder="07XXXXXXXX"/></div>
+    ${pinField('rgPin',t('pin'),pinRule())}${pinField('rgPin2',t('confirm_pin'))}
     <div class="err" id="rgErr"></div>
-    <button class="btn wide" id="rgGo">${t('register')}</button>
-    <button class="btn ghost wide" id="rgBack" style="margin-top:10px">← ${t('back')}</button>`);
-  document.getElementById('rgGo').onclick=async()=>{
+    <button class="btn sign wide" id="rgGo">${t('register')}</button>
+    <p class="g-alt">${loc({rw:'Usanzwe ufite konti?',en:'Already have an account?',fr:'Vous avez déjà un compte ?'})} <button class="g-link" id="rgIn">${t('login')}</button></p>`,{again:registerScreen});
+  gateGo('rgGo',async()=>{
     const name=document.getElementById('rgName').value.trim();
     const phone=document.getElementById('rgPhone').value.trim();
     const pin=document.getElementById('rgPin').value, pin2=document.getElementById('rgPin2').value;
-    if(!validPhone(phone)) return gateErr('rgErr', t('invalid_phone'));
-    if(accGet(phone)) return gateErr('rgErr', t('phone_exists'));
-    if(!validPin(pin)) return gateErr('rgErr', t('invalid_pin'));
-    if(pin!==pin2) return gateErr('rgErr', t('pin_mismatch'));
+    if(!validPhone(phone)) return gateErr('rgErr', t('invalid_phone'),'rgPhone');
+    if(accGet(phone)) return gateErr('rgErr', t('phone_exists'),'rgPhone');
+    if(!validPin(pin)) return gateErr('rgErr', t('invalid_pin'),'rgPin');
+    if(pin!==pin2) return gateErr('rgErr', t('pin_mismatch'),'rgPin2');
     await accRegister(phone,name,pin);
     S.currentPhone=phone; await persist(); enterApp();
-  };
+  });
   document.getElementById('rgBack').onclick=loginScreen;
+  document.getElementById('rgIn').onclick=()=>S.accounts.length||!window.Cloud?loginScreen():Cloud.signInGate();
 }
 
 /* =========================================================
@@ -998,7 +1055,7 @@ VIEWS.home = function(){
   ];
   view().innerHTML = `<div class="home">
     <header class="home-hi"><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></header>
-    <section class="now">
+    <section class="now now-pic"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div>
       <div class="now-main">
         <h2>${loc(nx.h)}</h2><p>${loc(nx.d)}</p>
         <div class="row"><button class="btn sign" ${act('nextStep',nx.m,nx.len||0)}>${nx.ic} ${t('start_practice')}</button>
@@ -1464,12 +1521,11 @@ ACTIONS.signPractice=function(code){ const s=byCode(code); closeModal(); PR={que
 
 // ---- MARKINGS ----
 VIEWS.markings = function(){
-  view().innerHTML=`<div class="chips" id="mkTabs">${MK_GROUPS.map((g,i)=>`<div class="chip ${i===0?'active':''}" data-k="${g}">${loc(MK_GROUP_LABEL[g])}</div>`).join('')}</div><div class="grid tiles" id="mkGrid"></div>`;
+  view().innerHTML=`<div class="chips" id="mkTabs">${MK_GROUPS.map((g,i)=>`<div class="chip ${i===0?'active':''}" data-k="${g}">${loc(MK_GROUP_LABEL[g])}</div>`).join('')}</div><div class="mk-grid" id="mkGrid"></div>`;
   const draw=(g)=>{ document.getElementById('mkGrid').innerHTML=MARKINGS.filter(m=>m.group===g).map(m=>`
-    <div class="card" style="text-align:center;cursor:pointer" ${actBox('speak',mkName(m)+'. '+mkMeaning(m))}>
-      <svg viewBox="0 0 120 80" style="width:100%;height:110px;background:var(--surface-2);border-radius:10px">${MK_SVG[m.kind]||''}</svg>
-      <div style="font-weight:800;margin-top:10px">${mkName(m)}</div>
-      <div class="muted" style="font-size:13px;margin-top:4px">${mkMeaning(m)}</div></div>`).join(''); };
+    <button type="button" class="mk-card" ${act('speak',mkName(m)+'. '+mkMeaning(m))}>
+      <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[m.kind]||''}</svg>
+      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span></span></button>`).join(''); };
   view().querySelectorAll('#mkTabs .chip').forEach(c=>c.onclick=()=>{ view().querySelectorAll('#mkTabs .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); draw(c.dataset.k); });
   draw('imirongo');
 };
@@ -1515,13 +1571,13 @@ function drawDiagram(){
 function diagramBtn(q){ const d=Diagrams.forQuestion(q.id); return d?`<div class="dg-link"><button type="button" class="btn sm ghost" ${act('openDiagram',d.id)}>🛣 ${loc({rw:'Reba igishushanyo',en:'See the diagram',fr:'Voir le schéma'})}: ${loc(d.title)}</button></div>`:''; }
 
 // ---- PRACTICAL EXAM (continuous, zoomable document view of the 32 Busanza pages) ----
-let PX={zoom:100};
+let PX={zoom:window.innerWidth>860?60:100};   // on a computer one whole page fits the window
 VIEWS.practical = function(){
   const total=32;
   const pages=Array.from({length:total},(_,i)=>i+1);
   view().innerHTML=`
     <div class="doc-toolbar">
-      <span class="muted" style="font-weight:700">${loc({rw:"Ikizamini cy'imikorere (RNP / Busanza)",en:'Practical test (RNP / Busanza)',fr:'Examen pratique (RNP / Busanza)'})}</span>
+      <label class="px-go"><span>${loc({rw:'Urupapuro',en:'Page',fr:'Page'})}</span><select id="pxGo">${pages.map(n=>`<option value="${n}">${n} / ${total}</option>`).join('')}</select></label><span class="muted px-src">${loc({rw:"Ikizamini cy'imikorere (RNP / Busanza)",en:'Practical test (RNP / Busanza)',fr:'Examen pratique (RNP / Busanza)'})}</span>
       <div class="row">
         <button class="btn ghost sm" id="pxOut">A−</button>
         <span id="pxZ" style="min-width:52px;text-align:center;font-weight:700">${PX.zoom}%</span>
@@ -1537,11 +1593,14 @@ VIEWS.practical = function(){
             style="cursor:zoom-in" ${actBox('pxZoom',n)}/>
         </div>`).join('')}</div>
     </div>`;
+  const box=document.getElementById('pxScroll'), sel=document.getElementById('pxGo'), pgs=[...box.querySelectorAll('.doc-page')];
+  sel.onchange=()=>{ box.scrollTop+=pgs[sel.value-1].getBoundingClientRect().top-box.getBoundingClientRect().top-4; };
+  box.addEventListener('scroll',()=>{ const top=box.getBoundingClientRect().top+box.clientHeight/3, i=pgs.findIndex(p=>p.getBoundingClientRect().bottom>top); if(i>=0) sel.value=i+1; },{passive:true});
   const apply=()=>{ PX.zoom=Math.max(50,Math.min(200,PX.zoom)); document.getElementById('pxZ').textContent=PX.zoom+'%';
     document.querySelectorAll('#pxPages .doc-page').forEach(p=>p.style.width=PX.zoom+'%'); };
   document.getElementById('pxIn').onclick=()=>{ PX.zoom+=15; apply(); };
   document.getElementById('pxOut').onclick=()=>{ PX.zoom-=15; apply(); };
-  document.getElementById('pxReset').onclick=()=>{ PX.zoom=100; apply(); };
+  document.getElementById('pxReset').onclick=()=>{ PX.zoom=window.innerWidth>860?60:100; apply(); };
 };
 window.pxZoom=function(n){
   modal(`<img alt="" src="assets/practical/p${String(n).padStart(2,'0')}.png" style="width:100%;border-radius:8px"/>`);
@@ -1554,31 +1613,46 @@ function lz(l,base){
   if(S.lang==='en') return l[base+'En']||l[base+'Rw'];
   return l[base+'Rw'];
 }
+// The picture on a lesson: real signs, one of the app's own diagrams, or a road photo. Other topics show their icon.
+const LESSON_ART={ ibyapa:'signs', inzira:'right', imirongo:'lines', amatara:'lights', rusange:'kigali', umuvuduko:'nyungwe' };
+function lessonArt(cat){
+  const a=LESSON_ART[cat];
+  if(a==='signs') return `<div class="la la-signs">${['A.1a','B.2a','C.1'].map(c=>DB.signs.find(s=>s.code===c)).filter(Boolean).map(s=>signImg(s)).join('')}</div>`;
+  if(a==='kigali'||a==='nyungwe') return `<div class="la">${photo(a)}</div>`;
+  if(a&&window.Diagrams) return `<div class="la la-dg" data-dg="${a}"></div>`;
+  return `<div class="la la-ico">${catIcon(cat,72)}</div>`;
+}
+function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(0); }); }
+function topicStats(cat){ const qs=DB.questions.filter(q=>q.category===cat); return { n:qs.length, known:qs.filter(q=>(S.qstats[q.id]||{}).box>=2).length, seen:qs.filter(q=>(S.qstats[q.id]||{}).seen>0).length }; }
 VIEWS.lessons = function(){
   // only topics that have questions in the bank (mirrors Android)
   const cats = new Set(DB.questions.map(q=>q.category));
   const list = (DB.lessons||[]).filter(l=>cats.has(l.category));
-  view().innerHTML = `<p class="muted" style="max-width:640px;margin:0 0 18px">${t('lessons_intro')}</p>
-    <div class="grid tiles">${list.map((l,i)=>`
-      <div class="tile" ${actBox('openLesson',i)}><div style="margin-bottom:10px">${catIcon(l.category,52)}</div>
-        <div class="t-name">${lz(l,'title')}</div>
-        <div class="t-desc">${catLabel(l.category)}</div></div>`).join('')}</div>`;
-  window.__lessonList=list;
+  view().innerHTML = `<p class="muted lead">${t('lessons_intro')}</p>
+    <div class="ls-grid">${list.map((l,i)=>{ const s=topicStats(l.category), p=Math.round(s.known/Math.max(1,s.n)*100); return `
+      <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonArt(l.category)}
+        <span class="ls-t"><b>${lz(l,'title')}</b><small>${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
+        <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>`;
+  window.__lessonList=list; drawArt();
 };
+const LESSON_MORE={ ibyapa:[['signs','🚸'],['flash','🃏']], imirongo:[['markings','🚦'],['diagrams','🛣']], amatara:[['markings','🚦'],['diagrams','🛣']], inzira:[['diagrams','🛣'],['signs','🚸']] };
 window.openLesson=function(i){
-  const l=window.__lessonList[i]; if(!l) return;
+  const list=window.__lessonList, l=list[i]; if(!l) return;
   const intro=lz(l,'intro');
   const points=(S.lang==='fr'?(l.pointsFr||l.pointsRw):(S.lang==='en'?l.pointsEn:l.pointsRw))||[];
-  const title=lz(l,'title');
-  view().innerHTML=`<div class="q-wrap">
-    <button class="btn ghost sm" ${act('go','lessons')}>← ${t('lessons')}</button>
-    <div class="row" style="align-items:center;gap:14px;margin:14px 0 6px">${catIcon(l.category,48)}<h1 style="font-size:26px;margin:0">${title}</h1></div>
-    <div class="card"><p style="line-height:1.6">${intro}
-      <button class="btn sm ghost" style="margin-left:8px" aria-label="${t('listen')}" ${act('speak',intro)}>🔊</button></p></div>
-    <div class="section-title">${t('key_points')}</div>
-    ${points.map(p=>`<div class="card" style="margin-bottom:10px;display:flex;gap:12px;align-items:flex-start"><span style="color:var(--green);font-weight:800">✓</span><span style="line-height:1.5">${p}</span></div>`).join('')}
-    <button class="btn wide accent" style="margin-top:16px" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button>
+  const title=lz(l,'title'), next=list[i+1];
+  view().innerHTML=`<div class="q-wrap ls">
+    <button class="g-back" ${act('go','lessons')}>← ${t('lessons')}</button>
+    <div class="ls-cover">${lessonArt(l.category)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
+    <p class="ls-intro">${intro}</p>
+    <h2 class="section-title">${t('key_points')}</h2>
+    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol>
+    <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button>
+    <h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2>
+    <div class="links">${next?`<button type="button" class="link" ${act('openLesson',i+1)}><span class="t-ico">📚</span><span class="link-t"><b>${lz(next,'title')}</b><span>${loc({rw:'Isomo rikurikira',en:'Next lesson',fr:'Leçon suivante'})}</span></span></button>`:''}
+      ${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>
   </div>`;
+  drawArt(); view().scrollTop=0;
 };
 
 // ---- STUDY MODE (browse every question with its answer) ----
@@ -1754,12 +1828,13 @@ VIEWS.flash = function(){
 function drawFlash(){
   const fams=[...new Set(DB.signs.map(s=>s.family))], pool=DB.signs.filter(s=>!FC_FAM||s.family===FC_FAM), known=pool.filter(s=>fcBox(s.code)>=2).length;
   const s=FC.deck[FC.i];
-  view().innerHTML=`<div style="max-width:460px;margin:0 auto;text-align:center">
+  view().innerHTML=`<div class="fc">
     <div class="pr-pick"><label>${loc({rw:'Umuryango w\'ibyapa',en:'Sign family',fr:'Famille de panneaux'})}<select id="fcFam"><option value="">${t('all')}</option>${fams.map(f=>`<option value="${f}" ${FC_FAM===f?'selected':''}>${loc(DB.signs.find(x=>x.family===f).familyLabel)}</option>`).join('')}</select></label></div>
-    <div class="muted" style="margin-bottom:10px">${loc({rw:'Uzi',en:'Known',fr:'Acquis'})}: ${known}/${pool.length}${s?` · ${FC.i+1} ${t('of')} ${FC.deck.length}`:''}</div>
-    ${s?`<button type="button" class="card fc-card" id="fcCard" aria-live="polite">${FC.flip?`<div>${signBig(s,90)}<h2 style="margin-top:8px">${s.code}</h2><p style="margin-top:8px;line-height:1.5">${loc(s.meaning)||s.intlName}</p></div>`:`<div>${signBig(s,180)}<p class="muted" style="margin-top:12px">${loc({rw:'Iki cyapa gisobanura iki? Kanda urebe.',en:'What does it mean? Tap to see.',fr:'Que signifie-t-il ? Touchez pour voir.'})}</p></div>`}</button>
-    <div class="row" style="justify-content:center;margin-top:16px">${FC.flip?`<button class="btn ghost" id="fcNo">✗ ${loc({rw:'Sindakizi',en:'Not yet',fr:'Pas encore'})}</button><button class="btn" id="fcYes">✓ ${loc({rw:'Narikizi',en:'I knew it',fr:'Je le savais'})}</button>`:`<button class="btn" id="fcFlip">↻ ${t('flip')}</button>`}</div>`
-    :`<div class="card"><div style="font-size:44px">🎉</div><h2>${loc({rw:'Amakarita arangiye',en:'Cards finished',fr:'Cartes terminées'})}</h2><button class="btn" style="margin-top:14px" ${act('go','flash')}>${loc({rw:'Andi makarita',en:'More cards',fr:'Encore des cartes'})}</button></div>`}
+    <div class="fc-top"><span>${s?`${FC.i+1} ${t('of')} ${FC.deck.length}`:''}</span><span>${loc({rw:'Uzi',en:'Known',fr:'Acquis'})}: ${known}/${pool.length}</span></div>
+    <div class="bar"><i style="width:${Math.round((s?FC.i:FC.deck.length)/Math.max(1,FC.deck.length)*100)}%"></i></div>
+    ${s?`<button type="button" class="card fc-card${FC.flip?' is-back':''}" id="fcCard" aria-live="polite">${FC.flip?`<div>${signBig(s,110)}<small>${s.code} · ${loc(s.familyLabel)}</small><p class="fc-m">${loc(s.meaning)||s.intlName}</p></div>`:`<div>${signBig(s,210)}<p class="muted">${loc({rw:'Iki cyapa gisobanura iki? Kanda urebe.',en:'What does it mean? Tap to see.',fr:'Que signifie-t-il ? Touchez pour voir.'})}</p></div>`}</button>
+    <div class="fc-btns">${FC.flip?`<button class="btn ghost" id="fcNo">✗ ${loc({rw:'Sindakizi',en:'Not yet',fr:'Pas encore'})}</button><button class="btn" id="fcYes">✓ ${loc({rw:'Narikizi',en:'I knew it',fr:'Je le savais'})}</button>`:`<button class="btn" id="fcFlip">↻ ${t('flip')}</button>`}</div>`
+    :emptyState({photo:'kigali',h:loc({rw:'Amakarita arangiye',en:'Cards finished',fr:'Cartes terminées'}),p:loc({rw:`Ibyapa uzi: ${known} kuri ${pool.length}.`,en:`Signs you know: ${known} of ${pool.length}.`,fr:`Panneaux acquis : ${known} sur ${pool.length}.`}),btn:`<button class="btn" ${act('go','flash')}>${loc({rw:'Andi makarita',en:'More cards',fr:'Encore des cartes'})}</button>`})}
   </div>`;
   document.getElementById('fcFam').onchange=e=>{ FC_FAM=e.target.value; go('flash'); };
   if(!s) return;
@@ -1771,55 +1846,64 @@ function drawFlash(){
 
 // ---- GLOSSARY ----
 VIEWS.glossary = function(){
-  view().innerHTML=`<input class="search" id="glSearch" placeholder="${t('search_term')}"/><div id="glList"></div>`;
+  const items=DB.glossary.map(g=>({g,n:loc(g.term)})).sort((a,b)=>a.n.localeCompare(b.n,S.lang)), let1=n=>(n.trim()[0]||'#').normalize('NFD')[0].toUpperCase();
+  view().innerHTML=`<div class="gl"><input class="search" id="glSearch" type="search" aria-label="${t('search_term')}" placeholder="${t('search_term')}"/>
+    <nav class="gl-az" aria-label="A-Z">${[...new Set(items.map(x=>let1(x.n)))].map(l=>`<button type="button" ${act('glJump',l)}>${l}</button>`).join('')}</nav>
+    <p class="muted gl-n" id="glN" role="status"></p><div id="glList"></div></div>`;
   const draw=(q='')=>{
-    const list=DB.glossary.filter(g=>!q||(loc(g.term)+loc(g.definition)).toLowerCase().includes(q.toLowerCase()));
-    document.getElementById('glList').innerHTML=list.map(g=>`<div class="term">
-      <div class="t">${loc(g.term)} <button class="btn sm ghost" style="float:right" aria-label="${t('listen')}" ${act('speak',loc(g.term)+'. '+loc(g.definition))}>🔊</button></div>
+    q=q.toLowerCase(); const list=items.filter(x=>!q||(x.n+loc(x.g.definition)).toLowerCase().includes(q)); let last='';
+    document.getElementById('glN').textContent=loc({rw:`Amagambo: ${list.length}`,en:`Terms: ${list.length}`,fr:`Termes : ${list.length}`});
+    document.querySelector('.gl-az').style.display=q?'none':'';
+    document.getElementById('glList').innerHTML=list.length?list.map(({g,n})=>{ const l=let1(n), h=l!==last&&!q?`<h2 class="gl-l" id="gl-${l}">${l}</h2>`:''; last=l;
+      return `${h}<div class="term"><div class="t"><span>${n}</span><button class="btn sm ghost" aria-label="${t('listen')}: ${esc(n)}" ${act('speak',n+'. '+loc(g.definition))}>🔊</button></div>
       <div class="d">${loc(g.definition)}</div>
-      ${g.source&&g.source.document?`<div class="src">${g.source.document}${g.source.article?' · Art. '+g.source.article:''}</div>`:''}</div>`).join('');
+      ${g.source&&g.source.document?`<div class="src">⚖️ ${g.source.document}${g.source.article?' · '+loc({rw:'Ingingo ya',en:'Art.',fr:'Art.'})+' '+g.source.article:''}</div>`:''}</div>`; }).join('')
+      :emptyState({ic:'🔎',h:loc({rw:'Nta jambo ribonetse',en:'No term found',fr:'Aucun terme trouvé'}),p:loc({rw:'Gerageza irindi jambo cyangwa inyuguti nke.',en:'Try another word or fewer letters.',fr:'Essayez un autre mot ou moins de lettres.'})});
   };
   document.getElementById('glSearch').oninput=e=>draw(e.target.value);
   draw();
 };
+ACTIONS.glJump=l=>{ const h=document.getElementById('gl-'+l); if(h){ h.scrollIntoView({block:'start'}); h.tabIndex=-1; h.focus({preventScroll:true}); } };
 
 // ---- PROGRESS ----
+// Exam scores over time, oldest on the left, with the pass mark. Drawn from the person's own exams only.
+function trendChart(){
+  const h=S.history.slice().sort((a,b)=>a.date-b.date).slice(-12); if(h.length<2) return '';
+  const X=i=>34+i*(306/(h.length-1)), Y=p=>12+(100-p)*1.16, pts=h.map((x,i)=>X(i).toFixed(1)+','+Y(x.pct).toFixed(1));
+  const say=loc({rw:'Amanota y\'ibizamini uko byakurikiranye',en:'Exam scores in order',fr:'Notes des examens dans l\'ordre'});
+  return `<div class="card trend"><div class="trend-h"><b>${say}</b><span class="muted">${loc({rw:'Utsinda kuri 60%',en:'Pass mark 60%',fr:'Réussite à 60 %'})}</span></div>
+    <svg viewBox="0 0 352 150" role="img" aria-label="${say}: ${h.map(x=>x.pct+'%').join(', ')}">${[0,50,100].map(v=>`<line x1="34" x2="346" y1="${Y(v)}" y2="${Y(v)}" class="tg"/><text x="28" y="${Y(v)+3.5}" text-anchor="end">${v}</text>`).join('')}
+      <line x1="34" x2="346" y1="${Y(60)}" y2="${Y(60)}" class="tp"/><polyline points="${pts.join(' ')}" class="tl"/>${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.pct)}" r="4.5" class="${x.passed?'ok':'no'}"/>`).join('')}
+      <text x="34" y="146">${new Date(h[0].date).toLocaleDateString()}</text><text x="346" y="146" text-anchor="end">${new Date(h[h.length-1].date).toLocaleDateString()}</text></svg></div>`;
+}
 VIEWS.progress = function(){
-  const seen=Object.values(S.qstats).filter(x=>x.seen>0).length;
-  const mastered=Object.values(S.qstats).filter(x=>x.box>=3).length;
+  const rd=Engine.readiness(DB.questions,S.qstats,S.history), seen=Object.values(S.qstats).filter(x=>x.seen>0).length;
   const acc=Math.round(avgAccuracy());
-  // weak categories
-  const catAcc={};
-  DB.questions.forEach(q=>{ const st=S.qstats[q.id]; if(st&&st.seen){ catAcc[q.category]=catAcc[q.category]||{c:0,s:0}; catAcc[q.category].c+=st.correct; catAcc[q.category].s+=st.seen; }});
-  const weak=Object.entries(catAcc).map(([k,v])=>[k,Math.round(v.c/v.s*100)]).sort((a,b)=>a[1]-b[1]).slice(0,5);
-  view().innerHTML=`
-    <div class="grid stat-tiles">
-      <div class="stat"><div class="n">${seen}</div><div class="l">${t('questions')} ${S.lang==='rw'?'wabonye':'seen'}</div></div>
-      <div class="stat"><div class="n">${mastered}</div><div class="l">${S.lang==='rw'?'Wamenye neza':'Mastered'}</div></div>
-      <div class="stat"><div class="n">${acc}%</div><div class="l">${t('avg')}</div></div>
-      <div class="stat"><div class="n">${S.history.length}</div><div class="l">${t('attempts')}</div></div>
-    </div>
-    <div class="section-title">${t('weak')}</div>
-    ${weak.length?weak.map(([c,p])=>`<div class="card" style="margin-bottom:10px"><div class="row" style="justify-content:space-between"><b>${catLabel(c)}</b><span class="muted">${p}%</span></div>
-      <div class="q-progress" style="margin-top:8px"><div style="width:${p}%;background:${p<60?'var(--red)':'var(--green)'}"></div></div></div>`).join(''):`<div class="empty">${loc({rw:'Tangira kwimenyereza kugira ngo ubone iterambere.',en:'Practise to see your progress.',fr:'Entraînez-vous.'})}</div>`}`;
+  const cats=Object.keys(CAT_LABELS).map(c=>{ const s=topicStats(c); if(!s.n) return null; let ok=0,n=0; DB.questions.forEach(q=>{ const st=S.qstats[q.id]; if(q.category===c&&st&&st.seen){ ok+=st.correct; n+=st.seen; } }); return Object.assign(s,{c,p:n?Math.round(ok/n*100):null}); }).filter(Boolean)
+    .sort((a,b)=>(a.p==null)-(b.p==null)||a.p-b.p);
+  view().innerHTML=`<div class="pg">
+    <section class="now pg-now"><div class="now-ready">${ring(rd.pct)}<span><b>${t('readiness')}</b><span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span><span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></div>
+      <dl><div><dt>${loc({rw:'Ibibazo wabonye',en:'Questions seen',fr:'Questions vues'})}</dt><dd>${seen}</dd></div><div><dt>${loc({rw:'Ibisubizo by\'ukuri',en:'Correct answers',fr:'Bonnes réponses'})}</dt><dd>${acc}%</dd></div><div><dt>${t('attempts')}</dt><dd>${S.history.length}</dd></div></dl></section>
+    ${seen?'':emptyState({ic:'🎯',h:loc({rw:'Tangira kwimenyereza',en:'Start practising',fr:'Commencez à vous entraîner'}),p:loc({rw:'Umaze gusubiza ibibazo bike, urabona aho ugeze kuri buri somo.',en:'After a few questions you will see how you do on each topic.',fr:'Après quelques questions, vous verrez vos résultats par thème.'}),btn:`<button class="btn" ${act('go','practice')}>🎯 ${t('start_practice')}</button>`})}
+    ${trendChart()}
+    ${seen?`<h2 class="section-title">${loc({rw:'Uko uhagaze kuri buri somo',en:'How you do on each topic',fr:'Vos résultats par thème'})}</h2>
+    <div class="card pg-cats">${cats.map(x=>`<button type="button" ${act('practiseTopic',x.c)}><span class="pg-c"><b>${catLabel(x.c)}</b><small>${loc({rw:`wabonye ${x.seen}/${x.n}`,en:`${x.seen} of ${x.n} seen`,fr:`${x.seen} vues sur ${x.n}`})}</small></span><span class="bar${x.p!=null&&x.p<60?' low':''}"><i style="width:${x.p||0}%"></i></span><span class="pg-p">${x.p==null?'–':x.p+'%'}</span><span aria-hidden="true" class="muted">→</span></button>`).join('')}</div>`:''}</div>`;
 };
 
 // ---- HISTORY ----
 VIEWS.history = function(){
-  if(!S.history.length){ view().innerHTML=`<div class="empty">🕘<br>${t('no_history')}</div>`; return; }
+  if(!S.history.length){ view().innerHTML=emptyState({ic:'🕘',h:t('no_history'),p:loc({rw:'Ibizamini uzakora bizagaragara hano, hamwe n\'amanota yabyo.',en:'The exams you take will appear here with their scores.',fr:'Vos examens apparaîtront ici avec leurs notes.'}),btn:`<button class="btn" ${act('go','exam')}>📝 ${t('start_exam')}</button>`}); return; }
   const best=Math.max(...S.history.map(h=>h.pct));
   const avg=Math.round(S.history.reduce((a,h)=>a+h.pct,0)/S.history.length);
-  view().innerHTML=`<div class="grid stat-tiles">
+  view().innerHTML=`<div class="pg"><div class="grid stat-tiles">
       <div class="stat"><div class="n">${S.history.length}</div><div class="l">${t('attempts')}</div></div>
       <div class="stat"><div class="n">${best}%</div><div class="l">${t('best')}</div></div>
       <div class="stat"><div class="n">${avg}%</div><div class="l">${t('avg')}</div></div>
     </div>
-    <div class="section-title">${t('history')}</div>
-    ${S.history.map((h,i)=>{const hasCats=h.cats&&Object.keys(h.cats).length;
-      return `<div class="card" style="margin-bottom:10px${hasCats?';cursor:pointer':''}" ${hasCats?actBox('histDetail',i):''}><div class="row" style="justify-content:space-between">
-      <div><b>${h.pct}%</b> <span class="muted">· ${h.score}/${h.total}</span>${hasCats?` <span class="muted" style="font-size:12px">· 📊 ${loc({rw:'reba aho amanota yagiye',en:'view breakdown',fr:'voir le détail'})}</span>`:''}</div>
-      <div class="row"><span class="pill ${h.passed?'pass':'fail'}">${h.passed?t('passed'):t('failed')}</span>
-      <span class="muted" style="font-size:12px">${new Date(h.date).toLocaleDateString()}</span></div></div></div>`;}).join('')}`;
+    ${trendChart()}
+    <h2 class="section-title">${t('history')}</h2>
+    <div class="card hs">${S.history.map((h,i)=>{ const more=h.cats&&Object.keys(h.cats).length;
+      return `<div class="hs-r" ${more?actBox('histDetail',i):''}><b class="hs-p">${h.pct}%</b><span class="hs-t"><span>${h.score}/${h.total}</span><small>${new Date(h.date).toLocaleDateString()}${more?' · '+loc({rw:'reba aho amanota yagiye',en:'view breakdown',fr:'voir le détail'}):''}</small></span><span class="pill ${h.passed?'pass':'fail'}">${h.passed?t('passed'):t('failed')}</span>${more?'<span aria-hidden="true" class="muted">→</span>':''}</div>`; }).join('')}</div></div>`;
 };
 window.histDetail=function(i){
   const h=S.history[i]; if(!h||!h.cats) return;
@@ -1839,7 +1923,9 @@ function certSerial(passed){
 }
 VIEWS.cert = function(){
   const passed=S.history.find(h=>h.passed);
-  if(!passed){ view().innerHTML=`<div class="empty">🏅<br>${t('cert_locked')}</div>`; return; }
+  if(!passed){ const best=S.history.length?Math.max(...S.history.map(h=>Math.round(h.pct/5))):0; view().innerHTML=emptyState({photo:'dusk',h:t('cert_locked'),
+    extra:`<div class="es-bar"><span>${loc({rw:'Amanota yawe meza',en:'Your best score',fr:'Votre meilleure note'})}</span><b>${best}/20</b></div><div class="bar"><i style="width:${Math.min(100,best/12*100)}%"></i></div>`,
+    btn:`<button class="btn" ${act('go','exam')}>📝 ${t('start_exam')}</button>`}); return; }
   const sc=S.school||{};
   const serial=certSerial(passed);
   view().innerHTML=`
@@ -1916,15 +2002,10 @@ window.printSheet=function(kind,arg){
 };
 VIEWS.revision = function(){
   const fams=[...new Set(DB.signs.map(s=>s.family))];
-  const card=(icon,title,desc,btns)=>`<div class="card" style="margin-bottom:14px">
-    <div class="row" style="gap:14px;align-items:flex-start">
-      <div style="font-size:34px">${icon}</div>
-      <div style="flex:1"><div style="font-weight:800;font-size:16px">${title}</div>
-        <div class="muted" style="font-size:13px;margin:4px 0 10px">${desc}</div>
-        <div class="row">${btns}</div></div></div></div>`;
+  const card=(icon,title,desc,btns)=>`<div class="card rv"><span class="t-ico">${icon}</span><h2>${title}</h2><p class="muted">${desc}</p><div class="row">${btns}</div></div>`;
   view().innerHTML=`
     <p class="muted" style="margin-bottom:16px">${loc({rw:'Sohora impapuro (🖨) uzige nta mudasobwa, cyangwa uzihe abanyeshuri.',en:'Print sheets to study away from the computer, or hand them to a class.',fr:'Imprimez des fiches pour réviser sans ordinateur, ou à distribuer en classe.'})}</p>
-    ${card('🚸', loc({rw:"Ibyapa byose",en:'All road signs',fr:'Tous les panneaux'}),
+<div class="rv-grid">    ${card('🚸', loc({rw:"Ibyapa byose",en:'All road signs',fr:'Tous les panneaux'}),
         loc({rw:`Impapuro z'ibyapa ${DB.signs.length} n'icyo bisobanura.`,en:`A cheat-sheet of all ${DB.signs.length} signs and their meanings.`,fr:`Fiche des ${DB.signs.length} panneaux et leur sens.`}),
         `<button class="btn accent" ${act('printSheet','signs')}>🖨 ${loc({rw:'Sohora byose',en:'Print all',fr:'Tout imprimer'})}</button>`+
         `<select id="revFam" aria-label="${loc({rw:'Umuryango w\'ibyapa',en:'Sign family',fr:'Famille de panneaux'})}" class="btn ghost" style="padding:8px">${['',...fams].map(f=>`<option value="${f}">${f?loc(DB.signs.find(s=>s.family===f).familyLabel):loc({rw:'…cyangwa umuryango',en:'…or by family',fr:'…ou par famille'})}</option>`).join('')}</select>`+
@@ -1934,7 +2015,7 @@ VIEWS.revision = function(){
         `<button class="btn accent" ${act('printSheet','weak')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`)}
     ${card('📖', loc({rw:"Amagambo y'itegeko",en:'Glossary',fr:'Glossaire'}),
         loc({rw:`Ibisobanuro by'amagambo ${DB.glossary.length}.`,en:`Definitions of all ${DB.glossary.length} terms.`,fr:`Définitions des ${DB.glossary.length} termes.`}),
-        `<button class="btn accent" ${act('printSheet','glossary')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`)}`;
+        `<button class="btn accent" ${act('printSheet','glossary')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`)}</div>`;
 };
 
 // ---- TEACHER / OWNER DASHBOARD (candidate stats, reports, backup) ----
@@ -2009,21 +2090,15 @@ ACTIONS.printCandidate=function(phone){ closeModal(); printHtml(candidateReport(
 VIEWS.dashboard = function(){
   if(!isOwner()){ return go('home'); }
   const total=S.accounts.length;
-  const drawRows=()=>{ const cands=dashList(); document.getElementById('dbRows').innerHTML = !total?`<div class="empty">${t('no_candidates')}</div>`:!cands.length?`<div class="empty">${loc({rw:'Nta mukandida ubonetse.',en:'No candidate matches.',fr:'Aucun candidat.'})}</div>`: cands.map(({a,s})=>{
+  const drawRows=()=>{ const cands=dashList(); document.getElementById('dbRows').innerHTML = !total?emptyState({ic:'👤',h:t('no_candidates')}):!cands.length?`<div class="empty">${loc({rw:'Nta mukandida ubonetse.',en:'No candidate matches.',fr:'Aucun candidat.'})}</div>`: cands.map(({a,s})=>{
     const assigned=(S.progress[a.phone]&&S.progress[a.phone].assignment&&S.progress[a.phone].assignment.cats||[]).length;
     return `
-    <div class="card" style="margin-bottom:10px;cursor:pointer" ${actBox('candidateDetail',a.phone)}>
-      <div class="row" style="justify-content:space-between">
-        <div><b>${esc(a.name)}</b> <span class="muted" style="font-size:12px">· ${esc(a.phone)}</span>${assigned?` <span class="pill" style="background:var(--gold,#E0A500);color:#3a2a00">👩‍🏫 ${loc({rw:'yahawe umwitozo',en:'assigned',fr:'assigné'})}</span>`:''}</div>
+    <div class="card db-r" ${actBox('candidateDetail',a.phone)}>
+      <div class="db-n"><span class="av" aria-hidden="true">${esc(initials(a.name))}</span>
+        <div class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small>${assigned?` <span class="pill" style="background:var(--gold,#E0A500);color:#3a2a00">👩‍🏫 ${loc({rw:'yahawe umwitozo',en:'assigned',fr:'assigné'})}</span>`:''}</div>
         <span class="pill ${s.ready?'pass':'fail'}">${s.ready?t('exam_ready'):t('not_ready')}</span>
       </div>
-      <div class="row" style="gap:20px;margin-top:8px;font-size:13px">
-        <span class="muted">${t('exams_taken')}: <b style="color:var(--text)">${s.exams}</b></span>
-        <span class="muted">${t('best_score')}: <b style="color:var(--text)">${s.best}%</b></span>
-        <span class="muted">${t('avg_score')}: <b style="color:var(--text)">${s.avg}%</b></span>
-        <span class="muted">${t('last_active')}: <b style="color:var(--text)">${s.last?new Date(s.last).toLocaleDateString():'-'}</b></span>
-        <span style="margin-left:auto;color:var(--blue-600);font-size:12px">${loc({rw:'Reba →',en:'View →',fr:'Voir →'})}</span>
-      </div>
+      <dl class="db-d"><div><dt>${t('exams_taken')}</dt><dd>${s.exams}</dd></div><div><dt>${t('best_score')}</dt><dd>${s.best}%</dd></div><div><dt>${t('avg_score')}</dt><dd>${s.avg}%</dd></div><div><dt>${t('last_active')}</dt><dd>${s.last?new Date(s.last).toLocaleDateString():'–'}</dd></div></dl>
     </div>`;}).join(''); };
   const reps = (S.reports||[]);
   const repRows = reps.length? reps.map((r,i)=>`
@@ -2035,10 +2110,12 @@ VIEWS.dashboard = function(){
       <div style="font-size:13px;margin-top:4px">${esc(r.stem)}…</div>
       ${r.note?`<div class="muted" style="font-size:12px;margin-top:4px">“${esc(r.note)}”</div>`:''}
       <div class="muted" style="font-size:11px;margin-top:4px">${esc(r.by||'-')} · ${new Date(r.date).toLocaleDateString()}</div>
-    </div>`).join('') : `<div class="empty">${t('no_reports')}</div>`;
+    </div>`).join('') : `<p class="muted">${t('no_reports')}</p>`;
+  const all=S.accounts.map(a=>candidateStats(a.phone)), took=all.filter(s=>s.exams), sum=[[total,t('candidates')],[all.filter(s=>s.ready).length,t('exam_ready')],[total-took.length,loc({rw:'Batarakora ikizamini',en:'No exam yet',fr:'Aucun examen'})],[took.length?Math.round(took.reduce((a,s)=>a+s.avg,0)/took.length)+'%':'–',t('avg_score')]];
   view().innerHTML=`
-    <div class="row" style="justify-content:space-between;margin-bottom:6px">
-      <div class="section-title" style="margin:0">${t('candidates')} (${total})</div>
+    ${total?`<div class="grid stat-tiles">${sum.map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}
+    <div class="db-h">
+      <h2 class="section-title">${t('candidates')} (${total})</h2>
       <div class="row"><button class="btn ghost sm" id="dbPrint">🖨 ${loc({rw:'Raporo',en:'Report',fr:'Rapport'})}</button><button class="btn ghost sm" id="dbCsv">📄 ${t('export_csv')}</button>
         <button class="btn ghost sm" id="dbBackup">💾 ${t('backup')}</button>
         <button class="btn ghost sm" id="dbRestore">↺ ${t('restore')}</button>
@@ -2104,8 +2181,9 @@ async function undoRestore(){
 
 // ---- SETTINGS ----
 VIEWS.settings = function(){
-  view().innerHTML=`<div class="card" style="max-width:560px">
-    <b>👤 ${t('my_details')}${isOwner()?` <span style="background:var(--gold);color:#3a2a00;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px">${t('owner_badge')}</span>`:''}</b>
+  view().innerHTML=`<div class="st"><div class="card">
+    <div class="st-me"><span class="av" aria-hidden="true">${esc(initials(S.name))}</span><div><b>${esc(S.name||'')}</b><small>${esc(isOwner()?S.school.name:S.currentPhone||'')}</small></div></div>
+    <b>${t('my_details')}${isOwner()?` <span style="background:var(--gold);color:#3a2a00;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px">${t('owner_badge')}</span>`:''}</b>
     <div class="field" style="margin-top:10px"><label>${t('name')}</label><input id="stName" value="${esc(S.name||'')}"/></div>
     ${isOwner()?'':`<div class="field"><label>${t('phone')}</label><input value="${esc(S.currentPhone||'')}" disabled style="opacity:.7"/></div>`}
     <div class="row" style="margin-bottom:14px">
@@ -2115,7 +2193,7 @@ VIEWS.settings = function(){
     <div class="field"><label>${t('language')}</label>
       <select id="stLang">${['rw','en','fr'].map(l=>`<option value="${l}" ${S.lang===l?'selected':''}>${{rw:'Kinyarwanda',en:'English',fr:'Français'}[l]}</option>`).join('')}</select></div>
     <div class="field"><label>${t('theme')}</label>
-      <select id="stTheme"><option value="light" ${S.theme==='light'?'selected':''}>Light</option><option value="dark" ${S.theme==='dark'?'selected':''}>Dark</option></select></div>
+      <select id="stTheme"><option value="light" ${S.theme==='light'?'selected':''}>${loc({rw:'Urumuri',en:'Light',fr:'Clair'})}</option><option value="dark" ${S.theme==='dark'?'selected':''}>${loc({rw:'Umwijima',en:'Dark',fr:'Sombre'})}</option></select></div>
     <div class="field"><label>${t('font_size')}</label>
       <div class="row"><button class="btn ghost sm" id="fsDown">A−</button>
         <span id="fsVal" style="min-width:56px;text-align:center;font-weight:700">${Math.round((S.textScale||1)*100)}%</span>
@@ -2123,7 +2201,7 @@ VIEWS.settings = function(){
     <button class="btn wide" id="stSave">${t('save')}</button>
     <button class="btn ghost wide" id="stReset" style="margin-top:10px;color:var(--red)">🗑 ${t('reset')}</button>
   </div>
-  ${isOwner()?`<div class="card" style="max-width:560px;margin-top:16px">
+  ${isOwner()?`<div class="card">
     <b>🏫 ${t('school_info')}</b>
     <div class="field" style="margin-top:10px"><label>${t('school_name')}</label><input id="stSchool" value="${esc(S.school.name||'')}"/></div>
     <div class="field"><label>${t('location')}</label><input id="stLoc" value="${esc(S.school.location||'')}"/></div>
@@ -2142,31 +2220,36 @@ VIEWS.settings = function(){
     </div>
     <button class="btn ghost wide" id="stSchoolSave" style="margin-top:12px">${t('save')} 🏫</button>
   </div>
-  <div class="card" style="max-width:560px;margin-top:16px${window.AMG_PLATFORM==='web'?';display:none':''}">
+  <div class="card" style="${window.AMG_PLATFORM==='web'?'display:none':''}">
     <b>🔄 ${t('cu_title')}</b>
     <p class="muted" style="margin-top:8px;line-height:1.5" id="cuStatus">${CONTENT_VERSION>0?loc({rw:`Ivugurura ririho: verisiyo ${CONTENT_VERSION}`,en:`Update installed: version ${CONTENT_VERSION}`,fr:`Mise à jour installée : version ${CONTENT_VERSION}`}):t('cu_none')}</p>
     <div class="row" style="margin-top:10px">
       <button class="btn ghost" id="cuImport" style="flex:1">⬆ ${t('cu_import')}</button>
       ${CONTENT_VERSION>0?`<button class="btn ghost" id="cuRemove" style="flex:1;color:var(--red)">🗑 ${t('cu_remove')}</button>`:''}
     </div>
-  </div>`:`<div class="card" style="max-width:560px;margin-top:16px">
+  </div>`:`<div class="card">
     <b>🏫 ${esc(S.school.name||'')}</b>
     <div class="muted" style="margin-top:6px;font-size:13px">${esc([S.school.location,S.school.contact].filter(Boolean).join(' · '))}</div>
     <p class="muted" style="font-size:12px;margin-top:10px">${loc({rw:"Amakuru y'ishuri ahindurwa n'umwarimu/nyir'ishuri gusa.",en:'Only the school owner/teacher can edit school details.',fr:"Seul le propriétaire/enseignant peut modifier l'école."})}</p>
   </div>`}
   ${(!isOwner()&&window.Cloud)?Cloud.settingsCard():''}
-  ${window.Offline&&Offline.available?`<div class="card" style="max-width:560px;margin-top:16px">
+  ${window.Offline&&Offline.available?`<div class="card">
     <b>📥 ${loc({rw:'Gukoresha nta interineti',en:'Use without internet',fr:'Utiliser hors connexion'})}</b>
     <p class="muted" style="margin:8px 0;line-height:1.5">${loc({rw:'Ibibazo birabitswe. Kanda hano ubike n\'amashusho n\'inyandiko zose (hafi MB 28).',en:'Questions are already saved. Tap to also save every picture and document (about 28 MB).',fr:'Les questions sont déjà enregistrées. Touchez pour garder aussi toutes les images et documents (environ 28 Mo).'})}</p>
     <button class="btn ghost" id="stOffline">${loc({rw:'Bika byose',en:'Save everything',fr:'Tout enregistrer'})}</button> <span class="muted" id="stOffMsg" role="status"></span></div>`:''}
-  <div class="card" style="max-width:560px;margin-top:16px">
+  <div class="card">
     <b>Amategeko y'Umuhanda</b> <span class="muted">${window.AMG_BUILD||''}</span>
     <p class="muted" style="margin-top:8px;line-height:1.6">${loc({rw:"Porogaramu yo kwitegura ikizamini cy'uruhushya rw'agateganyo. Umaze kuyifungura rimwe ufite interineti, ishobora gukora nta yo. Amakuru yawe abikwa kuri iki gikoresho; ajya kuri interineti ari uko winjiye kuri konti.",en:"Provisional driving-licence theory practice. After one visit with internet, it also opens without it. Your data stays on this device unless you sign in to a cloud account.",fr:"Préparation à l'examen théorique du permis provisoire. Après une première visite en ligne, elle s'ouvre aussi hors connexion. Vos données restent sur cet appareil, sauf si vous vous connectez au compte en ligne."})}</p>
     <div class="muted" style="margin-top:10px;font-size:13px">Jean Paul Ingabire · Kigali<br>
       <a href="tel:+250786880880" style="color:var(--blue-500)">+250 786 880 880</a> ·
       <a href="mailto:eribangi@gmail.com" style="color:var(--blue-500)">eribangi@gmail.com</a></div>
-    <p class="muted" style="font-size:11px;margin-top:10px">Icons: OpenMoji (CC-BY-SA). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
-  </div>`;
+    <p class="muted" style="font-size:11px;margin-top:10px">Icons: Lucide (ISC). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
+  </div>
+  <div class="card">
+    <b>📖 ${loc({rw:'Ubufasha',en:'Help',fr:'Aide'})}</b>
+    <p class="muted" style="margin:8px 0 12px">${loc({rw:'Ongera urebe uko porogaramu ikora mu ntambwe enye.',en:'See again how the app works, in four short steps.',fr:"Revoyez le fonctionnement de l'application en quatre étapes."})}</p>
+    <button class="btn ghost" ${act('replayIntro')}>${loc({rw:'Reba uko porogaramu ikora',en:'See how the app works',fr:"Voir comment fonctionne l'application"})}</button>
+  </div></div>`;
   document.getElementById('stSave').onclick=()=>{
     S.name=document.getElementById('stName').value.trim()||S.name;
     if(isOwner()){ if(S.owner) S.owner.name=S.name; }

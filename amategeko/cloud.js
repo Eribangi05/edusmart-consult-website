@@ -179,7 +179,7 @@
 
   /* ---------- screens ---------- */
   var L = function (rw, en, fr) { return loc({ rw: rw, en: en, fr: fr }); };
-  function refreshCard() { var host = document.getElementById('cloudCard'); if (host) { host.innerHTML = cardInner(); bindCard(); } }
+  function refreshCard() { var host = document.getElementById('cloudCard'); if (host) { host.innerHTML = cardInner(); pinEyes(host); bindCard(); } }
 
   function cardInner() {
     var canCode = !!(window.api && window.api.applyAccountContent);
@@ -243,27 +243,28 @@
 
   /** the sign-in screen for a new device, before any local account exists */
   function signInGate() {
-    gate('<h2>☁ ' + L('Injira kuri konti yawe', 'Sign in to your cloud account', 'Connexion à votre compte') + '</h2>' +
-      '<p class="muted" style="margin:4px 0 12px">' + L('Koresha nimero ya telefoni na PIN wakoresheje. Amanota yawe arahita agaruka.', 'Use the phone number and PIN you registered with. Your progress comes back automatically.', 'Utilisez le numéro et le PIN de votre compte. Votre progression revient automatiquement.') + '</p>' +
-      '<div class="field"><label>' + t('phone') + '</label><input id="cgPhone" inputmode="numeric"/></div>' +
-      '<div class="field"><label>PIN</label><input id="cgPin" type="password" inputmode="numeric" maxlength="8"/></div><div class="err" id="cgErr"></div>' +
-      '<button class="btn wide" id="cgGo">' + L('Injira', 'Sign in', 'Connexion') + '</button>' +
-      '<button class="btn ghost wide" id="cgBack" style="margin-top:10px">← ' + t('back') + '</button>');
+    gate(gateTop('cgBack', L('Injira kuri konti yawe', 'Log in', 'Connexion'), L('Koresha nimero ya telefoni na PIN bya konti yawe yo kuri interineti. Amanota yawe arahita agaruka.', 'Use the phone number and PIN of your online account. Your progress comes back automatically.', 'Utilisez le numéro et le PIN de votre compte en ligne. Votre progression revient automatiquement.')) +
+      '<div class="field"><label for="cgPhone">' + t('phone') + '</label><input id="cgPhone" inputmode="numeric" placeholder="07XXXXXXXX"/></div>' + pinField('cgPin', t('pin')) +
+      '<div class="err" id="cgErr"></div>' +
+      '<button class="btn sign wide" id="cgGo">' + t('login') + '</button>' +
+      '<button class="g-link" id="cgHelp">' + L('Wibagiwe PIN?', 'Forgot your PIN?', 'PIN oublié ?') + '</button>' +
+      '<p class="g-alt">' + L('Nta konti ufite?', 'No account yet?', 'Pas encore de compte ?') + ' <button class="g-link" id="cgNew">' + t('create_account') + '</button></p>', { again: signInGate });
     document.getElementById('cgBack').onclick = function () { authGate(); };
-    var go = function () {
+    document.getElementById('cgNew').onclick = registerScreen;
+    document.getElementById('cgHelp').onclick = function () { pinHelp(signInGate); };
+    gateGo('cgGo', function () {
       var phone = document.getElementById('cgPhone').value.trim(), pin = document.getElementById('cgPin').value;
-      if (!validPin(pin)) return gateErr('cgErr', t('invalid_pin'));
-      gateErr('cgErr', L('Tegereza...', 'Please wait...', 'Patientez...'));
-      signIn(phone, pin).then(function (j) {
+      if (!phone) return gateErr('cgErr', t('invalid_phone'), 'cgPhone');
+      if (!validPin(pin)) return gateErr('cgErr', t('invalid_pin'), 'cgPin');
+      gateWait('cgErr', L('Tegereza...', 'Please wait...', 'Patientez...'));
+      return signIn(phone, pin).then(function (j) {
         if (!j.ok) return gateErr('cgErr', friendly(j));
         S.currentPhone = S.cloud.phone; S.role = 'candidate';
         return syncNow(true).then(function () { checkEntitlement(); enterApp(); });
       }).catch(function () { gateErr('cgErr', L('Ntibishoboye kugera kuri seriveri. Reba interineti.', 'Could not reach the server. Check your connection.', 'Serveur injoignable. Vérifiez la connexion.')); });
-    };
-    document.getElementById('cgGo').onclick = go;
-    document.getElementById('cgPin').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    });
   }
-  function gateLink() { return '<button class="btn ghost wide" id="toCloud" style="margin-top:10px">☁ ' + L('Mfite konti kuri interineti', 'I have a cloud account', "J'ai un compte en ligne") + '</button>'; }
+  function gateLink() { return '<button class="btn ghost wide" id="toCloud">☁ ' + L('Mfite konti kuri interineti', 'I have an online account', "J'ai un compte en ligne") + '</button>'; }
   function bindGateLink() { var b = document.getElementById('toCloud'); if (b) b.onclick = signInGate; }
 
   function start() {

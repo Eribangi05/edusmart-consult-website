@@ -3,6 +3,9 @@
 (function () {
   'use strict';
   var ART = {
+    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
+    eyeoff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
+    shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
     home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
     books: '<path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/>',
     target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
@@ -75,7 +78,7 @@
     '🔑': ['key'], '🔐': ['lock'], '🔓': ['unlock'], '👤': ['user'], '👩‍🏫': ['user'], '📅': ['calendar'], '🗑': ['trash'], '📷': ['camera'], '☀': ['sun'], '🌙': ['moon'],
     '🎧': ['headphones'], '🚩': ['flagfull', 'c-flag'], '⚐': ['flag'], '🖼': ['image'], '📄': ['doc'], '💾': ['save'], '🔄': ['refresh'], '↻': ['redo'], '↺': ['redo'], '↶': ['redo'],
     '⬆': ['upload'], '⬇': ['download'], '📥': ['download'], '✎': ['pencil'], '📋': ['doc'], '🎉': ['party'], '💪': ['target'], '👋': ['hand'], '🆕': ['zap'],
-    '☆': ['star'], '★': ['starfull', 'c-star'], '▶': ['play'], '⏸': ['pause'], '☁': ['cloud'], '☰': ['menu'], '▤': ['grid'], '⋯': ['more'], '↗': ['out'], '→': ['next'], '←': ['back'], '🛣': ['route'], '⛶': ['full']
+    '☆': ['star'], '★': ['starfull', 'c-star'], '▶': ['play'], '⏸': ['pause'], '☁': ['cloud'], '☰': ['menu'], '▤': ['grid'], '⋯': ['more'], '↗': ['out'], '→': ['next'], '←': ['back'], '🛣': ['route'], '⛶': ['full'], '👁': ['eye'], '🙈': ['eyeoff'], '🛡': ['shield']
   };
   var keys = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g');
