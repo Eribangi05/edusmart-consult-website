@@ -443,6 +443,12 @@ function applyContent(){
   }
 }
 let CONTENT_BUNDLE = null;
+// The full content arrived after the app had started (slow connection): use it now, but never in the middle of an exam or an exercise.
+window.__amgContent=function(){
+  if(EX&&!EX.done){ setTimeout(window.__amgContent,20000); return; }
+  applyContent(); if(document.getElementById('gate')&&!S.currentPhone) return;
+  if(['home','lessons','signs','study','glossary'].includes(current)) go(current);
+};
 
 // ---------- Boot ----------
 async function boot(){
