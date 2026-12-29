@@ -63,3 +63,22 @@ test('content: every question has one right answer, no text of another question,
     assert.ok(['law', 'signs', 'licence', 'other'].includes(g.section) && g.titleRw && g.ref && g.issuer.rw && g.status && g.checked, g.id);
   }
 });
+test('the document register matches the PDFs in the app', () => {
+  const crypto = require('node:crypto'), dir = path.join(__dirname, '../../amategeko/'), reg = JSON.parse(fs.readFileSync(dir + 'data/register.json')).documents;
+  const lib = JSON.parse(fs.readFileSync(dir + 'data/gazette.json'));
+  assert.deepEqual([...new Set(lib.map((g) => g.file))].sort(), Object.keys(reg).sort());
+  for (const [f, r] of Object.entries(reg)) {
+    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(dir + 'assets/gazette/' + f + '.pdf')).digest('hex'), r.sha256, f);
+    for (const x of r.relations) assert.ok(x.ref || reg[x.file], f);
+  }
+});
+test('every diagram quotes words that are really on the page it names, and says it is not reviewed', () => {
+  const dir = path.join(__dirname, '../../amategeko/'), window = {}; new Function('window', fs.readFileSync(dir + 'diagrams.js', 'utf8'))(window);
+  const plain = (x) => x.toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z0-9.']+/g, ' ').trim();
+  for (const s of window.Diagrams.list) {
+    const pages = JSON.parse(fs.readFileSync(dir + 'assets/gazette/' + s.doc + '.idx.json')), text = plain(pages.slice(s.page - 1, s.page + 1).join(' '));
+    assert.ok(plain(pages.join(' ')).includes('ingingo ' + s.art), s.id);
+    for (const part of s.quote.split('…')) { const q = plain(part).replace(/\.$/, ''); if (q) assert.ok(text.includes(q), s.id + ': ' + q); }
+    assert.equal(s.review, 'pending'); assert.ok(s.steps.every((x) => x.rw && x.en && x.fr)); assert.ok(s.actors.every((a) => a.p.length === s.steps.length + 1), s.id);
+  }
+});

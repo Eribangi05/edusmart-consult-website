@@ -1,22 +1,24 @@
 /* ===== Amategeko y'Umuhanda - Desktop theme ===== */
 :root {
-  --blue-900:#0d1b3e; --blue-800:#12276b; --blue-700:#1c3aa9; --blue-600:#2453d6;
-  --blue-500:#3a6bff; --blue-300:#8fb2ff; --blue-100:#e6eefff;
-  --accent:#00afd3; --accent-2:#00d3a7;
-  --gold:#ffb020; --green:#1db954; --red:#e5484d;
-  --bg:#f4f7fc; --surface:#ffffff; --surface-2:#f0f4fb; --border:#e2e8f5;
-  --text:#12213f; --muted:#5a6b8c; --shadow:0 10px 30px rgba(18,39,107,.10);
-  --radius:16px;
+  --blue-900:#0f1c36; --blue-800:#17294b; --blue-700:#1a3fae; --blue-600:#1f4fd1;
+  --blue-500:#2f62e6; --blue-300:#9db7f3; --blue-100:#eaf0fe;
+  --accent:#1f4fd1; --accent-2:#0f7a4d;
+  --gold:#f6b80c; --green:#148a4f; --red:#c9303a;
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#eef0f4; --border:#dcdfe6;
+  --text:#131b2b; --muted:#565f73; --shadow:0 1px 2px rgba(16,24,40,.05);
+  --radius:12px;
+  --ink:#0f1c36; --link:#1f4fd1; --ico:#1f4fd1; --ok-bg:#e6f5ec; --bad-bg:#fcebec; --ok-text:#0c6539; --bad-text:#a3212b;
 }
 [data-theme="dark"] {
-  --bg:#0a1330; --surface:#101c40; --surface-2:#152350; --border:#22346e;
-  --text:#eaf0ff; --muted:#9db0da; --shadow:0 10px 30px rgba(0,0,0,.35);
-  --blue-100:#16224d;
+  --bg:#0c1322; --surface:#141d31; --surface-2:#1d2840; --border:#2c3956;
+  --text:#e8ecf5; --muted:#a3aec5; --shadow:none;
+  --blue-700:#9db7f3; --blue-600:#3a68df; --blue-500:#5c86ee; --blue-300:#4c69ad; --blue-100:#1c2b4e;
+  --green:#35b877; --red:#ef6a72; --link:#92b0f7; --ico:#3a68df; --ok-bg:#12342a; --bad-bg:#3b1d27; --ok-text:#7fdcab; --bad-text:#ff9fa5;
 }
 * { box-sizing:border-box; margin:0; padding:0; }
 html,body,#app { height:100%; }
 body {
-  font-family:"Segoe UI",system-ui,Roboto,sans-serif; color:var(--text);
+  font-family:Inter,"Segoe UI",system-ui,Roboto,sans-serif; color:var(--text);
   background:var(--bg); overflow:hidden; -webkit-font-smoothing:antialiased;
 }
 #app { display:flex; height:100vh; }

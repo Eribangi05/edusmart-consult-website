@@ -143,3 +143,72 @@ test('buttons are big enough for a finger and pictures have names', async () => 
   }
   await c.close();
 });
+test('diagrams: question first, then the steps; every scene ends; back to the same practice question', async () => {
+  const { c, p } = await signedUp({ reducedMotion: 'reduce' });
+  for (const id of await p.evaluate(() => Diagrams.list.map((d) => d.id))) {
+    await p.evaluate((i) => ACTIONS.openDiagram(i), id); await p.click('#dgAsk .opt >> nth=0'); assert.equal(await p.locator('#dgAsk .correct').count(), 1);
+    await p.click('#dgPlay'); assert.equal(await p.evaluate(() => DG.m.playing), false); const n = await p.locator('#dgSteps li').count();
+    for (let i = await p.evaluate(() => DG.m.step); i < n; i++) await p.click('#dgNext');
+    assert.ok(await p.isDisabled('#dgNext')); assert.match(await p.innerText('#dgNow'), new RegExp(`^${n}/${n}`)); assert.ok(await fits(p));
+  }
+  await go(p, 'practice'); await p.evaluate(() => { PR.queue = [DB.questions.find((q) => Diagrams.forQuestion(q.id)), ...PR.queue.slice(0, 3)]; renderPractice(); });
+  assert.equal(await p.locator('.dg-link').count(), 0, 'no hint before the answer'); await p.click('#prOpts .opt >> nth=0'); await p.click('.dg-link button'); await p.waitForSelector('#dgBox svg');
+  await p.evaluate(() => ACTIONS.closeDiagram()); assert.equal(await p.locator('#prOpts .correct').count(), 1); assert.equal(await p.evaluate(() => PR.queue.length), 4);
+  await go(p, 'exam'); await p.click('#exStart'); await p.evaluate(() => ACTIONS.openDiagram('right')); assert.equal(await p.locator('#dgBox').count(), 0, 'never during an exam');
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('library: search, filter, saved pages and last page read; signs: neighbours and their questions', async () => {
+  const { c, p } = await signedUp();
+  await go(p, 'legal'); await p.fill('#libQ', '014/2026'); assert.equal(await p.locator('.lib-doc').count(), 1); await p.click('.lib-more summary'); await p.waitForSelector('.lib-facts code'); assert.match(await p.innerText('.lib-facts'), /Nobody yet/);
+  await p.fill('#libQ', ''); await p.click('#libSt [data-k=unofficial]'); assert.equal(await p.locator('.lib-doc').count(), 1); await p.click('#libSt [data-k=""]');
+  await p.evaluate(() => openLaw('law_014_2026', 9)); await p.waitForSelector('#rdPage canvas'); await p.click('#rdMark'); await p.click('#rdNext'); await p.waitForFunction(() => document.getElementById('rdPage').dataset.page === '10');
+  assert.equal(await p.locator('.rd-marks .chip').innerText(), '9'); await p.click('#rdFull'); assert.ok(await p.evaluate(() => document.getElementById('reader').getBoundingClientRect().height >= innerHeight - 1)); await p.keyboard.press('Escape'); assert.ok(await p.isVisible('.rd-top'));
+  await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && S.reading.law_014_2026); assert.deepEqual(await p.evaluate(() => S.reading.law_014_2026), { last: 10, marks: [9] });
+  await p.waitForFunction(() => DB.signs.length && !document.getElementById('gate')); await p.evaluate(() => signDetail('A.1a')); assert.ok(await p.locator('.sg-like button').count() >= 2);
+  const code = await p.evaluate(() => { const s = DB.signs[3]; DB.questions[0].media = { assetId: s.assetId }; ACTIONS.signPractice(s.code); return questionsWithSign(s).length; }); assert.equal(await p.evaluate(() => PR.queue.length), code);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('phone menu, icons and exam overview', async () => {
+  const { c, p } = await signedUp();
+  assert.equal(await p.locator('#tabs button').count(), 5); assert.ok(!(await p.isVisible('.sidebar'))); await p.click('#tabMore'); await p.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar')).visibility === 'visible');
+  await p.click('#nav .navitem >> nth=2'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
+  for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); await p.waitForTimeout(20); assert.doesNotMatch(await p.innerText('body'), /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'a symbol without its icon: ' + k); }
+  await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=0'); assert.match(await p.innerText('#exNav'), /1\/20/); await p.click('#exNav'); assert.equal(await p.locator('.modal .ex-grid .done').count(), 1); await p.click('.modal .ex-grid button >> nth=7'); assert.equal(await p.evaluate(() => EX.i), 7);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('a new person: welcome, the four introduction screens once, then registration', async () => {
+  const { c, p } = await open(); const h = () => p.innerText('#gate h1');
+  assert.ok(await p.isVisible('#wcNew')); assert.ok(await p.isVisible('#wcIn')); await p.click('#wcNew');
+  const first = await h(); await p.click('#obNext'); await p.click('#obBack'); assert.equal(await h(), first);
+  for (let i = 0; i < 3; i++) await p.click('#obNext'); assert.ok(!(await p.isVisible('#obSkip'))); await p.click('#obNext'); await p.waitForSelector('#rgName');
+  await p.reload(); await p.waitForSelector('#wcNew'); await p.click('#wcNew'); assert.ok(await p.isVisible('#rgName'), 'the introduction came back');   // saved
+  await p.click('#rgBack'); await p.click('#wcIntro'); await p.click('#obSkip'); await p.click('#wcNew');
+  await p.fill('#rgName', 'Aline'); await p.fill('#rgPhone', '078'); await p.fill('#rgPin', '1234'); await p.fill('#rgPin2', '1235');
+  await p.click('#rgGo'); assert.equal(await p.getAttribute('#rgPhone', 'aria-invalid'), 'true'); await p.fill('#rgPhone', '0788000009'); assert.ok(!(await p.isVisible('#rgErr')));
+  await p.click('#rgGo'); assert.equal(await p.getAttribute('#rgPin2', 'aria-invalid'), 'true'); await p.fill('#rgPin2', '1234'); await p.press('#rgPin2', 'Enter');
+  await p.waitForFunction(() => !document.getElementById('gate')); await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && S.currentPhone === '0788000009' && !document.getElementById('gate'));   // still signed in
+  await go(p, 'settings'); await p.click('text=Reba uko porogaramu ikora'); await p.click('#obSkip'); assert.ok(!(await p.$('#gate')));                       // again from Settings
+  await p.evaluate(() => logout()); assert.equal(await p.locator('.cand-btn').count(), 1); assert.deepEqual(p.problems, []); await c.close();
+});
+test('login: changing the language keeps what was typed, PINs can be shown, wrong PINs still lock', async () => {
+  const { c, p } = await open(); await p.click('#wcIn'); await p.fill('#cgPhone', '0788000001'); await p.fill('#cgPin', '4321');
+  assert.equal(await p.getAttribute('#cgPin', 'type'), 'password'); await p.click('.pin-eye'); assert.equal(await p.getAttribute('#cgPin', 'type'), 'text');
+  await p.click('#gateLang [lang=en]'); assert.equal(await p.inputValue('#cgPhone'), '0788000001'); assert.equal(await p.inputValue('#cgPin'), '4321'); assert.equal(await p.getAttribute('#cgPin', 'type'), 'password'); assert.equal(await p.innerText('#gate h1'), 'Log in');
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'en'); await p.click('#cgGo'); await p.waitForFunction(() => /Could not reach/.test(document.getElementById('cgErr').textContent));
+  await p.evaluate(async () => { await accRegister('0788000001', 'Eric', '1234'); introScreen(() => {}, 0); }); await p.click('#obNext'); const t2 = await p.innerText('.in-dots + h1'); await p.click('#gateLang [lang=fr]');
+  assert.notEqual(await p.innerText('#gate h1'), t2); assert.equal(await p.getAttribute('.in-dots', 'aria-label'), '2 / 4');
+  await p.evaluate(() => pinPrompt('0788000001'));
+  for (let i = 0; i < 5; i++) { await p.fill('#pinIn', '9999'); await p.click('#pinGo'); await p.waitForFunction(() => document.getElementById('pinErr').textContent && !document.getElementById('pinGo').getAttribute('aria-busy')); }
+  await p.fill('#pinIn', '1234'); await p.click('#pinGo'); await p.waitForFunction(() => document.getElementById('pinErr').textContent); assert.ok(await p.$('#gate'), 'the lock was skipped');
+  await p.click('#pinHelp'); assert.ok(await p.isVisible('#phNew')); await p.click('#phBack'); assert.ok(await p.isVisible('#pinIn')); assert.deepEqual(p.problems, []); await c.close();
+});
+test('login fits small phones with the keyboard open, and works when the photo cannot load', async () => {
+  const { c, p } = await open({ viewport: { width: 360, height: 640 } });
+  for (const lang of ['rw', 'en', 'fr']) for (const f of ['welcomeScreen', 'registerScreen', 'schoolSetup', 'ownerSetup']) {
+    await p.evaluate(([l, f]) => { S.lang = l; window.eval(f + '()'); }, [lang, f]); assert.ok(await p.evaluate(() => { const g = document.getElementById('gate'); return g.scrollWidth <= g.clientWidth; }), 'too wide: ' + lang + ' ' + f);
+  }
+  await p.evaluate(() => Cloud.signInGate()); await p.setViewportSize({ width: 360, height: 340 }); await p.focus('#cgPin'); await p.locator('#cgGo').scrollIntoViewIfNeeded();
+  assert.ok(await p.evaluate(() => { const b = document.getElementById('cgGo').getBoundingClientRect(), i = document.getElementById('cgPin').getBoundingClientRect(); return b.bottom <= innerHeight && i.top >= 0; }), 'the PIN and the button do not fit together');
+  await c.close();
+  const x = await open(); await x.c.route('**/assets/photos/*.webp', (r) => r.abort()); await x.p.reload(); await x.p.waitForSelector('#gate.no-photo'); assert.ok(await x.p.isVisible('#wcNew')); await x.c.close();
+});

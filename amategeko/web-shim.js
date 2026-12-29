@@ -97,6 +97,7 @@
     loadGlossary: function () { return state.data.glossary; },
     loadLessons: function () { return state.data.lessons; },
     loadGazette: function () { return state.data.gazette; },
+    loadRegister: function () { return getJSON('register').catch(function () { return null; }); },
     gazetteIndex: function (n) { return fetch(BASE + 'assets/gazette/' + n + '.idx.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); },
     gazettePath: function (n) { return BASE + 'assets/gazette/' + n + '.pdf'; },
     assetPath: function () { return BASE + 'assets'; },
@@ -187,13 +188,8 @@
       if (state.mode !== 'full') chip.onclick = openUnlock; else chip.title = state.label || '';
       right.insertBefore(chip, right.firstChild);
     }
-    var top = document.querySelector('.topbar');
-    if (top && !document.getElementById('amgMenuBtn')) {
-      var mb = el('button', { id: 'amgMenuBtn', class: 'amg-menu-btn', type: 'button', 'aria-label': tt('menu') }, '☰');
-      mb.onclick = function () { document.body.classList.toggle('amg-nav-open'); };
-      top.insertBefore(mb, top.firstChild);
+    if (!document.querySelector('.amg-backdrop')) {
       var back = el('div', { class: 'amg-backdrop' }); back.onclick = function () { document.body.classList.remove('amg-nav-open'); }; document.body.appendChild(back);
-      var nav = document.getElementById('nav'); if (nav) nav.addEventListener('click', function () { document.body.classList.remove('amg-nav-open'); });
     }
   }
   function refreshChip() { var c = document.getElementById('amgChip'), t = state.mode === 'full' ? '✓ ' + tt('full') : '🔓 ' + tt('unlock'); if (c && c.textContent !== t) c.textContent = t; }
