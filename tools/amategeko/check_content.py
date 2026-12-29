@@ -86,7 +86,19 @@ for s in signs:
     if not (s.get("source") or {}).get("document"): note("sign without a source", s["code"])
 if len({g["id"] for g in glossary}) != len(glossary): err("glossary", "an id is used twice")
 for g in glossary: text(g["id"], g["term"]); text(g["id"], g["definition"])
+ids = [l.get("id", l["category"]) for l in lessons]
+for i in {i for i in ids if ids.count(i) > 1}: err("lesson " + i, "the id is used twice")
+law_pages = json.load(open(os.path.join(ROOT, "assets/gazette/po_85_01_2002.idx.json"), encoding="utf-8"))
+squeeze = lambda x: re.sub(r"[^a-z0-9]", "", x.lower())
+known_sims = {x["id"] for x in json.load(open(os.path.join(ROOT, "data/sims.json"), encoding="utf-8"))["sims"]}
+known_dgs = set(re.findall(r"\{ id: '(\w+)', art:", open(os.path.join(ROOT, "diagrams.js"), encoding="utf-8").read()))
 for l in lessons:
+    who = "lesson " + l.get("id", l["category"])
+    for r in l.get("law", []):
+        if squeeze(r["quote"]) not in squeeze(law_pages[r["page"] - 1]): err(who, "the quote is not on page %d" % r["page"])
+    if l.get("sim") and l["sim"] not in known_sims: err(who, "unknown simulation " + l["sim"])
+    if l.get("dg") and l["dg"] not in known_dgs: err(who, "unknown diagram " + l["dg"])
+    if not l.get("law") and not l.get("advice"): err(who, "no article and not marked as advice")
     for k in ("title", "intro"):
         for x in ("Rw", "En", "Fr"):
             if not l.get(k + x): err("lesson " + l["category"], k + x + " is empty")

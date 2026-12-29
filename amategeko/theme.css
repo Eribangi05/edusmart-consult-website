@@ -165,6 +165,7 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; font-weight: 700; text-w
 .dg { display: block; width: 100%; height: auto; } .dg-path { visibility: hidden; }
 .dg-brake, .dg-L, .dg-R { visibility: hidden; } .is-brake .dg-brake { visibility: visible; }
 .is-L .dg-L, .is-R .dg-R { visibility: visible; animation: dg-blink .7s steps(2, jump-none) infinite; } 
+.dg-beam { display: none; } [data-beam=short] .dg-beam:not(.long), [data-beam=long] .dg-beam.long { display: inline; }
 .dg-siren { animation: dg-blink .5s steps(2, jump-none) infinite; } @media (prefers-reduced-motion: reduce) { .dg-siren { animation: none; } }
 @keyframes dg-blink { from { opacity: 1; } to { opacity: .1; } }
 .lp { fill: #38425a; } [data-light=r] .lp.r { fill: #ff4848; } [data-light=y] .lp.y { fill: #ffc21a; } [data-light=g] .lp.g { fill: #2fd07a; }
@@ -420,3 +421,7 @@ body.rd-full #reader { position: fixed; inset: 0; z-index: 140; background: var(
 .db-r > .db-why { grid-column: 1 / -1; order: 3; margin: 0; font-size: 14px; color: var(--muted); } .db-d { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); } .db-w { margin: 14px 0; } .rp-b { margin-top: 14px; } .db-w ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.6; }
 @media (max-width: 860px) { .home-s { flex: 1 1 100%; } .plan-l { grid-template-columns: 1fr; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; } .plan-l li + li { border-top: 1px solid var(--border); } .plan-l .link { border: 0; border-radius: 0; } .q-why { margin: 4px 0 0; } .q-cat + .q-why { display: table; } .db-d { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1500px) { .plan-l { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+
+/* lessons: the law behind them */
+.ls-law { display: grid; gap: 16px; margin-bottom: 16px; } .ls-law blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--accent, #2f62e6); } .ls-advice { margin: 14px 0; }
+.la-sim .sm-svg, .la-sim canvas { width: 100%; height: 100%; display: block; }

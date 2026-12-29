@@ -72,7 +72,7 @@
     var list = DB.questions.filter(function (q) { return codes.indexOf(q.sign) >= 0; });
     closeModal(); PR = { queue: Engine.pick('focus', list, S.qstats, {}, Date.now()), i: 0, done: {}, drill: null }; KEEP_PR = true; go('practice');
   }
-  function lessonOf(cat) { closeModal(); go('lessons'); var i = (window.__lessonList || []).findIndex(function (l) { return l.category === cat; }); if (i >= 0) openLesson(i); }
+  function lessonOf(cat) { closeModal(); go('lessons'); var i = (window.__lessonList || []).findIndex(function (l) { return l.id === cat; }); if (i < 0) i = (window.__lessonList || []).findIndex(function (l) { return l.category === cat; }); if (i >= 0) openLesson(i); }
   function openQuestion(id) { var q = DB.questions.find(function (x) { return x.id === id; }); if (!q) return; PR = { queue: [q], i: 0, done: {}, drill: null }; KEEP_PR = true; go('practice'); }
 
   /* ---------- search across everything, in the three languages at once ---------- */
@@ -83,7 +83,7 @@
     if (IDX && IDX_OF === DB.questions && IDX.sims === sims().length) return IDX;
     var out = [], add = function (kind, id, head, body, title, sub, go, code, pic) { out.push({ kind: kind, id: id, head: Engine.fold(head), body: Engine.fold(body), title: title, sub: sub, go: go, code: code, pic: pic }); };
     DB.signs.forEach(function (s) { add('sign', s.code, s.code + ' ' + (s.intlName || '') + ' ' + three(s.meaning), three(s.familyLabel), function () { return s.code; }, function () { return loc(s.meaning) || s.intlName || ''; }, ['signDetail', s.code], Engine.fold(s.code).replace(/ /g, ''), s); });
-    (DB.lessons || []).forEach(function (l) { add('lesson', l.category, [l.titleRw, l.titleEn, l.titleFr].join(' '), [l.introRw, l.introEn, l.introFr].concat(l.pointsRw || [], l.pointsEn || [], l.pointsFr || []).join(' '), function () { return lz(l, 'title'); }, function () { return lz(l, 'intro'); }, ['lessonOf', l.category]); });
+    (DB.lessons || []).forEach(function (l) { add('lesson', l.id || l.category, [l.titleRw, l.titleEn, l.titleFr].join(' '), [l.introRw, l.introEn, l.introFr].concat(l.pointsRw || [], l.pointsEn || [], l.pointsFr || []).join(' '), function () { return lz(l, 'title'); }, function () { return lz(l, 'intro'); }, ['lessonOf', l.id || l.category]); });
     sims().forEach(function (s) { add('sim', s.id, three(s.title), three(s.goal) + ' ' + s.rounds.map(function (r) { return three(r.see); }).join(' '), function () { return loc(s.title); }, function () { return loc(s.goal); }, ['sim', 'open', s.id, 'guided']); });
     Diagrams.list.forEach(function (d) { add('diagram', d.id, three(d.title), d.quote, function () { return loc(d.title); }, function () { return L('Ingingo ya ', 'Article ', 'Article ') + d.art; }, ['openDiagram', d.id]); });
     MARKINGS.forEach(function (m) { add('mark', m.kind, three(m.name), three(m.meaning), function () { return mkName(m); }, function () { return mkMeaning(m); }, ['openMark', m.group]); });

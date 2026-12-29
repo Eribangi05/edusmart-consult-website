@@ -273,6 +273,7 @@
   };
   window.SimView = {
     data: function () { return DATA && DATA.sims; }, load: function (then) { load().then(then).catch(function () { }); },        // for the plan, search and progress
+    thumb: function (box, id) { load().then(function () { var s = get(id); if (s && document.body.contains(box)) thumb(box, s); }).catch(function () { }); }, title: function (id) { var s = DATA && get(id); return s ? s.title : null; },       // a still picture of a scenario, for the lessons
     show: show, act: function (name) { if (EX && !EX.done || !DATA && name !== 'open') return; DO[name].apply(null, [].slice.call(arguments, 1)); view().scrollTop = 0; },
     probe: function (id) { var h = P[0] && P[0].view.hits && P[0].view.hits().find(function (q) { return q.id === id; }); return h ? [h.x + h.w / 2, h.y + h.h / 2] : null; },       // where an object is now (for the tests)
     leave: function (key) { halt(); if (key !== 'sim' && key !== 'legal') SV = null; }

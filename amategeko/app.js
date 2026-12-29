@@ -1580,6 +1580,12 @@ function lz(l,base){
   return l[base+'Rw'];
 }
 // The picture on a lesson: real signs, one of the app's own diagrams, or a road photo. Other topics show their icon.
+// A lesson can name its own moving diagram (dg) or road simulation (sim); without one it gets the picture of its topic.
+function lessonPic(l){
+  if(l.id&&l.dg&&Diagrams.get(l.dg)) return `<div class="la la-dg" data-dg="${l.dg}"></div>`;
+  if(l.id&&l.sim) return `<div class="la la-dg la-sim" data-simpic="${l.sim}"></div>`;
+  return lessonArt(l.category);
+}
 const LESSON_ART={ ibyapa:'signs', inzira:'right', imirongo:'lines', amatara:'lights', rusange:'kigali', umuvuduko:'nyungwe' };
 function lessonArt(cat){
   const a=LESSON_ART[cat];
@@ -1588,22 +1594,33 @@ function lessonArt(cat){
   if(a&&window.Diagrams) return `<div class="la la-dg" data-dg="${a}"></div>`;
   return `<div class="la la-ico">${catIcon(cat,72)}</div>`;
 }
-function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(0); }); }
+function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(sc.id==='beam'?0:1); }); view().querySelectorAll('[data-simpic]').forEach(b=>SimView.thumb(b,b.dataset.simpic)); }
 function topicStats(cat){ const qs=DB.questions.filter(q=>q.category===cat); return { n:qs.length, known:qs.filter(q=>(S.qstats[q.id]||{}).box>=2).length, seen:qs.filter(q=>(S.qstats[q.id]||{}).seen>0).length }; }
 VIEWS.lessons = function(){
   // only topics that have questions in the bank (mirrors Android)
   const cats = new Set(DB.questions.map(q=>q.category));
-  const list = (DB.lessons||[]).filter(l=>cats.has(l.category));
+  const list = (DB.lessons||[]).filter(l=>cats.has(l.category)).map((l,i)=>[l,i]).sort((a,b)=>Object.keys(CAT_LABELS).indexOf(a[0].category)-Object.keys(CAT_LABELS).indexOf(b[0].category)||a[1]-b[1]).map(x=>x[0]);     // lessons on one topic follow each other
   view().innerHTML = `<p class="muted lead">${t('lessons_intro')}</p>
     <div class="ls-grid">${list.map((l,i)=>{ const s=topicStats(l.category), p=Math.round(s.known/Math.max(1,s.n)*100); return `
-      <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonArt(l.category)}
-        <span class="ls-t"><b>${lz(l,'title')}</b><small>${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
+      <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonPic(l)}
+        <span class="ls-t"><b>${lz(l,'title')}</b><small>${l.id?catLabel(l.category)+' · ':''}${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
         <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['sim','signs','markings','diagrams','flash','glossary','practical'])}`;
   window.__lessonList=list; drawArt();
 };
 function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',sim:'🛞',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
   return `<h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2><div class="links more">${keys.map(k=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic[k]}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>`; }
 const LESSON_MORE={ ibyapa:[['signs','🚸'],['sim','🛞'],['flash','🃏']], imirongo:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], amatara:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], inzira:[['sim','🛞'],['diagrams','🛣'],['signs','🚸']], umuvuduko:[['sim','🛞'],['legal','⚖️']], ibipimo:[['sim','🛞'],['legal','⚖️']] };
+// Learn, watch, do: the diagram and the simulation that belong to a lesson, then the words of the law it rests on.
+function lessonTry(l){
+  const d=l.dg&&Diagrams.get(l.dg), b=(ic,h,s,a)=>`<button type="button" class="link" ${a}><span class="t-ico">${ic}</span><span class="link-t"><b>${h}</b><span>${s}</span></span></button>`;
+  if(!d&&!l.sim) return '';
+  return `<h2 class="section-title">${loc({rw:'Bibone, ubikore',en:'See it, then do it',fr:'Voir, puis faire'})}</h2><div class="links">${d?b('🛣',loc(d.title),loc({rw:'Igishushanyo kigenda, intambwe ku yindi',en:'Moving diagram, step by step',fr:'Schéma animé, étape par étape'}),act('openDiagram',l.dg)):''}${l.sim?b('🛞',loc({rw:'Bikore mu muhanda',en:'Practise it on the road',fr:'Exercez-vous sur la route'}),loc({rw:'Hitamo icyo ukora, urebe icyo bitera',en:'Choose what to do and see what happens',fr:'Choisissez et voyez ce qui se passe'}),act('sim','open',l.sim,'guided')):''}</div>`;
+}
+function lessonLaw(l){
+  if(l.advice) return `<p class="ls-advice muted">💡 ${loc({rw:'Ibi ni inama z’umutekano, si amagambo y’itegeko. Bitegereje isuzuma ry’umwarimu wo gutwara.',en:'This is safety advice, not the wording of the law. Waiting for a driving instructor’s review.',fr:'Ce sont des conseils de sécurité, pas le texte de la loi. En attente de relecture par un moniteur.'})}</p>`;
+  if(!l.law) return '';
+  return `<h2 class="section-title">${loc({rw:'Icyo itegeko rivuga',en:'What the law says',fr:'Ce que dit la loi'})}</h2><div class="card ls-law">${l.law.map(r=>`<div><b>⚖️ ${loc({rw:`Ingingo ya ${r.art} y'Iteka rya Perezida n° 85/01 (2002)`,en:`Article ${r.art}, Presidential Decree 85/01 (2002), original Kinyarwanda`,fr:`Article ${r.art}, arrêté présidentiel 85/01 (2002), original en kinyarwanda`})}</b><blockquote lang="rw">${esc(r.quote)}</blockquote><button type="button" class="btn sm ghost" ${act('openLaw','po_85_01_2002',r.page)}>${loc({rw:'Soma mu itegeko',en:'Read in the document',fr:'Lire dans le document'})} (${t('page').toLowerCase()} ${r.page})</button></div>`).join('')}<p class="muted">${loc({rw:'Iri somo ntirirasuzumwa n’umunyamategeko.',en:'A lawyer has not reviewed this lesson yet.',fr:'Cette leçon n’a pas encore été relue par un juriste.'})}</p></div>`;
+}
 window.openLesson=function(i){
   const list=window.__lessonList, l=list[i]; if(!l) return;
   const intro=lz(l,'intro');
@@ -1611,11 +1628,11 @@ window.openLesson=function(i){
   const title=lz(l,'title'), next=list[i+1];
   view().innerHTML=`<div class="split ls"><div>
     <button class="g-back" ${act('go','lessons')}>← ${t('lessons')}</button>
-    <div class="ls-cover">${lessonArt(l.category)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
+    <div class="ls-cover">${lessonPic(l)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
     <p class="ls-intro">${intro}</p>
     <h2 class="section-title">${t('key_points')}</h2>
-    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol>
-    <button type="button" class="btn sm ghost" ${act('report','lesson',l.category)}>⚠ ${loc({rw:'Menyesha ikosa',en:'Report a mistake',fr:'Signaler une erreur'})}</button></div>
+    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol>${lessonTry(l)}${lessonLaw(l)}
+    <button type="button" class="btn sm ghost" ${act('report','lesson',l.id||l.category)}>⚠ ${loc({rw:'Menyesha ikosa',en:'Report a mistake',fr:'Signaler une erreur'})}</button></div>
     <aside class="side"><div class="card"><b>${catLabel(l.category)}</b><p class="muted">${(s=>loc({rw:`Uzi neza ibibazo ${s.known} kuri ${s.n}`,en:`You know ${s.known} of ${s.n} questions`,fr:`${s.known} questions acquises sur ${s.n}`}))(topicStats(l.category))}</p><span class="bar"><i style="width:${(s=>Math.round(s.known/Math.max(1,s.n)*100))(topicStats(l.category))}%"></i></span>
     <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button></div>
     <h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2>
