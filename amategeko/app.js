@@ -1183,16 +1183,16 @@ VIEWS.practice = function(){
   const cats = Object.keys(CAT_LABELS).filter(c=>DB.questions.some(q=>q.category===c));
   if(PENDING_TOPIC){ PRACTICE.cat=PENDING_TOPIC; PRACTICE.mode='all'; PENDING_TOPIC=null; }
   const listenLabel=()=>`${S.listenMode?'🔊':'🔇'} ${loc({rw:'Kumva',en:'Listen',fr:'Écoute'})}`;
-  view().innerHTML = `<div class="q-wrap">
+  view().innerHTML = `<div class="split pr">
     ${S.lang!=='rw'&&t('trans_review')?`<div class="card note-card">ℹ️ ${t('trans_review')}</div>`:''}
-    <div class="chips" id="prModes" role="group" aria-label="${loc({rw:'Ibyo kwitoza',en:'What to practise',fr:'Quoi réviser'})}"></div>
+    <aside class="side pr-side"><div class="chips" id="prModes" role="group" aria-label="${loc({rw:'Ibyo kwitoza',en:'What to practise',fr:'Quoi réviser'})}"></div>
     <div class="pr-pick">
       <label>${loc({rw:'Isomo',en:'Topic',fr:'Thème'})}
         <select id="prCat"><option value="">${t('all')}</option>${cats.map(c=>`<option value="${c}" ${PRACTICE.cat===c?'selected':''}>${catLabel(c)}</option>`).join('')}</select></label>
       <label>${loc({rw:'Umubare w\'ibibazo',en:'Questions',fr:'Questions'})}
         <select id="prLen">${[10,20,40,0].map(n=>`<option value="${n}" ${PRACTICE.len===n?'selected':''}>${n||t('all')}</option>`).join('')}</select></label>
       <button type="button" class="btn ${S.listenMode?'':'ghost'}" id="prListen" aria-pressed="${!!S.listenMode}" title="${loc({rw:'Ikibazo n\'ibisubizo bisomwa mu majwi',en:'Questions and answers are read aloud',fr:'Questions et réponses lues à voix haute'})}">${listenLabel()}</button>
-    </div>
+    </div><div class="pr-extra">${ring(Engine.readiness(DB.questions,S.qstats,S.history).pct)}<span><b>${t('readiness')}</b><button type="button" class="g-link" ${act('go','progress')}>${loc({rw:'Reba aho ugeze',en:'See your progress',fr:'Voir vos progrès'})}</button></span></div></aside>
     <div id="prArea"></div></div>`;
   document.getElementById('prListen').onclick=e=>{ S.listenMode=!S.listenMode; persist();
     const b=e.currentTarget; b.className='btn '+(S.listenMode?'':'ghost'); b.setAttribute('aria-pressed',S.listenMode); b.innerHTML=listenLabel();
@@ -1339,12 +1339,13 @@ VIEWS.exam = function(){
     {rw:'Ikizamini gifata ecran yose; ntushobora kujya ku bindi. Nusohoka, amanota abikwa maze kirangire.',en:'The exam takes the full screen; you cannot open other sections. If you leave, your marks are saved and the exam ends.',fr:'L\'examen occupe tout l\'écran ; le quitter enregistre vos points et met fin à l\'examen.'},
   ];
   const fact=(ic,n,l)=>`<div class="fact"><span class="t-ico">${ic}</span><b>${n}</b><span>${loc(l)}</span></div>`;
-  view().innerHTML=`<div class="q-wrap ex-start">
-    <h1>${t('exam')}</h1>
-    <p class="muted">${loc({rw:'Soma amabwiriza mbere yo gutangira',en:'Read the instructions before you start',fr:'Lisez les consignes avant de commencer'})}</p>
-    <div class="facts">${fact('📝',20,{rw:'ibibazo',en:'questions',fr:'questions'})}${fact('⏱',20,{rw:'iminota',en:'minutes',fr:'minutes'})}${fact('🏅','12/20',{rw:'amanota atsinda',en:'to pass',fr:'pour réussir'})}</div>
+  view().innerHTML=`<div class="ex-start">
+    <section class="now now-pic ex-hero"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div><div class="now-main"><h1>${t('exam')}</h1>
+      <p>${loc({rw:'Soma amabwiriza mbere yo gutangira',en:'Read the instructions before you start',fr:'Lisez les consignes avant de commencer'})}</p>
+      <div class="facts">${fact('📝',20,{rw:'ibibazo',en:'questions',fr:'questions'})}${fact('⏱',20,{rw:'iminota',en:'minutes',fr:'minutes'})}${fact('🏅','12/20',{rw:'amanota atsinda',en:'to pass',fr:'pour réussir'})}</div>
+      <button class="btn sign wide" id="exStart">▶ ${loc({rw:'Nditeguye, tangira',en:"I'm ready, start",fr:'Je suis prêt, commencer'})}</button></div></section>
     <ol class="card rules">${rules.map(r=>`<li>${loc(r)}</li>`).join('')}</ol>
-    <div class="q-actions"><button class="btn wide" id="exStart">▶ ${loc({rw:'Nditeguye, tangira',en:"I'm ready, start",fr:'Je suis prêt, commencer'})}</button></div>
+    ${trendChart()}
   </div>`;
   document.getElementById('exStart').onclick=beginExam;
 };
@@ -1460,14 +1461,14 @@ function submitExam(){
                   :loc({rw:`Komeza witoze ${S.name}, urabishoboye!`,en:`Keep practising ${S.name}, you can do it!`,fr:`Continuez ${S.name} !`});
   // Per-category breakdown, weakest first: where the marks were actually lost (#2).
   const breakdown=`<div class="card">${catBreakdownHtml(cats,{drill:true})}</div>`;
-  view().innerHTML=`<div class="q-wrap result"><section class="card result-hero ${passed?'is-pass':'is-fail'}">
+  view().innerHTML=`<div class="split result${missed.length?'':' one'}"><div class="rs-l"><section class="card result-hero ${passed?'is-pass':'is-fail'}">
       ${ring(pct,'big')}
       <div><span class="pill ${passed?'pass':'fail'}">${passed?'✓ '+t('passed'):t('failed')}</span>
       <h1>${score} / ${total}</h1><p>${esc(msg)}</p><p class="muted">${loc({rw:'Amanota atsinda ni 12/20.',en:'The pass mark is 12/20.',fr:'Le seuil de réussite est 12/20.'})}</p></div>
       <div class="row"><button class="btn" ${act('retryExam')}>↻ ${t('retry')}</button>
       ${passed?`<button class="btn ghost" ${act('go','cert')}>🏅 ${t('get_cert')}</button>`:''}
       <button class="btn ghost" ${act('go','history')}>🕘 ${t('history')}</button></div>
-    </section>${breakdown}${missedHtml(missed)}</div>`;
+    </section>${breakdown}</div>${missedHtml(missed)}</div>`;
 }
 function missedHtml(ids){
   const list=(ids||[]).map(id=>DB.questions.find(q=>q.id===id)).filter(Boolean); if(!list.length) return '';
@@ -1535,7 +1536,7 @@ let DG=null;   // {sc, m, pick, from}
 VIEWS.diagrams = function(){
   if(DG&&DG.sc){ drawDiagram(); return; }
   view().innerHTML=`<p class="muted" style="max-width:640px;margin:0 0 18px">${loc({rw:'Hitamo itegeko, usubize ikibazo, hanyuma urebe uko ibinyabiziga bigenda.',en:'Choose a rule, answer the question, then watch the vehicles move.',fr:'Choisissez une règle, répondez à la question, puis regardez les véhicules bouger.'})}</p>
-    <div class="dg-list">${Diagrams.list.map(d=>`<button type="button" class="dg-item" ${act('openDiagram',d.id)}><span class="dg-thumb" data-dg="${d.id}"></span><b>${loc(d.title)}</b><span class="muted">${loc({rw:'Ingingo ya',en:'Article',fr:'Article'})} ${d.art}</span></button>`).join('')}</div>`;
+    <div class="dg-list">${Diagrams.list.map(d=>`<button type="button" class="dg-item" ${act('openDiagram',d.id)}><span class="dg-thumb" data-dg="${d.id}"></span><b>${loc(d.title)}</b><span class="muted">${loc({rw:'Ingingo ya',en:'Article',fr:'Article'})} ${d.art}</span></button>`).join('')}</div>${moreLinks(['markings','signs','practice'])}`;
   view().querySelectorAll('.dg-thumb').forEach(x=>Diagrams.mount(x,Diagrams.get(x.dataset.dg),()=>{}).go(1));
 };
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
@@ -1571,7 +1572,7 @@ function drawDiagram(){
 function diagramBtn(q){ const d=Diagrams.forQuestion(q.id); return d?`<div class="dg-link"><button type="button" class="btn sm ghost" ${act('openDiagram',d.id)}>🛣 ${loc({rw:'Reba igishushanyo',en:'See the diagram',fr:'Voir le schéma'})}: ${loc(d.title)}</button></div>`:''; }
 
 // ---- PRACTICAL EXAM (continuous, zoomable document view of the 32 Busanza pages) ----
-let PX={zoom:window.innerWidth>860?60:100};   // on a computer one whole page fits the window
+let PX={zoom:100};
 VIEWS.practical = function(){
   const total=32;
   const pages=Array.from({length:total},(_,i)=>i+1);
@@ -1587,7 +1588,7 @@ VIEWS.practical = function(){
     </div>
     <div class="doc-scroll" id="pxScroll">
       <div id="pxPages">${pages.map(n=>`
-        <div class="doc-page" style="width:${PX.zoom}%">
+        <div class="doc-page" style="--z:${PX.zoom/100}">
           <div class="doc-pageno">${loc({rw:'Urupapuro',en:'Page',fr:'Page'})} ${n} / ${total}</div>
           <img alt="" src="assets/practical/p${String(n).padStart(2,'0')}.png" loading="lazy"
             style="cursor:zoom-in" ${actBox('pxZoom',n)}/>
@@ -1597,10 +1598,10 @@ VIEWS.practical = function(){
   sel.onchange=()=>{ box.scrollTop+=pgs[sel.value-1].getBoundingClientRect().top-box.getBoundingClientRect().top-4; };
   box.addEventListener('scroll',()=>{ const top=box.getBoundingClientRect().top+box.clientHeight/3, i=pgs.findIndex(p=>p.getBoundingClientRect().bottom>top); if(i>=0) sel.value=i+1; },{passive:true});
   const apply=()=>{ PX.zoom=Math.max(50,Math.min(200,PX.zoom)); document.getElementById('pxZ').textContent=PX.zoom+'%';
-    document.querySelectorAll('#pxPages .doc-page').forEach(p=>p.style.width=PX.zoom+'%'); };
+    document.querySelectorAll('#pxPages .doc-page').forEach(p=>p.style.setProperty('--z',PX.zoom/100)); };
   document.getElementById('pxIn').onclick=()=>{ PX.zoom+=15; apply(); };
   document.getElementById('pxOut').onclick=()=>{ PX.zoom-=15; apply(); };
-  document.getElementById('pxReset').onclick=()=>{ PX.zoom=window.innerWidth>860?60:100; apply(); };
+  document.getElementById('pxReset').onclick=()=>{ PX.zoom=100; apply(); };
 };
 window.pxZoom=function(n){
   modal(`<img alt="" src="assets/practical/p${String(n).padStart(2,'0')}.png" style="width:100%;border-radius:8px"/>`);
@@ -1632,25 +1633,28 @@ VIEWS.lessons = function(){
     <div class="ls-grid">${list.map((l,i)=>{ const s=topicStats(l.category), p=Math.round(s.known/Math.max(1,s.n)*100); return `
       <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonArt(l.category)}
         <span class="ls-t"><b>${lz(l,'title')}</b><small>${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
-        <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>`;
+        <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['signs','markings','diagrams','flash','glossary','practical'])}`;
   window.__lessonList=list; drawArt();
 };
+function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
+  return `<h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2><div class="links more">${keys.map(k=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic[k]}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>`; }
 const LESSON_MORE={ ibyapa:[['signs','🚸'],['flash','🃏']], imirongo:[['markings','🚦'],['diagrams','🛣']], amatara:[['markings','🚦'],['diagrams','🛣']], inzira:[['diagrams','🛣'],['signs','🚸']] };
 window.openLesson=function(i){
   const list=window.__lessonList, l=list[i]; if(!l) return;
   const intro=lz(l,'intro');
   const points=(S.lang==='fr'?(l.pointsFr||l.pointsRw):(S.lang==='en'?l.pointsEn:l.pointsRw))||[];
   const title=lz(l,'title'), next=list[i+1];
-  view().innerHTML=`<div class="q-wrap ls">
+  view().innerHTML=`<div class="split ls"><div>
     <button class="g-back" ${act('go','lessons')}>← ${t('lessons')}</button>
     <div class="ls-cover">${lessonArt(l.category)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
     <p class="ls-intro">${intro}</p>
     <h2 class="section-title">${t('key_points')}</h2>
-    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol>
-    <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button>
+    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol></div>
+    <aside class="side"><div class="card"><b>${catLabel(l.category)}</b><p class="muted">${(s=>loc({rw:`Uzi neza ibibazo ${s.known} kuri ${s.n}`,en:`You know ${s.known} of ${s.n} questions`,fr:`${s.known} questions acquises sur ${s.n}`}))(topicStats(l.category))}</p><span class="bar"><i style="width:${(s=>Math.round(s.known/Math.max(1,s.n)*100))(topicStats(l.category))}%"></i></span>
+    <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button></div>
     <h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2>
     <div class="links">${next?`<button type="button" class="link" ${act('openLesson',i+1)}><span class="t-ico">📚</span><span class="link-t"><b>${lz(next,'title')}</b><span>${loc({rw:'Isomo rikurikira',en:'Next lesson',fr:'Leçon suivante'})}</span></span></button>`:''}
-      ${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>
+      ${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div></aside>
   </div>`;
   drawArt(); view().scrollTop=0;
 };
@@ -1663,7 +1667,7 @@ VIEWS.study = function(){
     <input class="search" id="stuSearch" placeholder="${t('search_term')}" value="${esc(STU.q)}"/>
     <div class="chips" id="stuChips"><div class="chip ${STU.cat===''?'active':''}" data-c="">${t('all')}</div>
       ${cats.map(c=>`<div class="chip ${STU.cat===c?'active':''}" data-c="${c}">${chipIcon(c)}${catLabel(c)}</div>`).join('')}</div>
-    <div id="stuList"></div>`;
+    <div id="stuList" class="st-list"></div>`;
   const draw=()=>{
     const list=DB.questions.filter(q=>(!STU.cat||q.category===STU.cat)&&
       (!STU.q||loc(q.stem).toLowerCase().includes(STU.q.toLowerCase())));
@@ -1684,7 +1688,7 @@ VIEWS.study = function(){
       return `<div class="card" style="margin-bottom:12px">
         <div style="font-weight:700;line-height:1.4">${loc(q.stem)}</div>${media}
         <div style="margin-top:6px">${opts}</div>${heldNote(q)}${refHtml(q)}</div>`;
-    }).join('') : `<div class="empty">-</div>`;
+    }).join('') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
   };
   document.getElementById('stuSearch').oninput=e=>{STU.q=e.target.value;draw();};
   view().querySelectorAll('#stuChips .chip').forEach(ch=>ch.onclick=()=>{STU.cat=ch.dataset.c;
@@ -1828,14 +1832,13 @@ VIEWS.flash = function(){
 function drawFlash(){
   const fams=[...new Set(DB.signs.map(s=>s.family))], pool=DB.signs.filter(s=>!FC_FAM||s.family===FC_FAM), known=pool.filter(s=>fcBox(s.code)>=2).length;
   const s=FC.deck[FC.i];
-  view().innerHTML=`<div class="fc">
-    <div class="pr-pick"><label>${loc({rw:'Umuryango w\'ibyapa',en:'Sign family',fr:'Famille de panneaux'})}<select id="fcFam"><option value="">${t('all')}</option>${fams.map(f=>`<option value="${f}" ${FC_FAM===f?'selected':''}>${loc(DB.signs.find(x=>x.family===f).familyLabel)}</option>`).join('')}</select></label></div>
+  view().innerHTML=`<div class="split fc"><aside class="side"><div class="pr-pick"><label>${loc({rw:'Umuryango w\'ibyapa',en:'Sign family',fr:'Famille de panneaux'})}<select id="fcFam"><option value="">${t('all')}</option>${fams.map(f=>`<option value="${f}" ${FC_FAM===f?'selected':''}>${loc(DB.signs.find(x=>x.family===f).familyLabel)}</option>`).join('')}</select></label></div>
     <div class="fc-top"><span>${s?`${FC.i+1} ${t('of')} ${FC.deck.length}`:''}</span><span>${loc({rw:'Uzi',en:'Known',fr:'Acquis'})}: ${known}/${pool.length}</span></div>
-    <div class="bar"><i style="width:${Math.round((s?FC.i:FC.deck.length)/Math.max(1,FC.deck.length)*100)}%"></i></div>
+    <div class="bar"><i style="width:${Math.round((s?FC.i:FC.deck.length)/Math.max(1,FC.deck.length)*100)}%"></i></div></aside><div class="fc-main">
     ${s?`<button type="button" class="card fc-card${FC.flip?' is-back':''}" id="fcCard" aria-live="polite">${FC.flip?`<div>${signBig(s,110)}<small>${s.code} · ${loc(s.familyLabel)}</small><p class="fc-m">${loc(s.meaning)||s.intlName}</p></div>`:`<div>${signBig(s,210)}<p class="muted">${loc({rw:'Iki cyapa gisobanura iki? Kanda urebe.',en:'What does it mean? Tap to see.',fr:'Que signifie-t-il ? Touchez pour voir.'})}</p></div>`}</button>
     <div class="fc-btns">${FC.flip?`<button class="btn ghost" id="fcNo">✗ ${loc({rw:'Sindakizi',en:'Not yet',fr:'Pas encore'})}</button><button class="btn" id="fcYes">✓ ${loc({rw:'Narikizi',en:'I knew it',fr:'Je le savais'})}</button>`:`<button class="btn" id="fcFlip">↻ ${t('flip')}</button>`}</div>`
     :emptyState({photo:'kigali',h:loc({rw:'Amakarita arangiye',en:'Cards finished',fr:'Cartes terminées'}),p:loc({rw:`Ibyapa uzi: ${known} kuri ${pool.length}.`,en:`Signs you know: ${known} of ${pool.length}.`,fr:`Panneaux acquis : ${known} sur ${pool.length}.`}),btn:`<button class="btn" ${act('go','flash')}>${loc({rw:'Andi makarita',en:'More cards',fr:'Encore des cartes'})}</button>`})}
-  </div>`;
+  </div></div>`;
   document.getElementById('fcFam').onchange=e=>{ FC_FAM=e.target.value; go('flash'); };
   if(!s) return;
   const flip=()=>{ FC.flip=!FC.flip; drawFlash(); };
@@ -1885,9 +1888,9 @@ VIEWS.progress = function(){
     <section class="now pg-now"><div class="now-ready">${ring(rd.pct)}<span><b>${t('readiness')}</b><span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span><span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></div>
       <dl><div><dt>${loc({rw:'Ibibazo wabonye',en:'Questions seen',fr:'Questions vues'})}</dt><dd>${seen}</dd></div><div><dt>${loc({rw:'Ibisubizo by\'ukuri',en:'Correct answers',fr:'Bonnes réponses'})}</dt><dd>${acc}%</dd></div><div><dt>${t('attempts')}</dt><dd>${S.history.length}</dd></div></dl></section>
     ${seen?'':emptyState({ic:'🎯',h:loc({rw:'Tangira kwimenyereza',en:'Start practising',fr:'Commencez à vous entraîner'}),p:loc({rw:'Umaze gusubiza ibibazo bike, urabona aho ugeze kuri buri somo.',en:'After a few questions you will see how you do on each topic.',fr:'Après quelques questions, vous verrez vos résultats par thème.'}),btn:`<button class="btn" ${act('go','practice')}>🎯 ${t('start_practice')}</button>`})}
-    ${trendChart()}
-    ${seen?`<h2 class="section-title">${loc({rw:'Uko uhagaze kuri buri somo',en:'How you do on each topic',fr:'Vos résultats par thème'})}</h2>
-    <div class="card pg-cats">${cats.map(x=>`<button type="button" ${act('practiseTopic',x.c)}><span class="pg-c"><b>${catLabel(x.c)}</b><small>${loc({rw:`wabonye ${x.seen}/${x.n}`,en:`${x.seen} of ${x.n} seen`,fr:`${x.seen} vues sur ${x.n}`})}</small></span><span class="bar${x.p!=null&&x.p<60?' low':''}"><i style="width:${x.p||0}%"></i></span><span class="pg-p">${x.p==null?'–':x.p+'%'}</span><span aria-hidden="true" class="muted">→</span></button>`).join('')}</div>`:''}</div>`;
+    <div class="two">${trendChart()}
+    ${seen?`<div><h2 class="section-title">${loc({rw:'Uko uhagaze kuri buri somo',en:'How you do on each topic',fr:'Vos résultats par thème'})}</h2>
+    <div class="card pg-cats">${cats.map(x=>`<button type="button" ${act('practiseTopic',x.c)}><span class="pg-c"><b>${catLabel(x.c)}</b><small>${loc({rw:`wabonye ${x.seen}/${x.n}`,en:`${x.seen} of ${x.n} seen`,fr:`${x.seen} vues sur ${x.n}`})}</small></span><span class="bar${x.p!=null&&x.p<60?' low':''}"><i style="width:${x.p||0}%"></i></span><span class="pg-p">${x.p==null?'–':x.p+'%'}</span><span aria-hidden="true" class="muted">→</span></button>`).join('')}</div></div>`:''}</div></div>`;
 };
 
 // ---- HISTORY ----
@@ -1900,10 +1903,10 @@ VIEWS.history = function(){
       <div class="stat"><div class="n">${best}%</div><div class="l">${t('best')}</div></div>
       <div class="stat"><div class="n">${avg}%</div><div class="l">${t('avg')}</div></div>
     </div>
-    ${trendChart()}
-    <h2 class="section-title">${t('history')}</h2>
+    <div class="two">${trendChart()}
+    <div><h2 class="section-title">${t('history')}</h2>
     <div class="card hs">${S.history.map((h,i)=>{ const more=h.cats&&Object.keys(h.cats).length;
-      return `<div class="hs-r" ${more?actBox('histDetail',i):''}><b class="hs-p">${h.pct}%</b><span class="hs-t"><span>${h.score}/${h.total}</span><small>${new Date(h.date).toLocaleDateString()}${more?' · '+loc({rw:'reba aho amanota yagiye',en:'view breakdown',fr:'voir le détail'}):''}</small></span><span class="pill ${h.passed?'pass':'fail'}">${h.passed?t('passed'):t('failed')}</span>${more?'<span aria-hidden="true" class="muted">→</span>':''}</div>`; }).join('')}</div></div>`;
+      return `<div class="hs-r" ${more?actBox('histDetail',i):''}><b class="hs-p">${h.pct}%</b><span class="hs-t"><span>${h.score}/${h.total}</span><small>${new Date(h.date).toLocaleDateString()}${more?' · '+loc({rw:'reba aho amanota yagiye',en:'view breakdown',fr:'voir le détail'}):''}</small></span><span class="pill ${h.passed?'pass':'fail'}">${h.passed?t('passed'):t('failed')}</span>${more?'<span aria-hidden="true" class="muted">→</span>':''}</div>`; }).join('')}</div></div></div></div>`;
 };
 window.histDetail=function(i){
   const h=S.history[i]; if(!h||!h.cats) return;
@@ -1928,7 +1931,7 @@ VIEWS.cert = function(){
     btn:`<button class="btn" ${act('go','exam')}>📝 ${t('start_exam')}</button>`}); return; }
   const sc=S.school||{};
   const serial=certSerial(passed);
-  view().innerHTML=`
+  view().innerHTML=`<div class="split ct">
     <div id="certSheet" style="max-width:720px;margin:0 auto;background:#fff;color:#12213f;border:10px solid var(--blue-700);border-radius:16px;padding:40px 44px;text-align:center;box-shadow:var(--shadow)">
       <div style="display:flex;align-items:center;justify-content:center;gap:14px;min-height:56px">
         ${sc.logo?`<img alt="" src="${esc(sc.logo)}" style="max-height:56px;max-width:110px;object-fit:contain"/>`:''}
@@ -1951,7 +1954,8 @@ VIEWS.cert = function(){
         </div>
       </div>
     </div>
-    <div style="text-align:center;margin-top:18px"><button class="btn" ${act('printCert')}>🖨 ${t('print')}</button></div>`;
+    <aside class="side"><div class="card"><b>${loc({rw:'Icyemezo cyawe',en:'Your certificate',fr:'Votre certificat'})}</b><dl class="kv"><div><dt>${loc({rw:'Amanota',en:'Score',fr:'Note'})}</dt><dd>${passed.score}/20</dd></div><div><dt>${loc({rw:'Itariki',en:'Date',fr:'Date'})}</dt><dd>${new Date(passed.date).toLocaleDateString()}</dd></div><div><dt>${t('cert_serial')}</dt><dd>${serial}</dd></div></dl>
+      <button class="btn wide" ${act('printCert')}>🖨 ${t('print')}</button><button class="btn ghost wide" ${act('go','history')}>🕘 ${t('history')}</button></div></aside></div>`;
 };
 // Print the certificate alone (the sheet is fully inline-styled), via the shared print overlay.
 window.printCert=function(){ const c=document.getElementById('certSheet'); if(c) printHtml(`<div style="padding:10px">${c.outerHTML}</div>`); };
@@ -2002,20 +2006,20 @@ window.printSheet=function(kind,arg){
 };
 VIEWS.revision = function(){
   const fams=[...new Set(DB.signs.map(s=>s.family))];
-  const card=(icon,title,desc,btns)=>`<div class="card rv"><span class="t-ico">${icon}</span><h2>${title}</h2><p class="muted">${desc}</p><div class="row">${btns}</div></div>`;
+  const card=(icon,title,desc,btns,art)=>`<div class="card rv"><div class="rv-art" aria-hidden="true">${art}</div><h2>${title}</h2><p class="muted">${desc}</p><div class="row">${btns}</div></div>`;
   view().innerHTML=`
     <p class="muted" style="margin-bottom:16px">${loc({rw:'Sohora impapuro (🖨) uzige nta mudasobwa, cyangwa uzihe abanyeshuri.',en:'Print sheets to study away from the computer, or hand them to a class.',fr:'Imprimez des fiches pour réviser sans ordinateur, ou à distribuer en classe.'})}</p>
 <div class="rv-grid">    ${card('🚸', loc({rw:"Ibyapa byose",en:'All road signs',fr:'Tous les panneaux'}),
         loc({rw:`Impapuro z'ibyapa ${DB.signs.length} n'icyo bisobanura.`,en:`A cheat-sheet of all ${DB.signs.length} signs and their meanings.`,fr:`Fiche des ${DB.signs.length} panneaux et leur sens.`}),
         `<button class="btn accent" ${act('printSheet','signs')}>🖨 ${loc({rw:'Sohora byose',en:'Print all',fr:'Tout imprimer'})}</button>`+
         `<select id="revFam" aria-label="${loc({rw:'Umuryango w\'ibyapa',en:'Sign family',fr:'Famille de panneaux'})}" class="btn ghost" style="padding:8px">${['',...fams].map(f=>`<option value="${f}">${f?loc(DB.signs.find(s=>s.family===f).familyLabel):loc({rw:'…cyangwa umuryango',en:'…or by family',fr:'…ou par famille'})}</option>`).join('')}</select>`+
-        `<button class="btn ghost" ${act('printFamily')}>🖨 ${loc({rw:'Umuryango',en:'Family',fr:'Famille'})}</button>`)}
+        `<button class="btn ghost" ${act('printFamily')}>🖨 ${loc({rw:'Umuryango',en:'Family',fr:'Famille'})}</button>`, `<div class="rv-signs">${DB.signs.filter(s=>s.assetId).slice(0,8).map(s=>signImg(s)).join('')}</div>`)}
     ${card('🎯', loc({rw:'Ibibazo ukwiye kongera',en:'My weak questions',fr:'Mes questions faibles'}),
         loc({rw:'Ibibazo wibeshyeho, hamwe n\'igisubizo nyacyo n\'ibisobanuro.',en:'The questions you got wrong, with the correct answer and explanation.',fr:'Vos erreurs, avec la bonne réponse et l\'explication.'}),
-        `<button class="btn accent" ${act('printSheet','weak')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`)}
+        `<button class="btn accent" ${act('printSheet','weak')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`, `<div class="rv-q"><i></i><span>A</span><span class="on">B ✓</span><span>C</span></div>`)}
     ${card('📖', loc({rw:"Amagambo y'itegeko",en:'Glossary',fr:'Glossaire'}),
         loc({rw:`Ibisobanuro by'amagambo ${DB.glossary.length}.`,en:`Definitions of all ${DB.glossary.length} terms.`,fr:`Définitions des ${DB.glossary.length} termes.`}),
-        `<button class="btn accent" ${act('printSheet','glossary')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`)}</div>`;
+        `<button class="btn accent" ${act('printSheet','glossary')}>🖨 ${loc({rw:'Sohora',en:'Print',fr:'Imprimer'})}</button>`, `<div class="rv-g">${DB.glossary.slice(0,3).map(g=>`<b>${loc(g.term)}</b>`).join('')}</div>`)}</div>`;
 };
 
 // ---- TEACHER / OWNER DASHBOARD (candidate stats, reports, backup) ----

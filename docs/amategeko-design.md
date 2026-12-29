@@ -53,6 +53,21 @@ Every screen was compared before and after on a phone and a computer.
 | Teacher | List only | Four totals, then learners |
 | Messages | One colour | Green for done, red for problems, longer on screen when long |
 
+## Width: phone, tablet, computer
+
+Every screen fills the space it has, up to about 1,560px. Rules are at the end of `theme.css`.
+
+| Width | Layout |
+|---|---|
+| Under 600px | One column |
+| 600 to 1,099px | Cards in two or three columns; home puts the plan and the law notice side by side |
+| 1,100px and up | Main part plus a side panel (`.split` and `.side`): practice, one lesson, flashcards, certificate. Two columns: exam start, result, study questions, glossary, progress, history. Practical test shows two pages |
+| 1,500px and up | Settings in three columns, practical test in three pages, larger home banner |
+
+Card grids use `auto-fit`, so a short list stretches instead of leaving a gap on the right. A question keeps a readable line length, so the exam screen still has quiet margins on a very wide monitor. A screen with little content still ends before the bottom of the window.
+
+Checked on 2026-12-29: 20 screens in three languages at 13 widths from 360 to 2,560px (780 checks), looking for sideways scrolling and cut text. None found after the fixes.
+
 ## Checks
 
 - 29 automatic tests, 0 failed (11 content and engine, 18 in a browser).
