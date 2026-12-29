@@ -1634,10 +1634,12 @@ VIEWS.study = function(){
     <div class="chips" id="stuChips"><div class="chip ${STU.cat===''?'active':''}" data-c="">${t('all')}</div>
       ${cats.map(c=>`<div class="chip ${STU.cat===c?'active':''}" data-c="${c}">${chipIcon(c)}${catLabel(c)}</div>`).join('')}</div>
     <div id="stuList" class="st-list"></div>`;
+  ACTIONS.studyMore=()=>{ STU.max=(STU.max||40)+40; draw(); };
   const draw=()=>{
     const list=DB.questions.filter(q=>(!STU.cat||q.category===STU.cat)&&
       (!STU.q||has(STU.q,q.id,q.stem,...q.options)));
-    document.getElementById('stuList').innerHTML= list.length? list.map(q=>{
+    const max=STU.max||40;      // a cheap phone needs a moment to draw 300 questions: 40 at a time
+    document.getElementById('stuList').innerHTML= list.length? list.slice(0,max).map(q=>{
       const media=q.media&&q.media.assetId?`<div style="margin:8px 0"><img alt="" src="${assetUrl(q.media.assetId)}" style="max-height:120px;max-width:180px;object-fit:contain;background:#fff;border-radius:8px;padding:6px"/></div>`:'';
       // Always show ALL 4 options with the correct one(s) highlighted - so options that refer to
       // others ("A na B ni ibisubizo by'ukuri", "Nta gisubizo cy'ukuri kirimo") make sense.
@@ -1654,10 +1656,10 @@ VIEWS.study = function(){
       return `<div class="card" style="margin-bottom:12px">
         <div style="font-weight:700;line-height:1.4">${loc(q.stem)}</div>${media}
         <div style="margin-top:6px">${opts}</div>${heldNote(q)}${refHtml(q)}</div>`;
-    }).join('') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
+    }).join('')+(list.length>max?`<button type="button" class="btn ghost wide" ${act('studyMore')}>${loc({rw:'Erekana ibindi',en:'Show more',fr:'Afficher plus'})} (${list.length-max})</button>`:'') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
   };
-  document.getElementById('stuSearch').oninput=e=>{STU.q=e.target.value;clearTimeout(STU.w);STU.w=setTimeout(()=>document.getElementById('stuList')&&draw(),160);};
-  view().querySelectorAll('#stuChips .chip').forEach(ch=>ch.onclick=()=>{STU.cat=ch.dataset.c;
+  document.getElementById('stuSearch').oninput=e=>{STU.q=e.target.value;STU.max=0;clearTimeout(STU.w);STU.w=setTimeout(()=>document.getElementById('stuList')&&draw(),160);};
+  view().querySelectorAll('#stuChips .chip').forEach(ch=>ch.onclick=()=>{STU.cat=ch.dataset.c;STU.max=0;
     view().querySelectorAll('#stuChips .chip').forEach(x=>x.classList.remove('active'));ch.classList.add('active');draw();});
   draw();
 };

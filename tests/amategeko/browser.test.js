@@ -142,6 +142,11 @@ test('search finds signs, terms, questions and simulations in any language, and 
   for (const [q, kind] of [['kunyuranaho', 'sim'], ['OVERTAKING', 'sim'], ['depassement', 'sim'], ['inzira nyabagendwa', 'openTerm'], ['014/2026', 'openLaw']]) { await p.fill('#srQ', q); await p.waitForSelector(`#srRes [data-do=${kind}]`); }
   await p.fill('#srQ', 'zzzz'); await p.waitForSelector('#srRes [data-do=report]'); await p.fill('#srQ', '<img src=x>'); await p.waitForTimeout(250); assert.equal(await p.locator('#srRes img[src=x]').count(), 0); assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
 });
+test('the question list draws 40 at a time and is searched in every language', async () => {
+  const { c, p } = await signedUp(); await p.evaluate(() => { const q = DB.questions.slice(); while (DB.questions.length < 100) DB.questions.push(...q.map((x, i) => ({ ...x, id: x.id + DB.questions.length + i }))); go('study'); });
+  assert.equal(await p.locator('#stuList .card:not(.note-card)').count(), 40); await p.click('[data-do=studyMore]'); assert.equal(await p.locator('#stuList .card:not(.note-card)').count(), 80);
+  await p.fill('#stuSearch', 'ikinyabiziga'); await p.waitForTimeout(250); const n = await p.locator('#stuList .card:not(.note-card)').count(); assert.ok(n > 0 && n <= 40); assert.deepEqual(p.problems, []); await c.close();
+});
 test('a report keeps what and where; the owner sees equal reports once and can finish them; the lesson content does not change', async () => {
   const { c, p } = await signedUp(); const before = await p.evaluate(() => JSON.stringify(DB.signs));
   for (let i = 0; i < 2; i++) { await p.evaluate(() => signDetail('B.2a')); await p.click('.sg-d [data-do=report]'); await p.fill('#rpNote', '<b>note</b> ' + i); await p.click('#rpGo'); const href = await p.getAttribute('.modal a.btn', 'href'); assert.ok(href.startsWith('mailto:') && href.includes('B.2a') && !href.includes('0788000001')); await p.evaluate(() => closeModal()); }
