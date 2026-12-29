@@ -59,7 +59,7 @@ const I18N = {
     flag:"Shyira akamenyetso", flagged:"Bifite akamenyetso", five_min:"Hasigaye iminota itanu.",
     font_size:"Ingano y'inyuguti", locked_wait:"Wagerageje PIN nabi kenshi. Tegereza", cert_serial:"Nimero y'icyemezo",
     ob_skip:"Simbuka", ob_next:"Komeza", ob_start:"Tangira",
-    g_learn:"KWIGA", g_exam:"IKIZAMINI", g_ref:"IBYITABWAHO", g_me:"KONTI YANJYE", g_manage:"UBUYOBOZI",
+    sim:"Umuhanda w'imyitozo", g_learn:"KWIGA", g_exam:"IKIZAMINI", g_ref:"IBYITABWAHO", g_me:"KONTI YANJYE", g_manage:"UBUYOBOZI",
   },
   en: {
     home:"Home", practice:"Practice", exam:"Mock exam", signs:"Road signs",
@@ -115,7 +115,7 @@ const I18N = {
     flag:"Flag", flagged:"Flagged", five_min:"Five minutes remaining.",
     font_size:"Text size", locked_wait:"Too many wrong PINs. Wait", cert_serial:"Certificate no.",
     ob_skip:"Skip", ob_next:"Next", ob_start:"Get started",
-    g_learn:"LEARN", g_exam:"EXAM", g_ref:"REFERENCE", g_me:"MY ACCOUNT", g_manage:"MANAGEMENT",
+    sim:"Road Safety Simulator", g_learn:"LEARN", g_exam:"EXAM", g_ref:"REFERENCE", g_me:"MY ACCOUNT", g_manage:"MANAGEMENT",
   },
   fr: {
     home:"Accueil", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
@@ -171,7 +171,7 @@ const I18N = {
     flag:"Marquer", flagged:"Marquées", five_min:"Cinq minutes restantes.",
     font_size:"Taille du texte", locked_wait:"Trop de PIN erronés. Attendez", cert_serial:"N° du certificat",
     ob_skip:"Passer", ob_next:"Suivant", ob_start:"Commencer",
-    g_learn:"APPRENDRE", g_exam:"EXAMEN", g_ref:"RÉFÉRENCE", g_me:"MON COMPTE", g_manage:"GESTION",
+    sim:"Simulateur de sécurité routière", g_learn:"APPRENDRE", g_exam:"EXAMEN", g_ref:"RÉFÉRENCE", g_me:"MON COMPTE", g_manage:"GESTION",
   }
 };
 
@@ -653,7 +653,7 @@ function buildLang(){
 
 const NAV_GROUPS = [
   { items:[['home','🏠']] },
-  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','🔎']] },
+  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['sim','🛞'],['study','🔎']] },
   { label:'g_exam', items:[['exam','📝']] },
   { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
   { label:'g_me', items:[['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
@@ -667,7 +667,7 @@ function buildNav(){
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
     b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
-    b.onclick=()=>go(key); return b;
+    b.onclick=()=>{ if(key==='sim') SimView.leave(); go(key); }; return b;
   };
   groups.forEach(g=>{
     if(g.label){ const h=document.createElement('div'); h.className='nav-section'; h.textContent=t(g.label); nav.appendChild(h); }
@@ -688,7 +688,7 @@ function go(key){
   // Strict exam: block navigating away while an exam is in progress - warn, save, end instead.
   if(EX && !EX.done && key!=='exam'){ confirmLeaveExam(); return; }
   if(key!=='legal') LEG=null;
-  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null;
+  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key);
   openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
   VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
@@ -703,7 +703,7 @@ function updateCandidateChip(){
   const badge = S.school.logo
     ? `<img src="${esc(S.school.logo)}" alt="" style="height:22px;max-width:60px;object-fit:contain;vertical-align:middle;margin-right:4px"/>`
     : '🏫 ';
-  chip.innerHTML = `${S.school.name?`<span style="opacity:.75">${badge}${esc(S.school.name)}</span> · `:''}<span class="dot"></span>${esc(S.name)}${isOwner()?` <span style="background:var(--gold);color:#3a2a00;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px">${t('owner_badge')}</span>`:''}
+  chip.innerHTML = `${S.school.name?`<span>${badge}${esc(S.school.name)}</span> · `:''}<span class="dot"></span>${esc(S.name)}${isOwner()?` <span style="background:var(--gold);color:#3a2a00;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-left:6px">${t('owner_badge')}</span>`:''}
     <button class="btn sm ghost" id="chipLogout" style="margin-left:10px">${t('logout')} →</button>`;
   document.getElementById('chipLogout').onclick=logout;
 }
@@ -1034,6 +1034,7 @@ VIEWS.home = function(){
   const rd=Engine.readiness(DB.questions,S.qstats,S.history), ready=rd.pct, nx=nextStep();
   const groups=[
     ['g_learn',[
+      ['sim','🛞',{rw:"Fata ibyemezo mu muhanda, urebe icyo bitera",en:"Make road decisions and see what happens",fr:"Décidez sur la route et voyez le résultat"}],
       ['lessons','📚',{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
       ['study','🔎',{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
       ['flash','🃏',{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
@@ -1536,10 +1537,12 @@ let DG=null;   // {sc, m, pick, from}
 VIEWS.diagrams = function(){
   if(DG&&DG.sc){ drawDiagram(); return; }
   view().innerHTML=`<p class="muted" style="max-width:640px;margin:0 0 18px">${loc({rw:'Hitamo itegeko, usubize ikibazo, hanyuma urebe uko ibinyabiziga bigenda.',en:'Choose a rule, answer the question, then watch the vehicles move.',fr:'Choisissez une règle, répondez à la question, puis regardez les véhicules bouger.'})}</p>
-    <div class="dg-list">${Diagrams.list.map(d=>`<button type="button" class="dg-item" ${act('openDiagram',d.id)}><span class="dg-thumb" data-dg="${d.id}"></span><b>${loc(d.title)}</b><span class="muted">${loc({rw:'Ingingo ya',en:'Article',fr:'Article'})} ${d.art}</span></button>`).join('')}</div>${moreLinks(['markings','signs','practice'])}`;
+    <div class="dg-list">${Diagrams.list.map(d=>`<button type="button" class="dg-item" ${act('openDiagram',d.id)}><span class="dg-thumb" data-dg="${d.id}"></span><b>${loc(d.title)}</b><span class="muted">${loc({rw:'Ingingo ya',en:'Article',fr:'Article'})} ${d.art}</span></button>`).join('')}</div>${moreLinks(['sim','markings','signs','practice'])}`;
   view().querySelectorAll('.dg-thumb').forEach(x=>Diagrams.mount(x,Diagrams.get(x.dataset.dg),()=>{}).go(1));
 };
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
+window.simOfficer=k=>MK_SVG[k]||'';
+VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } go(back||'diagrams'); };
 function drawDiagram(){
   const d=DG.sc, a=d.ask;
@@ -1633,12 +1636,12 @@ VIEWS.lessons = function(){
     <div class="ls-grid">${list.map((l,i)=>{ const s=topicStats(l.category), p=Math.round(s.known/Math.max(1,s.n)*100); return `
       <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonArt(l.category)}
         <span class="ls-t"><b>${lz(l,'title')}</b><small>${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
-        <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['signs','markings','diagrams','flash','glossary','practical'])}`;
+        <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['sim','signs','markings','diagrams','flash','glossary','practical'])}`;
   window.__lessonList=list; drawArt();
 };
-function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
+function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',sim:'🛞',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
   return `<h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2><div class="links more">${keys.map(k=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic[k]}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>`; }
-const LESSON_MORE={ ibyapa:[['signs','🚸'],['flash','🃏']], imirongo:[['markings','🚦'],['diagrams','🛣']], amatara:[['markings','🚦'],['diagrams','🛣']], inzira:[['diagrams','🛣'],['signs','🚸']] };
+const LESSON_MORE={ ibyapa:[['signs','🚸'],['sim','🛞'],['flash','🃏']], imirongo:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], amatara:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], inzira:[['sim','🛞'],['diagrams','🛣'],['signs','🚸']], umuvuduko:[['sim','🛞'],['legal','⚖️']], ibipimo:[['sim','🛞'],['legal','⚖️']] };
 window.openLesson=function(i){
   const list=window.__lessonList, l=list[i]; if(!l) return;
   const intro=lz(l,'intro');
@@ -2307,7 +2310,7 @@ VIEWS.settings = function(){
   };
   document.getElementById('stReset').onclick=async()=>{
     if(await ask(loc({rw:'Siba amateka yose n\'iterambere by\'uyu mukandida?',en:'Erase this candidate\'s progress and history?',fr:'Effacer la progression de ce candidat ?'}))){
-      const sp=sess(); sp.resetAt=Date.now(); delete sp.daily; delete sp.marks; delete sp.cards; S.qstats={}; S.history=[]; saveProgress(); toast('✓'); go('home');
+      const sp=sess(); sp.resetAt=Date.now(); delete sp.daily; delete sp.marks; delete sp.cards; delete sp.sims; S.qstats={}; S.history=[]; saveProgress(); toast('✓'); go('home');
     }
   };
   const cuImp=document.getElementById('cuImport');
