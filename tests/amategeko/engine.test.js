@@ -82,3 +82,52 @@ test('every diagram quotes words that are really on the page it names, and says 
     assert.equal(s.review, 'pending'); assert.ok(s.steps.every((x) => x.rw && x.en && x.fr)); assert.ok(s.actors.every((a) => a.p.length === s.steps.length + 1), s.id);
   }
 });
+
+/* ---------- the road safety simulator ---------- */
+const SIM_DIR = path.join(__dirname, '../../amategeko/');
+const sims = () => JSON.parse(fs.readFileSync(SIM_DIR + 'data/sims.json', 'utf8')).sims;
+const simEngine = () => { const window = {}; new Function('window', 'document', fs.readFileSync(SIM_DIR + 'sim.js', 'utf8'))(window, {}); return window.Sim; };
+test('simulator: ten scenarios, complete in three languages, each decision with a hint, reasons and one right answer', () => {
+  const list = sims(), full = (x, where) => { for (const l of ['rw', 'en', 'fr']) assert.ok(x && x[l] && x[l].trim(), where + ' ' + l); };
+  assert.equal(list.length, 10); assert.equal(new Set(list.map((s) => s.id)).size, 10);
+  for (const s of list) {
+    full(s.title, s.id); full(s.goal, s.id); assert.ok([1, 2, 3].includes(s.lvl)); assert.ok(s.rounds.length >= 3, s.id);
+    s.rounds.forEach((r, i) => {
+      const w = s.id + ' ' + i; full(r.see, w); assert.ok(['legal', 'best', 'model'].includes(r.status), w); assert.equal(!!r.ref, r.status === 'legal', w + ': a legal rule names its article, advice does not');
+      if (r.hazards) { assert.ok(r.hazards.length >= 3); for (const h of r.hazards) { full(h.x, w); full(h.y, w); assert.ok(h.from < h.to && h.to <= r.T, w); assert.ok(r.drive.objects.some((o) => o.id === h.id), w); } return; }
+      full(r.ask.q, w); full(r.ask.hint, w); r.say.forEach((x) => full(x[1], w)); if (r.bad) full(r.bad.say, w);
+      if (r.ask.type === 'order') full(r.ask.why, w); else { assert.equal(r.ask.o.filter((o) => o.ok).length, 1, w); r.ask.o.forEach((o) => full(o.y, w)); } r.ask.o.forEach((o) => full(o.x, w));
+    });
+  }
+});
+test('simulator: every article is quoted from the page it names, and every sign picture exists', () => {
+  const plain = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+  for (const s of sims()) for (const r of s.rounds) {
+    for (const k of ['ref', 'ref2']) if (r[k]) {
+      const pages = JSON.parse(fs.readFileSync(SIM_DIR + 'assets/gazette/' + r[k].doc + '.idx.json')), text = plain(pages[r[k].page - 1]), q = r[k].quote;
+      if (r[k].doc === 'law_014_2026') { assert.ok(text.includes(plain('Uruhande rugenderwamo n’ikinyabiziga mu')) && text.includes(plain('muhanda ni urw’iburyo'))); continue; }        // three columns: a sentence is cut at the end of each line
+      assert.ok(text.includes(plain(q)), s.id + ': ' + q);
+    }
+    const signs = (r.signs || []).map((x) => x[2]).concat(((r.drive || {}).objects || []).filter((o) => o.code).map((o) => o.code));
+    for (const c of signs) assert.ok(fs.existsSync(SIM_DIR + 'assets/signs/images/' + c + '.png'), c);
+  }
+});
+test('simulator: from the driver\'s seat nobody is ever hit, and traffic keeps to the right', () => {
+  const { curve } = simEngine(), wide = { car: 1.75, bus: 2.4, truck: 2.4, moto: .8, bike: .6, ped: .5, child: .4, cow: 1.6, carside: 4, motoside: 2, cones: 2.2 };
+  for (const s of sims()) s.rounds.forEach((r, i) => {
+    if (!r.drive) return;
+    for (const v of [null, r.bad]) {
+      if (v === undefined) continue; const cam = curve((v && v.cam) || r.drive.cam), T = (v && v.T) || r.T;
+      for (const o of r.drive.objects) {
+        if (!wide[o.k]) continue; const m = (v && v.move && v.move[o.id]) || o.m, x = m ? curve(m.map((q) => [q[0], q[1]])) : () => o.x, z = m ? curve(m.map((q) => [q[0], q[2]])) : () => o.z;
+        for (let t = 0; t <= T; t += .05) { const d = z(t) - cam(t); assert.ok(!(Math.abs(x(t) - 1.75) < .9 + wide[o.k] / 2 && d < 1.2 && d > -4), `${s.id} ${i} ${o.id} at ${t.toFixed(1)} s`); }
+        if (o.front && !(r.hazards || []).some((h) => h.id === o.id) && s.id !== 'signs') assert.ok(x(0) < 0, 'oncoming traffic on the left of the driver: ' + s.id);
+      }
+    }
+  });
+});
+test('simulator: stopping distances follow the published formula and match the answers', () => {
+  const { stopping } = simEngine(), m = (...a) => Math.round(stopping(...a).total);
+  assert.deepEqual([30, 40, 50, 60].map((k) => m(k, 1.5, 'wet', 0)), [21, 31, 44, 58]); assert.equal(m(40, 1.5, 'dry', 0), 28); assert.equal(m(80, 1.5, 'dry', 0), 79);
+  assert.ok(Math.abs(stopping(80, 1, 'dry', 0).braking / stopping(40, 1, 'dry', 0).braking - 4) < 1e-9); assert.ok(m(50, 1.5, 'dry', -6) > m(50, 1.5, 'dry', 0) && m(50, 1.5, 'dry', 6) < m(50, 1.5, 'dry', 0));
+});

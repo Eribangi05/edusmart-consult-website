@@ -132,7 +132,7 @@ test('works without internet after the first visit', async () => {
   await p.goto(U); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller && document.getElementById('gate'));
   await p.evaluate(async () => { S.onboarded = true; await accRegister('0788000001', 'Off', '1234'); S.currentPhone = '0788000001'; await persist(); enterApp(); await fetch('assets/gazette/law_014_2026.idx.json'); });
   online = false; srv.closeAllConnections();
-  try { await p.reload(); await p.waitForFunction(() => typeof DB !== 'undefined' && DB.questions.length && !document.getElementById('gate')); await p.evaluate(() => go('practice')); assert.ok(await p.isVisible('#prOpts')); } finally { online = true; }
+  try { await p.reload(); await p.waitForFunction(() => typeof DB !== 'undefined' && DB.questions.length && !document.getElementById('gate')); await p.evaluate(() => go('practice')); assert.ok(await p.isVisible('#prOpts')); await p.evaluate(() => go('sim')); await p.waitForSelector('.sm-card'); await p.evaluate(() => SimView.act('open', 'signs', 'guided')); assert.ok(await p.isVisible('#smAsk')); } finally { online = true; }
   await c.close();
 });
 test('buttons are big enough for a finger and pictures have names', async () => {
@@ -172,7 +172,7 @@ test('phone menu, icons and exam overview', async () => {
   const { c, p } = await signedUp();
   assert.equal(await p.locator('#tabs button').count(), 5); assert.ok(!(await p.isVisible('.sidebar'))); await p.click('#tabMore'); await p.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar')).visibility === 'visible');
   await p.click('#nav .navitem >> nth=2'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
-  for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); await p.waitForTimeout(20); assert.doesNotMatch(await p.innerText('body'), /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'a symbol without its icon: ' + k); }
+  for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); if (k === 'sim') await p.waitForSelector('.sm-card'); await p.waitForTimeout(k === 'sim' ? 150 : 20); assert.doesNotMatch(await p.innerText('body'), /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'a symbol without its icon: ' + k); }
   await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=0'); assert.match(await p.innerText('#exNav'), /1\/20/); await p.click('#exNav'); assert.equal(await p.locator('.modal .ex-grid .done').count(), 1); await p.click('.modal .ex-grid button >> nth=7'); assert.equal(await p.evaluate(() => EX.i), 7);
   assert.deepEqual(p.problems, []); await c.close();
 });
@@ -211,4 +211,48 @@ test('login fits small phones with the keyboard open, and works when the photo c
   assert.ok(await p.evaluate(() => { const b = document.getElementById('cgGo').getBoundingClientRect(), i = document.getElementById('cgPin').getBoundingClientRect(); return b.bottom <= innerHeight && i.top >= 0; }), 'the PIN and the button do not fit together');
   await c.close();
   const x = await open(); await x.c.route('**/assets/photos/*.webp', (r) => r.abort()); await x.p.reload(); await x.p.waitForSelector('#gate.no-photo'); assert.ok(await x.p.isVisible('#wcNew')); await x.c.close();
+});
+
+/* ---------- the road safety simulator ---------- */
+const sim = (p, ...a) => p.evaluate((x) => SimView.act(...x), a);
+const option = (p, k) => p.evaluate((n) => document.querySelector(`#smAsk .opt[data-k="${n}"]`).click(), k);
+async function simHome(o) { const x = await signedUp(o); await x.p.click('#tabMore').catch(() => {}); await go(x.p, 'sim'); await x.p.waitForSelector('.sm-card'); return x; }
+test('simulator: list, a wrong and a right answer, the law and back, result, progress after a reload', async () => {
+  const { c, p } = await simHome(); assert.equal(await p.locator('.sm-card').count(), 10); assert.match(await p.innerText('.sm-next'), /good place to start/);
+  await p.click('.sm-card >> nth=0'); await p.waitForSelector('#smAsk'); assert.equal(await p.locator('.sm-zone').count(), 2);
+  await p.click('#smHint'); assert.ok(await p.isVisible('#smHintT')); await p.locator('.sm-zone >> nth=0').click(); await p.waitForSelector('#smFb .is-bad'); assert.match(await p.innerText('#smFb'), /The right choice/); assert.ok(await p.isVisible('#smWrong'));
+  await p.click('.sm-law .btn >> nth=0'); await p.waitForSelector('.rd-top'); await p.evaluate(() => ACTIONS.closeGazette()); await p.waitForSelector('#smFb .is-bad');
+  await p.click('.lang-btn >> nth=0', { force: true }).catch(() => {}); await p.evaluate(() => { S.lang = 'rw'; buildNav(); go('sim'); }); assert.match(await p.innerText('#smFb'), /Igikwiye/); await p.evaluate(() => { S.lang = 'en'; go('sim'); });
+  await p.click('#smNext'); await option(p, 1); await p.waitForSelector('#smFb .is-ok'); await p.click('#smNext'); await option(p, 0); await p.click('#smNext');
+  await p.waitForSelector('.sm-score'); assert.match(await p.innerText('.sm-score'), /2\/3/); assert.equal(await p.locator('.sm-review .no').count(), 1);
+  await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && !document.getElementById('gate')); await go(p, 'sim'); await p.waitForSelector('.sm-card'); assert.match(await p.innerText('.sm-card >> nth=0'), /2\/3/); assert.match(await p.innerText('.sm-next'), /still get wrong: 1/);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('simulator: every situation of every scenario runs right, wrong and in each mode', async () => {
+  const { c, p } = await simHome({ reducedMotion: 'reduce' }), list = JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/data/sims.json'), 'utf8')).sims;
+  for (const s of list) {
+    if (s.id === 'hazards') continue;
+    for (const right of [true, false]) {
+      await sim(p, 'open', s.id, right ? 'guided' : 'solo');
+      for (let i = 0; i < s.rounds.length; i++) {
+        const q = s.rounds[i].ask, n = q.o.length; if (q.type === 'order') { for (const k of right ? q.o.map((_, x) => x) : q.o.map((_, x) => n - 1 - x)) await option(p, k); } else await option(p, right ? q.o.findIndex((o) => o.ok) : q.o.findIndex((o) => !o.ok));
+        if (right) { assert.ok(await p.locator('#smFb .is-ok').count(), s.id + i); assert.ok(await p.locator('#smLaw .sm-law').count()); if (s.rounds[i].bad) await p.click('#smWrong'); await p.click('#smNext'); }
+      }
+      assert.match(await p.innerText('.sm-score p >> nth=0'), new RegExp((right ? s.rounds.length : 0) + '/' + s.rounds.length)); assert.ok(await fits(p));
+    }
+    for (const mode of s.rounds.some((r) => r.bad) ? ['watch', 'compare'] : ['watch']) { await sim(p, 'open', s.id, mode); assert.ok(await p.locator('#smNext').count()); assert.ok(await fits(p), s.id + ' ' + mode); while (await p.locator('.sm-dots').count() && await p.evaluate(() => !/^(\d+)\/\1$/.test(document.querySelector('.sm-dots span').textContent))) await p.click('#smNext'); }
+  }
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('simulator: hazards are found by tapping, by the button and listed when missed', async () => {
+  const { c, p } = await simHome(); await sim(p, 'open', 'hazards', 'guided'); await p.click('#smPlay'); await p.waitForTimeout(5600);
+  const at = await p.evaluate(() => SimView.probe('pc')); assert.ok(at, 'the car is in view'); const b = await p.locator('#smBox').boundingBox(); await p.mouse.click(b.x + at[0] / 400 * b.width, b.y + at[1] / 300 * b.height); await p.waitForSelector('.sm-ping.is-ok');
+  await p.waitForTimeout(3000); await p.click('#smSee'); await p.locator('#smPick .chip', { hasText: 'Ball' }).click(); assert.match(await p.innerText('#smFb'), /child may run/); assert.match(await p.innerText('#smNow'), /2/);
+  await p.waitForSelector('#smNext', { timeout: 20000 }); assert.equal(await p.locator('.sm-hz .ok').count(), 2); assert.equal(await p.locator('.sm-hz .no').count(), 2); assert.deepEqual(p.problems, []); await c.close();
+});
+test('simulator: brake laboratory, assessment, challenge, and never during an exam', async () => {
+  const { c, p } = await simHome({ reducedMotion: 'reduce' }); await sim(p, 'open', 'distance', 'guided'); await option(p, 1); await p.waitForSelector('#smLab input');
+  const d = async () => +(await p.innerText('.sm-svg text[font-size="16"]').catch(() => p.textContent('.sm-svg text[font-size="16"]'))).match(/(\d+) m/)[1], one = await d(); await p.click('[data-key=slope][data-v="-6"]'); assert.ok(await d() > one); await p.locator('#smSpeed').fill('80'); assert.ok(await d() > 2 * one); await p.click('#smRun'); assert.match(await p.innerText('#smNow'), /not enough/);
+  await sim(p, 'mix', 'test'); assert.match(await p.innerText('.sm-dots'), /1\/10/); assert.equal(await p.locator('#smHint').count(), 0); await sim(p, 'mix', 'challenge'); assert.match(await p.innerText('.sm-dots'), /1\/8/); assert.equal(await p.locator('#smAgain:visible').count(), 0);
+  await go(p, 'exam'); await p.click('#exStart'); await sim(p, 'open', 'priority', 'guided'); assert.equal(await p.locator('#smAsk').count(), 0); assert.ok(await p.evaluate(() => EX && !EX.done)); assert.deepEqual(p.problems, []); await c.close();
 });
