@@ -1,0 +1,107 @@
+{
+ "note": "Facts about every document in the library. sha256 identifies the exact PDF. legalReviewer stays null until a qualified Rwandan lawyer has checked the document.",
+ "documents": {
+  "amategeko_2015": {
+   "sha256": "50e970bcea237b5b89a92330681e7b22655878eeb9b2b61ed7ecb07621bc1495",
+   "bytes": 273442,
+   "copy": "official_publication",
+   "relations": [
+    {
+     "type": "amends",
+     "file": "po_85_01_2002",
+     "where": {
+      "page": 1
+     }
+    }
+   ],
+   "legalReviewer": null,
+   "reviewedOn": null
+  },
+  "gazette_12_2009": {
+   "sha256": "18a0d3bd44527d51d0629287f02f041eb6301781d3de6a6989883f6964456b84",
+   "bytes": 713634,
+   "copy": "official_publication",
+   "relations": [
+    {
+     "type": "amends",
+     "file": "po_85_01_2002",
+     "where": {
+      "page": 3
+     }
+    }
+   ],
+   "legalReviewer": null,
+   "reviewedOn": null
+  },
+  "igazeti_full_signs": {
+   "sha256": "e3b3b994c6ca289db762e94fdef1017a302211f60fb64faa9d8f5506c1052c94",
+   "bytes": 3055636,
+   "copy": "not_official",
+   "relations": [],
+   "legalReviewer": null,
+   "reviewedOn": null
+  },
+  "law_014_2026": {
+   "sha256": "44c901c9a690a67d6cf677bc674c555b771a88c7282cea999f3e72a731e54696",
+   "bytes": 379989,
+   "copy": "identical_to_official",
+   "relations": [
+    {
+     "type": "repeals",
+     "ref": "n° 34/87 (17/09/1987)",
+     "where": {
+      "art": 43,
+      "page": 51
+     }
+    }
+   ],
+   "legalReviewer": null,
+   "reviewedOn": null
+  },
+  "po_85_01_2002": {
+   "sha256": "352a4be469dcd70963de1190abb10ee0c99158a676302f98b1767544ba5b8767",
+   "bytes": 914788,
+   "copy": "not_compared",
+   "relations": [
+    {
+     "type": "amended_by",
+     "file": "gazette_12_2009"
+    },
+    {
+     "type": "amended_by",
+     "file": "amategeko_2015"
+    },
+    {
+     "type": "amended_by",
+     "file": "road_code_2024"
+    }
+   ],
+   "legalReviewer": null,
+   "reviewedOn": null
+  },
+  "road_code_2024": {
+   "sha256": "e05b34a592342bd7a29119b880c34981e6eb85456ae71b5df1a79f05fc735775",
+   "bytes": 546411,
+   "copy": "official_publication",
+   "relations": [
+    {
+     "type": "amends",
+     "file": "po_85_01_2002",
+     "where": {
+      "page": 2
+     }
+    }
+   ],
+   "legalReviewer": null,
+   "reviewedOn": null
+  },
+  "vehicle_fees_2025": {
+   "sha256": "e27951bd69a0b602e3aa8239bffc6f1890e8b06ba51185ef754f6727b8976545",
+   "bytes": 963310,
+   "copy": "official_publication",
+   "relations": [],
+   "legalReviewer": null,
+   "reviewedOn": null
+  }
+ }
+}

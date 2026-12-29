@@ -143,3 +143,36 @@ test('buttons are big enough for a finger and pictures have names', async () => 
   }
   await c.close();
 });
+test('diagrams: question first, then the steps; every scene ends; back to the same practice question', async () => {
+  const { c, p } = await signedUp({ reducedMotion: 'reduce' });
+  for (const id of await p.evaluate(() => Diagrams.list.map((d) => d.id))) {
+    await p.evaluate((i) => ACTIONS.openDiagram(i), id); await p.click('#dgAsk .opt >> nth=0'); assert.equal(await p.locator('#dgAsk .correct').count(), 1);
+    await p.click('#dgPlay'); assert.equal(await p.evaluate(() => DG.m.playing), false); const n = await p.locator('#dgSteps li').count();
+    for (let i = await p.evaluate(() => DG.m.step); i < n; i++) await p.click('#dgNext');
+    assert.ok(await p.isDisabled('#dgNext')); assert.match(await p.innerText('#dgNow'), new RegExp(`^${n}/${n}`)); assert.ok(await fits(p));
+  }
+  await go(p, 'practice'); await p.evaluate(() => { PR.queue = [DB.questions.find((q) => Diagrams.forQuestion(q.id)), ...PR.queue.slice(0, 3)]; renderPractice(); });
+  assert.equal(await p.locator('.dg-link').count(), 0, 'no hint before the answer'); await p.click('#prOpts .opt >> nth=0'); await p.click('.dg-link button'); await p.waitForSelector('#dgBox svg');
+  await p.evaluate(() => ACTIONS.closeDiagram()); assert.equal(await p.locator('#prOpts .correct').count(), 1); assert.equal(await p.evaluate(() => PR.queue.length), 4);
+  await go(p, 'exam'); await p.click('#exStart'); await p.evaluate(() => ACTIONS.openDiagram('right')); assert.equal(await p.locator('#dgBox').count(), 0, 'never during an exam');
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('library: search, filter, saved pages and last page read; signs: neighbours and their questions', async () => {
+  const { c, p } = await signedUp();
+  await go(p, 'legal'); await p.fill('#libQ', '014/2026'); assert.equal(await p.locator('.lib-doc').count(), 1); await p.click('.lib-more summary'); await p.waitForSelector('.lib-facts code'); assert.match(await p.innerText('.lib-facts'), /Nobody yet/);
+  await p.fill('#libQ', ''); await p.click('#libSt [data-k=unofficial]'); assert.equal(await p.locator('.lib-doc').count(), 1); await p.click('#libSt [data-k=""]');
+  await p.evaluate(() => openLaw('law_014_2026', 9)); await p.waitForSelector('#rdPage canvas'); await p.click('#rdMark'); await p.click('#rdNext'); await p.waitForFunction(() => document.getElementById('rdPage').dataset.page === '10');
+  assert.equal(await p.locator('.rd-marks .chip').innerText(), '9'); await p.click('#rdFull'); assert.ok(await p.evaluate(() => document.getElementById('reader').getBoundingClientRect().height >= innerHeight - 1)); await p.keyboard.press('Escape'); assert.ok(await p.isVisible('.rd-top'));
+  await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && S.reading.law_014_2026); assert.deepEqual(await p.evaluate(() => S.reading.law_014_2026), { last: 10, marks: [9] });
+  await p.waitForFunction(() => DB.signs.length && !document.getElementById('gate')); await p.evaluate(() => signDetail('A.1a')); assert.ok(await p.locator('.sg-like button').count() >= 2);
+  const code = await p.evaluate(() => { const s = DB.signs[3]; DB.questions[0].media = { assetId: s.assetId }; ACTIONS.signPractice(s.code); return questionsWithSign(s).length; }); assert.equal(await p.evaluate(() => PR.queue.length), code);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('phone menu, icons and exam overview', async () => {
+  const { c, p } = await signedUp();
+  assert.equal(await p.locator('#tabs button').count(), 5); assert.ok(!(await p.isVisible('.sidebar'))); await p.click('#tabMore'); await p.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar')).visibility === 'visible');
+  await p.click('#nav .navitem >> nth=2'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
+  for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); await p.waitForTimeout(20); assert.doesNotMatch(await p.innerText('body'), /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'a symbol without its icon: ' + k); }
+  await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=0'); assert.match(await p.innerText('#exNav'), /1\/20/); await p.click('#exNav'); assert.equal(await p.locator('.modal .ex-grid .done').count(), 1); await p.click('.modal .ex-grid button >> nth=7'); assert.equal(await p.evaluate(() => EX.i), 7);
+  assert.deepEqual(p.problems, []); await c.close();
+});

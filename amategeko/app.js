@@ -31,7 +31,7 @@ const I18N = {
     invalid_phone:"Telefoni igomba kugira imibare 10", invalid_pin:"PIN igomba kuba imibare 4-8",
     logout:"Sohoka", change_pin:"Hindura PIN", old_pin:"PIN ya kera", new_pin:"PIN nshya",
     school_info:"Amakuru y'ishuri", register:"Fungura konti", welcome_school:"Murakaza neza",
-    lessons:"Amasomo", lessons_hint:"Iga, hanyuma wisuzumishe",
+    lessons:"Amasomo", diagrams:"Ibishushanyo bigenda", lessons_hint:"Iga, hanyuma wisuzumishe",
     lessons_intro:"Hitamo isomo, usome amabwiriza y'ingenzi, hanyuma utangire imyitozo y'iryo somo.",
     trans_review:"",
     key_points:"Ingingo z'ingenzi", start_quiz:"Tangira imyitozo",
@@ -87,7 +87,7 @@ const I18N = {
     invalid_phone:"Phone must be 10 digits", invalid_pin:"PIN must be 4-8 digits",
     logout:"Log out", change_pin:"Change PIN", old_pin:"Old PIN", new_pin:"New PIN",
     school_info:"School info", register:"Register", welcome_school:"Welcome",
-    lessons:"Lessons", lessons_hint:"Learn, then quiz yourself",
+    lessons:"Lessons", diagrams:"Road diagrams", lessons_hint:"Learn, then quiz yourself",
     lessons_intro:"Pick a lesson, read the key rules, then start a quiz on that topic.",
     trans_review:"English translations of the exam questions are still being reviewed. If any wording is unclear, switch to Kinyarwanda (the language of the official test).",
     key_points:"Key points", start_quiz:"Start the quiz",
@@ -143,7 +143,7 @@ const I18N = {
     invalid_phone:"Le téléphone doit avoir 10 chiffres", invalid_pin:"Le PIN doit avoir 4-8 chiffres",
     logout:"Déconnexion", change_pin:"Changer le PIN", old_pin:"Ancien PIN", new_pin:"Nouveau PIN",
     school_info:"Infos de l'école", register:"S'inscrire", welcome_school:"Bienvenue",
-    lessons:"Leçons", lessons_hint:"Apprenez, puis testez-vous",
+    lessons:"Leçons", diagrams:"Schémas animés", lessons_hint:"Apprenez, puis testez-vous",
     lessons_intro:"Choisissez une leçon, lisez les règles clés, puis commencez un quiz sur ce sujet.",
     trans_review:"Les traductions françaises des questions d'examen sont en cours de révision. En cas de doute, passez au kinyarwanda (la langue de l'examen officiel).",
     key_points:"Points clés", start_quiz:"Commencer le quiz",
@@ -213,6 +213,7 @@ const CAT_ICON = {
   ibikoresho:`<rect width="64" height="64" rx="16" fill="#37474f"/><path d="M40 20a10 10 0 0 0-13 12l-11 11 5 5 11-11a10 10 0 0 0 12-13l-6 6-5-1-1-5z" fill="#fff"/>`,
   ibyaha:`<rect width="64" height="64" rx="16" fill="#b71c1c"/><rect x="29" y="16" width="6" height="22" rx="3" fill="#fff"/><circle cx="32" cy="46" r="4" fill="#fff"/>`,
 };
+for(const k in CAT_ICON){ const c=/fill="(#\w+)"/.exec(CAT_ICON[k])[1]; CAT_ICON[k]=CAT_ICON[k].split(c).join('var(--ico)'); }   // one colour for the whole set
 function catIcon(cat, px){ const svg=CAT_ICON[cat]; return svg?`<svg viewBox="0 0 64 64" style="width:${px||52}px;height:${px||52}px">${svg}</svg>`:'📖'; }
 function chipIcon(cat){ const svg=CAT_ICON[cat]; return svg?`<svg viewBox="0 0 64 64" style="width:18px;height:18px;vertical-align:middle;margin-right:6px">${svg}</svg>`:''; }
 
@@ -345,6 +346,7 @@ let S = {
   reports:[],           // school-wide reported questions: {qid, stem, reason, note, by, phone, date}
   exams:{},             // phone -> the exam in progress, so a refresh or a closed tab does not lose it
   dev:'',               // short id of this device, so practice on two devices adds up
+  reading:{},           // document file -> {last page, kept pages}, on this device only
   lockouts:{},          // phone -> {fails, until} PIN throttle
   onboarded:false,      // first-run intro shown once per install
   qstats:{},            // live ref to current session's qstats
@@ -388,7 +390,7 @@ async function persist(){
   const ok=await window.api.setStore({
     lang:S.lang, theme:S.theme, school:S.school, owner:S.owner, textScale:S.textScale,
     accounts:S.accounts, currentPhone:S.currentPhone, progress:S.progress,
-    reports:S.reports, lockouts:S.lockouts, onboarded:S.onboarded, listenMode:S.listenMode, cloud:S.cloud, exams:S.exams, dev:S.dev,
+    reports:S.reports, lockouts:S.lockouts, onboarded:S.onboarded, listenMode:S.listenMode, cloud:S.cloud, exams:S.exams, dev:S.dev, reading:S.reading,
   });
   storageWarning(ok===false);
   if(window.Cloud) Cloud.changed();   // send what changed to the cloud account, if this device is signed in
@@ -526,7 +528,7 @@ async function bootAfterLicense(){
     S.onboarded = !!saved.onboarded;
     S.listenMode = !!saved.listenMode;
     S.cloud = saved.cloud || null;
-    S.exams = saved.exams || {};
+    S.exams = saved.exams || {}; S.reading = saved.reading || {};
     S.dev = saved.dev || '';
   }
   if(!S.dev) S.dev=newSalt().slice(0,8);
@@ -559,7 +561,7 @@ function onboardingGate(){
   let i=0;
   const render=()=>{ const sl=slides[i];
     gate(`<div style="text-align:center">
-      <div style="font-size:64px">${sl.logo?'<img src="assets/icons/appicon.png" alt="" style="width:120px;height:120px;object-fit:contain"/>':sl.ic}</div>
+      <div class="ob-pic">${sl.logo?'<img src="assets/icons/appicon.png" alt="" style="width:120px;height:120px;object-fit:contain"/>':sl.ic}</div>
       <h2 style="margin:6px 0">${loc(sl.t)}</h2>
       <p class="muted" style="line-height:1.6;margin:8px 0 18px">${loc(sl.b)}</p>
       <div class="row" style="justify-content:center;gap:6px;margin-bottom:16px">${slides.map((_,j)=>`<span style="width:8px;height:8px;border-radius:50%;background:${j===i?'var(--blue-600)':'var(--border)'}"></span>`).join('')}</div>
@@ -631,7 +633,7 @@ const NAV_GROUPS = [
   { items:[['home','🏠']] },
   { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','🔎']] },
   { label:'g_exam', items:[['exam','📝']] },
-  { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
+  { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
   { label:'g_me', items:[['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
 ];
 const OWNER_GROUP = { label:'g_manage', items:[['dashboard','🏫']] };
@@ -640,25 +642,39 @@ function buildNav(){
   const nav=document.getElementById('nav'); nav.innerHTML='';
   const groups = NAV_GROUPS.slice();
   if(isOwner()) groups.splice(1, 0, OWNER_GROUP);   // Management group right after Home for owners
+  const item=(key,ico,cls)=>{
+    const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
+    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
+    b.onclick=()=>go(key); return b;
+  };
   groups.forEach(g=>{
     if(g.label){ const h=document.createElement('div'); h.className='nav-section'; h.textContent=t(g.label); nav.appendChild(h); }
-    g.items.forEach(([key,ico])=>{
-      const b=document.createElement('button'); b.className='navitem'+(current===key?' active':'');
-      b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
-      b.onclick=()=>go(key); nav.appendChild(b);
-    });
+    g.items.forEach(([key,ico])=>nav.appendChild(item(key,ico,'navitem')));
   });
+  // phones: the five places people go most, always under the thumb; everything else is in the full menu
+  const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
+  [['home','🏠'],['practice','🎯'],['exam','📝'],['signs','🚸']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='signs') b.lastChild.textContent=loc({rw:'Ibyapa',en:'Signs',fr:'Panneaux'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
+  const more=document.createElement('button'); more.type='button'; more.id='tabMore'; more.className='tab'+(tabs.querySelector('.active')?'':' active'); more.setAttribute('aria-expanded','false');
+  more.innerHTML=`<span class="ni-ico">☰</span><span>${loc({rw:'Ibindi',en:'More',fr:'Plus'})}</span>`; more.onclick=()=>openMenu(!document.body.classList.contains('amg-nav-open')); tabs.appendChild(more);
+}
+function openMenu(on){
+  document.body.classList.toggle('amg-nav-open',on);
+  const m=document.getElementById('tabMore'); if(m) m.setAttribute('aria-expanded',on);
+  const first=on&&document.querySelector('#nav .navitem.active, #nav .navitem'); if(first) first.focus();
 }
 function go(key){
   // Strict exam: block navigating away while an exam is in progress - warn, save, end instead.
   if(EX && !EX.done && key!=='exam'){ confirmLeaveExam(); return; }
   if(key!=='legal') LEG=null;
-  current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
+  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null;
+  openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
-  VIEWS[key] ? VIEWS[key]() : VIEWS.home();
+  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view());
   document.getElementById('view').scrollTop=0;
 }
 const view=()=>document.getElementById('view');
+// Ties the text above each field to the field, so screen readers say its name.
+function nameFields(root){ root.querySelectorAll('.field').forEach(f=>{ const l=f.querySelector('label'), i=f.querySelector('input,select,textarea'); if(l&&i&&!l.contains(i)) i.setAttribute('aria-label',l.textContent); }); }
 function updateCandidateChip(){
   const chip=document.getElementById('candidateChip');
   if(!S.name){ chip.innerHTML=''; return; }
@@ -760,7 +776,7 @@ function modal(html){
   const r=document.getElementById('modalRoot');
   r.innerHTML=`<div class="modal"><button class="close">✕</button>${html}</div>`;
   r.classList.add('open');
-  r.querySelector('.close').onclick=closeModal;
+  r.querySelector('.close').onclick=closeModal; r.querySelector('.close').setAttribute('aria-label',loc({rw:'Funga',en:'Close',fr:'Fermer'})); nameFields(r);
   r.onclick=e=>{ if(e.target===r) closeModal(); };
 }
 let ASK=null;
@@ -793,7 +809,7 @@ function gate(html){
     <div class="gate-lang" id="gateLang"></div></div>`;
   const gl=document.getElementById('gateLang');
   ['rw','en','fr'].forEach(l=>{ const b=document.createElement('button'); b.className='lang-btn'+(S.lang===l?' active':''); b.textContent=l.toUpperCase(); b.onclick=()=>{ S.lang=l; persist(); authGate(); }; gl.appendChild(b); });
-  return g;
+  nameFields(g); return g;
 }
 function hideGate(){ const g=document.getElementById('gate'); if(g) g.remove(); }
 function gateErr(id,msg){ const e=document.getElementById(id); if(e){ e.textContent=msg; e.style.display='block'; } }
@@ -946,60 +962,56 @@ function registerScreen(){
 const VIEWS = {};
 
 // ---- HOME ----
+function ring(pct,cls){ return `<div class="ring ${cls||''}" style="--p:${pct}" role="img" aria-label="${pct}%"><span>${pct}<small>%</small></span></div>`; }
+// The one thing worth doing now: repair mistakes, then review what is due, then new questions.
+function nextStep(){
+  const n=m=>practicePool(m,'').length, bad=n('mistakes'), due=n('due'), fresh=n('new'), seen=Object.values(S.qstats).some(x=>x.seen>0);
+  if(!seen) return {m:'all',ic:'🎯',h:{rw:'Tangira umwitozo wa mbere',en:'Start your first session',fr:'Commencez votre première séance'},d:{rw:'Ibibazo 10, nta gihe ntarengwa.',en:'10 questions, with no time limit.',fr:'10 questions, sans limite de temps.'},len:10};
+  if(bad) return {m:'mistakes',ic:'↻',h:{rw:'Kosora aho wibeshye',en:'Fix your mistakes',fr:'Corrigez vos erreurs'},d:{rw:`Ibibazo wibeshyeho: ${bad}`,en:`Questions to redo: ${bad}`,fr:`Questions à refaire : ${bad}`}};
+  if(due) return {m:'due',ic:'📅',h:{rw:'Subiramo ibyo wize',en:'Review what you learned',fr:'Révisez vos acquis'},d:{rw:`Ibibazo byo gusubiramo uyu munsi: ${due}`,en:`Due for review today: ${due}`,fr:`À revoir aujourd'hui : ${due}`}};
+  if(fresh) return {m:'new',ic:'🎯',h:{rw:"Komeza n'ibibazo bishya",en:'Continue with new questions',fr:'Continuez avec de nouvelles questions'},d:{rw:`Ibibazo utarabona: ${fresh}`,en:`Not seen yet: ${fresh}`,fr:`Pas encore vues : ${fresh}`}};
+  return {m:'all',ic:'🎯',h:{rw:'Komeza imyitozo',en:'Keep practising',fr:'Continuez à vous entraîner'},d:{rw:'Ibibazo byose wabibonye.',en:'You have seen every question.',fr:'Vous avez vu toutes les questions.'}};
+}
+ACTIONS.nextStep=function(m,len){ PRACTICE.mode=m; PRACTICE.cat=''; if(len) PRACTICE.len=len; go('practice'); };
 VIEWS.home = function(){
-  const total=DB.questions.length;
-  const rd=Engine.readiness(DB.questions,S.qstats,S.history), ready=rd.pct;
-  const tiles = [
-    ['lessons','📚',t('lessons'),{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
-    ['practice','🎯',t('practice'),{rw:"Utangira ku byo utazi neza",en:"Starts with what you know least",fr:"Commence par vos points faibles"}],
-    ['study','🔎',t('study'),{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
-    ['legal','⚖️',t('legal'),{rw:"Soma amategeko nyayo (Igazeti ya Leta)",en:"Read the actual law (Official Gazette)",fr:"Lire la loi officielle"}],
-    ['exam','📝',t('exam'),{rw:"Ibibazo 20 mu minota 20",en:"20 questions in 20 minutes",fr:"20 questions en 20 minutes"}],
-    ['signs','🚸',t('signs'),{rw:"Menya ibyapa n'icyo bisobanura",en:"Learn the signs and what they mean",fr:"Apprenez les panneaux et leur sens"}],
-    ['markings','🚦',t('markings'),{rw:"Imirongo yo mu muhanda, amatara, umupolisi",en:"Road markings, traffic lights, police",fr:"Marquages, feux, agent de police"}],
-    ['practical','🚙',t('practical'),{rw:"Uko ikizamini gikorwa i Busanza",en:"How the road test works at Busanza",fr:"Le déroulement de l'examen à Busanza"}],
-    ['flash','🃏',t('flash'),{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
-    ['glossary','📖',t('glossary'),{rw:"Ibisobanuro by'amagambo y'itegeko",en:"Definitions from the road code",fr:"Définitions du code de la route"}],
-    ['progress','📈',t('progress'),{rw:"Ibyo wamenye n'ibyo ugomba kongera",en:"What you have mastered, and what to work on",fr:"Ce qui est acquis, ce qui reste à travailler"}],
-    ['history','🕘',t('history'),{rw:"Ibizamini wakoze n'uko wagiye witera imbere",en:"Past attempts and your trend",fr:"Vos tentatives et votre progression"}],
-    ['revision','🖨',t('revision'),{rw:"Sohora impapuro zo kwiga (ibyapa, ibibazo)",en:"Print study sheets (signs, weak questions)",fr:"Imprimez des fiches (panneaux, questions)"}],
-    ['cert','🏅',t('cert'),{rw:"Icyemezo cy'aho ugeze ku myitozo",en:"A certificate of your practice progress",fr:"Un certificat de votre progression"}],
+  const rd=Engine.readiness(DB.questions,S.qstats,S.history), ready=rd.pct, nx=nextStep();
+  const groups=[
+    ['g_learn',[
+      ['lessons','📚',{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
+      ['study','🔎',{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
+      ['flash','🃏',{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
+    ]],
+    ['g_ref',[
+      ['signs','🚸',{rw:"Menya ibyapa n'icyo bisobanura",en:"Learn the signs and what they mean",fr:"Apprenez les panneaux et leur sens"}],
+      ['markings','🚦',{rw:"Imirongo yo mu muhanda, amatara, umupolisi",en:"Road markings, traffic lights, police",fr:"Marquages, feux, agent de police"}],
+      ['diagrams','🛣',{rw:"Reba uko ibinyabiziga bigenda, intambwe ku yindi",en:'See how vehicles move, step by step',fr:'Voyez les véhicules bouger, étape par étape'}],
+      ['practical','🚙',{rw:"Uko ikizamini gikorwa i Busanza",en:"How the road test works at Busanza",fr:"Le déroulement de l'examen à Busanza"}],
+      ['legal','⚖️',{rw:"Soma amategeko nyayo (Igazeti ya Leta)",en:"Read the actual law (Official Gazette)",fr:"Lire la loi officielle"}],
+      ['glossary','📖',{rw:"Ibisobanuro by'amagambo y'itegeko",en:"Definitions from the road code",fr:"Définitions du code de la route"}],
+    ]],
+    ['g_me',[
+      ['progress','📈',{rw:"Ibyo wamenye n'ibyo ugomba kongera",en:"What you have mastered, and what to work on",fr:"Ce qui est acquis, ce qui reste à travailler"}],
+      ['history','🕘',{rw:"Ibizamini wakoze n'uko wagiye witera imbere",en:"Past attempts and your trend",fr:"Vos tentatives et votre progression"}],
+      ['revision','🖨',{rw:"Sohora impapuro zo kwiga (ibyapa, ibibazo)",en:"Print study sheets (signs, weak questions)",fr:"Imprimez des fiches (panneaux, questions)"}],
+      ['cert','🏅',{rw:"Icyemezo cy'aho ugeze ku myitozo",en:"A certificate of your practice progress",fr:"Un certificat de votre progression"}],
+    ]],
   ];
-  view().innerHTML = `
-    <div class="hero">
-      <div class="hero-emoji">🚦</div>
-      <h1>${t('welcome')}${S.name?', '+esc(S.name):''} 👋</h1>
-      <p>${t('tagline')}</p>
-      <div class="hero-stats">
-        <div class="hs"><div class="n">${total}</div><div class="l">${t('questions')}</div></div>
-        <div class="hs"><div class="n">${DB.signs.length}</div><div class="l">${t('signsN')}</div></div>
-        <div class="hs"><div class="n">${DB.glossary.length}</div><div class="l">${t('terms')}</div></div>
-        <div class="hs"><div class="n">12/20</div><div class="l">${loc({rw:'Amanota atsinda',en:'Pass mark',fr:'Seuil'})}</div></div>
+  view().innerHTML = `<div class="home">
+    <header class="home-hi"><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></header>
+    <section class="now">
+      <div class="now-main">
+        <h2>${loc(nx.h)}</h2><p>${loc(nx.d)}</p>
+        <div class="row"><button class="btn sign" ${act('nextStep',nx.m,nx.len||0)}>${nx.ic} ${t('start_practice')}</button>
+          <button class="btn on-ink" ${act('go','exam')}>📝 ${t('start_exam')}</button></div>
       </div>
-      <div class="row" style="margin-top:20px">
-        <button class="btn accent" ${act('go','exam')}>📝 ${t('start_exam')}</button>
-        <button class="btn ghost" ${act('go','practice')} style="color:#fff;background:rgba(255,255,255,.15);border:none">🎯 ${t('start_practice')}</button>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:20px">
-      <div class="ready">
-        <div class="ring" style="--p:${ready}"><span>${ready}%</span></div>
-        <div><div style="font-weight:800;font-size:17px">${t('readiness')}</div>
-        <div class="muted">${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})} · ${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</div>
-        <div class="muted" style="font-size:12px;margin-top:4px">${loc({rw:'60% biva ku bibazo wasubije neza inshuro ebyiri zikurikirana, 40% ku bizamini 3 biheruka.',en:'60% comes from questions answered right twice in a row, 40% from your last 3 mock exams.',fr:'60 % : questions réussies deux fois de suite. 40 % : vos 3 derniers examens blancs.'})}</div></div>
-      </div>
-    </div>
-
-    ${coachCard(ready)}
-    ${lawNotice()}
+      <button type="button" class="now-ready" ${act('go','progress')}>${ring(ready)}<span><b>${t('readiness')}</b>
+        <span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span>
+        <span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></button>
+    </section>
     ${assignmentBanner()}
-    ${signOfDayCard()}
-
-    <div class="section-title">${t('home')}</div>
-    <div class="grid tiles">
-      ${tiles.map(([k,ic,nm,ds])=>`<div class="tile" ${actBox('go',k)}><span class="t-ico">${ic}</span><div class="t-name">${nm}</div><div class="t-desc">${loc(ds)}</div></div>`).join('')}
-    </div>`;
+    <div class="home-2"><div>${coachCard(ready)}${lawNotice()}</div>${signOfDayCard()}</div>
+    ${groups.map(([g,items])=>`<h2 class="section-title">${t(g)}</h2>
+    <div class="links">${items.map(([k,ic,ds])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b><span>${loc(ds)}</span></span></button>`).join('')}</div>`).join('')}</div>`;
 };
 
 function avgAccuracy(){
@@ -1089,7 +1101,7 @@ function assignmentBanner(){
   const a=sess().assignment;
   if(!a||!a.cats||!a.cats.length) return '';
   const names=a.cats.map(c=>catLabel(c)).join(', ');
-  return `<div class="card" style="margin-top:12px;border-left:4px solid var(--gold,#E0A500)">
+  return `<div class="card" style="margin-top:16px;border-left:4px solid var(--gold)">
     <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
       <div style="flex:1"><div style="font-weight:800">👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</div>
         <div class="muted" style="font-size:13px">${esc(names)}${a.note?` · “${esc(a.note)}”`:''}</div></div>
@@ -1098,6 +1110,7 @@ function assignmentBanner(){
 }
 
 // ---- PRACTICE: short sessions, weakest questions first ----
+let KEEP_PR=false;   // coming back from a diagram or the law continues the same session
 let PR=null, PENDING_DRILL=null, PENDING_TOPIC=null;
 const PRACTICE={mode:'all',len:20,cat:''};
 const MODES={
@@ -1112,12 +1125,8 @@ function practicePool(mode,cat){ return Engine.pick(mode,inCat(cat),S.qstats,mar
 VIEWS.practice = function(){
   const cats = Object.keys(CAT_LABELS).filter(c=>DB.questions.some(q=>q.category===c));
   if(PENDING_TOPIC){ PRACTICE.cat=PENDING_TOPIC; PRACTICE.mode='all'; PENDING_TOPIC=null; }
-  view().innerHTML = `
-    <div class="card listen-card">
-      <div><b>🎧 ${loc({rw:'Uburyo bwo kumva',en:'Listen mode',fr:'Mode écoute'})}</b>
-        <div class="muted" style="font-size:13px">${loc({rw:'Ikibazo n\'ibisubizo bisomwa mu majwi; kanda igisubizo wumvise.',en:'Questions and answers are read aloud; tap the option you heard.',fr:'Questions et réponses lues à voix haute ; touchez l\'option entendue.'})}</div></div>
-      <button class="btn ${S.listenMode?'accent':'ghost'}" id="prListen" aria-pressed="${!!S.listenMode}">${S.listenMode?'🔊 '+loc({rw:'Birakora',en:'On',fr:'Activé'}):'🔇 '+loc({rw:'Ntibikora',en:'Off',fr:'Désactivé'})}</button>
-    </div>
+  const listenLabel=()=>`${S.listenMode?'🔊':'🔇'} ${loc({rw:'Kumva',en:'Listen',fr:'Écoute'})}`;
+  view().innerHTML = `<div class="q-wrap">
     ${S.lang!=='rw'&&t('trans_review')?`<div class="card note-card">ℹ️ ${t('trans_review')}</div>`:''}
     <div class="chips" id="prModes" role="group" aria-label="${loc({rw:'Ibyo kwitoza',en:'What to practise',fr:'Quoi réviser'})}"></div>
     <div class="pr-pick">
@@ -1125,16 +1134,16 @@ VIEWS.practice = function(){
         <select id="prCat"><option value="">${t('all')}</option>${cats.map(c=>`<option value="${c}" ${PRACTICE.cat===c?'selected':''}>${catLabel(c)}</option>`).join('')}</select></label>
       <label>${loc({rw:'Umubare w\'ibibazo',en:'Questions',fr:'Questions'})}
         <select id="prLen">${[10,20,40,0].map(n=>`<option value="${n}" ${PRACTICE.len===n?'selected':''}>${n||t('all')}</option>`).join('')}</select></label>
+      <button type="button" class="btn ${S.listenMode?'':'ghost'}" id="prListen" aria-pressed="${!!S.listenMode}" title="${loc({rw:'Ikibazo n\'ibisubizo bisomwa mu majwi',en:'Questions and answers are read aloud',fr:'Questions et réponses lues à voix haute'})}">${listenLabel()}</button>
     </div>
-    <div id="prArea"></div>`;
+    <div id="prArea"></div></div>`;
   document.getElementById('prListen').onclick=e=>{ S.listenMode=!S.listenMode; persist();
-    const b=e.currentTarget; b.className='btn '+(S.listenMode?'accent':'ghost'); b.setAttribute('aria-pressed',S.listenMode);
-    b.innerHTML=S.listenMode?('🔊 '+loc({rw:'Birakora',en:'On',fr:'Activé'})):('🔇 '+loc({rw:'Ntibikora',en:'Off',fr:'Désactivé'}));
+    const b=e.currentTarget; b.className='btn '+(S.listenMode?'':'ghost'); b.setAttribute('aria-pressed',S.listenMode); b.innerHTML=listenLabel();
     if(S.listenMode){ if(PR&&PR.queue[PR.i]) speakQuestion(PR.queue[PR.i], PR._opts||Engine.orderOptions(PR.queue[PR.i])); }
     else if(window.speechSynthesis) speechSynthesis.cancel(); };
   document.getElementById('prCat').onchange=e=>{ PRACTICE.cat=e.target.value; startPractice(); };
   document.getElementById('prLen').onchange=e=>{ PRACTICE.len=+e.target.value; startPractice(); };
-  startPractice();
+  if(KEEP_PR&&PR){ KEEP_PR=false; drawModes(); renderPractice(); } else startPractice();
 };
 function drawModes(){
   const box=document.getElementById('prModes'); if(!box) return;
@@ -1162,9 +1171,9 @@ function emptyPractice(){
 }
 function practiceSummary(){
   const all=Object.values(PR.done), ok=all.filter(x=>x.ok).length, wrong=all.length-ok;
-  document.getElementById('prArea').innerHTML=`<div class="card q-wrap" style="text-align:center" id="prSummary">
-    <div style="font-size:44px">${wrong?'💪':'🎉'}</div><h2 style="margin:6px 0">${loc({rw:'Umwitozo urangiye',en:'Session finished',fr:'Séance terminée'})}</h2>
-    <p style="font-size:18px;font-weight:800">${ok} / ${all.length} ${t('correct').toLowerCase()}</p>
+  document.getElementById('prArea').innerHTML=`<div class="card done-card" id="prSummary">
+    ${ring(all.length?Math.round(ok/all.length*100):0,'big')}<h2>${loc({rw:'Umwitozo urangiye',en:'Session finished',fr:'Séance terminée'})}</h2>
+    <p class="done-n">${ok} / ${all.length} ${t('correct').toLowerCase()}</p>
     <div class="row" style="justify-content:center;margin-top:16px">
       ${wrong?`<button class="btn" ${act('redoWrong')}>↻ ${loc({rw:'Subiramo ibyo wibeshyeho',en:'Redo the ones I missed',fr:'Refaire mes erreurs'})} (${wrong})</button>`:''}
       <button class="btn ${wrong?'ghost':''}" ${act('againPractice')}>${loc({rw:'Undi mwitozo',en:'New session',fr:'Nouvelle séance'})}</button>
@@ -1179,7 +1188,7 @@ function renderPractice(){
   const opts=was?was.opts:Engine.orderOptions(q); PR._opts=opts;
   document.getElementById('prArea').innerHTML = `
     ${PR.drill?`<div class="card" style="margin-bottom:10px;border-left:4px solid var(--blue-600)"><b>🎯 ${loc({rw:'Umwitozo w\'aho udahagaze neza',en:'Weak-topics drill',fr:'Exercice ciblé'})}</b> <span class="muted">· ${PR.drill.map(c=>catLabel(c)).join(', ')}</span></div>`:''}
-    <div class="q-wrap">
+    <article class="q-card">
       <div class="q-meta"><span>${t('question')} ${PR.i+1} ${t('of')} ${PR.queue.length}<span class="q-cat"> · ${catLabel(q.category)}</span></span>
         <span class="q-tools">${markBtn(q.id)}<button type="button" class="btn sm ghost" id="prSpeak" aria-label="${t('listen')}">🔊</button>
         <button type="button" class="btn sm ghost" id="prReport" title="${t('report_q')}" aria-label="${t('report_q')}">⚠</button></span></div>
@@ -1193,7 +1202,7 @@ function renderPractice(){
         <button class="btn ghost" id="prPrev" ${PR.i?'':'disabled'}>← ${t('back')}</button>
         <button class="btn" id="prNext" disabled>${PR.i===PR.queue.length-1?t('finish'):t('next')} →</button>
       </div>
-    </div>`;
+    </article>`;
   document.getElementById('prSpeak').onclick=()=>speakQuestion(q,opts);
   document.getElementById('prReport').onclick=()=>reportQuestion(q);
   document.getElementById('prMark').onclick=e=>{ const on=toggleMark(q.id), b=e.currentTarget; b.textContent=on?'★':'☆'; b.setAttribute('aria-pressed',on); drawModes(); };
@@ -1236,9 +1245,10 @@ function showAnswer(q,pick){
   });
   const exp=loc(q.explanation);
   document.getElementById('prExplain').innerHTML =
-    `<div class="explain"><b>${ok?'✅ '+t('correct'):'❌ '+t('wrong')}.</b> ${exp||''}
-     ${exp?`<button class="btn sm ghost" style="margin-left:8px" ${act('speak',exp)}>🔊</button>`:''}${refHtml(q)}</div>`;
+    `<div class="explain ${ok?'is-ok':'is-bad'}"><b>${ok?'✅ '+t('correct'):'❌ '+t('wrong')}.</b> ${exp||''}
+     ${exp?`<button class="btn sm ghost" style="margin-left:8px" aria-label="${t('listen')}" ${act('speak',exp)}>🔊</button>`:''}${refHtml(q)}${diagramBtn(q)}</div>`;
   document.getElementById('prNext').disabled=false;
+  document.getElementById('prExplain').scrollIntoView({block:'nearest'});
 }
 function recordAnswer(id, ok, quiet){
   S.qstats[id]=Engine.record(S.qstats[id], ok, S.dev, Date.now()); bumpDaily(); if(!quiet) saveProgress();
@@ -1271,14 +1281,13 @@ VIEWS.exam = function(){
     {rw:'Utsinda ku manota 12/20. Nta gihombo ku gisubizo kitari cyo, ahubwo subiza byose.',en:'Pass mark is 12/20. No penalty for a wrong answer, so answer them all.',fr:'Seuil 12/20. Aucune pénalité, répondez à tout.'},
     {rw:'Ikizamini gifata ecran yose; ntushobora kujya ku bindi. Nusohoka, amanota abikwa maze kirangire.',en:'The exam takes the full screen; you cannot open other sections. If you leave, your marks are saved and the exam ends.',fr:'L\'examen occupe tout l\'écran ; le quitter enregistre vos points et met fin à l\'examen.'},
   ];
-  view().innerHTML=`<div class="q-wrap">
-    <div style="text-align:center"><div style="font-size:52px">📝</div>
-      <h2 style="margin:8px 0">${t('exam')}</h2>
-      <p class="muted">${loc({rw:'Soma amabwiriza mbere yo gutangira',en:'Read the instructions before you start',fr:'Lisez les consignes avant de commencer'})}</p></div>
-    <div class="card" style="margin-top:16px">
-      ${rules.map(r=>`<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:10px"><span style="color:var(--blue-600);font-weight:800">•</span><span style="line-height:1.5">${loc(r)}</span></div>`).join('')}
-    </div>
-    <button class="btn wide accent" id="exStart" style="margin-top:16px">▶ ${loc({rw:'Nditeguye, tangira',en:"I'm ready, start",fr:'Je suis prêt, commencer'})}</button>
+  const fact=(ic,n,l)=>`<div class="fact"><span class="t-ico">${ic}</span><b>${n}</b><span>${loc(l)}</span></div>`;
+  view().innerHTML=`<div class="q-wrap ex-start">
+    <h1>${t('exam')}</h1>
+    <p class="muted">${loc({rw:'Soma amabwiriza mbere yo gutangira',en:'Read the instructions before you start',fr:'Lisez les consignes avant de commencer'})}</p>
+    <div class="facts">${fact('📝',20,{rw:'ibibazo',en:'questions',fr:'questions'})}${fact('⏱',20,{rw:'iminota',en:'minutes',fr:'minutes'})}${fact('🏅','12/20',{rw:'amanota atsinda',en:'to pass',fr:'pour réussir'})}</div>
+    <ol class="card rules">${rules.map(r=>`<li>${loc(r)}</li>`).join('')}</ol>
+    <div class="q-actions"><button class="btn wide" id="exStart">▶ ${loc({rw:'Nditeguye, tangira',en:"I'm ready, start",fr:'Je suis prêt, commencer'})}</button></div>
   </div>`;
   document.getElementById('exStart').onclick=beginExam;
 };
@@ -1326,28 +1335,28 @@ function renderExam(){
   const item=EX.qs[EX.i], q=item.q;
   view().innerHTML=`
     <div class="exam-bar">
-      <div style="font-weight:800">📝 ${t('exam')} · <span class="muted" style="font-weight:600">${esc(S.name)}</span></div>
-      <div class="row"><span style="font-weight:700">⏱ <span class="timer" id="exTimer" role="timer"></span></span>
-        <button class="btn ghost sm" id="exLeave" style="color:var(--red)">${loc({rw:'Sohoka mu kizamini',en:'Leave exam',fr:"Quitter l'examen"})} ✕</button></div>
+      <div class="ex-who"><b>${t('exam')}</b> <span class="muted">${esc(S.name)}</span></div>
+      <span class="ex-clock" title="${loc({rw:'Isaha ntihagarara',en:'The clock keeps running',fr:'Le chrono continue'})}">⏱ <span class="timer" id="exTimer" role="timer"></span></span>
+      <button class="btn ghost sm" id="exLeave">${loc({rw:'Sohoka mu kizamini',en:'Leave exam',fr:"Quitter l'examen"})}</button>
+      <div class="ex-steps" id="exSteps" aria-hidden="true">${EX.qs.map((it,i)=>`<i class="${stepClass(it,i)}"></i>`).join('')}</div>
     </div>
-    <div class="q-wrap">
+    <div class="ex-body"><article class="q-card">
     <div class="q-meta"><span>${t('question')} ${EX.i+1} ${t('of')} ${EX.qs.length}</span>
-      <span class="muted">${loc({rw:'Isaha ntihagarara',en:'The clock keeps running',fr:'Le chrono continue'})}</span></div>
-    <div class="q-progress"><div style="width:${(EX.i+1)/EX.qs.length*100}%"></div></div>
+      <button class="btn ghost sm" id="exFlag" title="(F)" aria-pressed="${!!item.flag}">${item.flag?'🚩 '+t('flagged'):'⚐ '+t('flag')}</button></div>
     <div class="q-stem" id="qStem">${loc(q.stem)}</div>
     ${questionMedia(q)}
     <div id="exOpts" role="group" aria-labelledby="qStem">${item.opts.map((o,i)=>optBtn(o,i,`aria-pressed="${item.pick===o.id}"`,item.pick===o.id?' sel':'')).join('')}</div>
     <div class="q-actions">
-      <button class="btn ghost" id="exPrev" ${EX.i===0?'disabled':''}>← ${t('back')}</button>
-      <div class="row">
-        <button class="btn ghost" id="exFlag" title="(F)">${item.flag?'🚩 '+t('flagged'):'⚐ '+t('flag')}</button>
-        <button class="btn ghost" id="exNav" aria-label="${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}">▤</button>
-        ${EX.i<last?`<button class="btn" id="exNext">${t('next')} →</button>`:`<button class="btn accent" id="exSubmit">${t('finish')} ✓</button>`}
-      </div>
-    </div></div>`;
+      <button class="btn ghost" id="exPrev" aria-label="${t('back')}" ${EX.i===0?'disabled':''}>← <span class="wide-only">${t('back')}</span></button>
+      <button class="btn ghost" id="exNav" aria-label="${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}">▤ <span id="exCount">${EX.qs.filter(x=>x.pick).length}/${EX.qs.length}</span></button>
+      ${EX.i<last?`<button class="btn" id="exNext">${t('next')} →</button>`:`<button class="btn" id="exSubmit">${t('finish')} ✓</button>`}
+    </div></article>
+    <aside class="card ex-side" aria-label="${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}"><b>${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}</b><div id="exGrid">${examGrid()}</div></aside></div>`;
   document.querySelectorAll('#exOpts .opt').forEach(r=>r.onclick=()=>{
     if(EX.done) return;
     item.pick=r.dataset.oid; keepExam(); document.querySelectorAll('#exOpts .opt').forEach(x=>{ x.classList.toggle('sel',x===r); x.setAttribute('aria-pressed',x===r); });
+    document.getElementById('exSteps').children[EX.i].className=stepClass(item,EX.i); document.getElementById('exGrid').innerHTML=examGrid();
+    document.getElementById('exCount').textContent=`${EX.qs.filter(x=>x.pick).length}/${EX.qs.length}`;
   });
   const prev=document.getElementById('exPrev'); if(prev) prev.onclick=()=>{ EX.i--; keepExam(); renderExam(); };
   const nx=document.getElementById('exNext'); if(nx) nx.onclick=()=>{ EX.i++; keepExam(); renderExam(); };
@@ -1357,10 +1366,15 @@ function renderExam(){
   document.getElementById('exNav').onclick=examNavigator;
   document.getElementById('exLeave').onclick=confirmLeaveExam;
 }
+function stepClass(it,i){ return (it.flag?'flag':it.pick?'done':'')+(i===EX.i?' here':''); }
+function examGrid(){
+  const st=it=>it.flag?t('flagged'):it.pick?loc({rw:'cyasubijwe',en:'answered',fr:'répondu'}):loc({rw:'ntikirasubizwa',en:'not answered',fr:'sans réponse'});
+  return `<div class="ex-grid">${EX.qs.map((it,i)=>`<button type="button" class="${stepClass(it,i)}" ${act('examGo',i)} aria-label="${t('question')} ${i+1}, ${st(it)}"${i===EX.i?' aria-current="true"':''}>${i+1}</button>`).join('')}</div>
+    <div class="ex-key"><span><i class="done"></i>${loc({rw:'Cyasubijwe',en:'Answered',fr:'Répondu'})}</span><span><i></i>${loc({rw:'Ntikirasubizwa',en:'Not answered',fr:'Sans réponse'})}</span><span><i class="flag"></i>${t('flagged')}</span></div>`;
+}
 function examNavigator(){
   if(!EX||EX.done) return;
-  modal(`<h2>${t('question')}</h2><div class="grid" style="grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px">
-    ${EX.qs.map((it,i)=>`<button class="btn ${it.flag?'accent':(it.pick?'':'ghost')} sm" ${act('examGo',i)} style="justify-content:center">${it.flag?'🚩':''}${i+1}</button>`).join('')}</div>`);
+  modal(`<h2>${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}</h2>${examGrid()}`);
 }
 ACTIONS.examGo=function(i){ closeModal(); if(!EX||EX.done) return; EX.i=i; keepExam(); renderExam(); };
 ACTIONS.retryExam=function(){ EX=null; go('exam'); };
@@ -1385,30 +1399,24 @@ function submitExam(){
   EX.qs.forEach(it=>recordAnswer(it.q.id, !missed.includes(it.q.id), true));
   S.history.unshift({date:Date.now(),score,total,pct,passed,cats,missed}); if(S.history.length>50) S.history.length=50;
   delete S.exams[sessionKey()]; saveProgress();
-  const emoji=passed?'🎉':'💪';
   const msg=passed?loc({rw:`Wakoze neza ${S.name}! Watsinze.`,en:`Well done ${S.name}! You passed.`,fr:`Bravo ${S.name} !`})
                   :loc({rw:`Komeza witoze ${S.name}, urabishoboye!`,en:`Keep practising ${S.name}, you can do it!`,fr:`Continuez ${S.name} !`});
   // Per-category breakdown, weakest first: where the marks were actually lost (#2).
-  const breakdown=`<div class="card" style="max-width:560px;margin:14px auto">${catBreakdownHtml(cats,{drill:true})}</div>`;
-  view().innerHTML=`<div class="card" style="max-width:560px;margin:10px auto">
-    <div class="result-hero">
-      <div class="big">${emoji}</div>
-      <div class="score ${passed?'pass':'fail'}">${pct}%</div>
-      <div class="muted">${score}/${total} ${t('questions')}</div>
-      <div style="margin:14px 0"><span class="pill ${passed?'pass':'fail'}">${passed?'✓ '+t('passed'):'✗ '+t('failed')}</span></div>
-      <p>${esc(msg)}</p>
-    </div>
-    <div class="row" style="justify-content:center;margin-top:8px">
-      <button class="btn ghost" ${act('retryExam')}>↻ ${t('retry')}</button>
-      ${passed?`<button class="btn accent" ${act('go','cert')}>🏅 ${t('get_cert')}</button>`:''}
-      <button class="btn" ${act('go','history')}>🕘 ${t('history')}</button>
-    </div></div>${breakdown}${missedHtml(missed)}`;
+  const breakdown=`<div class="card">${catBreakdownHtml(cats,{drill:true})}</div>`;
+  view().innerHTML=`<div class="q-wrap result"><section class="card result-hero ${passed?'is-pass':'is-fail'}">
+      ${ring(pct,'big')}
+      <div><span class="pill ${passed?'pass':'fail'}">${passed?'✓ '+t('passed'):t('failed')}</span>
+      <h1>${score} / ${total}</h1><p>${esc(msg)}</p><p class="muted">${loc({rw:'Amanota atsinda ni 12/20.',en:'The pass mark is 12/20.',fr:'Le seuil de réussite est 12/20.'})}</p></div>
+      <div class="row"><button class="btn" ${act('retryExam')}>↻ ${t('retry')}</button>
+      ${passed?`<button class="btn ghost" ${act('go','cert')}>🏅 ${t('get_cert')}</button>`:''}
+      <button class="btn ghost" ${act('go','history')}>🕘 ${t('history')}</button></div>
+    </section>${breakdown}${missedHtml(missed)}</div>`;
 }
 function missedHtml(ids){
   const list=(ids||[]).map(id=>DB.questions.find(q=>q.id===id)).filter(Boolean); if(!list.length) return '';
-  return `<div style="max-width:560px;margin:0 auto"><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q);
+  return `<div><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q);
     return `<div class="card" style="margin-bottom:12px"><div style="font-weight:700;line-height:1.45">${loc(q.stem)}</div>${questionMedia(q)}
-      <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${refHtml(q)}</div>`; }).join('')}</div>`;
+      <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${refHtml(q)}${diagramBtn(q)}</div>`; }).join('')}</div>`;
 }
 
 // ---- SIGNS ----
@@ -1434,15 +1442,25 @@ VIEWS.signs = function(){
     view().querySelectorAll('#sgChips .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); draw(); });
   draw();
 };
+// Signs that are easy to mix up: the same number with another letter first, then the neighbouring numbers of the same family.
+function similarSigns(s){
+  const part=c=>{ const m=/^([A-Z])\.(\d+)/.exec(c)||[]; return [m[1],+m[2]]; }, [l,n]=part(s.code);
+  return DB.signs.filter(x=>x!==s&&x.family===s.family&&part(x.code)[0]===l).map(x=>[Math.abs(part(x.code)[1]-n),x]).filter(x=>x[0]<=1).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);
+}
+function questionsWithSign(s){ return DB.questions.filter(q=>(q.media&&q.media.assetId===s.assetId)||q.options.some(o=>o.image===s.assetId||signForText(o.rw)===s)); }
 window.signDetail=function(code){
   const s=DB.signs.find(x=>x.code===code); if(!s) return;
-  modal(`<div style="text-align:center">${signBig(s,150)}
-    <h2 style="margin-top:10px">${s.code}</h2>
-    <div class="muted" style="font-weight:700">${loc(s.familyLabel)}</div>
-    <p style="margin:14px 0;line-height:1.5">${loc(s.meaning)||s.intlName||''}</p>
-    <button class="btn ghost" ${act('speak',loc(s.meaning)||'')}>🔊 ${t('listen')}</button>
-    <div class="muted" style="font-size:11px;margin-top:14px">${s.source&&s.source.document?s.source.document:''}</div></div>`);
+  const like=similarSigns(s), qs=questionsWithSign(s).length, mean=x=>loc(x.meaning)||x.intlName||'';
+  modal(`<div class="sg-d"><div class="sg-pic">${signBig(s,170)}</div>
+    <h2>${s.code}</h2><div class="muted">${loc(s.familyLabel)}</div>
+    <p class="sg-mean">${mean(s)}</p>
+    <div class="row"><button class="btn ghost" ${act('speak',mean(s))}>🔊 ${t('listen')}</button>
+      ${qs?`<button class="btn" ${act('signPractice',s.code)}>🎯 ${loc({rw:`Ibibazo bifite iki cyapa: ${qs}`,en:`Questions with this sign: ${qs}`,fr:`Questions avec ce panneau : ${qs}`})}</button>`:''}</div>
+    ${like.length?`<h3>${loc({rw:'Gereranya n\'ibiri hafi yacyo',en:'Compare with its neighbours',fr:'Comparez avec les panneaux voisins'})}</h3>
+      <div class="sg-like">${like.map(x=>`<button type="button" ${act('signDetail',x.code)}>${signImg(x)}<span><b>${x.code}</b>${mean(x)}</span></button>`).join('')}</div>`:''}
+    <p class="muted sg-src">${s.source&&s.source.document?`${loc({rw:'Aho byavuye',en:'Source',fr:'Source'})}: ${s.source.document}`:''}</p></div>`);
 };
+ACTIONS.signPractice=function(code){ const s=byCode(code); closeModal(); PR={queue:questionsWithSign(s),i:0,done:{},drill:null}; KEEP_PR=true; go('practice'); };
 
 // ---- MARKINGS ----
 VIEWS.markings = function(){
@@ -1455,6 +1473,46 @@ VIEWS.markings = function(){
   view().querySelectorAll('#mkTabs .chip').forEach(c=>c.onclick=()=>{ view().querySelectorAll('#mkTabs .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); draw(c.dataset.k); });
   draw('imirongo');
 };
+
+// ---- MOVING DIAGRAMS: think first, then watch the rule step by step (drawings and rules: diagrams.js) ----
+let DG=null;   // {sc, m, pick, from}
+VIEWS.diagrams = function(){
+  if(DG&&DG.sc){ drawDiagram(); return; }
+  view().innerHTML=`<p class="muted" style="max-width:640px;margin:0 0 18px">${loc({rw:'Hitamo itegeko, usubize ikibazo, hanyuma urebe uko ibinyabiziga bigenda.',en:'Choose a rule, answer the question, then watch the vehicles move.',fr:'Choisissez une règle, répondez à la question, puis regardez les véhicules bouger.'})}</p>
+    <div class="dg-list">${Diagrams.list.map(d=>`<button type="button" class="dg-item" ${act('openDiagram',d.id)}><span class="dg-thumb" data-dg="${d.id}"></span><b>${loc(d.title)}</b><span class="muted">${loc({rw:'Ingingo ya',en:'Article',fr:'Article'})} ${d.art}</span></button>`).join('')}</div>`;
+  view().querySelectorAll('.dg-thumb').forEach(x=>Diagrams.mount(x,Diagrams.get(x.dataset.dg),()=>{}).go(1));
+};
+ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
+ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } go(back||'diagrams'); };
+function drawDiagram(){
+  const d=DG.sc, a=d.ask;
+  view().innerHTML=`<div class="dg-view">
+    <button class="btn ghost sm" ${act('closeDiagram')}>← ${t('back')}</button>
+    <h1>${loc(d.title)}</h1>
+    <div class="dg-cols"><div class="dg-stage"><div id="dgBox"></div>
+      <div class="dg-bar"><button type="button" class="btn ghost" id="dgPrev" aria-label="${loc({rw:'Intambwe ibanza',en:'Previous step',fr:'Étape précédente'})}">←</button>
+        <button type="button" class="btn" id="dgPlay"></button>
+        <button type="button" class="btn ghost" id="dgNext" aria-label="${loc({rw:'Intambwe ikurikira',en:'Next step',fr:'Étape suivante'})}">→</button></div><p id="dgNow" aria-live="polite" hidden></p></div>
+    <div class="dg-side"><section class="card" id="dgAsk"><b id="dgQ">${loc(a.q)}</b><div role="group" aria-labelledby="dgQ">${a.o.map((o,i)=>`<button type="button" class="opt" data-n="${i}"><span class="k">${i+1}</span><span>${loc(o)}</span></button>`).join('')}</div><div id="dgSay" aria-live="polite"></div></section>
+      <ol class="dg-steps" id="dgSteps">${d.steps.map((x,i)=>`<li data-s="${i+1}">${loc(x)}</li>`).join('')}</ol></div></div>
+    <section class="card dg-law"><b>⚖️ ${loc({rw:`Ingingo ya ${d.art} y'Iteka rya Perezida n° 85/01 (2002)`,en:`Article ${d.art}, Presidential Decree 85/01 (2002), original Kinyarwanda`,fr:`Article ${d.art}, arrêté présidentiel 85/01 (2002), original en kinyarwanda`})}</b>
+      <blockquote lang="rw">${esc(d.quote)}</blockquote>
+      <p class="muted">${loc({rw:'Iki gishushanyo gikozwe mu magambo y\'iyi ngingo. Ntikirasuzumwa n\'umunyamategeko cyangwa umwarimu wabigenewe.',en:'This diagram was drawn from the words of this article. A lawyer or qualified instructor has not checked it yet.',fr:'Ce schéma suit le texte de cet article. Aucun juriste ou moniteur qualifié ne l\'a encore vérifié.'})}</p>
+      <button type="button" class="btn sm ghost" ${act('openLaw',d.doc,d.page)}>${loc({rw:'Soma mu itegeko',en:'Read in the document',fr:'Lire dans le document'})} (${t('page').toLowerCase()} ${d.page})</button></section></div>`;
+  const $=id=>document.getElementById(id), n=d.steps.length;
+  const show=(s,playing)=>{ if(!$('dgPlay')) return;
+    $('dgPlay').innerHTML=playing?`⏸ ${loc({rw:'Hagarika',en:'Pause',fr:'Pause'})}`:s>=n?`↻ ${loc({rw:'Ongera urebe',en:'Replay',fr:'Revoir'})}`:`▶ ${loc({rw:'Tangira',en:'Play',fr:'Lire'})}`;
+    $('dgPrev').disabled=s<1; $('dgNext').disabled=s>=n;
+    $('dgNow').hidden=!s; if(s&&$('dgNow').dataset.s!==String(s)){ $('dgNow').dataset.s=s; $('dgNow').textContent=`${s}/${n}. ${loc(d.steps[s-1])}`; }
+    $('dgSteps').querySelectorAll('li').forEach(li=>{ const on=+li.dataset.s===s; li.classList.toggle('on',on); if(on) li.setAttribute('aria-current','step'); else li.removeAttribute('aria-current'); }); };
+  const m=DG.m=Diagrams.mount($('dgBox'),d,show); show(0,false);
+  $('dgPlay').onclick=()=>m.playing?m.pause():m.play(); $('dgPrev').onclick=()=>m.go(m.step-1); $('dgNext').onclick=()=>m.go(m.step+1);
+  const answer=i=>{ DG.pick=i; view().querySelectorAll('#dgAsk .opt').forEach((b,j)=>{ b.disabled=true; if(j===a.a) b.classList.add('correct'); else if(j===i) b.classList.add('wrong'); });
+    $('dgSay').innerHTML=`<div class="explain ${i===a.a?'is-ok':'is-bad'}"><b>${i===a.a?'✅ '+t('correct'):'❌ '+t('wrong')}.</b> ${loc({rw:'Reba impamvu mu gishushanyo.',en:'Watch the diagram to see why.',fr:'Regardez le schéma pour comprendre.'})}</div>`; };
+  view().querySelectorAll('#dgAsk .opt').forEach(b=>b.onclick=()=>{ answer(+b.dataset.n); m.play(); });
+  if(DG.pick!=null) answer(DG.pick);
+}
+function diagramBtn(q){ const d=Diagrams.forQuestion(q.id); return d?`<div class="dg-link"><button type="button" class="btn sm ghost" ${act('openDiagram',d.id)}>🛣 ${loc({rw:'Reba igishushanyo',en:'See the diagram',fr:'Voir le schéma'})}: ${loc(d.title)}</button></div>`:''; }
 
 // ---- PRACTICAL EXAM (continuous, zoomable document view of the 32 Busanza pages) ----
 let PX={zoom:100};
@@ -1516,7 +1574,7 @@ window.openLesson=function(i){
     <button class="btn ghost sm" ${act('go','lessons')}>← ${t('lessons')}</button>
     <div class="row" style="align-items:center;gap:14px;margin:14px 0 6px">${catIcon(l.category,48)}<h1 style="font-size:26px;margin:0">${title}</h1></div>
     <div class="card"><p style="line-height:1.6">${intro}
-      <button class="btn sm ghost" style="margin-left:8px" ${act('speak',intro)}>🔊</button></p></div>
+      <button class="btn sm ghost" style="margin-left:8px" aria-label="${t('listen')}" ${act('speak',intro)}>🔊</button></p></div>
     <div class="section-title">${t('key_points')}</div>
     ${points.map(p=>`<div class="card" style="margin-bottom:10px;display:flex;gap:12px;align-items:flex-start"><span style="color:var(--green);font-weight:800">✓</span><span style="line-height:1.5">${p}</span></div>`).join('')}
     <button class="btn wide accent" style="margin-top:16px" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button>
@@ -1561,7 +1619,7 @@ VIEWS.study = function(){
 };
 
 // ---- DOCUMENT LIBRARY: four sections, facts about every document, and a reader that works on phones ----
-let LEG=null;
+let LEG=null, REG=null, LIB={q:'',st:''};
 const LIB_SECTIONS=[
   ['law',{rw:"Amategeko n'amabwiriza agenga umuhanda",en:'Road traffic laws and rules',fr:'Lois et règles de circulation'}],
   ['signs',{rw:"Ibyapa n'ibimenyetso byo mu muhanda",en:'Road signs and signals',fr:'Panneaux et signaux'}],
@@ -1581,30 +1639,67 @@ function lawNotice(){
     <p>${loc({rw:'Ryatangiye gukurikizwa ku wa 10/03/2026. Ibibazo by\'iyi porogaramu bishingiye ku Iteka n° 85/01 ryo mu 2002 n\'impinduka zaryo, kandi umunyamategeko ntarabisuzuma ahereye ku itegeko rishya.',en:'In force since 10/03/2026. The questions in this app follow Decree 85/01 of 2002 and its amendments, and no lawyer has checked them against the new law yet.',fr:"En vigueur depuis le 10/03/2026. Les questions suivent l'arrêté 85/01 de 2002 et ses modifications ; aucun juriste ne les a encore vérifiées au regard de la nouvelle loi."})}</p>
     <button type="button" class="btn sm ghost" ${act('openLaw','law_014_2026',1)}>${loc({rw:'Soma itegeko rishya',en:'Read the new law',fr:'Lire la nouvelle loi'})}</button></div>`;
 }
+const COPY_TEXT={
+  identical_to_official:{rw:'Ni imwe n\'iyasohowe na Leta (byagenzuwe)',en:'Identical to the official file (checked)',fr:'Identique au fichier officiel (vérifié)'},
+  official_publication:{rw:'Igazeti ya Leta',en:'Official Gazette file',fr:'Fichier du Journal officiel'},
+  not_compared:{rw:'Ntiragereranywa n\'umwimerere wa Leta',en:'Not compared with an official original',fr:'Non comparé à un original officiel'},
+  not_official:{rw:'Si inyandiko ya Leta',en:'Not an official document',fr:'Document non officiel'},
+};
+const REL_TEXT={amends:{rw:'Rihindura',en:'Amends',fr:'Modifie'},amended_by:{rw:'Ryahinduwe na',en:'Amended by',fr:'Modifié par'},repeals:{rw:'Rivanaho itegeko',en:'Repeals law',fr:'Abroge la loi'}};
+function relHtml(r){ const g=r.file&&(DB.gazette||[]).find(x=>x.file===r.file), at=r.where?` (${r.where.art?loc({rw:'ingingo ya',en:'Art.',fr:'art.'})+' '+r.where.art+', ':''}${t('page').toLowerCase()} ${r.where.page})`:'';
+  return `<div>${loc(REL_TEXT[r.type])}: ${g?`<button type="button" class="linkish" ${act('openLaw',g.file,1)}>${esc(g.ref)}</button>`:esc(r.ref)}${at}</div>`; }
 VIEWS.legal = function(){
   if(LEG&&LEG.open){ renderGazette(); return; }
+  if(!REG) window.api.loadRegister().then(r=>{ REG=(r&&r.documents)||{}; if(current==='legal'&&!(LEG&&LEG.open)) VIEWS.legal(); });
   const docs=DB.gazette||[], fact=(k,v)=>v?`<div><dt>${k}</dt><dd>${v}</dd></div>`:'';
-  const card=(g,i)=>{ const st=LIB_STATUS[g.status];
+  const cited=f=>DB.questions.filter(q=>q.ref&&q.ref.doc===f).length;
+  const card=(g,i)=>{ const st=LIB_STATUS[g.status], r=(REG||{})[g.file], n=cited(g.file), last=(S.reading[g.file]||{}).last;
     return `<article class="card lib-doc"><h3>${esc(gTitle(g))}</h3>${st?`<span class="lib-st ${st.c}">${loc(st.t)}</span>`:''}
-      <dl class="lib-facts">
-        ${fact(loc({rw:'Nimero',en:'Reference',fr:'Référence'}),esc(g.ref||g.descRw))}
+      <p class="lib-ref">${esc(g.ref||g.descRw)}</p>
+      ${g.note?`<p class="lib-note">${esc(loc(g.note))}</p>`:''}
+      <div class="row"><button class="btn sm" ${act('openGazette',i)}>📖 ${last>1?`${loc({rw:'Komeza ku rupapuro',en:'Continue at page',fr:'Reprendre à la page'})} ${last}`:t('open_law')}</button><a class="btn sm ghost" href="${esc(window.api.gazettePath(g.file))}" download>⬇ PDF</a>
+        ${n&&(g.section||'law')==='law'?`<button class="btn sm ghost" ${act('docPractice',g.file)}>🎯 ${t('questions')}: ${n}</button>`:''}</div>
+      <details class="lib-more"><summary>${loc({rw:'Ibiranga iyi nyandiko',en:'Facts about this document',fr:'Détails du document'})}</summary><dl class="lib-facts">
         ${fact(loc({rw:'Urwego rwayisohoye',en:'Issued by',fr:'Émetteur'}),esc(loc(g.issuer)))}
         ${fact(loc({rw:'Itariki yasohokeyeho',en:'Published',fr:'Publié le'}),g.published?dmy(g.published):loc({rw:'Ntizwi',en:'Unknown',fr:'Inconnue'}))}
         ${fact(loc({rw:'Ururimi',en:'Language',fr:'Langue'}),(g.lang||[]).map(l=>LANG_NAMES[l]).join(', '))}
+        ${r&&r.relations.length?fact(loc({rw:'Isano n\'izindi',en:'Related documents',fr:'Documents liés'}),r.relations.map(relHtml).join('')):''}
         ${fact(loc({rw:'Aho yavuye',en:'Source',fr:'Source'}),/^https:\/\//.test(g.url||'')?`<a href="${esc(g.url)}" target="_blank" rel="noopener noreferrer">minijust.gov.rw ↗</a>`:loc({rw:'Nta murongo wa Leta wabonetse',en:'No official link found',fr:'Aucun lien officiel trouvé'}))}
+        ${r?fact(loc({rw:'Iyi kopi',en:'This copy',fr:'Cette copie'}),loc(COPY_TEXT[r.copy])):''}
+        ${r?fact(loc({rw:'Umunyamategeko wayisuzumye',en:'Checked by a lawyer',fr:'Vérifié par un juriste'}),r.legalReviewer?esc(r.legalReviewer):loc({rw:'Nta we urabikora',en:'Nobody yet',fr:'Personne pour l\'instant'})):''}
         ${fact(loc({rw:'Yagenzuwe bwa nyuma',en:'Last checked',fr:'Dernière vérification'}),dmy(g.checked))}
-      </dl>${g.note?`<p class="lib-note">${esc(loc(g.note))}</p>`:''}
-      <div class="row"><button class="btn sm" ${act('openGazette',i)}>📖 ${t('open_law')}</button><a class="btn sm ghost" href="${esc(window.api.gazettePath(g.file))}" download>⬇ PDF</a></div></article>`; };
+        ${r?fact('SHA-256',`<code>${r.sha256}</code>`):''}
+      </dl></details></article>`; };
   view().innerHTML=`<p class="muted" style="max-width:680px;margin:0 0 16px">${t('legal_intro')}</p>${lawNotice()}
-    ${LIB_SECTIONS.map(([k,l])=>{ const list=docs.map((g,i)=>[g,i]).filter(([g])=>(g.section||'law')===k);
-      return list.length?`<h2 class="section-title">${loc(l)}</h2><div class="lib-grid">${list.map(([g,i])=>card(g,i)).join('')}</div>`:''; }).join('')}`;
+    <div class="lib-find"><input class="search" id="libQ" type="search" value="${esc(LIB.q)}" placeholder="${loc({rw:'Shakisha izina, nimero cyangwa umwaka',en:'Search by title, number or year',fr:'Chercher par titre, numéro ou année'})}" aria-label="${loc({rw:'Shakisha inyandiko',en:'Search documents',fr:'Chercher un document'})}"/>
+      <div class="chips" id="libSt" role="group">${[['',{rw:'Byose',en:'All',fr:'Tous'}],...Object.keys(LIB_STATUS).map(k=>[k,LIB_STATUS[k].t])].map(([k,l])=>`<button type="button" class="chip ${LIB.st===k?'active':''}" aria-pressed="${LIB.st===k}" data-k="${k}">${loc(l)}</button>`).join('')}</div></div>
+    <div id="libList"></div>`;
+  const plain=x=>String(x||'').toLowerCase().replace(/[’‘`]/g,"'").normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const draw=()=>{ const q=plain(LIB.q).trim(), hit=g=>(!LIB.st||g.status===LIB.st)&&(!q||plain([g.titleRw,g.titleEn,g.titleFr,g.ref,g.published,loc(g.issuer)].join(' ')).includes(q));
+    const html=LIB_SECTIONS.map(([k,l])=>{ const list=docs.map((g,i)=>[g,i]).filter(([g])=>(g.section||'law')===k&&hit(g));
+      return list.length?`<h2 class="section-title">${loc(l)}</h2><div class="lib-grid">${list.map(([g,i])=>card(g,i)).join('')}</div>`:''; }).join('');
+    document.getElementById('libList').innerHTML=html||`<div class="empty">${loc({rw:'Nta nyandiko ibonetse.',en:'No document found.',fr:'Aucun document trouvé.'})}</div>`; };
+  document.getElementById('libQ').oninput=e=>{ LIB.q=e.target.value; draw(); };
+  document.querySelectorAll('#libSt .chip').forEach(c=>c.onclick=()=>{ LIB.st=c.dataset.k; document.querySelectorAll('#libSt .chip').forEach(x=>{ x.classList.toggle('active',x===c); x.setAttribute('aria-pressed',x===c); }); draw(); });
+  draw();
 };
+ACTIONS.docPractice=function(file){ PR={queue:shuffle(DB.questions.filter(q=>q.ref&&q.ref.doc===file)).slice(0,20),i:0,done:{},drill:null}; KEEP_PR=true; go('practice'); };
 function openLaw(file,page){
   const g=(DB.gazette||[]).find(x=>x.file===file); if(!g) return;
   if(EX&&!EX.done) return;
   closeModal(); const from=current; LEG={open:g,page:page||g.start||1,q:'',from:from==='legal'?null:from}; go('legal');
 }
-window.openGazette=function(i){ const g=DB.gazette[i]; if(!g) return; LEG={open:g,page:g.start||1,q:'',from:null}; renderGazette(); };
+window.openGazette=function(i){ const g=DB.gazette[i]; if(!g) return; LEG={open:g,page:(S.reading[g.file]||{}).last||g.start||1,q:'',from:null}; renderGazette(); document.getElementById('view').scrollTop=0; };
+// The last page read and the pages kept, for each document, on this device.
+function readingOf(file){ return S.reading[file]=S.reading[file]||{last:0,marks:[]}; }
+function drawMarks(){
+  const box=document.getElementById('rdMarks'), b=document.getElementById('rdMark'); if(!box||!LEG) return;
+  const m=readingOf(LEG.open.file).marks, on=m.includes(LEG.page);
+  b.setAttribute('aria-pressed',on); b.innerHTML=on?'★':'☆';
+  box.innerHTML=m.length?`<span class="muted">${loc({rw:'Impapuro wabitse',en:'Saved pages',fr:'Pages enregistrées'})}:</span> ${m.slice().sort((x,y)=>x-y).map(p=>`<button type="button" class="chip ${p===LEG.page?'active':''}" ${act('legGo',p)}>${p}</button>`).join('')}`:'';
+}
+function readerFull(on){ document.body.classList.toggle('rd-full',on); const b=document.getElementById('rdFull'); if(b){ b.setAttribute('aria-pressed',on); b.innerHTML=on?'✕':'⛶'; } }
+
 function renderGazette(){
   const g=LEG.open;
   view().innerHTML=`<div class="rd" id="reader">
@@ -1617,12 +1712,18 @@ function renderGazette(){
       <button class="btn ghost sm" id="rdNext" aria-label="${loc({rw:'Urupapuro rukurikira',en:'Next page',fr:'Page suivante'})}">›</button>
       <button class="btn ghost sm" id="rdOut" aria-label="${loc({rw:'Gabanya',en:'Zoom out',fr:'Réduire'})}">−</button>
       <button class="btn ghost sm" id="rdIn" aria-label="${loc({rw:'Ongera',en:'Zoom in',fr:'Agrandir'})}">+</button>
+      <button class="btn ghost sm" id="rdMark" aria-label="${loc({rw:'Bika uru rupapuro',en:'Save this page',fr:'Enregistrer cette page'})}">☆</button>
+      <button class="btn ghost sm" id="rdFull" aria-label="${loc({rw:'Uzuza ecran',en:'Full screen',fr:'Plein écran'})}">⛶</button>
+      <a class="btn ghost sm" href="${esc(window.api.gazettePath(g.file))}" target="_blank" rel="noopener" aria-label="${loc({rw:'Fungura PDF uyisohore ku rupapuro',en:'Open the PDF to print it',fr:'Ouvrir le PDF pour l\'imprimer'})}">🖨</a>
       <a class="btn ghost sm" href="${esc(window.api.gazettePath(g.file))}" download>⬇ PDF</a></div>
+    <div id="rdMarks" class="rd-marks"></div>
     <div class="rd-page" id="rdPage" tabindex="0"><div class="empty">…</div></div></div>`;
   const R=Reader.open({ url:window.api.gazettePath(g.file), page:LEG.page, box:document.getElementById('rdPage'),
-    onPage:(n,total)=>{ if(!LEG) return; LEG.page=n; const no=document.getElementById('rdNo'); if(!no) return; no.value=n; document.getElementById('rdN').textContent=total; document.getElementById('rdPrev').disabled=n<=1; document.getElementById('rdNext').disabled=n>=total; },
+    onPage:(n,total)=>{ if(!LEG) return; LEG.page=n; const no=document.getElementById('rdNo'); if(!no) return; no.value=n; document.getElementById('rdN').textContent=total; document.getElementById('rdPrev').disabled=n<=1; document.getElementById('rdNext').disabled=n>=total; readingOf(g.file).last=n; persist(); drawMarks(); },
     onError:()=>{ const b=document.getElementById('rdPage'); if(b) b.innerHTML=`<div class="empty">${loc({rw:'Inyandiko ntifungutse. Reba interineti, cyangwa ukande ⬇ PDF.',en:'The document did not open. Check your connection, or tap ⬇ PDF.',fr:'Le document ne s\'ouvre pas. Vérifiez la connexion ou touchez ⬇ PDF.'})}</div>`; } });
-  LEG.reader=R;
+  LEG.reader=R; drawMarks();
+  document.getElementById('rdMark').onclick=()=>{ const r=readingOf(g.file), i=r.marks.indexOf(LEG.page); if(i>=0) r.marks.splice(i,1); else r.marks.push(LEG.page); persist(); drawMarks(); };
+  document.getElementById('rdFull').onclick=()=>readerFull(!document.body.classList.contains('rd-full'));
   document.getElementById('rdPrev').onclick=()=>R.step(-1); document.getElementById('rdNext').onclick=()=>R.step(1);
   document.getElementById('rdNo').onchange=e=>R.go(parseInt(e.target.value,10)||LEG.page);
   document.getElementById('rdIn').onclick=()=>R.zoom(1.25); document.getElementById('rdOut').onclick=()=>R.zoom(.8);
@@ -1674,7 +1775,7 @@ VIEWS.glossary = function(){
   const draw=(q='')=>{
     const list=DB.glossary.filter(g=>!q||(loc(g.term)+loc(g.definition)).toLowerCase().includes(q.toLowerCase()));
     document.getElementById('glList').innerHTML=list.map(g=>`<div class="term">
-      <div class="t">${loc(g.term)} <button class="btn sm ghost" style="float:right" ${act('speak',loc(g.term)+'. '+loc(g.definition))}>🔊</button></div>
+      <div class="t">${loc(g.term)} <button class="btn sm ghost" style="float:right" aria-label="${t('listen')}" ${act('speak',loc(g.term)+'. '+loc(g.definition))}>🔊</button></div>
       <div class="d">${loc(g.definition)}</div>
       ${g.source&&g.source.document?`<div class="src">${g.source.document}${g.source.article?' · Art. '+g.source.article:''}</div>`:''}</div>`).join('');
   };
@@ -1826,7 +1927,7 @@ VIEWS.revision = function(){
     ${card('🚸', loc({rw:"Ibyapa byose",en:'All road signs',fr:'Tous les panneaux'}),
         loc({rw:`Impapuro z'ibyapa ${DB.signs.length} n'icyo bisobanura.`,en:`A cheat-sheet of all ${DB.signs.length} signs and their meanings.`,fr:`Fiche des ${DB.signs.length} panneaux et leur sens.`}),
         `<button class="btn accent" ${act('printSheet','signs')}>🖨 ${loc({rw:'Sohora byose',en:'Print all',fr:'Tout imprimer'})}</button>`+
-        `<select id="revFam" class="btn ghost" style="padding:8px">${['',...fams].map(f=>`<option value="${f}">${f?loc(DB.signs.find(s=>s.family===f).familyLabel):loc({rw:'…cyangwa umuryango',en:'…or by family',fr:'…ou par famille'})}</option>`).join('')}</select>`+
+        `<select id="revFam" aria-label="${loc({rw:'Umuryango w\'ibyapa',en:'Sign family',fr:'Famille de panneaux'})}" class="btn ghost" style="padding:8px">${['',...fams].map(f=>`<option value="${f}">${f?loc(DB.signs.find(s=>s.family===f).familyLabel):loc({rw:'…cyangwa umuryango',en:'…or by family',fr:'…ou par famille'})}</option>`).join('')}</select>`+
         `<button class="btn ghost" ${act('printFamily')}>🖨 ${loc({rw:'Umuryango',en:'Family',fr:'Famille'})}</button>`)}
     ${card('🎯', loc({rw:'Ibibazo ukwiye kongera',en:'My weak questions',fr:'Mes questions faibles'}),
         loc({rw:'Ibibazo wibeshyeho, hamwe n\'igisubizo nyacyo n\'ibisobanuro.',en:'The questions you got wrong, with the correct answer and explanation.',fr:'Vos erreurs, avec la bonne réponse et l\'explication.'}),
@@ -2137,7 +2238,7 @@ Object.assign(ACTIONS,{ go, speak, closeModal, signDetail, openLesson, pxZoom, o
   setTestDate, clearTestDate, saveTestDate, answerSOD,
   drillWeak(c){ closeModal(); drillWeak(c); },
   practiseTopic(c){ PENDING_TOPIC=c; go('practice'); },
-  closeGazette(){ const back=LEG&&LEG.from; LEG=null; go(back||'legal'); }, openLaw,
+  closeGazette(){ readerFull(false); const back=LEG&&LEG.from; LEG=null; KEEP_PR=back==='practice'; go(back||'legal'); }, openLaw,
   printFamily(){ printSheet('signs',document.getElementById('revFam').value); } });
 
 // external links
@@ -2150,7 +2251,7 @@ document.addEventListener('keydown',e=>{
   const modalOpen=document.getElementById('modalRoot').classList.contains('open');
   if(ASK){ if(e.key==='Escape') closeAsk(false); return; }
   if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){ e.preventDefault(); e.target.click(); return; }
-  if(e.key==='Escape'){ if(modalOpen) closeModal(); return; }
+  if(e.key==='Escape'){ if(modalOpen) closeModal(); else { openMenu(false); readerFull(false); } return; }
   const tag=(e.target.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select'||modalOpen) return;
   const click=id=>{ const el=document.getElementById(id); if(el && !el.disabled){ el.click(); return true; } return false; };
