@@ -55,6 +55,9 @@ def spread(items, key, n):
 
 
 def main():
+    if OUT == os.path.join(SITE, "amategeko") and "--replace-web-app" not in sys.argv:
+        sys.exit("Stopped: amategeko/ is now edited directly and holds fixes that the Windows app does not have. This script deletes that folder. "
+                 "To build somewhere else set AMG_OUT; to overwrite it on purpose add --replace-web-app.")
     if not os.path.isdir(SRC):
         sys.exit("Cannot find the Windows app at " + SRC)
     data = {n: read_json(os.path.join(SRC, "data", n + ".json")) for n in ["questions", "signs", "glossary", "lessons", "gazette"]}

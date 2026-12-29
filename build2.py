@@ -376,7 +376,7 @@ core = ["index.html", "products.html", "smart-school-app.html", "smart-school-cl
 open(os.path.join(ROOT, "sw.js"), "w", encoding="utf-8").write(f'''/* EduSmart Consult service worker: keeps the main pages available offline. Version {TODAY}. */
 var V = "edusmart-{TODAY}-{__import__("time").strftime("%H%M")}", CORE = {json.dumps(core)};
 self.addEventListener("install", function (e) {{ e.waitUntil(caches.open(V).then(function (c) {{ return Promise.all(CORE.map(function (u) {{ return c.add(u).catch(function () {{}}); }})); }}).then(function () {{ return self.skipWaiting(); }})); }});
-self.addEventListener("activate", function (e) {{ e.waitUntil(caches.keys().then(function (ks) {{ return Promise.all(ks.filter(function (k) {{ return k !== V; }}).map(function (k) {{ return caches.delete(k); }})); }}).then(function () {{ return self.clients.claim(); }})); }});
+self.addEventListener("activate", function (e) {{ e.waitUntil(caches.keys().then(function (ks) {{ return Promise.all(ks.filter(function (k) {{ return k.indexOf("edusmart-") === 0 && k !== V; }}).map(function (k) {{ return caches.delete(k); }})); }}).then(function () {{ return self.clients.claim(); }})); }});
 self.addEventListener("fetch", function (e) {{
   var r = e.request; if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
   if (new URL(r.url).pathname.indexOf("/amategeko/") === 0) return;   // the road code web app manages its own files

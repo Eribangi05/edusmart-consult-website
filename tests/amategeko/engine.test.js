@@ -1,0 +1,65 @@
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
+const E = require('../../amategeko/engine.js');
+const DATA = path.join(__dirname, '../../amategeko/data');
+const Q = JSON.parse(fs.readFileSync(path.join(DATA, 'questions.json'), 'utf8'));
+const opt = (id, rw, correct) => ({ id, rw, en: rw, fr: rw, correct: !!correct });
+const make = (n) => Array.from({ length: n }, (_, i) => ({ id: 'q' + i, category: i % 2 ? 'x' : 'y', stem: { rw: 'Ikibazo ' + i }, options: [opt('a', 'one', true), opt('b', 'two'), opt('c', 'three'), opt('d', 'four')] }));
+
+test('options that name letters keep their order; "none of these" stays last', () => {
+  const letters = { options: [opt('a', 'x', true), opt('b', 'y'), opt('c', 'A na B ni ibisubizo by’ukuri'), opt('d', 'Nta gisubizo cy’ukuri kirimo')] };
+  for (let i = 0; i < 40; i++) assert.equal(E.orderOptions(letters).map((o) => o.id).join(''), 'abcd');
+  const none = { options: [opt('a', 'x', true), opt('b', 'y'), opt('c', 'z'), opt('d', 'Nta gisubizo cy’ukuri kirimo')] }; const seen = new Set();
+  for (let i = 0; i < 80; i++) { const o = E.orderOptions(none).map((x) => x.id).join(''); assert.equal(o[3], 'd'); seen.add(o); }
+  assert.ok(seen.size > 3);
+});
+test('an exam has 20 different questions, skips held ones, and survives a reload', () => {
+  const qs = make(30); qs[0].review = { status: 'hold' };
+  const saved = JSON.parse(JSON.stringify(E.newExam(qs, 1000)));
+  assert.equal(new Set(saved.items.map((x) => x.id)).size, 20); assert.ok(!saved.items.some((x) => x.id === 'q0'));
+  saved.items[3].pick = 'b'; saved.i = 3;
+  const ex = E.reviveExam(saved, qs); assert.equal(ex.qs[3].pick, 'b'); assert.equal(ex.i, 3); assert.equal(ex.endAt, 1000 + E.EXAM_MS);
+  assert.deepEqual(ex.qs[0].opts.map((o) => o.id), saved.items[0].order);
+  assert.equal(E.reviveExam({ ...saved, done: true }, qs), null); assert.equal(E.reviveExam(saved, qs.slice(0, 5)), null);
+});
+test('12 of 20 passes, 11 fails, blanks are counted', () => {
+  const qs = make(20), run = (n) => { const ex = E.reviveExam(E.newExam(qs, 0), qs); ex.qs.forEach((it, i) => { it.pick = i < n ? 'a' : null; }); return E.scoreExam(ex); };
+  assert.equal(run(12).passed, true); assert.equal(run(11).passed, false); assert.equal(run(11).blank, 9);
+});
+test('a wrong answer returns to the start and leaves the mistakes list after two right answers', () => {
+  let s = E.record(null, true, 'd1', 1); s = E.record(s, true, 'd1', 2); s = E.record(s, false, 'd1', 3);
+  assert.equal(s.box, 0); assert.ok(E.isMistake(s)); s = E.record(s, true, 'd1', 4); assert.ok(E.isMistake(s)); s = E.record(s, true, 'd1', 5); assert.ok(!E.isMistake(s));
+  assert.deepEqual([s.seen, s.correct, s.wrong], [5, 4, 1]);
+});
+test('two devices add up, and merging again changes nothing', () => {
+  const base = { qstats: { q1: { box: 2, seen: 3, correct: 2, wrong: 1 } }, history: [{ date: 1, score: 10, total: 20 }] };
+  const a = { ...base, qstats: { q1: E.record(base.qstats.q1, true, 'A', 10) } }, b = { ...base, qstats: { q1: E.record(base.qstats.q1, false, 'B', 20) }, history: [{ date: 2, score: 15, total: 20 }, ...base.history] };
+  const m = E.mergeProgress(a, b, true); assert.equal(m.qstats.q1.seen, 5); assert.equal(m.qstats.q1.box, 0); assert.equal(m.history.length, 2);
+  assert.deepEqual(E.mergeProgress(m, a, false), m); assert.deepEqual(E.mergeProgress(b, m, true), m);
+});
+test('a reset on one device is not undone by the other', () => {
+  const old = { qstats: { q1: { box: 2, seen: 2, correct: 2, wrong: 0, t: 50 } }, history: [{ date: 50, score: 1, total: 20 }], marks: { q1: 50, q2: 150 }, cards: { 'A.1a': [2, 50], 'A.2': [1, 150] } };
+  const m = E.mergeProgress(old, { qstats: {}, history: [], resetAt: 100 }, true);
+  assert.deepEqual(m.qstats, {}); assert.equal(m.history.length, 0); assert.deepEqual(m.marks, { q2: 150 }); assert.deepEqual(m.cards, { 'A.2': [1, 150] });
+});
+test('readiness: one right answer is not 50%', () => {
+  const qs = make(40); assert.equal(E.readiness(qs, { q0: E.record(null, true, 'd', 1) }, []).pct, 1);
+  const all = {}; qs.forEach((q) => { all[q.id] = { box: 2, seen: 2, correct: 2, wrong: 0 }; });
+  assert.equal(E.readiness(qs, all, []).pct, 60); assert.equal(E.readiness(qs, all, [{ pct: 100 }, { pct: 100 }, { pct: 100 }]).pct, 100);
+});
+test('backups: bad files are refused and unknown fields dropped', () => {
+  const good = { format: 'amategeko-backup-v2', date: 5, counts: { accounts: 1 }, school: { name: 'S', logo: 'javascript:alert(1)' }, accounts: [{ phone: '0788000001', name: 'A', pinHash: 'x' }], progress: { '0788000001': { qstats: { q1: { seen: 1, correct: 1 } }, history: [] }, evil: {} }, reports: [] };
+  const r = E.checkBackup(JSON.stringify(good)); assert.ok(r.ok); assert.equal(r.data.accounts[0].pinHash, undefined); assert.equal(r.data.school.logo, null); assert.deepEqual(Object.keys(r.data.progress), ['0788000001']);
+  for (const bad of ['{', '{}', JSON.stringify({ ...good, accounts: undefined }), JSON.stringify({ ...good, counts: { accounts: 2 } }), JSON.stringify({ ...good, accounts: [{ phone: 'x' }] })]) assert.equal(E.checkBackup(bad).ok, false);
+});
+test('content: every question has one right answer, no text of another question, and references that exist', () => {
+  const lib = JSON.parse(fs.readFileSync(path.join(DATA, 'gazette.json'), 'utf8'));
+  for (const q of Q) {
+    assert.equal(q.options.filter((o) => o.correct).length, 1, q.id);
+    for (const o of q.options) assert.ok(!/\s\d{1,3}\.\s+\S+.*[:?]\s*$/.test(o.rw || ''), q.id + ' option ' + o.id);
+    if (q.ref) { const d = lib.find((g) => g.file === q.ref.doc); assert.ok(d && q.ref.page <= d.pages && q.ref.quote.length > 20, q.id); }
+  }
+  for (const g of lib) {
+    assert.ok(fs.existsSync(path.join(DATA, '../assets/gazette', g.file + '.pdf')), g.file);
+    assert.ok(['law', 'signs', 'licence', 'other'].includes(g.section) && g.titleRw && g.ref && g.issuer.rw && g.status && g.checked, g.id);
+  }
+});

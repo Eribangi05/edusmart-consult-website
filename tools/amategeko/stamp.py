@@ -1,0 +1,54 @@
+"""Run after any change inside amategeko/:   python tools/amategeko/stamp.py        (--check only reports, for tests)
+
+Writes a build id made from the files into index.html (?v=...) and sw.js, so browsers pick up changes at once, and lists the
+pictures and documents in assets.json for "save everything for offline use"."""
+import hashlib, json, os, re, sys
+
+W = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "amategeko")
+CODE = ["styles.css", "web.css", "icons.css", "icons.js", "web-shim.js", "cloud.js", "engine.js", "reader.js", "boot.js", "app.js", "manifest.webmanifest"]
+DATA = ["data/" + n + ".json" for n in ("questions", "signs", "glossary", "lessons", "gazette", "meta")]
+ICONS = ["assets/icons/appicon.png", "assets/icons/app-192.png"]
+
+
+def read(p):
+    return open(os.path.join(W, p), "rb").read()
+
+
+def digest(files, extra=b""):
+    h = hashlib.sha256(extra)
+    for f in files:
+        h.update(f.encode() + b"\0" + read(f).replace(b"\r\n", b"\n"))      # the same id on Windows and Linux
+    return h.hexdigest()[:10]
+
+
+def main():
+    assets = []
+    for top in ("assets", "vendor"):
+        for d, dirs, fs in os.walk(os.path.join(W, top)):
+            dirs.sort()
+            assets += [os.path.relpath(os.path.join(d, f), W).replace(os.sep, "/") for f in sorted(fs)]
+    acache = "amg-assets-" + digest(assets)
+    html = read("index.html").decode("utf-8")
+    sw = read("sw.js").decode("utf-8")
+    plain = re.sub(r"\?v=\w*", "?v=", html)
+    sw_plain = re.sub(r"var FILES = \[.*?\];", "", re.sub(r"var VERSION = .*?;", "", sw))
+    build = digest(CODE + DATA + ICONS, (plain + sw_plain).replace("\r\n", "\n").encode())
+    out = {
+        "index.html": re.sub(r"\?v=\w*", "?v=" + build, html),
+        "sw.js": re.sub(r"var FILES = \[.*?\];", lambda m: "var FILES = " + json.dumps(["./", "index.html"] + [f + "?v=" + build if f.endswith((".js", ".css")) else f for f in CODE] + DATA + ICONS) + ";",
+                        re.sub(r"var VERSION = .*?;", "var VERSION = '%s', ASSETS = '%s';" % (build, acache), sw)),
+        "assets.json": json.dumps({"cache": acache, "files": [a for a in assets if not a.endswith((".idx.json.bak", "LICENSE", "README.txt"))]}, separators=(",", ":")),
+    }
+    old = [f for f, t in out.items() if not os.path.exists(os.path.join(W, f)) or read(f).decode("utf-8") != t]
+    if "--check" in sys.argv:
+        if old:
+            sys.exit("Run python tools/amategeko/stamp.py: out of date " + ", ".join(old))
+        print("up to date", build)
+        return
+    for f in old:
+        with open(os.path.join(W, f), "w", encoding="utf-8", newline="") as h:
+            h.write(out[f])
+    print("build", build, "changed:", ", ".join(old) or "nothing")
+
+
+main()
