@@ -344,7 +344,7 @@ async function answerRound(p) {      // does whatever the round asks for, withou
     const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
     if ($('.pl-mc')) { for (let g = 0; g < 60 && !$('#plNext'); g++) { const c = all('.pl-mc:not(:disabled)')[0]; if (!c) break; c.click(); for (const o of all('.pl-opts .opt:not(:disabled)')) { o.click(); if (c.disabled) break; } } return; }
     if ($('.pl-area')) all('.pl-area')[0].click();
-    if ($('.pl-spot')) return $('.pl-spot').click();
+    if ($('.pl-spot, .pl-balloon')) return $('.pl-spot, .pl-balloon').click();
     if ($('#plOk')) return $('#plOk').click();
     for (const o of all('.pl-opts .opt')) { if ($('#plNext')) break; if (!o.disabled) o.click(); }
   });
@@ -353,8 +353,9 @@ async function answerRound(p) {      // does whatever the round asks for, withou
 
 for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity plays to the end and quotes the decree correctly, ' + lang, async () => {
   const { c, p } = await signedUp({ reducedMotion: 'reduce' }); await p.evaluate((l) => { S.lang = l; buildNav(); }, lang); await go(p, 'play');
-  assert.equal(await p.locator('.sm-card').count(), 11); assert.ok(await fits(p));
-  for (const id of await p.evaluate(() => Play.list.map((g) => g.id))) {
+  // the number activity needs more questions than the sample has, so it is not listed here
+  assert.equal(await p.locator('.sm-card').count(), 13); assert.ok(await fits(p));
+  for (const id of await p.evaluate(() => Play.list.filter((g) => !g.claims || g.claims().length > 2).map((g) => g.id))) {
     await p.evaluate((i) => { const g = Play.get(i); g.quick = false; if (g.items && i !== 'sort' && !g.whole) { g.whole = true; g.make = () => g.items; } Play.act('open', i); }, id);      // every item, not a sample of them
     const n = await p.evaluate(() => Play.session().list.length); assert.ok(n >= 3, id + ' has rounds');
     for (let k = 0; k < n; k++) {
@@ -362,7 +363,7 @@ for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity
     }
     const s = await p.evaluate(() => { const x = Play.session(), g = x.g; return { done: x.done, ans: x.ans.length, saved: sess().sims['_p_' + g.id].last[1], refs: [...x.ans.map((a) => a.ref), ...(g.items || []).flatMap((i) => (i.spots || []).map((q) => q.ref))].filter(Boolean) }; });
     assert.ok(s.done && s.ans === n && s.saved === n, id + ' is saved');
-    if (['cop', 'ruler', 'dial', 'lamps', 'night', 'find', 'order'].includes(id)) assert.ok(s.refs.length, id + ' names its articles');
+    if (['cop', 'ruler', 'dial', 'lamps', 'night', 'find', 'order', 'lights', 'lines'].includes(id)) assert.ok(s.refs.length, id + ' names its articles');
     for (const r of s.refs) for (const part of r[2].split('…')) { const q = plainText(part); assert.ok(q.length > 8 && lawPage(r[3] || 'po_85_01_2002', r[1]).includes(q), `${id}: article ${r[0]}, page ${r[1]}: ${q}`); }
   }
   assert.deepEqual(p.problems, []); await c.close();
@@ -374,6 +375,16 @@ test('learning activities: touch targets, dragging, keyboard and leaving', async
   const val = () => p.inputValue('input[type=range]'), was = await val(), b = await p.locator('.pl-stage').boundingBox();
   await p.mouse.move(b.x + b.width * .4, b.y + b.height * .57); await p.mouse.down(); await p.mouse.move(b.x + b.width * .7, b.y + b.height * .57, { steps: 4 }); await p.mouse.up(); assert.notEqual(await val(), was, 'the drawing can be dragged');
   const mid = await val(); await p.focus('input[type=range]'); await p.keyboard.press('ArrowLeft'); assert.notEqual(await val(), mid, 'the arrow keys work');
-  for (const id of ['cop', 'dial', 'lamps', 'night', 'pairs', 'ruler']) { await p.evaluate((i) => Play.act('open', i), id); const small = await p.evaluate(() => [...document.querySelectorAll('.pl-spot, .pl .opt, .pl-stalk .chip, .pl-mc, .pl .btn, .pl-row input')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 40)).map(([n, r]) => n + ' ' + r.width + 'x' + r.height)); assert.deepEqual(small, [], id); }
+  for (const id of ['cop', 'dial', 'lamps', 'night', 'pairs', 'ruler', 'lights', 'lines', 'numbers']) { await p.evaluate((i) => Play.act('open', i), id); const small = await p.evaluate(() => [...document.querySelectorAll('.pl-spot, .pl-balloon, .pl .opt, .pl-stalk .chip, .pl-mc, .pl .btn, .pl-row input')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 40)).map(([n, r]) => n + ' ' + r.width + 'x' + r.height)); assert.deepEqual(small, [], id); }
   await go(p, 'home'); await go(p, 'play'); assert.equal(await p.locator('.sm-hero').count(), 1, 'leaving closes the round'); assert.deepEqual(p.problems, []); await c.close();
+});
+
+test('learning activities: without internet the sign activities use only pictures kept on the device', async () => {
+  const { c, p } = await signedUp({ serviceWorkers: 'allow' }); await go(p, 'play');
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); 
+  await c.setOffline(true); await p.evaluate(() => Play.act('open', 'pairs')); await p.waitForSelector('.toast, #toast'); assert.equal(await p.evaluate(() => Play.session()), null, 'no round with missing pictures');
+  await p.evaluate(() => Play.act('open', 'lines')); assert.equal(await p.locator('.pl-stage svg').count(), 1, 'drawn activities still work');
+  await c.setOffline(false); await p.evaluate(async () => { for (const s of DB.signs) if (s.assetId) await fetch('assets/signs/images/' + s.assetId + '.png'); });
+  await c.setOffline(true); await p.evaluate(() => Play.act('open', 'pairs')); await p.waitForSelector('.pl-mc img'); await p.waitForTimeout(300);
+  assert.equal(await p.evaluate(() => [...document.querySelectorAll('.pl-mc img')].filter((i) => !i.naturalWidth).length), 0); assert.deepEqual(p.problems, []); await c.close();
 });
