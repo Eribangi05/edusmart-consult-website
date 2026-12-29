@@ -3,7 +3,7 @@
    the Smart School Cloud server and kept in this browser, so the app then also works without a connection. */
 (function () {
   'use strict';
-  var CLOUD = 'https://smart-school-cloud-sync.onrender.com';
+  var CLOUD = 'https://smart-school-cloud-sync-y8bj.onrender.com';
   window.AMG_PLATFORM = 'web';
   var SCRIPT = document.currentScript && document.currentScript.src;
   var BASE = SCRIPT ? new URL('.', SCRIPT).href : './';
@@ -13,10 +13,10 @@
   var mem = {};
   function ls(k, v) {
     try {
-      if (v === undefined) return localStorage.getItem(k);
+      if (v === undefined) return mem[k] != null ? mem[k] : localStorage.getItem(k);
       if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v);
-    } catch (e) { if (v === undefined) return mem[k] == null ? null : mem[k]; if (v === null) delete mem[k]; else mem[k] = v; }
-    return null;
+      delete mem[k]; return true;
+    } catch (e) { if (v === undefined) return mem[k] == null ? null : mem[k]; if (v === null) delete mem[k]; else mem[k] = v; return false; }   // false = kept only until the page closes
   }
   // for local testing only: on localhost the server address can be pointed at a local copy of the cloud server
   if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && ls('amg_cloud')) CLOUD = ls('amg_cloud');
@@ -82,21 +82,22 @@
       i.click();
     });
   }
-  function readSync(url) {
-    try { var x = new XMLHttpRequest(); x.open('GET', url, false); x.send(); return x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) { return null; }
-  }
 
   window.api = {
     // A visitor is one learner on their own device, so a default school is filled in and the "register your school" step is skipped.
     getStore: function () { return Promise.resolve(parse(ls('amg_store')) || { school: { name: "Amategeko y'Umuhanda", location: '', contact: '' } }); },
-    setStore: function (o) { ls('amg_store', JSON.stringify(o)); return Promise.resolve(true); },
+    setStore: function (o) { return Promise.resolve(ls('amg_store', JSON.stringify(o))); },     // false when the browser could not save
+    // one copy of the data as it was before a restore
+    setUndo: function (o) { var ok = ls('amg_undo', o ? JSON.stringify(o) : null); if (!ok) { delete mem.amg_undo; } return Promise.resolve(ok); },
+    getUndo: function () { return Promise.resolve(parse(ls('amg_undo'))); },
+    canSetupOwner: function () { return state.mode === 'full'; },
     openExternal: function (u) { window.open(u, '_blank', 'noopener'); return Promise.resolve(true); },
     loadQuestions: function () { return state.data.questions; },
     loadSigns: function () { return state.data.signs; },
     loadGlossary: function () { return state.data.glossary; },
     loadLessons: function () { return state.data.lessons; },
     loadGazette: function () { return state.data.gazette; },
-    loadGazetteIndex: function (n) { return state.mode === 'full' ? readSync(BASE + 'assets/gazette/' + n + '.idx.json') : null; },
+    gazetteIndex: function (n) { return fetch(BASE + 'assets/gazette/' + n + '.idx.json').then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }); },
     gazettePath: function (n) { return BASE + 'assets/gazette/' + n + '.pdf'; },
     assetPath: function () { return BASE + 'assets'; },
     // full content unlocked through a cloud account (no code needed on this device)
@@ -120,6 +121,27 @@
     }
   };
   window.__amgReady = ready;
+
+  // ---- works without internet after the first visit (sw.js keeps the app files; pictures and documents are kept once opened, or all at once from Settings)
+  var canOffline = 'serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
+  if (canOffline) window.addEventListener('load', function () { navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE, updateViaCache: 'none' }).catch(function () {}); });
+  window.Offline = {
+    available: canOffline && 'caches' in window,
+    // saves every picture and document; tell(done, total) reports progress; resolves with the number that failed
+    saveAll: function (tell) {
+      return fetch(BASE + 'assets.json').then(function (r) { return r.json(); }).then(function (list) {
+        return caches.open(list.cache).then(function (c) {
+          var i = 0, done = 0, bad = 0;
+          function next() {
+            if (i >= list.files.length) return null;
+            var u = BASE + list.files[i++];
+            return c.match(u).then(function (hit) { return hit || c.add(u); }).catch(function () { bad++; }).then(function () { tell(++done, list.files.length); return next(); });
+          }
+          return Promise.all([next(), next(), next(), next()]).then(function () { return bad; });
+        });
+      });
+    }
+  };
 
   // ---- sample banner, unlock dialog and small-screen menu (added once the app has drawn itself)
   var CSS_ID = 'amg-web-ui';

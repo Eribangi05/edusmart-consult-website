@@ -1,0 +1,145 @@
+/* Opens the real app in Chromium. Needs Playwright (npm i playwright). Uses the free sample content; the cloud server is not contacted. */
+const test = require('node:test'), assert = require('node:assert/strict'), http = require('node:http'), fs = require('node:fs'), path = require('node:path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '../..'), TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf', webmanifest: 'application/manifest+json', svg: 'image/svg+xml' };
+const CLOUD = 'https://smart-school-cloud-sync-y8bj.onrender.com/**';
+let srv, U, browser, online = true;
+test.before(async () => {
+  srv = http.createServer((q, r) => {
+    if (!online) return q.socket.destroy();
+    let p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html';
+    fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'application/octet-stream' }); r.end(b); });
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); U = `http://127.0.0.1:${srv.address().port}/amategeko/`;
+  browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
+});
+test.after(async () => { await browser.close(); srv.closeAllConnections(); srv.close(); });
+
+async function open(o = {}) {
+  const c = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', hasTouch: true, ...o });
+  await c.route(CLOUD, (r) => r.abort());
+  const p = await c.newPage(); p.setDefaultTimeout(8000); p.problems = [];
+  p.on('pageerror', (e) => p.problems.push(String(e))); p.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) p.problems.push(m.text()); });
+  await p.goto(U); await p.waitForFunction(() => typeof S !== 'undefined' && document.getElementById('gate'));
+  return { c, p };
+}
+async function signedUp(o = {}, name = 'Test') {
+  const x = await open(o);
+  await x.p.evaluate(async (n) => { S.onboarded = true; S.lang = 'en'; await accRegister('0788000001', n, '1234'); S.currentPhone = '0788000001'; await persist(); enterApp(); }, name);
+  return x;
+}
+const go = (p, k) => p.evaluate((x) => go(x), k);
+const fits = (p) => p.evaluate(() => { const v = document.getElementById('view'); return v.scrollWidth <= v.clientWidth + 1; });
+
+test('every screen opens in three languages on a phone, with no error and no sideways scrolling', async () => {
+  const { c, p } = await signedUp();
+  for (const lang of ['rw', 'en', 'fr']) {
+    await p.evaluate((l) => { S.lang = l; buildNav(); }, lang);
+    for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) {
+      await go(p, k); assert.ok((await p.innerText('#view')).trim().length > 10, lang + ' ' + k); assert.ok(await fits(p), 'too wide: ' + lang + ' ' + k);
+      assert.ok(!/undefined|\[object|NaN/.test(await p.innerText('#view')), 'stray text: ' + lang + ' ' + k);
+    }
+  }
+  // Phones differ in their letters: the same screens must also fit when every letter takes more room.
+  await p.addStyleTag({ content: 'body, button, input, select { letter-spacing: .08em !important }' });
+  for (const lang of ['rw', 'en', 'fr']) {
+    await p.evaluate((l) => { S.lang = l; buildNav(); }, lang);
+    for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); assert.ok(await fits(p), 'too wide with wide letters: ' + lang + ' ' + k); }
+  }
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('exam: answers survive a reload, blank answers are pointed out, and it is marked once', async () => {
+  const { c, p } = await signedUp();
+  await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=1'); await p.click('#exNext'); await p.click('#exOpts .opt >> nth=0');
+  const before = await p.evaluate(() => EX.qs.map((x) => [x.q.id, x.pick, x.opts.map((o) => o.id).join('')]));
+  await p.reload(); await p.waitForSelector('#exOpts');
+  assert.deepEqual(await p.evaluate(() => EX.qs.map((x) => [x.q.id, x.pick, x.opts.map((o) => o.id).join('')])), before); assert.equal(await p.evaluate(() => EX.i), 1);
+  await p.evaluate(() => { EX.i = 19; renderExam(); }); await p.click('#exSubmit'); assert.match(await p.innerText('#askBox'), /18/);
+  await p.evaluate(() => { closeAsk(true); submitExam(); submitExam(); }); await p.waitForSelector('.result-hero');
+  assert.equal(await p.evaluate(() => S.history.length), 1); assert.equal(await p.evaluate(() => Object.values(S.qstats).reduce((a, x) => a + x.seen, 0)), 20);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('practice: article shown, saved questions, mistakes list, summary; going back keeps the answer', async () => {
+  const { c, p } = await signedUp();
+  await go(p, 'practice'); await p.selectOption('#prLen', '10');
+  await p.evaluate(() => { PR.queue = [DB.questions.find((q) => q.ref), ...PR.queue.filter((q) => !q.ref).slice(0, 2)]; renderPractice(); });
+  await p.click('#prMark'); await p.click('#prOpts .opt[data-correct=false]');
+  assert.match(await p.innerText('.law-ref'), /Article \d+/); await p.click('#prNext'); await p.click('#prPrev');
+  assert.equal(await p.locator('#prOpts .wrong').count(), 1); await p.click('#prOpts .opt >> nth=0', { force: true }); assert.equal(await p.evaluate(() => S.qstats[PR.queue[0].id].seen), 1);
+  await p.click('#prNext'); for (let i = 0; i < 2; i++) { await p.click('#prOpts .opt[data-correct=true]'); await p.click('#prNext'); }
+  assert.match(await p.innerText('#prSummary'), /2 \/ 3/);
+  for (const m of ['mistakes', 'marks']) { await p.click(`#prModes [data-args*=${m}]`); assert.equal(await p.evaluate(() => PR.queue.length), 1, m); }
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('library: four sections with the facts of each document; the reader draws pages, searches and jumps', async () => {
+  const { c, p } = await signedUp();
+  await go(p, 'legal'); assert.equal(await p.locator('h2.section-title').count(), 4); assert.equal(await p.locator('.lib-doc').count(), 8);
+  assert.match(await p.innerText('#view'), /014\/2026/);
+  await p.evaluate(() => openGazette(1)); await p.waitForSelector('#rdPage canvas'); assert.equal(await p.innerText('#rdN'), '147');
+  await p.fill('#legSearch', 'umuvuduko ntarengwa'); await p.waitForSelector('.rd-hit'); await p.click('.rd-hit >> nth=2');
+  await p.waitForFunction(() => +document.getElementById('rdPage').dataset.page > 1 && +document.getElementById('rdPage').dataset.page === LEG.page);
+  const n = await p.evaluate(() => { document.getElementById('rdNext').click(); document.getElementById('rdNext').click(); return LEG.page; }); await p.waitForFunction((x) => LEG.page === x + 2, n);
+  assert.ok(await p.evaluate(() => { const v = document.querySelector('#rdPage canvas'), d = v.getContext('2d').getImageData(0, 0, v.width, v.height).data; let k = 0; for (let i = 0; i < d.length; i += 400) if (d[i] < 120) k++; return k > 20; }), 'the page is not blank');
+  assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
+});
+test('names and notes are shown as text, never run', async () => {
+  const bad = '<img src=x onerror="window.__hit=1"><script>window.__hit=1</script>\'"`';
+  const { c, p } = await signedUp({}, bad);
+  await p.evaluate((b) => { S.reports = [{ qid: 'q', stem: b, reason: b, note: b, by: b, date: 1 }]; S.school = { name: b, location: b, contact: b }; S.owner = { name: b }; S.progress['0788000001'].assignment = { cats: ['rusange'], note: b }; updateCandidateChip(); }, bad);
+  for (const k of ['home', 'cert', 'settings', 'history', 'revision']) await go(p, k);
+  await p.evaluate(() => { S.role = 'owner'; go('dashboard'); candidateDetail('0788000001'); printHtml(classReport()); }); await p.waitForTimeout(200);
+  assert.equal(await p.evaluate(() => window.__hit), undefined); assert.equal(await p.locator('#view script, #view img[src=x]').count(), 0); assert.deepEqual(p.problems, []); await c.close();
+});
+test('a full storage is reported', async () => {
+  const { c, p } = await signedUp();
+  await p.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }; return persist(); });
+  assert.ok(await p.isVisible('#storeWarn')); await c.close();
+});
+test('backup without PINs, a damaged file changes nothing, restore can be undone', async () => {
+  const { c, p } = await signedUp();
+  const r = await p.evaluate(async () => {
+    S.role = 'owner'; let file = ''; api.saveText = async (o) => { file = o.content; return { ok: true }; }; api.openText = async () => ({ ok: true, content: file }); window.confirmAll = setInterval(() => closeAsk(true), 20);
+    await backupData(); const secret = /pinHash|salt/.test(file), good = file;
+    file = good.slice(0, -20); await restoreData(); const kept = S.accounts.length;
+    await accRegister('0788000002', 'Second', '2222'); file = good; await restoreData(); const after = S.accounts.map((a) => a.phone);
+    await undoRestore(); return { secret, kept, after, back: S.accounts.length, pin: await accAuth('0788000002', '2222') };
+  });
+  assert.deepEqual(r, { secret: false, kept: 1, after: ['0788000001'], back: 2, pin: true }); await c.close();
+});
+test('five wrong PINs lock the account; an old PIN is upgraded', async () => {
+  const { c, p } = await signedUp();
+  const r = await p.evaluate(async () => {
+    const a = accGet('0788000001'); a.salt = 'ab'; delete a.rounds; a.pinHash = await sha256Hex('ab' + '1234'); const old = await accAuth(a.phone, '1234') || await (async () => { a.pinHash = await sha256Hex('ab:1234'); return accAuth(a.phone, '1234'); })();
+    for (let i = 0; i < 5; i++) await guardedPin('k', () => accAuth(a.phone, '0000')); return { old, rounds: a.rounds, wait: lockLeft('k') > 0 };
+  });
+  assert.deepEqual(r, { old: true, rounds: 210000, wait: true }); await c.close();
+});
+test('dashboard: search, filter, sort', async () => {
+  const { c, p } = await signedUp();
+  await p.evaluate(async () => { for (const [ph, n, pct] of [['0788000002', 'Aline', 90], ['0788000003', 'Zuba', 40]]) { await accRegister(ph, n, '1234'); S.progress[ph] = { qstats: {}, history: [{ date: Date.now(), score: pct / 5, total: 20, pct, passed: pct >= 60 }] }; } S.role = 'owner'; go('dashboard'); });
+  const names = () => p.locator('#dbRows b:first-child').allInnerTexts().then((x) => x.filter((n) => /Aline|Zuba|Test/.test(n)));
+  await p.selectOption('#dbSort', 'name'); assert.deepEqual(await names(), ['Aline', 'Test', 'Zuba']);
+  await p.selectOption('#dbShow', 'ready'); assert.deepEqual(await names(), ['Aline']); await p.selectOption('#dbShow', 'all'); await p.fill('#dbQ', 'zub'); assert.deepEqual(await names(), ['Zuba']);
+  assert.ok(await fits(p)); await c.close();
+});
+test('flashcards remember what is known; "not yet" comes back', async () => {
+  const { c, p } = await signedUp(); await go(p, 'flash'); const n = await p.evaluate(() => FC.deck.length);
+  await p.click('#fcFlip'); await p.click('#fcNo'); assert.equal(await p.evaluate(() => FC.deck.length), n + 1); await p.click('#fcCard'); await p.click('#fcYes');
+  assert.equal(await p.evaluate(() => Object.keys(sess().cards).length), 2); await c.close();
+});
+test('works without internet after the first visit', async () => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 800 } }), p = await c.newPage();
+  await p.goto(U); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller && document.getElementById('gate'));
+  await p.evaluate(async () => { S.onboarded = true; await accRegister('0788000001', 'Off', '1234'); S.currentPhone = '0788000001'; await persist(); enterApp(); await fetch('assets/gazette/law_014_2026.idx.json'); });
+  online = false; srv.closeAllConnections();
+  try { await p.reload(); await p.waitForFunction(() => typeof DB !== 'undefined' && DB.questions.length && !document.getElementById('gate')); await p.evaluate(() => go('practice')); assert.ok(await p.isVisible('#prOpts')); } finally { online = true; }
+  await c.close();
+});
+test('buttons are big enough for a finger and pictures have names', async () => {
+  const { c, p } = await signedUp({ isMobile: true });
+  for (const k of ['practice', 'legal', 'flash']) {
+    await go(p, k); const small = await p.evaluate(() => [...document.querySelectorAll('#view button, #view select, #view a.btn')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 43.5).map((b) => b.outerHTML.slice(0, 90))); assert.deepEqual(small, [], k);
+    assert.equal(await p.locator('#view img:not([alt])').count(), 0, k);
+  }
+  await c.close();
+});

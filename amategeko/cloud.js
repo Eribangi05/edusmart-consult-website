@@ -4,7 +4,7 @@
    Server: the Smart School Cloud (POST /v1/acct/...). Set window.AMG_CLOUD_URL to point at another server. */
 (function () {
   'use strict';
-  var DEFAULT_URL = 'https://smart-school-cloud-sync.onrender.com';
+  var DEFAULT_URL = 'https://smart-school-cloud-sync-y8bj.onrender.com';
   var running = false, timer = null, suppress = false, again = false;
   var status = { state: 'idle', msg: '' };
 
@@ -47,29 +47,6 @@
     var acc = accGet(p); if (acc) out['account:' + p] = { name: acc.name };
     return out;
   }
-  function mergeQ(a, b) {
-    var out = {}; var ids = {}; Object.keys(a).forEach(function (k) { ids[k] = 1; }); Object.keys(b).forEach(function (k) { ids[k] = 1; });
-    Object.keys(ids).forEach(function (id) {
-      var x = a[id], y = b[id];
-      if (!x) out[id] = y; else if (!y) out[id] = x;
-      else out[id] = ((y.seen || 0) > (x.seen || 0) || ((y.seen || 0) === (x.seen || 0) && (y.correct || 0) > (x.correct || 0))) ? y : x;   // the side that has seen the question more, so no practice is lost
-    });
-    return out;
-  }
-  function mergeHist(a, b) {
-    var seen = {}, out = [];
-    a.concat(b).forEach(function (h) { var k = canon(h); if (!seen[k]) { seen[k] = 1; out.push(h); } });
-    out.sort(function (x, y) { return (y.date || 0) - (x.date || 0); });
-    return out.slice(0, 50);
-  }
-  /** newerIsB: the scalar settings (daily goal, test date, assignment) come from the newer side; counters and history are merged */
-  function mergeProgress(a, b, newerIsB) {
-    var out = Object.assign({}, newerIsB ? a : b, newerIsB ? b : a);
-    out.qstats = mergeQ(a.qstats || {}, b.qstats || {});
-    out.history = mergeHist(a.history || [], b.history || []);
-    return out;
-  }
-
   function applyRemote(c) {
     var cs = S.cloud, key = c.coll + ':' + c.id;
     if (c.deleted || !c.data) return false;
@@ -78,7 +55,7 @@
     cs.shadow[key] = canon(c.data);
     if (c.coll === 'progress' && c.id === cs.phone) {
       var cur = S.progress[cs.phone] || { qstats: {}, history: [] };
-      var m = mergeProgress(cur, c.data, remoteNewer);
+      var m = Engine.mergeProgress(cur, c.data, remoteNewer);
       S.progress[cs.phone] = m;
       if (S.currentPhone === cs.phone) { S.qstats = m.qstats; S.history = m.history; }
       return true;
@@ -107,27 +84,40 @@
     var cs = S.cloud, pass = 0;
     function round() {
       pass++;
+      // Always read before writing: what the server holds is merged in first, so this device can never replace progress it has not seen.
+      return call('POST', '/sync', { app: 'amg', scope: 'me', cursor: cs.cursor || 0, changes: [] }).then(function (r) { return pull(r); }).then(send);
+    }
+    function pull(r) {
+      check(r);
+      (r.changes || []).forEach(function (c) { applyRemote(c); });
+      cs.cursor = r.cursor;
+      return r.more ? call('POST', '/sync', { app: 'amg', scope: 'me', cursor: cs.cursor, changes: [] }).then(pull) : null;
+    }
+    function check(r) {
+      if (S.cloud !== cs) throw { signedOut: true };                       // signed out while waiting
+      if (r._status === 401) { S.cloud = null; persist(); throw { signedOut: true, msg: r.message }; }
+      if (!r.ok) throw { msg: friendly(r) };
+    }
+    function send() {
       var docs = localDocs(), changes = [], pushedSig = {};
       Object.keys(docs).forEach(function (key) {
         var sig = canon(docs[key]);
         if (cs.shadow[key] !== sig) { var i = key.indexOf(':'); var u = Date.now(); changes.push({ coll: key.slice(0, i), id: key.slice(i + 1), u: u, data: docs[key] }); pushedSig[key] = { sig: sig, u: u }; }
       });
-      var cursor = cs.cursor || 0, touched = false, first = true;
-      function page() {
-        return call('POST', '/sync', { app: 'amg', scope: 'me', cursor: cursor, changes: first ? changes : [] }).then(function (r) {
-          if (r._status === 401) { S.cloud = null; suppress = true; return persist().then(function () { suppress = false; throw { signedOut: true, msg: r.message }; }); }
-          if (!r.ok) throw { msg: friendly(r) };
-          if (first) { Object.keys(pushedSig).forEach(function (k) { cs.shadow[k] = pushedSig[k].sig; cs.localU[k] = pushedSig[k].u; }); (r.skipped || []).forEach(function (s) { /* rejected records stay unsent */ }); }
-          first = false;
-          (r.changes || []).forEach(function (c) { if (applyRemote(c)) touched = true; });
-          cursor = r.cursor; cs.cursor = cursor;
-          return r.more ? page() : null;
-        });
-      }
-      return page().then(function () {
-        cs.lastSync = Date.now();
-        suppress = true; return persist().then(function () { suppress = false; if (touched && pass < 2) return round(); });
+      if (!changes.length) return done(false);
+      return call('POST', '/sync', { app: 'amg', scope: 'me', cursor: cs.cursor || 0, changes: changes }).then(function (r) {
+        check(r);
+        var bad = {}; (r.skipped || []).forEach(function (s) { bad[s.coll + ':' + s.id] = s.reason; });
+        Object.keys(pushedSig).forEach(function (k) { if (bad[k]) return; cs.shadow[k] = pushedSig[k].sig; cs.localU[k] = pushedSig[k].u; });
+        var touched = false; (r.changes || []).forEach(function (c) { if (applyRemote(c)) touched = true; });
+        cs.cursor = r.cursor;
+        if (Object.keys(bad).length) throw { msg: loc({ rw: 'Hari ibitabitswe kuri interineti.', en: 'Some data was not accepted by the server.', fr: 'Certaines données ont été refusées par le serveur.' }) };
+        return done(touched);
       });
+    }
+    function done(touched) {
+      cs.lastSync = Date.now(); suppress = true;
+      return persist().then(function () { suppress = false; if (touched && pass < 3) return round(); });
     }
     return round().then(function () { say('ok'); refreshCard(); })
       .catch(function (e) {
@@ -147,9 +137,7 @@
   function ensureLocalAccount(phone, name, pin) {
     var acc = accGet(phone);
     if (!acc) return accRegister(phone, name, pin);
-    return sha256Hex(acc.salt + pin).then(function (h) {
-      if (h !== acc.pinHash) { acc.salt = newSalt(); return sha256Hex(acc.salt + pin).then(function (nh) { acc.pinHash = nh; return persist(); }); }   // the cloud PIN is the one just proved
-    });
+    return setPin(acc, pin).then(persist);   // the cloud PIN is the one just proved
   }
   function link(j, phone, pin) {
     S.cloud = { phone: j.user.phone, name: j.user.name, token: j.token, device: deviceId(), cursor: 0, shadow: {}, localU: {}, lastSync: 0, user: j.user };
@@ -167,6 +155,14 @@
     var p = signedIn() ? call('POST', '/logout', {}).catch(function () {}) : Promise.resolve();
     return p.then(function () { S.cloud = null; try { if (window.api && window.api.clearAccountContent) window.api.clearAccountContent(); } catch (e) { /* ignore */ } return persist(); });
   }
+  function ownsPhone(phone) { return signedIn() && S.cloud.phone === phone; }
+  /** '' when the server accepted the new PIN, otherwise the reason to show */
+  function changePin(oldPin, next) {
+    if (navigator.onLine === false) return Promise.resolve(L('Ukeneye interineti kugira ngo uhindure PIN ya konti yawe.', 'You need internet to change the PIN of your cloud account.', 'Une connexion est nécessaire pour changer le PIN du compte en ligne.'));
+    return call('POST', '/pin', { old: oldPin, next: next }).then(function (j) { return j.ok ? '' : friendly(j); })
+      .catch(function () { return L('Ntibishoboye kugera kuri seriveri. PIN ntiyahindutse.', 'Could not reach the server. The PIN was not changed.', "Serveur injoignable. Le PIN n'a pas changé."); });
+  }
+  function deleteAccount(pin) { return call('POST', '/delete', { pin: pin }).then(function (j) { return j.ok ? '' : friendly(j); }); }
   function checkEntitlement() {
     if (!signedIn() || !(window.api && window.api.applyAccountContent)) return Promise.resolve();
     return call('GET', '/entitlements/amg?have=' + encodeURIComponent(S.cloud.contentVersion || '')).then(function (j) {
@@ -193,6 +189,9 @@
         L('Amanota n\'imyitozo yawe bigaragara ku bikoresho byawe byose.', 'Your progress follows you to all your devices.', 'Votre progression vous suit sur tous vos appareils.') + '</p>' +
         '<div class="muted" id="cloudStatus" style="font-size:13px;margin-bottom:10px">' + esc(statusText()) + '</div>' +
         '<div class="row"><button class="btn ghost sm" id="cloudSync">🔄 ' + L('Vugurura ubu', 'Sync now', 'Synchroniser') + '</button><button class="btn ghost sm" id="cloudOut" style="color:var(--red)">' + L('Sohoka kuri konti', 'Sign out of cloud', 'Se déconnecter') + '</button></div>' +
+        '<details style="margin-top:14px"><summary class="muted" style="font-size:13px;cursor:pointer">' + L('Siba konti yo kuri interineti', 'Delete the cloud account', 'Supprimer le compte en ligne') + '</summary>' +
+        '<p class="muted" style="margin:8px 0;font-size:13px;line-height:1.5">' + L('Ibyabitswe kuri interineti byose birasibwa kandi ntibigaruka. Ibiri kuri iki gikoresho birasigara.', 'Everything stored online is deleted for good. What is on this device stays.', 'Tout ce qui est en ligne est supprimé définitivement. Les données de cet appareil restent.') + '</p>' +
+        '<div class="field"><label for="cloudDelPin">PIN</label><input id="cloudDelPin" type="password" inputmode="numeric" maxlength="8"/></div><div class="err" id="cloudDelErr"></div><button class="btn ghost sm" id="cloudDel" style="color:var(--red)">' + L('Siba burundu', 'Delete for good', 'Supprimer définitivement') + '</button></details>' +
         (canCode ? '<div class="field" style="margin-top:14px"><label>' + L('Fungura verisiyo yuzuye ukoresheje code', 'Unlock the full version with a code', 'Débloquer la version complète avec un code') + '</label><input id="cloudCode" placeholder="AMG-XXXX-XXXX"/></div><div class="err" id="cloudErr"></div><button class="btn ghost sm" id="cloudRedeem">' + L('Emeza code', 'Use code', 'Utiliser le code') + '</button>' : '');
     }
     var acc = accGet(S.currentPhone);
@@ -203,22 +202,36 @@
       '<div class="row"><button class="btn sm" id="cloudIn">' + L('Injira', 'Sign in', 'Connexion') + '</button><button class="btn ghost sm" id="cloudNew">' + L('Fungura konti', 'Create cloud account', 'Créer un compte') + '</button></div>';
   }
   function settingsCard() { return '<div class="card" id="cloudCard" style="max-width:560px;margin-top:16px">' + cardInner() + '</div>'; }
-  function err(msg) { var e = document.getElementById('cloudErr'); if (e) e.textContent = msg || ''; }
+  function err(msg) { var e = document.getElementById('cloudErr'); if (e) { e.textContent = msg || ''; e.style.display = msg ? 'block' : 'none'; } }
 
   function bindCard() {
     var q = function (id) { return document.getElementById(id); };
     if (q('cloudSync')) q('cloudSync').onclick = function () { syncNow(true); };
     if (q('cloudOut')) q('cloudOut').onclick = function () { signOut().then(function () { refreshCard(); toast('✓'); }); };
+    if (q('cloudDel')) q('cloudDel').onclick = function () {
+      var pin = q('cloudDelPin').value, show = function (m) { gateErr('cloudDelErr', m); };
+      if (!validPin(pin)) return show(t('invalid_pin'));
+      ask(L('Siba burundu konti yo kuri interineti?', 'Delete the cloud account for good?', 'Supprimer définitivement le compte en ligne ?')).then(function (yes) {
+        if (!yes) return;
+        deleteAccount(pin).then(function (bad) {
+          if (bad) return show(bad);
+          S.cloud = null; persist(); try { if (window.api && window.api.clearAccountContent) window.api.clearAccountContent(); } catch (e) { /* ignore */ }
+          refreshCard(); toast('✓ ' + L('Konti yasibwe', 'Account deleted', 'Compte supprimé'));
+        }).catch(function () { show(L('Ntibishoboye kugera kuri seriveri. Reba interineti.', 'Could not reach the server. Check your connection.', 'Serveur injoignable. Vérifiez la connexion.')); });
+      });
+    };
     if (q('cloudRedeem')) q('cloudRedeem').onclick = function () {
       var code = q('cloudCode').value.trim(); if (!code) return err(L('Andika code', 'Enter the code', 'Saisissez le code'));
       err(''); redeem(code).then(function (j) { if (j.ok) { toast('✓ ' + (j.label || '')); setTimeout(function () { location.reload(); }, 600); } else err(friendly(j)); }).catch(function () { err(friendly()); });
     };
     var acct = function (create) {
+      err('');
       var phone = q('cloudPhone').value.trim(), pin = q('cloudPin').value;
       if (!/^\d{10}$/.test(phone.replace(/\D/g, '')) && !/^\+?250\d{9}$/.test(phone.replace(/\s/g, ''))) return err(t('invalid_phone'));
       if (!validPin(pin)) return err(t('invalid_pin'));
       err(L('Tegereza...', 'Please wait...', 'Patientez...'));
-      var acc = accGet(S.currentPhone);
+      var acc = accGet(S.currentPhone), norm = phone.replace(/\D/g, '').replace(/^250(?=\d{9}$)/, '0');
+      if (acc && norm !== acc.phone) return err(L('Koresha nimero ya konti ufunguye: ', 'Use the phone number of the account you have open: ', 'Utilisez le numéro du compte ouvert : ') + acc.phone);
       (create ? register(phone, (acc && acc.name) || phone, pin) : signIn(phone, pin)).then(function (j) {
         if (!j.ok) return err(friendly(j));
         toast('✓'); refreshCard(); syncNow(true); checkEntitlement();
@@ -263,5 +276,5 @@
     setInterval(function () { if (!document.hidden) syncNow(false); }, 120000);
   }
 
-  window.Cloud = { start: start, changed: changed, syncNow: syncNow, signedIn: signedIn, settingsCard: settingsCard, bindCard: bindCard, signInGate: signInGate, gateLink: gateLink, bindGateLink: bindGateLink, signIn: signIn, register: register, signOut: signOut, redeem: redeem, checkEntitlement: checkEntitlement, _merge: { mergeProgress: mergeProgress, mergeQ: mergeQ, mergeHist: mergeHist, canon: canon } };
+  window.Cloud = { start: start, changed: changed, syncNow: syncNow, signedIn: signedIn, settingsCard: settingsCard, bindCard: bindCard, signInGate: signInGate, gateLink: gateLink, bindGateLink: bindGateLink, signIn: signIn, register: register, signOut: signOut, redeem: redeem, checkEntitlement: checkEntitlement, changePin: changePin, ownsPhone: ownsPhone, deleteAccount: deleteAccount };
 })();
