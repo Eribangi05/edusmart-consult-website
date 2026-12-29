@@ -169,3 +169,14 @@ test('teacher view: practice counts as activity, and one lucky exam is not "read
   const qs = [mk('a', 'x')], h = (...p) => p.map((passed) => ({ date: NOW - 40 * DAY, pct: passed ? 80 : 30, passed }));
   assert.equal(E.overview({ qstats: { a: ans(1, 0, 1, 2) }, history: h(true) }, qs, NOW).quiet, false); assert.equal(E.overview({ history: h(true) }, qs, NOW).ready, false); assert.equal(E.overview({ history: h(true, false, true) }, qs, NOW).ready, true); assert.equal(E.overview(undefined, qs, NOW).quiet, true);
 });
+test('milestones come from what is known, not from speed or streaks, and never pass their goal', () => {
+  const qs = Array.from({ length: 12 }, (_, i) => mk('q' + i, i < 9 ? 'ibyapa' : 'inzira')), x = { questions: qs, sims: SIMS, signs: 4 }, of = (o) => Object.fromEntries(E.milestones({ ...x, ...o }).map((m) => [m.id, [m.n, m.of]]));
+  assert.ok(E.milestones(x).every((m) => m.n === 0 && m.of > 0));
+  const st = Object.fromEntries(qs.map((q) => [q.id, ans(3, 1, 3)])), r = of({ qstats: st, history: [{ passed: true }], cards: { a: [3, 1], b: [1, 1] }, book: { s1: { best: [3, 3] }, s2: { best: [1, 3] } } });
+  assert.deepEqual(r.start, [10, 10]); assert.deepEqual(r.topics, [2, 2]); assert.deepEqual(r.fixed, [10, 10]); assert.deepEqual(r.half, [6, 6]); assert.deepEqual(r.known, [12, 12]); assert.deepEqual(r.pass, [1, 1]); assert.deepEqual(r.signs, [1, 4]); assert.equal(r.sims[0], 2); assert.equal(r.safe[0], 1);
+  assert.equal(of({ qstats: { q0: ans(1, 0, 1) } }).known[0], 0, 'one right answer is not "known"');
+});
+test('a backup keeps the simulations a teacher gave and drops anything that is not an id', () => {
+  const f = { format: 'amategeko-backup-v2', accounts: [{ phone: '0788000001', name: 'A' }], school: {}, reports: [], progress: { '0788000001': { qstats: {}, history: [], assignment: { cats: [], sims: ['parking', '<b>', 3], note: 'n', date: 5, by: 'T' } } } };
+  assert.deepEqual(E.checkBackup(JSON.stringify(f)).data.progress['0788000001'].assignment.sims.filter((v) => typeof v === 'string'), ['parking']);
+});

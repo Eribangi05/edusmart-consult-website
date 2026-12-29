@@ -8,7 +8,7 @@ const I18N = {
   rw: {
     home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
     markings:"Imirongo n'ibimenyetso", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
-    progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", settings:"Igenamiterere",
+    progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
     questions:"ibibazo", signsN:"ibyapa", terms:"amagambo", readiness:"Uko witeguye",
@@ -64,7 +64,7 @@ const I18N = {
   en: {
     home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
     markings:"Markings & signals", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
-    progress:"Progress", history:"Exam history", cert:"Practice certificate", settings:"Settings",
+    progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
     questions:"questions", signsN:"signs", terms:"terms", readiness:"Readiness",
@@ -120,7 +120,7 @@ const I18N = {
   fr: {
     home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
     markings:"Marquages et signaux", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
-    progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", settings:"Paramètres",
+    progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
     questions:"questions", signsN:"panneaux", terms:"termes", readiness:"Préparation",
@@ -1113,16 +1113,18 @@ window.answerSOD=function(i){ if(!SOD_STATE||SOD_STATE.pick!=null) return; SOD_S
 // Teacher assignment banner (#8): a candidate sees the topics their instructor asked them to drill.
 function assignmentBanner(){
   if(isOwner()) return '';
-  const a=sess().assignment;
-  if(!a||!a.cats||!a.cats.length) return '';
-  const names=a.cats.map(c=>catLabel(c)).join(', ');
-  return `<div class="card" style="margin-top:16px;border-left:4px solid var(--gold)">
-    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
-      <div style="flex:1"><div style="font-weight:800">👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</div>
-        <div class="muted" style="font-size:13px">${esc(names)}${a.note?` · “${esc(a.note)}”`:''}</div></div>
-      <button class="btn accent sm" ${act('drillWeak',a.cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button>
-    </div></div>`;
+  const a=sess().assignment, cats=(a&&a.cats)||[], ids=(a&&a.sims)||[];
+  if(!cats.length&&!ids.length) return '';
+  if(ids.length&&!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
+  const sims=ids.filter(id=>SimView.title(id)), left=sims.filter(id=>!simDone(sess(),a,id)).length;
+  return `<section class="card asg" id="asgBox"><h2>👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</h2>
+    ${a.note?`<p>“${esc(a.note)}”</p>`:''}
+    ${cats.length?`<div class="asg-r"><span><b>${cats.map(c=>catLabel(c)).join(', ')}</b><small>${t('questions')}</small></span><button class="btn accent sm" ${act('drillWeak',cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`:''}
+    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(SimView.title(id))}</b><small>${loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
+    ${sims.length&&!left?`<p class="muted">${loc({rw:'Imyitozo yo mu muhanda wahawe warayirangije.',en:'You have finished the simulations you were given.',fr:'Vous avez terminé les simulations demandées.'})}</p>`:''}</section>`;
 }
+// Done means: the whole scenario was finished after the teacher gave it.
+function simDone(p,a,id){ const r=(p.sims||{})[id]; return !!r&&(r.t||0)>(a.date||0); }
 
 // ---- PRACTICE: short sessions, weakest questions first ----
 let KEEP_PR=false;   // coming back from a diagram or the law continues the same session
@@ -1503,9 +1505,12 @@ VIEWS.diagrams = function(){
 };
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
 window.simOfficer=k=>MK_SVG[k]||'';
-VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
+VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
-ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } go(back||'diagrams'); };
+ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
+// Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.
+function backTo(k){ const n=LESSON_AT; go(k); if(k==='lessons'&&n!=null) openLesson(n); }
+let LESSON_AT=null;
 function drawDiagram(){
   const d=DG.sc, a=d.ask;
   view().innerHTML=`<div class="dg-view">
@@ -1605,7 +1610,7 @@ VIEWS.lessons = function(){
       <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonPic(l)}
         <span class="ls-t"><b>${lz(l,'title')}</b><small>${l.id?catLabel(l.category)+' · ':''}${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
         <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['sim','signs','markings','diagrams','flash','glossary','practical'])}`;
-  window.__lessonList=list; drawArt();
+  window.__lessonList=list; LESSON_AT=null; drawArt();
 };
 function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',sim:'🛞',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
   return `<h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2><div class="links more">${keys.map(k=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic[k]}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>`; }
@@ -1622,7 +1627,7 @@ function lessonLaw(l){
   return `<h2 class="section-title">${loc({rw:'Icyo itegeko rivuga',en:'What the law says',fr:'Ce que dit la loi'})}</h2><div class="card ls-law">${l.law.map(r=>`<div><b>⚖️ ${loc({rw:`Ingingo ya ${r.art} y'Iteka rya Perezida n° 85/01 (2002)`,en:`Article ${r.art}, Presidential Decree 85/01 (2002), original Kinyarwanda`,fr:`Article ${r.art}, arrêté présidentiel 85/01 (2002), original en kinyarwanda`})}</b><blockquote lang="rw">${esc(r.quote)}</blockquote><button type="button" class="btn sm ghost" ${act('openLaw','po_85_01_2002',r.page)}>${loc({rw:'Soma mu itegeko',en:'Read in the document',fr:'Lire dans le document'})} (${t('page').toLowerCase()} ${r.page})</button></div>`).join('')}<p class="muted">${loc({rw:'Iri somo ntirirasuzumwa n’umunyamategeko.',en:'A lawyer has not reviewed this lesson yet.',fr:'Cette leçon n’a pas encore été relue par un juriste.'})}</p></div>`;
 }
 window.openLesson=function(i){
-  const list=window.__lessonList, l=list[i]; if(!l) return;
+  const list=window.__lessonList, l=list[i]; if(!l) return; LESSON_AT=i;
   const intro=lz(l,'intro');
   const points=(S.lang==='fr'?(l.pointsFr||l.pointsRw):(S.lang==='en'?l.pointsEn:l.pointsRw))||[];
   const title=lz(l,'title'), next=list[i+1];
@@ -1733,7 +1738,7 @@ VIEWS.legal = function(){
         ${fact(loc({rw:'Yagenzuwe bwa nyuma',en:'Last checked',fr:'Dernière vérification'}),dmy(g.checked))}
         ${r?fact('SHA-256',`<code>${r.sha256}</code>`):''}
       </dl></details></article>`; };
-  view().innerHTML=`<p class="muted" style="max-width:680px;margin:0 0 16px">${t('legal_intro')}</p>${lawNotice()}
+  view().innerHTML=`<p class="muted" style="max-width:680px;margin:0 0 16px">${t('legal_intro')} <button type="button" class="linkish" ${act('go','status')}>${loc({rw:'Reba ibyasuzumwe n’ibitarasuzumwa',en:'See what has been checked and what has not',fr:'Voir ce qui est vérifié et ce qui ne l’est pas'})}</button></p>${lawNotice()}
     <div class="lib-find"><input class="search" id="libQ" type="search" value="${esc(LIB.q)}" placeholder="${loc({rw:'Shakisha izina, nimero cyangwa umwaka',en:'Search by title, number or year',fr:'Chercher par titre, numéro ou année'})}" aria-label="${loc({rw:'Shakisha inyandiko',en:'Search documents',fr:'Chercher un document'})}"/>
       <div class="chips" id="libSt" role="group">${[['',{rw:'Byose',en:'All',fr:'Tous'}],...Object.keys(LIB_STATUS).map(k=>[k,LIB_STATUS[k].t])].map(([k,l])=>`<button type="button" class="chip ${LIB.st===k?'active':''}" aria-pressed="${LIB.st===k}" data-k="${k}">${loc(l)}</button>`).join('')}</div></div>
     <div id="libList"></div>`;
@@ -1881,7 +1886,7 @@ VIEWS.progress = function(){
       <dl><div><dt>${loc({rw:'Ibibazo wabonye',en:'Questions seen',fr:'Questions vues'})}</dt><dd>${seen}</dd></div><div><dt>${loc({rw:'Ibisubizo by\'ukuri',en:'Correct answers',fr:'Bonnes réponses'})}</dt><dd>${acc}%</dd></div><div><dt>${t('attempts')}</dt><dd>${S.history.length}</dd></div></dl></section>
     ${seen?'':emptyState({ic:'🎯',h:loc({rw:'Tangira kwimenyereza',en:'Start practising',fr:'Commencez à vous entraîner'}),p:loc({rw:'Umaze gusubiza ibibazo bike, urabona aho ugeze kuri buri somo.',en:'After a few questions you will see how you do on each topic.',fr:'Après quelques questions, vous verrez vos résultats par thème.'}),btn:`<button class="btn" ${act('go','practice')}>🎯 ${t('start_practice')}</button>`})}
     <p class="muted pg-note">${loc({rw:'Iki ni ikigereranyo gishingiye ku myitozo yawe hano. Si icyemezo cya Polisi, kandi ntikwizeza gutsinda.',en:'This is only an estimate from your practice here. It is not an official result and does not promise a pass.',fr:'Simple estimation d’après vos exercices ici. Ce n’est pas un résultat officiel et cela ne garantit pas la réussite.'})}</p>
-    ${Guide.plan('')}${simProgress()}
+    ${Guide.plan('')}${simProgress()}${Guide.milestones()}
     <div class="two">${trendChart()}
     ${seen?`<div><h2 class="section-title">${loc({rw:'Uko uhagaze kuri buri somo',en:'How you do on each topic',fr:'Vos résultats par thème'})}</h2>
     <div class="card pg-cats">${cats.map(x=>`<button type="button" ${act('practiseTopic',x.c)}><span class="pg-c"><b>${catLabel(x.c)}</b><small>${loc({rw:`wabonye ${x.seen}/${x.n}`,en:`${x.seen} of ${x.n} seen`,fr:`${x.seen} vues sur ${x.n}`})}</small></span><span class="bar${x.p!=null&&x.p<60?' low':''}"><i style="width:${x.p||0}%"></i></span><span class="pg-p">${x.p==null?'–':x.p+'%'}</span><span aria-hidden="true" class="muted">→</span></button>`).join('')}</div></div>`:''}</div></div>`;
@@ -2040,8 +2045,8 @@ window.candidateDetail=function(phone){
   const a=accGet(phone); if(!a) return;
   const p=S.progress[phone]||{qstats:{},history:[]};
   const hist=(p.history||[]).slice(0,8);
-  const weak=weakCatsFrom(p.qstats||{}, DB.questions).filter(w=>w.seen>0 || w.total>0).slice(0,6);
   const assigned=new Set((p.assignment&&p.assignment.cats)||[]);
+  const weak=weakCatsFrom(p.qstats||{}, DB.questions).filter(w=>w.total>0).filter((w,i)=>i<6||assigned.has(w.cat));   // a topic already given always shows, so saving keeps it
   const trend=hist.length? hist.map(h=>`<span class="pill ${h.passed?'pass':'fail'}" style="font-size:11px">${h.pct}%</span>`).reverse().join(' ') : `<span class="muted">${t('no_history')}</span>`;
   const weakRows=weak.map(w=>{const g=w.seen?Math.round(w.acc*100):0;const col=w.seen&&g>=70?'var(--green,#1B7A3D)':'var(--red)';
     return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -2049,11 +2054,16 @@ window.candidateDetail=function(phone){
         <div class="q-progress"><div style="width:${g}%;background:${col}"></div></div></div>
       <label class="row" style="gap:6px;font-size:12px;margin-left:12px;cursor:pointer"><input type="checkbox" class="asgChk" value="${w.cat}" ${assigned.has(w.cat)?'checked':''}/> ${loc({rw:'Umwitozo',en:'Assign',fr:'Assigner'})}</label>
     </div>`;}).join('');
+  const given=new Set((p.assignment&&p.assignment.sims)||[]);
+  const simRows=()=>(SimView.data()||[]).map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
+    return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} decisions right`,fr:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
+  if(!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgSims'); if(b){ b.innerHTML=simRows(); b.dataset.ready=1; } });
   modal(`<div style="max-width:520px">
     <h2 style="margin-bottom:2px">${esc(a.name)}</h2><div class="muted" style="font-size:12px">${esc(a.phone)}</div>
     <div style="margin:14px 0"><b style="font-size:13px">${t('history')}</b><div style="margin-top:6px">${trend}</div></div>
     <div><b style="font-size:13px">${loc({rw:'Aho adahagaze neza',en:'Weak topics',fr:'Points faibles'})}</b>
       <div style="margin-top:10px">${weakRows||`<span class="muted">-</span>`}</div></div>
+    <details class="asg-d" ${given.size?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
     <div class="field" style="margin-top:10px"><label>${loc({rw:'Ubutumwa (si ngombwa)',en:'Note (optional)',fr:'Note (facultatif)'})}</label>
       <input id="asgNote" value="${esc((p.assignment&&p.assignment.note)||'')}" placeholder="${loc({rw:'urugero: witoze ibyapa mbere y\'ejo',en:'e.g. focus on signs before Friday',fr:'ex : réviser les panneaux'})}"/></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
@@ -2066,9 +2076,12 @@ window.assignDrill=function(phone){
   const cats=[...document.querySelectorAll('.asgChk:checked')].map(c=>c.value);
   const note=(document.getElementById('asgNote').value||'').trim();
   const p=S.progress[phone]||(S.progress[phone]={qstats:{},history:[]});
-  if(cats.length) p.assignment={cats,note,date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};
+  const old=p.assignment||{}, box=document.getElementById('asgSims');
+  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]);   // the list may not have loaded: keep what was given
+  const any=cats.length||sims.length, same=any&&old.date&&String(cats.slice().sort())===String((old.cats||[]).slice().sort())&&String(sims.slice().sort())===String((old.sims||[]).slice().sort());
+  if(any) p.assignment={cats,sims,note,date:same?old.date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};   // changing only the note keeps what is already done
   else delete p.assignment;
-  persist(); closeModal(); toast(cats.length?loc({rw:'✓ Umwitozo watanzwe',en:'✓ Drill assigned',fr:'✓ Exercice assigné'}):loc({rw:'Umwitozo wakuweho',en:'Assignment cleared',fr:'Exercice retiré'})); go('dashboard');
+  persist(); closeModal(); toast(any?loc({rw:'✓ Umwitozo watanzwe',en:'✓ Drill assigned',fr:'✓ Exercice assigné'}):loc({rw:'Umwitozo wakuweho',en:'Assignment cleared',fr:'Exercice retiré'})); go('dashboard');
 };
 const DASH={q:'',show:'all',sort:'last'};
 function dashList(){
@@ -2099,11 +2112,11 @@ VIEWS.dashboard = function(){
   if(!isOwner()){ return go('home'); }
   const total=S.accounts.length;
   const drawRows=()=>{ const cands=dashList(); document.getElementById('dbRows').innerHTML = !total?emptyState({ic:'👤',h:t('no_candidates')}):!cands.length?`<div class="empty">${loc({rw:'Nta mukandida ubonetse.',en:'No candidate matches.',fr:'Aucun candidat.'})}</div>`: cands.map(({a,s})=>{
-    const assigned=(S.progress[a.phone]&&S.progress[a.phone].assignment&&S.progress[a.phone].assignment.cats||[]).length;
+    const pr=S.progress[a.phone]||{}, g=pr.assignment, gs=(g&&g.sims)||[], assigned=g&&(g.cats||[]).length+gs.length, gd=gs.filter(id=>simDone(pr,g,id)).length;
     return `
     <div class="card db-r" ${actBox('candidateDetail',a.phone)}>
       <div class="db-n"><span class="av" aria-hidden="true">${esc(initials(a.name))}</span>
-        <div class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small>${assigned?` <span class="pill" style="background:var(--gold,#E0A500);color:#3a2a00">👩‍🏫 ${loc({rw:'yahawe umwitozo',en:'assigned',fr:'assigné'})}</span>`:''}</div>
+        <div class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small>${assigned?` <span class="pill" style="background:var(--gold,#E0A500);color:#3a2a00">👩‍🏫 ${loc({rw:'yahawe umwitozo',en:'assigned',fr:'assigné'})}${gs.length?` · 🛞 ${gd}/${gs.length}`:''}</span>`:''}</div>
         <span class="pill ${s.ready?'pass':'fail'}">${s.ready?t('exam_ready'):t('not_ready')}</span>
       </div>${helpReason(s)?`<p class="db-why">⚠ ${helpReason(s)}</p>`:''}
       <dl class="db-d"><div><dt>${t('exams_taken')}</dt><dd>${s.exams}</dd></div><div><dt>${t('best_score')}</dt><dd>${s.best}%</dd></div><div><dt>${t('avg_score')}</dt><dd>${s.avg}%</dd></div><div><dt>${loc({rw:'Ibibazo azi neza',en:'Questions known',fr:'Questions acquises'})}</dt><dd>${s.known}/${s.total}</dd></div><div><dt>${loc({rw:'Iyi minsi 7',en:'Last 7 days',fr:'7 derniers jours'})}</dt><dd>${s.week}</dd></div><div><dt>${loc({rw:'Umuhanda w’imyitozo',en:'Simulations',fr:'Simulations'})}</dt><dd>${s.sims}</dd></div><div><dt>${t('last_active')}</dt><dd>${activeOn(s)}</dd></div></dl>
@@ -2243,6 +2256,7 @@ VIEWS.settings = function(){
   <div class="card">
     <b>📖 ${loc({rw:'Ubufasha',en:'Help',fr:'Aide'})}</b>
     <p class="muted" style="margin:8px 0 12px">${loc({rw:'Ongera urebe uko porogaramu ikora mu ntambwe enye.',en:'See again how the app works, in four short steps.',fr:"Revoyez le fonctionnement de l'application en quatre étapes."})}</p>
+    <button class="btn ghost" ${act('go','status')}>🔎 ${t('status')}</button>
     <button class="btn ghost" ${act('report','app','')}>⚠ ${loc({rw:'Menyesha ikibazo',en:'Report a problem',fr:'Signaler un problème'})}</button>
     <button class="btn ghost" ${act('replayIntro')}>${loc({rw:'Reba uko porogaramu ikora',en:'See how the app works',fr:"Voir comment fonctionne l'application"})}</button>
   </div></div>`;
@@ -2317,7 +2331,7 @@ Object.assign(ACTIONS,{ go, speak, closeModal, signDetail, openLesson, pxZoom, o
   setTestDate, clearTestDate, saveTestDate, answerSOD,
   drillWeak(c){ closeModal(); drillWeak(c); },
   practiseTopic(c){ PENDING_TOPIC=c; go('practice'); },
-  closeGazette(){ readerFull(false); const back=LEG&&LEG.from; LEG=null; KEEP_PR=back==='practice'; go(back||'legal'); }, openLaw,
+  closeGazette(){ readerFull(false); const back=LEG&&LEG.from; LEG=null; KEEP_PR=back==='practice'; backTo(back||'legal'); }, openLaw,
   printFamily(){ printSheet('signs',document.getElementById('revFam').value); } });
 
 // external links

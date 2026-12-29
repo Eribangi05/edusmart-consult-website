@@ -227,6 +227,23 @@
       ready: three.filter(function (e) { return e.passed; }).length >= 2, passed: h.some(function (e) { return e.passed; }), quiet: now - last > 14 * DAY };
   }
 
+  /* ---------- milestones: only what was learned. Nothing for speed, streaks or time spent, so there is no reason to rush ---------- */
+  function milestones(x) {
+    var qs = x.questions.filter(usable), st = x.qstats || {}, book = x.book || {}, sims = x.sims || [], cards = x.cards || {}, by = {};
+    var seen = 0, known = 0, fixed = 0;
+    qs.forEach(function (q) {
+      var s = st[q.id], c = by[q.category] = by[q.category] || { n: 0, seen: 0 }; c.n++; if (!s || !s.seen) return;
+      seen++; c.seen++; if ((s.box | 0) >= 2) { known++; if (s.wrong > 0) fixed++; }
+    });
+    var cats = Object.keys(by), full = function (r) { return !!r && !!r.best && r.best[1] > 0 && r.best[0] === r.best[1]; }, out = [], add = function (id, n, of) { if (of > 0) out.push({ id: id, n: Math.min(n, of), of: of }); };
+    add('start', seen, Math.min(10, qs.length)); add('topics', cats.filter(function (c) { return by[c].seen >= Math.min(5, by[c].n); }).length, cats.length); add('fixed', fixed, 10);
+    add('pass', (x.history || []).some(function (h) { return h.passed; }) ? 1 : 0, 1);
+    add('sims', sims.filter(function (s) { return book[s.id]; }).length, sims.length); add('safe', sims.filter(function (s) { return full(book[s.id]); }).length, sims.length);
+    add('signs', Object.keys(cards).filter(function (k) { return cards[k][0] >= 3; }).length, x.signs || 0);
+    add('half', known, Math.ceil(qs.length / 2)); add('known', known, qs.length);
+    return out;
+  }
+
   /* ---------- search in three languages: accents, capitals and apostrophes do not matter ---------- */
   function fold(v) { return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
   /** items: [{ head, body }] already folded. Every word must be found; a match in the head counts more. */
@@ -265,7 +282,7 @@
       out.sims[k] = { n: num(x.n), t: num(x.t), last: two(x.last), best: two(x.best) || two(x.last), miss: (Array.isArray(x.miss) ? x.miss : []).map(num).slice(0, 30), ok: num(x.ok), all: num(x.all), hf: num(x.hf), ha: num(x.ha) };
     }); }
     if (isObj(p.marks)) { out.marks = {}; Object.keys(p.marks).forEach(function (k) { if (/^[\w.-]{1,40}$/.test(k) && num(p.marks[k])) out.marks[k] = p.marks[k]; }); }
-    if (isObj(p.assignment) && Array.isArray(p.assignment.cats)) out.assignment = { cats: p.assignment.cats.filter(function (c) { return /^\w{1,30}$/.test(c); }), note: str(p.assignment.note), date: num(p.assignment.date), by: str(p.assignment.by, 80) };
+    if (isObj(p.assignment) && Array.isArray(p.assignment.cats)) out.assignment = { cats: p.assignment.cats.filter(function (c) { return /^\w{1,30}$/.test(c); }), sims: (Array.isArray(p.assignment.sims) ? p.assignment.sims : []).filter(function (c) { return /^\w{1,30}$/.test(c); }).slice(0, 40), note: str(p.assignment.note), date: num(p.assignment.date), by: str(p.assignment.by, 80) };
     return out;
   }
   /** { ok, data } with only known, safe fields, or { ok:false, reason }. Nothing is changed on the device by this check. */
@@ -287,5 +304,5 @@
 
   return { EXAM_SIZE: EXAM_SIZE, PASS_MARK: PASS_MARK, EXAM_MS: EXAM_MS, shuffle: shuffle, refersToLetters: refersToLetters, isClosing: isClosing, orderOptions: orderOptions, usable: usable,
     newExam: newExam, reviveExam: reviveExam, packExam: packExam, scoreExam: scoreExam, norm: norm, record: record, mergeStat: mergeStat, mergeHistory: mergeHistory, mergeProgress: mergeProgress,
-    dueAt: dueAt, isMistake: isMistake, pick: pick, readiness: readiness, topics: topics, weakTopics: weakTopics, plan: plan, overview: overview, fold: fold, find: find, checkBackup: checkBackup };
+    dueAt: dueAt, isMistake: isMistake, pick: pick, readiness: readiness, topics: topics, weakTopics: weakTopics, plan: plan, overview: overview, milestones: milestones, fold: fold, find: find, checkBackup: checkBackup };
 });

@@ -425,3 +425,30 @@ body.rd-full #reader { position: fixed; inset: 0; z-index: 140; background: var(
 /* lessons: the law behind them */
 .ls-law { display: grid; gap: 16px; margin-bottom: 16px; } .ls-law blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--accent, #2f62e6); } .ls-advice { margin: 14px 0; }
 .la-sim .sm-svg, .la-sim canvas { width: 100%; height: 100%; display: block; }
+
+/* what the teacher gave, milestones, review status */
+.asg{margin-top:16px;border-left:4px solid var(--gold)}
+.asg h2{font-size:1rem;margin:0 0 6px}.asg p{margin:4px 0}
+.asg-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--border)}
+.asg-r span{min-width:0}.asg-r small{display:block;color:var(--muted)}
+.asg-r .btn{flex:none}
+.asg-d{margin-top:14px;border:1px solid var(--border);border-radius:12px;padding:0 12px}
+.asg-d summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+#asgSims{margin-bottom:10px}
+.asg-d summary::after{content:'▾';margin-left:auto}.asg-d[open] summary::after{content:'▴'}
+label:has(>.asgChk){min-height:44px}
+.asg-s{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 2px;border-top:1px solid var(--border);cursor:pointer}
+.asg-s input{width:20px;height:20px;flex:none}.asg-s b{font-weight:600;font-size:.9rem}.asg-s small{display:block;color:var(--muted)}
+.stones ul{list-style:none;margin:8px 0 0;padding:4px 16px;display:grid;column-gap:32px}
+@media(min-width:900px){.stones ul{grid-template-columns:1fr 1fr}}
+.stones li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--border)}
+.stones li:last-child{border-bottom:0}.stones li b{font-weight:600}.stones li em{font-style:normal;color:var(--muted);font-size:.85rem}
+.stones li.ok em{color:var(--green);font-weight:700}
+.stones li .bar{grid-column:2/-1;display:block}.stones li .bar i{display:block}
+.st-grid{display:grid;gap:14px;margin:14px 0}
+@media(min-width:760px){.st-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:1180px){.st-grid{grid-template-columns:repeat(3,1fr)}}
+.st-page>.row{margin-top:14px}
+.st-box h2{font-size:1rem;margin:0 0 6px}
+.st-page dl{margin:0}.st-page dl div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--border)}
+.st-page dd{margin:0;font-weight:700;text-align:right}

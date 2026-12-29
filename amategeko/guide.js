@@ -140,7 +140,51 @@
     }).join('') : '<p class="muted">' + t('no_reports') + '</p>') + (done ? '<p class="muted">' + L('Ibyasuzumwe: ', 'Resolved: ', 'Traités : ') + done + ' <button type="button" class="btn sm ghost" ' + act('reportClear') + '>' + L('Siba ibyasuzumwe', 'Delete resolved ones', 'Supprimer les traités') + '</button></p>' : '');
   }
 
-  window.Guide = { plan: planHtml, steps: steps, words: words, reason: reason, why: why, search: search, report: report, reports: reportsHtml, reasonName: reasonName,
+  /* ---------- milestones: what has been learned, never speed, streaks or time spent ---------- */
+  var STONE = {
+    start: ['🎯', 'Gusubiza ibibazo 10 bya mbere', 'Answer your first 10 questions', 'Répondre à vos 10 premières questions'],
+    topics: ['📚', 'Kugerageza amasomo yose', 'Practise every topic', 'S’exercer sur tous les thèmes'],
+    fixed: ['↻', 'Gukosora ibibazo 10 wari wibeshyeho', 'Put right 10 questions you had missed', 'Corriger 10 questions manquées'],
+    half: ['📈', 'Kumenya neza kimwe cya kabiri cy’ibibazo', 'Know half of the questions well', 'Bien connaître la moitié des questions'],
+    known: ['🏁', 'Kumenya neza ibibazo byose', 'Know all the questions well', 'Bien connaître toutes les questions'],
+    signs: ['🚸', 'Kumenya ibyapa byose ku makarita', 'Know every sign on the cards', 'Connaître tous les panneaux (cartes)'],
+    pass: ['📝', 'Gutsinda ikizamini cy’imyitozo cya mbere', 'Pass a first practice exam', 'Réussir un premier examen blanc'],
+    sims: ['🛞', 'Gukora imyitozo yose yo mu muhanda', 'Try every road simulation', 'Essayer toutes les simulations'],
+    safe: ['🛡', 'Gufata ibyemezo bikwiye byose muri buri mwitozo', 'Make every right decision in each simulation', 'Prendre toutes les bonnes décisions dans chaque simulation']
+  };
+  function milestones() {
+    if (!SimView.data()) SimView.load(function () { var b = document.getElementById('stones'); if (b) b.outerHTML = milestones(); });
+    var list = Engine.milestones({ questions: DB.questions, qstats: S.qstats, history: S.history, cards: sess().cards, signs: DB.signs.length, sims: sims(), book: book() });
+    var got = list.filter(function (m) { return m.n >= m.of; }), next = list.filter(function (m) { return m.n < m.of; }).sort(function (a, b) { return b.n / b.of - a.n / a.of; });
+    var name = function (m) { var x = STONE[m.id]; return L(x[1], x[2], x[3]); };
+    return '<section id="stones" class="stones"><h2 class="section-title">' + L('Intambwe zo kwiga', 'Learning milestones', 'Étapes d’apprentissage') + ' (' + got.length + '/' + list.length + ')</h2><p class="muted">' + L('Zerekana ibyo umaze kumenya. Kwihuta nta cyo byongera.', 'They show what you have learned. Going fast does not count.', 'Elles montrent ce que vous avez appris. La vitesse ne compte pas.') + '</p><ul class="card">' +
+      got.map(function (m) { return '<li class="ok"><span aria-hidden="true">' + STONE[m.id][0] + '</span><b>' + name(m) + '</b><em>✓ ' + L('Wabigezeho', 'Reached', 'Atteinte') + '</em></li>'; }).join('') +
+      next.map(function (m) { return '<li><span aria-hidden="true">' + STONE[m.id][0] + '</span><b>' + name(m) + '</b><em>' + m.n + '/' + m.of + '</em><i class="bar"><i style="width:' + Math.floor(m.n / m.of * 100) + '%"></i></i></li>'; }).join('') + '</ul></section>';
+  }
+
+  /* ---------- what has been checked, and what still waits for a qualified person ---------- */
+  function status() {
+    if (!SimView.data()) SimView.load(function () { if (current === 'status') status(); });
+    var q = DB.questions, held = q.filter(function (x) { return x.review && x.review.status === 'hold'; }), open = q.filter(function (x) { return held.indexOf(x) < 0; }), based = open.filter(function (x) { return x.ref || x.sign; });
+    var les = DB.lessons || [], docs = DB.gazette || [], rounds = [].concat.apply([], sims().map(function (s) { return s.rounds; })), legal = rounds.filter(function (r) { return r.status === 'legal'; });
+    var of = function (k) { return docs.filter(function (g) { return g.status === k; }).length; };
+    var box = function (ic, h, n, rows) { return '<article class="card st-box"><h2><span aria-hidden="true">' + ic + '</span> ' + h.charAt(0).toUpperCase() + h.slice(1) + ' <span class="muted">(' + n + ')</span></h2><dl>' + rows.filter(function (r) { return r[1]; }).map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>'; }).join('') + '</dl></article>'; };
+    var nobody = L('Nta we urabikora', 'Nobody yet', 'Personne pour l’instant');
+    view().innerHTML = '<div class="st-page"><p class="lead">' + L('Hano turakubwira ibyo twagereranyije n’inyandiko z’amategeko, n’ibigitegereje umuntu ubifitiye ububasha.', 'This page says what we have compared with the legal texts, and what still waits for a qualified person.', 'Cette page indique ce que nous avons comparé aux textes de loi et ce qui attend encore une personne qualifiée.') + '</p>' +
+      '<div class="card note-card"><b>' + L('Abagomba gusuzuma', 'Who must check it', 'Qui doit relire') + '</b><dl class="st-who">' +
+      [[L('Umunyamategeko w’umuhanda', 'Road law expert', 'Juriste en droit routier')], [L('Umwarimu wo gutwara', 'Driving instructor', 'Moniteur de conduite')], [L('Umusomyi w’Ikinyarwanda', 'Kinyarwanda reader', 'Relecteur de kinyarwanda')]].map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + nobody + '</dd></div>'; }).join('') +
+      '</dl><p>' + L('Iyi porogaramu ntiyemejwe na Polisi cyangwa urundi rwego rwa Leta.', 'This app is not approved by the Police or any other public body.', 'Cette application n’est approuvée ni par la Police ni par un autre organisme public.') + '</p></div><div class="st-grid">' +
+      box('🎯', t('questions'), q.length, [[L('Bifite ingingo y’Iteka 85/01 cyangwa icyapa bishingiyeho', 'Linked to an article of Decree 85/01 or to a sign', 'Liées à un article de l’arrêté 85/01 ou à un panneau'), based.length], [L('Tutarabonera ingingo', 'No article found yet', 'Sans article trouvé'), open.length - based.length], [L('Bihagaritswe, ntibikoreshwa mu kizamini', 'On hold, never used in an exam', 'Suspendues, jamais utilisées en examen'), held.length]]) +
+      box('🚸', t('signs'), DB.signs.length, [[L('Ibisobanuro byagereranyijwe n’Iteka 85/01', 'Meanings compared with Decree 85/01', 'Significations comparées à l’arrêté 85/01'), DB.signs.length], [L('Amashusho yasuzumwe n’umuntu ubifitiye ububasha', 'Pictures checked by a qualified person', 'Images vérifiées par une personne qualifiée'), nobody]]) +
+      box('📚', t('lessons'), les.length, [[L('Byerekana amagambo y’itegeko', 'Show the words of the law', 'Citent le texte de loi'), les.filter(function (l) { return l.law; }).length], [L('Ni inama z’umutekano gusa', 'Safety advice only', 'Conseils de sécurité seulement'), les.filter(function (l) { return l.advice; }).length]]) +
+      (rounds.length ? box('🛞', t('sim'), rounds.length, [[L('Bishingiye ku itegeko', 'Based on the law', 'Fondées sur la loi'), legal.length], [L('Ni inama z’umutekano cyangwa imibare', 'Safety advice or calculation', 'Conseils de sécurité ou calcul'), rounds.length - legal.length]]) : '') +
+      box('🛣', t('diagrams'), Diagrams.list.length, [[L('Byerekana ingingo bishingiyeho', 'Name the article they rest on', 'Indiquent leur article'), Diagrams.list.length]]) +
+      box('⚖️', t('legal'), docs.length, ['in_force', 'review', 'unofficial'].map(function (k) { return [loc(LIB_STATUS[k].t), of(k)]; })) +
+      '</div><p class="muted">' + L('Kugereranya byakozwe n’abakora porogaramu. Ntibisimbura isuzuma ry’umunyamategeko.', 'The comparisons were made by the makers of the app. They do not replace a lawyer’s review.', 'Les comparaisons ont été faites par les auteurs de l’application. Elles ne remplacent pas l’avis d’un juriste.') + '</p>' +
+      '<div class="row"><button type="button" class="btn" ' + act('report', 'app', '') + '>⚠ ' + L('Menyesha ikosa', 'Report a mistake', 'Signaler une erreur') + '</button><button type="button" class="btn ghost" ' + act('go', 'legal') + '>⚖️ ' + t('legal') + '</button></div></div>';
+  }
+
+  window.Guide = { milestones: milestones, status: status, plan: planHtml, steps: steps, words: words, reason: reason, why: why, search: search, report: report, reports: reportsHtml, reasonName: reasonName,
     actions: {
       lessonOf: lessonOf, planSigns: planSigns, planSignsGo: planSignsGo, openQuestion: openQuestion, report: function (kind, id) { closeModal(); report(kind, id); },
       searchFor: function (x) { Q = x; ALL = null; search(); }, searchAll: function (k) { ALL = k; results(); },

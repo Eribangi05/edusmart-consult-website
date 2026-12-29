@@ -288,3 +288,32 @@ test('simulator: brake laboratory, assessment, challenge, and never during an ex
   await sim(p, 'mix', 'test'); assert.match(await p.innerText('.sm-dots'), /1\/10/); assert.equal(await p.locator('#smHint').count(), 0); await sim(p, 'mix', 'challenge'); assert.match(await p.innerText('.sm-dots'), /1\/8/); assert.equal(await p.locator('#smAgain:visible').count(), 0);
   await go(p, 'exam'); await p.click('#exStart'); await sim(p, 'open', 'priority', 'guided'); assert.equal(await p.locator('#smAsk').count(), 0); assert.ok(await p.evaluate(() => EX && !EX.done)); assert.deepEqual(p.problems, []); await c.close();
 });
+test('a teacher gives a simulation; the learner sees it, does it, and the teacher sees that it is done', async () => {
+  const { c, p } = await signedUp(); const PH = '0788000001';
+  await p.evaluate(() => new Promise((ok) => SimView.load(ok)));
+  await p.evaluate((x) => { S.role = 'owner'; go('dashboard'); candidateDetail(x); }, PH);
+  await p.click('.asg-d summary'); await p.check('.asgSim[value=parking]'); await p.fill('#asgNote', 'Before Friday'); await p.click('[data-do=assignDrill]');
+  assert.match(await p.innerText('#dbRows'), /0\/1/); assert.deepEqual(await p.evaluate((x) => S.progress[x].assignment.sims, PH), ['parking']);
+  await p.evaluate(() => { S.role = 'candidate'; go('home'); }); assert.match(await p.innerText('#asgBox'), /Before Friday/); assert.ok(await fits(p));
+  await p.click('#asgBox [data-do=sim]'); assert.equal(await p.evaluate(() => current), 'sim');
+  await p.evaluate((x) => { const r = S.progress[x]; r.sims = { parking: { t: Date.now() + 5, n: 1, last: [3, 4], best: [3, 4], miss: [1], ok: 3, all: 4 } }; go('home'); }, PH); assert.match(await p.innerText('#asgBox'), /You have finished/);
+  await p.evaluate((x) => { S.role = 'owner'; go('dashboard'); candidateDetail(x); }, PH); assert.match(await p.innerText('.asg-s:has([value=parking])'), /done.*3 of 4/s);
+  const at = await p.evaluate((x) => S.progress[x].assignment.date, PH); await p.fill('#asgNote', 'Well done'); await p.click('[data-do=assignDrill]'); assert.equal(await p.evaluate((x) => S.progress[x].assignment.date, PH), at, 'a new note does not undo the work');
+  assert.match(await p.innerText('#dbRows'), /1\/1/); assert.deepEqual(p.problems, []); await c.close();
+});
+test('milestones and the review status page tell the truth in three languages', async () => {
+  const { c, p } = await signedUp();
+  await p.evaluate(() => { DB.questions.slice(0, 10).forEach((q) => recordAnswer(q.id, true)); go('progress'); }); await p.waitForFunction(() => document.querySelectorAll('#stones li').length === 9);
+  assert.match(await p.innerText('#stones li.ok'), /first 10 questions/); assert.equal(await p.locator('#stones li.ok').count(), 1);
+  for (const l of ['rw', 'en', 'fr']) { await p.evaluate((x) => { S.lang = x; go('status'); }, l); await p.waitForFunction(() => document.querySelectorAll('.st-box').length === 6); assert.ok(await fits(p)); assert.doesNotMatch(await p.innerText('#view'), /undefined|NaN/); }
+  const sum = await p.evaluate(() => { const q = [...document.querySelectorAll('.st-box')][0]; return [[...q.querySelectorAll('dd')].reduce((a, d) => a + +d.textContent, 0), DB.questions.length]; }); assert.equal(sum[0], sum[1]);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('lessons: the law it rests on, the diagram, the simulation, and back to the same lesson', async () => {
+  const { c, p } = await signedUp(); await go(p, 'lessons'); await p.evaluate(() => new Promise((ok) => SimView.load(ok)));
+  const n = await p.evaluate(() => window.__lessonList.findIndex((l) => l.dg && l.law)); assert.ok(n >= 0);
+  const title = await p.evaluate((i) => { openLesson(i); return document.querySelector('.ls-h h1').textContent; }, n); assert.ok(await p.isVisible('.ls-law'));
+  await p.click('#view [data-do=openDiagram]'); await p.click('[data-do=closeDiagram] >> nth=0'); assert.equal(await p.innerText('.ls-h h1'), title);
+  await p.click('.ls-law [data-do=openLaw] >> nth=0'); await p.click('[data-do=closeGazette] >> nth=0'); assert.equal(await p.innerText('.ls-h h1'), title);
+  assert.deepEqual(p.problems, []); await c.close();
+});
