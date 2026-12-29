@@ -40,6 +40,12 @@ test('every screen opens in three languages on a phone, with no error and no sid
       assert.ok(!/undefined|\[object|NaN/.test(await p.innerText('#view')), 'stray text: ' + lang + ' ' + k);
     }
   }
+  // Phones differ in their letters: the same screens must also fit when every letter takes more room.
+  await p.addStyleTag({ content: 'body, button, input, select { letter-spacing: .08em !important }' });
+  for (const lang of ['rw', 'en', 'fr']) {
+    await p.evaluate((l) => { S.lang = l; buildNav(); }, lang);
+    for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); assert.ok(await fits(p), 'too wide with wide letters: ' + lang + ' ' + k); }
+  }
   assert.deepEqual(p.problems, []); await c.close();
 });
 test('exam: answers survive a reload, blank answers are pointed out, and it is marked once', async () => {

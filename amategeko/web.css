@@ -115,6 +115,9 @@ a.btn { text-decoration: none; }
 .sheet-table th, .sheet-table td { border: 1px solid #d7deec; padding: 5px 7px; text-align: left; } .sheet-table th { background: #eef2fb; }
 .sheet-h2 { font-size: 15px; margin: 14px 0 6px; color: #12276b; }
 
+/* a long word must break inside its card, not push the page sideways on phones with wider letters */
+.grid > *, .signs-grid > * { min-width: 0; overflow-wrap: anywhere; }
+
 /* ---------- keyboard and touch ---------- */
 button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid #ffb020; outline-offset: 2px; }
 @media (pointer: coarse) {

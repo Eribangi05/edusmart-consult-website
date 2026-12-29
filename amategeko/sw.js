@@ -1,7 +1,7 @@
 /* Keeps Amategeko y'Umuhanda on the device so it opens without internet. VERSION, ASSETS and FILES are written by tools/amategeko/stamp.py.
    Only this app's own caches are touched. Calls to the cloud server are never stored. */
-var VERSION = '033cb8d8c2', ASSETS = 'amg-assets-fa3c851d7b';
-var FILES = ["./", "index.html", "styles.css?v=033cb8d8c2", "web.css?v=033cb8d8c2", "icons.css?v=033cb8d8c2", "icons.js?v=033cb8d8c2", "web-shim.js?v=033cb8d8c2", "cloud.js?v=033cb8d8c2", "engine.js?v=033cb8d8c2", "reader.js?v=033cb8d8c2", "boot.js?v=033cb8d8c2", "app.js?v=033cb8d8c2", "manifest.webmanifest", "data/questions.json", "data/signs.json", "data/glossary.json", "data/lessons.json", "data/gazette.json", "data/meta.json", "assets/icons/appicon.png", "assets/icons/app-192.png"];
+var VERSION = 'f9fa5d92e8', ASSETS = 'amg-assets-fa3c851d7b';
+var FILES = ["./", "index.html", "styles.css?v=f9fa5d92e8", "web.css?v=f9fa5d92e8", "icons.css?v=f9fa5d92e8", "icons.js?v=f9fa5d92e8", "web-shim.js?v=f9fa5d92e8", "cloud.js?v=f9fa5d92e8", "engine.js?v=f9fa5d92e8", "reader.js?v=f9fa5d92e8", "boot.js?v=f9fa5d92e8", "app.js?v=f9fa5d92e8", "manifest.webmanifest", "data/questions.json", "data/signs.json", "data/glossary.json", "data/lessons.json", "data/gazette.json", "data/meta.json", "assets/icons/appicon.png", "assets/icons/app-192.png"];
 var CORE = 'amg-core-' + VERSION;
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CORE).then(function (c) { return c.addAll(FILES.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
