@@ -87,9 +87,9 @@ test('every diagram quotes words that are really on the page it names, and says 
 const SIM_DIR = path.join(__dirname, '../../amategeko/');
 const sims = () => JSON.parse(fs.readFileSync(SIM_DIR + 'data/sims.json', 'utf8')).sims;
 const simEngine = () => { const window = {}; new Function('window', 'document', fs.readFileSync(SIM_DIR + 'sim.js', 'utf8'))(window, {}); return window.Sim; };
-test('simulator: ten scenarios, complete in three languages, each decision with a hint, reasons and one right answer', () => {
+test('simulator: seventeen scenarios, complete in three languages, each decision with a hint, reasons and one right answer', () => {
   const list = sims(), full = (x, where) => { for (const l of ['rw', 'en', 'fr']) assert.ok(x && x[l] && x[l].trim(), where + ' ' + l); };
-  assert.equal(list.length, 10); assert.equal(new Set(list.map((s) => s.id)).size, 10);
+  assert.equal(list.length, 17); assert.equal(new Set(list.map((s) => s.id)).size, 17);
   for (const s of list) {
     full(s.title, s.id); full(s.goal, s.id); assert.ok([1, 2, 3].includes(s.lvl)); assert.ok(s.rounds.length >= 3, s.id);
     s.rounds.forEach((r, i) => {

@@ -164,7 +164,9 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; font-weight: 700; text-w
 .dg-item { font: inherit; color: inherit; text-align: left; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 0 0 14px; overflow: hidden; cursor: pointer; display: grid; min-width: 0; } .dg-item:hover { border-color: var(--blue-500); } .dg-item b { margin: 12px 14px 0; font-weight: 600; } .dg-item .muted { margin: 0 14px; font-size: 13px; }
 .dg { display: block; width: 100%; height: auto; } .dg-path { visibility: hidden; }
 .dg-brake, .dg-L, .dg-R { visibility: hidden; } .is-brake .dg-brake { visibility: visible; }
-.is-L .dg-L, .is-R .dg-R { visibility: visible; animation: dg-blink .7s steps(2, jump-none) infinite; } @keyframes dg-blink { from { opacity: 1; } to { opacity: .1; } }
+.is-L .dg-L, .is-R .dg-R { visibility: visible; animation: dg-blink .7s steps(2, jump-none) infinite; } 
+.dg-siren { animation: dg-blink .5s steps(2, jump-none) infinite; } @media (prefers-reduced-motion: reduce) { .dg-siren { animation: none; } }
+@keyframes dg-blink { from { opacity: 1; } to { opacity: .1; } }
 .lp { fill: #38425a; } [data-light=r] .lp.r { fill: #ff4848; } [data-light=y] .lp.y { fill: #ffc21a; } [data-light=g] .lp.g { fill: #2fd07a; }
 .dg-view { max-width: 1040px; margin: 0 auto; } .dg-view h1 { font-size: 24px; margin: 14px 0; }
 .dg-cols { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }

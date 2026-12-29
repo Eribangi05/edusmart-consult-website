@@ -58,7 +58,7 @@
     if (kind === 'test') list = DATA.sims.map(function (s) { return { s: s, r: s.rounds.some(hazard) ? s.rounds[1] : pick(s.rounds) }; });
     else {
       var pool = []; DATA.sims.forEach(function (s) { s.rounds.forEach(function (r, n) { if (!hazard(r)) pool.push({ s: s, r: r, w: ((b[s.id] || {}).miss || []).indexOf(n) >= 0 ? 9 : s.lvl + Math.random() * 1.5 }); }); });
-      list = pool.sort(function (x, y) { return y.w - x.w; }).slice(0, 7).map(function (x) { return { s: x.s, r: x.r }; }); var h = DATA.sims.find(function (s) { return s.rounds.some(hazard); }); list.push({ s: h, r: h.rounds[2] });
+      list = pool.sort(function (x, y) { return y.w - x.w; }).slice(0, 7).map(function (x) { return { s: x.s, r: x.r }; }); var h = pick(DATA.sims.filter(function (s) { return s.rounds.some(hazard); })); list.push({ s: h, r: h.rounds[2] });
     }
     start({ key: '_' + kind, mode: 'solo', once: kind === 'challenge', list: list, title: kind === 'test' ? { rw: 'Isuzuma', en: 'Assessment', fr: 'Évaluation' } : { rw: 'Umwitozo ukomeye', en: 'Challenge', fr: 'Défi' } });
   }
