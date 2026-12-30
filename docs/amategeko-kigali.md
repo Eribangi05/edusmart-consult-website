@@ -10,7 +10,7 @@ Area: Kimihurura, KCC, Gishushu and Kisimenti, 3.0 x 1.8 km. Origin longitude 30
 | Road widths, lane lines, kerbs, footpaths, medians | From the road class and photographs of Kigali | Estimate |
 | Speed limit shown on a street | The open map, only where it gives one | From the open map: the sign in the real street decides |
 | Zebra crossings, signs, lamps, trees, borders, walls, gates | Placed by rule in the manner of the photographs | Invented for training |
-| Height, colour and windows of houses | Chosen by rule where the map says nothing | Invented for training |
+| Height, colour and windows of houses | Chosen by rule where the map says nothing (see Ordinary buildings) | Invented for training |
 | Kigali Convention Centre, Radisson, KCC roundabout garden, KBC, Kigali Heights, Parliament | Outline and place from the map; own models, no logos (see Landmarks) | Approximation |
 | Simba | Place from the map; simple shape, no logo | Approximation |
 | Direction round a roundabout | Counter-clockwise where the map lacks it | Follows the rule of the road |
@@ -50,6 +50,24 @@ Six places have a model of their own: `landmarks.js` (where, how high, what must
 | Parliament (`parliament`) | Outline, ground, 5 floors | The whole facade, roof and entrance: we had no photograph |
 
 No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
+
+## Ordinary buildings
+`houses.js` draws every building that is not a landmark; the pieces of wall come from `assets/world/facades.webp`, modelled and rendered in Blender.
+
+| Part | Source | Label |
+|---|---|---|
+| Place and outline of a building | Overture Maps (ODbL) | From the open map |
+| Number of floors | The map where it gives one; else a rule by size and road. Along main roads some low, large buildings get one or two floors more | Mostly invented |
+| Kind (house, shops, flats, offices, shed, building site), windows, doors, balconies, roofs, colours | Chosen by rule from the style of the file, size, floors and nearness to a road, in the manner of photographs of Kigali. The same place always gets the same building | Invented |
+| Sign boards | IDUKA, RESITORA, FARUMASI, KOGOSHA or no word. No names of real businesses | Invented |
+| Paved places before shops, water tanks, aerials, air conditioners, water heaters | By rule | Invented |
+
+A real building therefore stands where it should but does not look like itself. What sticks out of a wall (balcony, awning, steps, posts) cannot be hit; the outline for collisions is still that of the map. Balconies are at most 1 m deep and awnings 1.25 m, only on the side of the nearest road, and only where the ground before them is free.
+
+The cells of the picture are 3.2 x 3.1 m (one bay, one storey), 240 pixels with 8 pixels of the neighbouring bay all round. `KIT` in `houses.js` says which cell is used where; its numbers are the order of `KIT` in the script. `facades-mask.webp`: red takes the wall colour, green is glass (reflection, and light at night), blue is paint of doors and shutters. While the pictures are missing the walls show the simpler computed windows.
+
+To make the pictures again (about 20 minutes on two processor threads; it can be split):
+`python tools/amategeko/models/world_facades.py render 0 28`, `... render 28 56`, `... sheet`, then `stamp.py`. Needs Python with bpy 4.5, numpy, Pillow; photographs were looked at, none is used in a picture.
 
 ## Making it again
 `tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`; `tools/amategeko/models/world_plants.py` (Blender) draws `plants.webp`. Then `stamp.py`. The world files are fetched when the drive is first opened, then kept on the device.
