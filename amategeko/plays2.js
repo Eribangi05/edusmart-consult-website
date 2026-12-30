@@ -48,7 +48,7 @@
 
   /* ========== 17. choose the lane with the right answer (question bank) ========== */
   var LANES = ['A', 'B', 'C'], AT = [-3.5, 0, 3.5];
-  function gate(o, more) { return K.drive(Object.assign({ half: 5.25, centre: 'three', side: [[0, 0], [600, 0]], cam: [[0, 0], [600, 0]], env: 'city', seed: 7 }, more), [Object.assign({ id: 'g', k: 'gantry', at: AT, names: LANES, x: 0, z: 23 }, o)]); }
+  function gate(o, more) { return K.drive(Object.assign({ half: 5.25, centre: 'three', side: [[0, 0], [600, 0]], cam: [[0, 0], [600, 0]], env: 'city', seed: 7 }, more), [Object.assign({ id: 'g', k: 'gantry', at: AT, names: LANES, x: 0, z: 23 }, o)], { view3: 'front' }); }
   P.add({
     id: 'lanes', ic: '🛤', n: 10, cats: ['rusange'], claims: K.claims, title: ['Hitamo igisate gikwiye', 'Choose the right lane', 'Choisissez la bonne voie'], goal: ['Igisubizo cy’ukuri kiri hejuru y’igisate kimwe. Ganisha imodoka yawe munsi yacyo.', 'The right answer hangs over one lane. Steer your car under it.', 'La bonne réponse est au-dessus d’une voie. Conduisez-y votre voiture.'],
     thumb: function () { return K.live('lanes'); }, scene: function () { return gate({}); },

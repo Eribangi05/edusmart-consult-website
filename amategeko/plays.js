@@ -428,7 +428,7 @@
     var far = r.on === 'y' && r.ans === 'stop' ? 4 : 0, near = r.near ? -.9 : 0, k = far || near, o = [{ id: 'l', k: 'light', on: r.on, arrow: r.arrow, size: 1.3, x: far ? 4.4 : 4, z: 7.4 + k }];
     if (r.walk) o.push({ id: 'w', k: 'light', walk: 1, on: 'r', size: 1.1, x: -.9, z: 8.6 }, { id: 'p', k: 'ped', c: 'red', still: 1, x: -1.7, z: 8.8 });
     if (r.right) o.push({ id: 'c', k: 'carside', c: 'orange', x: 6.6, z: 10.6 }); if (stillness()) o[0].lit = 1;
-    return drive({ f: 400, cross: [9.4 + k, 3.2], stop: r.near ? 3.85 : 5.2 + k, sig: r.go === 'right' ? 'R' : '', seed: 9, you: r.go === 'right' ? L('Iburyo →', 'Right →', 'À droite →') : r.go === 'ahead' ? L('Imbere ↑', 'Ahead ↑', 'Tout droit ↑') : '' }, o);
+    return drive({ f: 400, cross: [9.4 + k, 3.2], stop: r.near ? 3.85 : 5.2 + k, sig: r.go === 'right' ? 'R' : '', seed: 9, you: r.go === 'right' ? L('Iburyo →', 'Right →', 'À droite →') : r.go === 'ahead' ? L('Imbere ↑', 'Ahead ↑', 'Tout droit ↑') : '' }, o, { view3: 'front' });
   }
   var RY = "itara ry'umuhondo: birabujijwe gutambuka umurongo wo guhagarara umwanya muto", ARR = "uturangacyerekezo tuvuga uburenganzira bwo gukomeza urugendo gusa mu byerekezo byerekanwa n'utwo turangacyerekezo";
   var ME = ['Ni wowe utwaye imodoka. Ukora iki?', 'You are the driver. What do you do?', 'Vous êtes au volant. Que faites-vous ?'], NEXT = ['Hagiye gukurikiraho irihe bara?', 'Which colour comes next?', 'Quelle couleur vient ensuite ?'];
@@ -465,7 +465,7 @@
     if (pass || k === 'short') { o.centre = k; } if (k === 'cruise') o.centre = 'dash'; if (pass) list.push({ id: 't', k: 'tractor', m: [[0, 1.75, 13], [600, 1.75, 3613]] });
     if (k === 'yellow') { o.edge = 'yellow'; o.env = 'city'; } if (k === 'zebra') { o.zebra = 19; o.env = 'city'; } if (k === 'bike') o.bike = 17; if (k === 'give') o.give = 17.6; if (k === 'arrow') { o.arrow = 16.6; o.stop = 22.4; }
     if (k === 'stop') { o.stop = 18; list.push({ id: 's', k: 'sign', code: 'SIGN_B_2a', x: 4.5, z: 19.5 }); }
-    return drive(o, list);
+    return drive(o, list, { view3: 'front' });
   }
   var YES = ['Yego, ndashobora kuwurenga', 'Yes, I may cross it', 'Oui, je peux la franchir'], NO = ['Oya, birabujijwe', 'No, it is forbidden', 'Non, c’est interdit'], OVER = ['Imbere hari imashini igenda buhoro kandi hakurya nta wuza. Warenga umurongo wo hagati ukayinyuraho?', 'A slow tractor is ahead and nobody is coming. May you cross the centre line to overtake it?', 'Un tracteur lent est devant et personne n’arrive. Pouvez-vous franchir la ligne centrale pour le dépasser ?'], WHAT = ['Iki kimenyetso cyo mu muhanda kivuga iki?', 'What does this road marking mean?', 'Que signifie ce marquage ?'], NEARER = 'umuyobozi agomba kwita gusa ku murongo urushijeho kumwegera';
   var MARKS = [
