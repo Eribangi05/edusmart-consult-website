@@ -119,7 +119,7 @@
       cs.lastSync = Date.now(); suppress = true;
       return persist().then(function () { suppress = false; if (touched && pass < 3) return round(); });
     }
-    return round().then(function () { say('ok'); refreshCard(); })
+    return round().then(function () { say('ok'); refreshCard(); if (window.People) People.synced(); })
       .catch(function (e) {
         suppress = false;
         if (e && e.signedOut) { say('error', e.msg || loc({ rw: 'Wasohotse. Ongera winjire.', en: 'You were signed out. Sign in again.', fr: 'Déconnecté. Reconnectez-vous.' })); refreshCard(); return; }
@@ -147,8 +147,8 @@
     return call('POST', '/login', { phone: phone, pin: pin, device: deviceId(), label: navigator.platform || 'device', platform: window.AMG_PLATFORM || 'web' }, false)
       .then(function (j) { if (!j.ok) return j; return link(j, phone, pin).then(function () { return j; }); });
   }
-  function register(phone, name, pin) {
-    return call('POST', '/register', { phone: phone, name: name, pin: pin, device: deviceId(), label: navigator.platform || 'device', platform: window.AMG_PLATFORM || 'web' }, false)
+  function register(phone, name, pin, extra) {
+    return call('POST', '/register', Object.assign({ phone: phone, name: name, pin: pin, device: deviceId(), label: navigator.platform || 'device', platform: window.AMG_PLATFORM || 'web' }, extra), false)
       .then(function (j) { if (!j.ok) return j; return link(j, phone, pin).then(function () { return j; }); });
   }
   function signOut() {
@@ -227,10 +227,10 @@
     var acct = function (create) {
       err('');
       var phone = q('cloudPhone').value.trim(), pin = q('cloudPin').value;
-      if (!/^\d{10}$/.test(phone.replace(/\D/g, '')) && !/^\+?250\d{9}$/.test(phone.replace(/\s/g, ''))) return err(t('invalid_phone'));
+      if (!/^\+\d{7,15}$/.test(phone.replace(/\s/g, '')) && !/^\d{10}$/.test(phone.replace(/\D/g, '')) && !/^\+?250\d{9}$/.test(phone.replace(/\s/g, ''))) return err(t('invalid_phone'));
       if (!validPin(pin)) return err(t('invalid_pin'));
       err(L('Tegereza...', 'Please wait...', 'Patientez...'));
-      var acc = accGet(S.currentPhone), norm = phone.replace(/\D/g, '').replace(/^250(?=\d{9}$)/, '0');
+      var acc = accGet(S.currentPhone), norm = phone[0] === '+' && !/^\+\s*250/.test(phone) ? phone.replace(/[^\d+]/g, '') : phone.replace(/\D/g, '').replace(/^250(?=\d{9}$)/, '0');
       if (acc && norm !== acc.phone) return err(L('Koresha nimero ya konti ufunguye: ', 'Use the phone number of the account you have open: ', 'Utilisez le numéro du compte ouvert : ') + acc.phone);
       (create ? register(phone, (acc && acc.name) || phone, pin) : signIn(phone, pin)).then(function (j) {
         if (!j.ok) return err(friendly(j));
@@ -244,7 +244,7 @@
   /** the sign-in screen for a new device, before any local account exists */
   function signInGate() {
     gate(gateTop('cgBack', L('Injira kuri konti yawe', 'Log in', 'Connexion'), L('Koresha nimero ya telefoni na PIN bya konti yawe yo kuri interineti. Amanota yawe arahita agaruka.', 'Use the phone number and PIN of your online account. Your progress comes back automatically.', 'Utilisez le numéro et le PIN de votre compte en ligne. Votre progression revient automatiquement.')) +
-      '<div class="field"><label for="cgPhone">' + t('phone') + '</label><input id="cgPhone" inputmode="numeric" placeholder="07XXXXXXXX"/></div>' + pinField('cgPin', t('pin')) +
+      '<div class="field"><label for="cgPhone">' + t('phone') + '</label><input id="cgPhone" type="tel" placeholder="07XXXXXXXX"/></div>' + pinField('cgPin', t('pin')) +
       '<div class="err" id="cgErr"></div>' +
       '<button class="btn sign wide" id="cgGo">' + t('login') + '</button>' +
       '<button class="g-link" id="cgHelp">' + L('Wibagiwe PIN?', 'Forgot your PIN?', 'PIN oublié ?') + '</button>' +
@@ -277,5 +277,5 @@
     setInterval(function () { if (!document.hidden) syncNow(false); }, 120000);
   }
 
-  window.Cloud = { start: start, changed: changed, syncNow: syncNow, signedIn: signedIn, settingsCard: settingsCard, bindCard: bindCard, signInGate: signInGate, gateLink: gateLink, bindGateLink: bindGateLink, signIn: signIn, register: register, signOut: signOut, redeem: redeem, checkEntitlement: checkEntitlement, changePin: changePin, ownsPhone: ownsPhone, deleteAccount: deleteAccount };
+  window.Cloud = { call: call, start: start, changed: changed, syncNow: syncNow, signedIn: signedIn, settingsCard: settingsCard, bindCard: bindCard, signInGate: signInGate, gateLink: gateLink, bindGateLink: bindGateLink, signIn: signIn, register: register, signOut: signOut, redeem: redeem, checkEntitlement: checkEntitlement, changePin: changePin, ownsPhone: ownsPhone, deleteAccount: deleteAccount };
 })();

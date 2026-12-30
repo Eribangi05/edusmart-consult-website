@@ -212,9 +212,9 @@ test('a new person: welcome, the four introduction screens once, then registrati
   const { c, p } = await open(); const h = () => p.innerText('#gate h1');
   assert.ok(await p.isVisible('#wcNew')); assert.ok(await p.isVisible('#wcIn')); await p.click('#wcNew');
   const first = await h(); await p.click('#obNext'); await p.click('#obBack'); assert.equal(await h(), first);
-  for (let i = 0; i < 3; i++) await p.click('#obNext'); assert.ok(!(await p.isVisible('#obSkip'))); await p.click('#obNext'); await p.waitForSelector('#rgName');
-  await p.reload(); await p.waitForSelector('#wcNew'); await p.click('#wcNew'); assert.ok(await p.isVisible('#rgName'), 'the introduction came back');   // saved
-  await p.click('#rgBack'); await p.click('#wcIntro'); await p.click('#obSkip'); await p.click('#wcNew');
+  for (let i = 0; i < 3; i++) await p.click('#obNext'); assert.ok(!(await p.isVisible('#obSkip'))); await p.click('#obNext'); await p.waitForSelector('.pp-kinds');
+  await p.reload(); await p.waitForSelector('#wcNew'); await p.click('#wcNew'); await p.waitForSelector('.pp-kinds'); assert.ok(!(await p.$('#obNext')), 'the introduction came back');   // saved
+  await p.click('#rgBack'); await p.click('#wcIntro'); await p.click('#obSkip'); await p.evaluate(() => localRegister());   // without a server the account stays on this device
   await p.fill('#rgName', 'Aline'); await p.fill('#rgPhone', '078'); await p.fill('#rgPin', '1234'); await p.fill('#rgPin2', '1235');
   await p.click('#rgGo'); assert.equal(await p.getAttribute('#rgPhone', 'aria-invalid'), 'true'); await p.fill('#rgPhone', '0788000009'); assert.ok(!(await p.isVisible('#rgErr')));
   await p.click('#rgGo'); assert.equal(await p.getAttribute('#rgPin2', 'aria-invalid'), 'true'); await p.fill('#rgPin2', '1234'); await p.press('#rgPin2', 'Enter');

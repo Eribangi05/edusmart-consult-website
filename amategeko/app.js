@@ -7,7 +7,7 @@
 const I18N = {
   rw: {
     home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
-    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
+    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", account:"Konti yanjye", school:"Ishuri ryanjye ryo gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
     progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
@@ -63,7 +63,7 @@ const I18N = {
   },
   en: {
     home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
-    markings:"Markings & signals", academy:"Driving academy", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
+    markings:"Markings & signals", academy:"Driving academy", account:"My account", school:"My driving school", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
     progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
@@ -119,7 +119,7 @@ const I18N = {
   },
   fr: {
     home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
-    markings:"Marquages et signaux", academy:"École de conduite", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
+    markings:"Marquages et signaux", academy:"École de conduite", account:"Mon compte", school:"Mon auto-école", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
     progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
@@ -365,6 +365,7 @@ function saveProgress(){
   // Merge, don't replace: the progress blob also holds daily-goal counters, the test date and any
   // teacher assignment (#3/#8), which a bare {qstats,history} rebuild would silently wipe.
   if(k) S.progress[k] = Object.assign({}, S.progress[k], { qstats:S.qstats, history:S.history });
+  if(window.People) People.saved();
   return persist();
 }
 
@@ -566,7 +567,7 @@ function enterApp(){
   S.history = S.progress[k].history;
   if(!S.onboarded){ S.onboarded=true; persist(); }   // someone with an account does not need the introduction
   hideGate();
-  buildNav(); updateCandidateChip();
+  buildNav(); updateCandidateChip(); if(window.People) People.entered();
   if(!resumeExam()) go('home');
 }
 function logout(){ S.currentPhone=null; S.role='candidate'; persist(); loginScreen(); }
@@ -594,13 +595,14 @@ const NAV_GROUPS = [
   { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
   { label:'g_exam', items:[['exam','📝']] },
   { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
-  { label:'g_me', items:[['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
+  { label:'g_me', items:[['account','👤'],['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
 ];
 const OWNER_GROUP = { label:'g_manage', items:[['dashboard','🏫']] };
 let current='home';
 function buildNav(){
   const nav=document.getElementById('nav'); nav.innerHTML='';
   const groups = NAV_GROUPS.slice();
+  if(window.People&&People.nav()) groups.splice(1, 0, {label:'g_manage',items:[['school','🏫']]});   // an instructor or school manager of the online platform
   if(isOwner()) groups.splice(1, 0, OWNER_GROUP);   // Management group right after Home for owners
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
@@ -629,6 +631,7 @@ function go(key){
   document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key); if(window.Play) Play.leave(key); if(window.Academy) Academy.leave(key);
   openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
+  if(window.People) People.opened(key);
   VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
   document.getElementById('view').scrollTop=0;
 }
@@ -754,7 +757,7 @@ function gate(html,o){
   if(gp.dataset.n!==pic){ gp.dataset.n=pic; g.classList.remove('no-photo'); gp.innerHTML=photo(pic); gp.querySelector('img').addEventListener('error',()=>g.classList.add('no-photo')); }   // the drawn road behind it shows instead
   const own=S.school&&S.school.logo;
   g.querySelector('.gate-brand').innerHTML=`<div class="brand-badge brand-logo${own?' own':''}"><img src="${own?esc(S.school.logo):'assets/icons/app-192.png'}" alt=""/></div><div><b>Amategeko y'Umuhanda</b>${S.school&&S.school.name&&S.school.name!=="Amategeko y'Umuhanda"?`<span>${esc(S.school.name)}</span>`:''}</div>`;
-  g.querySelector('.g-stage').innerHTML=o.stage||`<p class="g-head">${loc({rw:"Menya amategeko y'umuhanda. Twara ufite icyizere.",en:'Learn the rules. Drive with confidence.',fr:'Apprenez les règles. Conduisez avec confiance.'})}</p><p class="g-sub">${loc({rw:'Irinde kandi urinde abandi.',en:'Stay safe.',fr:'Restez en sécurité.'})}</p>`;
+  g.querySelector('.g-stage').innerHTML=o.stage||`<p class="g-head">${loc({rw:"Menya amategeko y'umuhanda. Twara ufite icyizere.",en:'Learn the rules. Drive with confidence.',fr:'Apprenez les règles. Conduisez avec confiance.'})}</p><p class="g-sub">${loc({rw:"Uruhushya rwo gutwara kuri buri Munyarwanda, binyuze mu bumenyi n'umutekano wo mu muhanda byo ku rwego rwo hejuru.",en:'Driving Licences for Every Rwandan, Through the Highest Standards of Knowledge and Road Safety.',fr:'Le permis de conduire pour chaque Rwandais, par le plus haut niveau de connaissances et de sécurité routière.'})}</p>`;
   const card=g.querySelector('.gate-card'); card.innerHTML=html;
   const gl=document.getElementById('gateLang'); gl.innerHTML='';
   [['rw','Kinyarwanda'],['en','English'],['fr','Français']].forEach(([l,name])=>{ const b=document.createElement('button'); b.type='button'; b.className='lang-btn'+(S.lang===l?' active':''); b.lang=l; b.textContent=name; b.setAttribute('aria-pressed',S.lang===l); b.onclick=()=>gateLang(l); gl.appendChild(b); });
@@ -906,14 +909,16 @@ function pinHelp(back){
   document.getElementById('phBack').onclick=back; document.getElementById('phNew').onclick=registerScreen;
   if(window.Cloud) Cloud.bindGateLink();
 }
-function registerScreen(){
+// A new account is made online, step by step (people.js); without internet it is made on this device, as before.
+function registerScreen(){ if(window.People&&People.can()) return People.register(); localRegister(); }
+function localRegister(){
   gate(`${gateTop('rgBack',t('create_account'),loc({rw:'Konti ibikwa kuri iki gikoresho kugira ngo umenye aho ugeze.',en:'Your account is kept on this device so you can follow your progress.',fr:'Votre compte est gardé sur cet appareil pour suivre vos progrès.'}))}
     <div class="field"><label for="rgName">${t('name')}</label><input id="rgName" autocomplete="name"/></div>
     <div class="field"><label for="rgPhone">${t('phone10')}</label><input id="rgPhone" inputmode="numeric" maxlength="10" placeholder="07XXXXXXXX"/></div>
     ${pinField('rgPin',t('pin'),pinRule())}${pinField('rgPin2',t('confirm_pin'))}
     <div class="err" id="rgErr"></div>
     <button class="btn sign wide" id="rgGo">${t('register')}</button>
-    <p class="g-alt">${loc({rw:'Usanzwe ufite konti?',en:'Already have an account?',fr:'Vous avez déjà un compte ?'})} <button class="g-link" id="rgIn">${t('login')}</button></p>`,{again:registerScreen});
+    <p class="g-alt">${loc({rw:'Usanzwe ufite konti?',en:'Already have an account?',fr:'Vous avez déjà un compte ?'})} <button class="g-link" id="rgIn">${t('login')}</button></p>`,{again:localRegister});
   gateGo('rgGo',async()=>{
     const name=document.getElementById('rgName').value.trim();
     const phone=document.getElementById('rgPhone').value.trim();
@@ -971,7 +976,7 @@ VIEWS.home = function(){
   ];
   view().innerHTML = `<div class="home">
     <header class="home-hi"><div><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></div><button type="button" class="home-s" ${act('go','search')}><span>🔎</span> ${loc({rw:'Shakisha icyapa, itegeko, ijambo…',en:'Search signs, rules, words…',fr:'Chercher un panneau, une règle…'})}</button></header>
-    ${assignmentBanner()}
+    ${assignmentBanner()}${window.People?People.home():''}
     ${Play.home()}
     ${driveCard()}
     <h2 class="section-title">${loc({rw:'Itegure ikizamini',en:'Get ready for the exam',fr:'Préparez l\'examen'})}</h2>
@@ -1477,6 +1482,7 @@ ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const f
 window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
 VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>Play.act(...a);   // learning activities: play.js (screens) and plays.js (the activities)
+VIEWS.account=()=>People.account(); VIEWS.school=()=>People.portal(); ACTIONS.people=(...a)=>People.act(...a);   // the platform: people.js
 VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>Academy.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
