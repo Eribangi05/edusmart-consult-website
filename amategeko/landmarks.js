@@ -11,7 +11,7 @@
     { id: 'garden', x: -850.9, z: -135, y: 132.99, r: 60, own: [], clear: [[-850.9, -135, 58.5]], solid: [[-850.9, -135, 7]], ring: 1 },
     { id: 'kbc', x: -921, z: -266, y: 130, r: 78, own: [[-921.7, -267.4]], clear: [[-909, -206, 9], [-930, -226, 7], [-950, -244, 7], [-972, -262, 7]] },
     { id: 'heights', x: -792, z: -230, y: 134, r: 82, own: [[-788.3, -217.8]], clear: [[-808, -199, 10], [-797, -191, 8]] },
-    { id: 'parliament', x: -137, z: -270, y: 144, r: 82, own: [[-130.9, -273.1]], clear: [[-150, -232, 14]] }];
+    { id: 'parliament', x: -137, z: -270, y: 144, r: 82, own: [[-130.9, -273.1]], clear: [[-113, -237, 13]] }];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   /* the garden of the roundabout: wide trees between the paths, as on the photograph */
   LIST.forEach(function (L) { if (!L.ring) return; L.trees = []; for (var i = 0; i < 6; i++) { var a = (115 + 60 * i) * PI / 180; [[0.36, 43, 66], [0.74, 41, 48]].forEach(function (q, j) { if (j && i % 2) return; L.trees.push([10 + (i + j) % 2, L.x + q[1] * Math.cos(a + q[0]), L.z + q[1] * Math.sin(a + q[0]), q[2] - i * 4 % 11, i * 0.17 % 1]); }); } });

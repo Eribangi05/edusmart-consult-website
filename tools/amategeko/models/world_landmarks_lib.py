@@ -67,8 +67,8 @@ def along(p, w, closed=True, corners=None):                                     
 def tone(x): x = x * .62; x = x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14); return np.clip(x, 0, 1) ** .4545
 
 class Model:
-    def __init__(s, name): s.name, s.Q, s.block, s.lod = name, [], [], 'n'
-    def quad(s, a, b, c, d, tile, col=(.8, .8, .8), out=None, kind='baked', fit=None, rough=.1, metal=0, scale=1, lod=None, n=None, alpha=1, shade=True, uv=None):
+    def __init__(s, name): s.name, s.Q, s.NS, s.lod = name, [], {}, 'n'
+    def quad(s, a, b, c, d, tile, col=(.8, .8, .8), out=None, kind='baked', fit=None, rough=.1, metal=0, scale=1, lod=None, n=None, alpha=1, shade=True, uv=None, ns=None):
         """a b c d: round the piece from the lower left. fit=(columns, rows): so many whole pictures; otherwise the picture keeps its size in metres."""
         a, b, c, d = (np.array(q, 'f8') for q in (a, b, c, d)); w, h = max(np.linalg.norm(b - a), np.linalg.norm(c - d)), max(np.linalg.norm(d - a), np.linalg.norm(c - b)); T = TILES[tile][3] * scale; lod = lod or s.lod
         if w < 1e-4 or h < 1e-4: return
@@ -77,6 +77,7 @@ class Model:
         if out is not None and np.dot(n, out) < 0: n = -n
         nu, nv = fit or (max(1, math.ceil(w / T - .15)), max(1, math.ceil(h / T - .15))); fu, fv = (1, 1) if fit else (min(1, w / nu / T), min(1, h / nv / T)); ou, ov = (0, 0) if fit else (rnd.random() * (1 - fu), rnd.random() * (1 - fv) if h < T * .9 else 1 - fv)
         P = lambda u, v: (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
+        if ns is not None: s.NS[len(s.Q)] = [np.array(v, 'f8') / np.linalg.norm(v) for v in ns]        # own direction at each corner: round things
         for i in range(nu):
             for j in range(nv):
                 q = [P(i / nu, j / nv), P((i + 1) / nu, j / nv), P((i + 1) / nu, (j + 1) / nv), P(i / nu, (j + 1) / nv)]; s.Q.append((q, n, tile, uv or [(ou, ov + fv), (ou + fu, ov + fv), (ou + fu, ov), (ou, ov)], col, kind, rough, metal, lod, alpha, shade))
@@ -141,9 +142,10 @@ class Model:
                 e += c_ * r
             return e / K
         s.L = []
-        for q in s.Q:
-            P, n = q[0], q[1]; c = sum(P) / 4; far = q[8] == 'f'; nl = float(np.dot(n, SUN)); w = []
-            for p in P:
+        for qi, q in enumerate(s.Q):
+            P, n = q[0], q[1]; c = sum(P) / 4; far = q[8] == 'f'; w = []; ns = s.NS.get(qi)
+            for pi, p in enumerate(P):
+                n = ns[pi] if ns else n; nl = float(np.dot(n, SUN))
                 key = (tuple(np.round(p, 2)), tuple(np.round(n, 2)), far); z = cache.get(key)
                 if z is None or not far:
                     off = n * (.35 if far else .0); p1 = p + (c - p) * min(.22, .35 / (np.linalg.norm(c - p) + 1e-6)) + off
@@ -165,11 +167,12 @@ class Model:
             prim = []
             for kd in kinds:
                 vs, idx, ix = {}, [], []
-                for q, w in zip(s.Q, s.L):
+                for qi, (q, w) in enumerate(zip(s.Q, s.L)):
                     P, n, tile, uv, col, k, rough, metal, ld, alpha, _ = q
                     if k != kd or (lod != 'b' if ld == 'nf' else lod != ld): continue
                     c0, r0, n0, _ = TILES[tile]; pad = 2.5 / C; e = []
-                    for p, t, (sky, sun) in zip(P, uv, w):
+                    for pi, (p, t, (sky, sun)) in enumerate(zip(P, uv, w)):
+                        n = s.NS[qi][pi] if qi in s.NS else q[1]
                         a = np.array(col[:3], 'f8')
                         if kd == 'baked': o = np.clip(tone(a * (sky + sun)) / mean[tile], 0, 1) ** 2
                         else: am = (GND + (SKY - GND) * (n[1] * .5 + .5)) + SUNK * max(0, float(np.dot(n, SUN))); o = np.clip(a * (np.minimum(sky + sun, am) / am).mean(), 0, 1)
@@ -188,4 +191,4 @@ class Model:
         J = dict(asset=dict(version='2.0', generator='world_landmarks.py'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0, 1, 2])], nodes=[dict(name='lm_' + k, mesh=i, scale=[sc] * 3) for i, k in enumerate(('both', 'near', 'far'))], meshes=[dict(name=n, primitives=[p for _, p in m]) for n, m in zip(('both', 'near', 'far'), meshes)], materials=M, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(bin_) + (-len(bin_) % 4))])
         bin_ += b'\0' * (-len(bin_) % 4); j = json.dumps(J, separators=(',', ':')).encode(); j += b' ' * (-len(j) % 4); f = OUT + f'/lm-{s.name}.glb'; open(f, 'wb').write(struct.pack('<III', 0x46546C67, 2, 28 + len(j) + len(bin_)) + struct.pack('<II', len(j), 0x4E4F534A) + j + struct.pack('<II', len(bin_), 0x004E4942) + bin_)
         print(s.name, os.path.getsize(f) // 1024, 'KB triangles', stat, 'near', sum(v for k, v in stat.items() if k[0] != 'f'), 'far', sum(v for k, v in stat.items() if k[0] != 'n'))
-    rough, metal, sheen, alpha = .09, 0, .34, .42
+    rough, metal, sheen, alpha = .09, 0, .40, .42
