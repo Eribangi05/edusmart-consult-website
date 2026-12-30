@@ -277,10 +277,10 @@ test('simulator: every situation of every scenario runs right, wrong and in each
   assert.deepEqual(p.problems, []); await c.close();
 });
 test('simulator: hazards are found by tapping, by the button and listed when missed', async () => {
-  const { c, p } = await simHome(); await sim(p, 'open', 'hazards', 'guided'); await p.click('#smPlay'); await p.waitForTimeout(5600);
-  const at = await p.evaluate(() => SimView.probe('pc')); assert.ok(at, 'the car is in view'); const b = await p.locator('#smBox').boundingBox(); await p.mouse.click(b.x + at[0] / 400 * b.width, b.y + at[1] / 300 * b.height); await p.waitForSelector('.sm-ping.is-ok');
-  await p.waitForTimeout(3000); await p.click('#smSee'); await p.locator('#smPick .chip', { hasText: 'Ball' }).click(); assert.match(await p.innerText('#smFb'), /child may run/); assert.match(await p.innerText('#smNow'), /2/);
-  await p.waitForSelector('#smNext', { timeout: 20000 }); assert.equal(await p.locator('.sm-hz .ok').count(), 2); assert.equal(await p.locator('.sm-hz .no').count(), 2); assert.deepEqual(p.problems, []); await c.close();
+  const { c, p } = await simHome(); await sim(p, 'open', 'hazards', 'guided'); const reach = (t) => p.waitForFunction((x) => SimView.probe('t') >= x, t, { timeout: 60000, polling: 100 }); await p.click('#smPlay'); await reach(4.7);   // the time of the scene, not of the clock: a slow computer draws it slower
+  const b = await p.locator('#smBox').boundingBox(); for (let i = 0; i < 12 && !(await p.locator('.sm-ping.is-ok').count()); i++) { const at = await p.evaluate(() => SimView.probe('pc')); assert.ok(at, 'the car is in view'); await p.mouse.click(b.x + at[0] / 400 * b.width, b.y + at[1] / 300 * b.height); await p.waitForTimeout(60); } await p.waitForSelector('.sm-ping.is-ok');
+  await reach(8.2); await p.click('#smSee'); await p.locator('#smPick .chip', { hasText: 'Ball' }).click(); assert.match(await p.innerText('#smFb'), /child may run/); assert.match(await p.innerText('#smNow'), /2/);
+  await p.waitForSelector('#smNext', { timeout: 60000 }); assert.equal(await p.locator('.sm-hz .ok').count(), 2); assert.equal(await p.locator('.sm-hz .no').count(), 2); assert.deepEqual(p.problems, []); await c.close();
 });
 test('simulator: brake laboratory, assessment, challenge, and never during an exam', async () => {
   const { c, p } = await simHome({ reducedMotion: 'reduce' }); await sim(p, 'open', 'distance', 'guided'); await option(p, 1); await p.waitForSelector('#smLab input');
