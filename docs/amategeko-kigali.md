@@ -35,7 +35,7 @@ Not there yet: slowing down, turning signals for one car, checking papers, talki
 ## The other traffic
 `traffic.js`: cars, minibuses, buses and moto-taxis, 0, 7, 14 or 24 at a time within about 200 m of the learner. How many there are, their kinds and their way are invented. They follow the lanes of the map, slow for bends, keep their distance, give way (smaller road to larger road, entry to roundabout, one at a time where ways cross), obey the officers, and pass a learner who stands still when the other side is free. The moto-taxis have a red or yellow vest and helmet and no company name.
 
-Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (a few pairs in 37 simulated minutes of busy traffic). No people on foot yet.
+Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (about one pair in 30 simulated minutes of busy traffic). No people on foot yet.
 
 ## Landmarks
 Six places have a model of their own: `landmarks.js` (where, how high, what must give way), `ground3d.js` (`marks_`, `marked`), files `assets/world/lm-*`. They are fetched within about 700 m; a simpler form is drawn beyond about 150 m from the edge. Until a model is there, or when it cannot be had, the simple house stands in its place. Collision still uses the outline of the map; the only solid thing added is the fountain.
@@ -74,3 +74,11 @@ To make the pictures again (about 20 minutes on two processor threads; it can be
 
 ## Not tested yet
 Speed on a real phone. The checks ran in a browser without a graphics card.
+
+## People on foot
+
+`walkers.js` moves them; the figures are `assets/world/people.glb` (`world_people.py`). They walk along the footpaths and cross only at the 16 zebra crossings that the open map has here. How many there are and where they go is invented. Traffic stops for people who cross or wait. The learner is told when somebody is at the crossing, when they waited well, and when they drove on; nothing is marked and no fine is shown. Nobody is ever run over: the vehicle is stopped and the person steps back.
+
+## Number plates
+
+`models/plates.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. The digits are always 000, a placeholder, so no plate can be that of a real vehicle. The two-line plate of motorcycles is an approximation.
