@@ -121,12 +121,29 @@
     var pre = kind === 'missing' ? 'missing' : kind === 'app' ? 'technical' : 'wrong', from = current;
     modal('<h2>⚠ ' + L('Menyesha ikibazo', 'Report a problem', 'Signaler un problème') + '</h2><p class="muted rp-w"><b>' + kindName(kind) + (id && kind !== 'missing' ? ' · ' + esc(id) : '') + '</b><br>' + esc(what).slice(0, 160) + '</p>' +
       '<fieldset class="rp-r"><legend>' + L('Ikibazo ni ikihe?', 'What is wrong?', 'Quel est le problème ?') + '</legend>' + REASONS.map(function (r) { return '<label><input type="radio" name="rpR" value="' + r[0] + '" ' + (r[0] === pre ? 'checked' : '') + '/> <span>' + word(REASONS, r[0]) + '</span></label>'; }).join('') + '</fieldset>' +
-      '<div class="field"><label>' + t('report_note') + '</label><input id="rpNote" maxlength="400" placeholder="' + t('report_note') + '"/></div><button type="button" class="btn wide" id="rpGo">' + t('save') + '</button>');
+      '<div class="field"><label>' + t('report_note') + '</label><input id="rpNote" maxlength="400" placeholder="' + t('report_note') + '"/></div>' + (online() ? '<p class="muted">' + L('Raporo ijya ku bakozi ba EduSmart Consult, ifatanye na konti yawe. Bashobora kugusubiza muri “Konti yanjye”.', 'The report goes to EduSmart Consult staff with your account. They can answer you in “My account”.', 'Le signalement va au personnel d’EduSmart Consult avec votre compte. Il peut vous répondre dans « Mon compte ».') + '</p>' : '') + '<button type="button" class="btn wide" id="rpGo">' + (online() ? t('report_send') : t('save')) + '</button>');
     document.getElementById('rpGo').onclick = function () {
       var r = { qid: String(id || '').slice(0, 40), kind: kind, stem: what.slice(0, 160), reason: document.querySelector('[name=rpR]:checked').value, note: document.getElementById('rpNote').value.trim(), by: S.name || '', phone: S.currentPhone || '', date: Date.now(), lang: S.lang, at: (window.AMG_BUILD || '') + ' ' + from + ' ' + innerWidth + 'x' + innerHeight };
       S.reports.unshift(r); S.reports.length = Math.min(S.reports.length, 300); persist();
-      modal('<h2>✓ ' + L('Byabitswe. Murakoze!', 'Saved. Thank you!', 'Enregistré. Merci !') + '</h2><p>' + L('Byabitswe kuri iki gikoresho kugira ngo ubishinzwe abirebe. Niba ushaka ko bigera ku bakora iyi porogaramu, byohereze kuri imeyili.', 'It is saved on this device for the person in charge. To reach the people who make this app, send it by email.', 'C’est enregistré sur cet appareil pour le responsable. Pour joindre l’équipe de l’application, envoyez-le par e-mail.') + '</p><p class="muted">' + L('Imeyili ntirimo izina ryawe cyangwa telefoni yawe, keretse ubyongeyemo.', 'The email text does not include your name or phone number.', 'Le texte ne contient ni votre nom ni votre numéro.') + '</p><div class="row rp-b"><a class="btn" href="' + mail(r) + '">✉ ' + L('Ohereza kuri imeyili', 'Send by email', 'Envoyer par e-mail') + '</a><button type="button" class="btn ghost" ' + act('closeModal') + '>' + L('Funga', 'Close', 'Fermer') + '</button></div>');
+      if (!online()) return byMail(r);
+      var go = document.getElementById('rpGo'); go.disabled = true; go.textContent = L('Tegereza...', 'Please wait...', 'Patientez...');
+      send(r).then(function (ok) {
+        if (!document.getElementById('rpGo')) return;                                          // closed while waiting
+        if (!ok) return byMail(r);
+        modal('<h2>✓ ' + L('Byoherejwe. Murakoze!', 'Sent. Thank you!', 'Envoyé. Merci !') + '</h2><p>' + L('Abakozi ba EduSmart Consult babibonye. Igisubizo kizaza muri “Konti yanjye”.', 'EduSmart Consult staff have received it. An answer will come in “My account”.', 'Le personnel d’EduSmart Consult l’a reçu. Une réponse arrivera dans « Mon compte ».') + '</p><button type="button" class="btn ghost" ' + act('closeModal') + '>' + L('Funga', 'Close', 'Fermer') + '</button>');
+      });
     };
+  }
+  /** signed in to the online account of the person using the app now */
+  function online() { return !!window.Cloud && Cloud.signedIn() && Cloud.ownsPhone(S.currentPhone) && S.role !== 'owner' && navigator.onLine !== false; }
+  /** to the Feedback list of the administration page; true only when the server says it has it */
+  function send(r) {
+    var about = { question: 'question', sim: 'simulation', app: 'other' }[r.kind] || 'content';
+    var text = ['⚠ ' + (KIND[r.kind] || KIND.question)[1], r.qid, '|', (REASONS.find(function (x) { return x[0] === r.reason; }) || [0, 0, r.reason])[2], r.note ? '| ' + r.note : '', '| ' + r.stem, '| ' + r.at + ' ' + r.lang].filter(Boolean).join(' ');
+    return Cloud.call('POST', '/amg/rate', { topic: about, text: text, version: window.AMG_BUILD || '' }).then(function (j) { return j.ok === true; }, function () { return false; });
+  }
+  function byMail(r) {
+      modal('<h2>✓ ' + L('Byabitswe. Murakoze!', 'Saved. Thank you!', 'Enregistré. Merci !') + '</h2><p>' + L('Byabitswe kuri iki gikoresho kugira ngo ubishinzwe abirebe. Niba ushaka ko bigera ku bakora iyi porogaramu, byohereze kuri imeyili.', 'It is saved on this device for the person in charge. To reach the people who make this app, send it by email.', 'C’est enregistré sur cet appareil pour le responsable. Pour joindre l’équipe de l’application, envoyez-le par e-mail.') + '</p><p class="muted">' + L('Imeyili ntirimo izina ryawe cyangwa telefoni yawe, keretse ubyongeyemo.', 'The email text does not include your name or phone number.', 'Le texte ne contient ni votre nom ni votre numéro.') + '</p><div class="row rp-b"><a class="btn" href="' + mail(r) + '">✉ ' + L('Ohereza kuri imeyili', 'Send by email', 'Envoyer par e-mail') + '</a><button type="button" class="btn ghost" ' + act('closeModal') + '>' + L('Funga', 'Close', 'Fermer') + '</button></div>');
   }
   function mail(r) {
     var body = [kindName(r.kind) + (r.qid ? ': ' + r.qid : ''), reasonName(r.reason), r.stem, r.note, '', 'v ' + r.at + ' ' + r.lang].filter(function (x, n) { return x || n === 4; }).join('\n');
