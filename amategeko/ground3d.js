@@ -264,7 +264,7 @@
     [-1.55, 1.55].forEach(function (r) { o.tube(P3(r, 0, -0.06), P3(r, 1.1, -0.06), 0.05, hex('#5d6670'), 3, 8); }); o.quad(P3(-bw, 0.95, -0.02), P3(bw, 0.95, -0.02), P3(bw, 2.95, -0.02), P3(-bw, 2.95, -0.02), hex('#8d949b'), 3); [[-bw, 0.95, bw, 0.95], [-bw, 2.95, bw, 2.95], [-bw, 0.95, -bw, 2.95], [bw, 0.95, bw, 2.95]].forEach(function (q) { o.tube(P3(q[0], q[1], 0), P3(q[2], q[3], 0), 0.028, hex('#c9ced3'), 3, 6); });
     var board = new Mesh(); uvq(board, P3(bw, 0.97, 0.012), P3(-bw, 0.97, 0.012), P3(-bw, 2.93, 0.012), P3(bw, 2.93, 0.012), [0, 0, 1, 1]); taken.push([bp[0], bp[1], 3.4]); blobs.push([bp[0] + 0.5, bp[1] - 0.4, 2, 0.35]);
     /* the examiner */
-    var ox = Math.min(pad[2] - 2, Math.max(pad[0] + 2, st.x + v.L * 0.6 + 2.5)), oz = st.y - Math.max(2.6, v.W + 1.5); if (c.id === 'round') { ox = st.x + 6.5; oz = st.y - 5; } if (c.id === 'eight') { ox = 1.2; oz = 8.9; }
+    var ox = Math.min(pad[2] - 2, Math.max(pad[0] + 2, st.x + v.L * 0.6 + 6)), oz = st.y - Math.max(4, v.W + 2.6); if (c.id === 'round') { ox = st.x + 6.5; oz = st.y - 5; } if (c.id === 'eight') { ox = 1.2; oz = 8.9; }
     var oh = Math.atan2(st.y - oz, st.x + 1 - ox), man = new Mesh(); officer(man, ox, oz, oh); blobs.push([ox + 0.15, oz + 0.1, 0.34, 0.26]);
     /* buildings: a long low hall on the left, the watch tower ahead on the right */
     var tp = out(c.id === 'round' ? 33 : 21, m + 5, 26); site.push(['site_tower', tp[0], tp[1]]); taken.push([tp[0], tp[1], 5]);
@@ -443,7 +443,7 @@
   var OTHER = [0.20, 0.235, 0.27];                                      /* paint of the other car on the roundabout; ours keep the colour of their model */
   var TEX = { concrete: 1, macro: 1, grass: 1, sky: 2, hills: 2, trees: 3, env: 0 };   /* 0 edge, 1 repeats, 2 repeats sideways only, 3 with transparent parts */
   /* turns of the steering wheel: 1.5 each way in a car, 2 in the big ones; the handlebar turns as far as the front wheel */
-  function wheelAngle(s) { var v = V().VEH[s.type] || V().VEH.car; return v.moto ? s.steer * v.max * PI / 180 : s.steer * 2 * PI * (v.wb > 3.8 ? 2 : 1.5); }
+  function wheelAngle(s) { var v = V().VEH[s.type] || V().VEH.car; return v.moto ? s.steer * v.max * PI / 180 : s.steer * 2 * PI * (v.wb > 3.8 ? 1.3 : 1.1); }
 
   function create(cv) {
     var gl = null, S = { ok: false, cam: 'chase', zoom: 1, yaw: 0, lookT: 0, low: false, pad: { b: 0, t: 0 } }, B = {}, course, veh, K, pl, cams = { t: 1 }, last = {}, lost = false, spin = 0, X = {}, PR = {}, TX = {}, GM = {}, PN = {}, RT = [], SM = null, mode = 'auto', lvl, slow = 0, cur = null, pass = 0, dc = 0, LP = new Float32Array(5), OFF5 = new Float32Array(5), NL = new Float32Array(5), VIEW = {}, idxOn = -1;
@@ -609,7 +609,7 @@
       bind(1, world('macro') || X.white); bind(2, world('env') || X.env0); if (SM) bind(3, SM.t);
       if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, INN); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
       if (inside === 1 && !G.inn && G.ext && K.moto) dm(G.ext, NORIDER); else if (inside === 1 && !G.inn && !K.moto) { VIEW.lp = LP; use(ms); if (!G.ext) { dr('body', M); } dr('dash', M); dr('sw', mm(M, mm(tr(K.sw[0], K.sw[1], K.sw[2]), mm(rz(veh.wb > 3.8 ? -0.75 : -0.42), rx(wheelAngle(s)))))); }
-      if (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = null; dm(G.ext, OUTS); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
+      if (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = null; dm(G.ext, inside === 2 && K.moto ? NORIDER : OUTS); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
       if (o.npc) { VIEW.lp = NL; pass++; if (G.car) { pose3d(G.car.m, o.Mn, s, o.time * 14); OUTS.coat = OTHER; dm(G.car, OUTS); if (G.car !== G.ext) { gl.enable(gl.BLEND); dm(G.car, GLS); gl.disable(gl.BLEND); } if (G.car === G.ext) pose3d(G.ext.m, M, s); } else { use(ms); dr('npc', o.Mn); dr('npce', o.Mn); wheels(null, o.Mn, o.time * 14); } }
       VIEW.lp = OFF5; pass++; use(ms); dr('props'); if (V0.man) { } else if (G.man) dm(G.man, OUTS); else { use(ms); dr('man'); }
       if (G.site) { u = use('BAKED MAP'); pl.site.forEach(function (q) { var p = G.site.m.parts[q[0]]; if (!p) return; set3(p.M, q[1], 0, q[2]); }); dm(G.site, OUTS); }

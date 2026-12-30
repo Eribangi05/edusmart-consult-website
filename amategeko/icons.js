@@ -83,7 +83,7 @@
     '🔑': ['key'], '🔐': ['lock'], '🔓': ['unlock'], '👤': ['user'], '👩‍🏫': ['user'], '📅': ['calendar'], '🗑': ['trash'], '📷': ['camera'], '☀': ['sun'], '🌙': ['moon'],
     '🎧': ['headphones'], '🚩': ['flagfull', 'c-flag'], '⚐': ['flag'], '🖼': ['image'], '📄': ['doc'], '💾': ['save'], '🔄': ['refresh'], '↻': ['redo'], '↺': ['redo'], '↶': ['redo'],
     '⬆': ['upload'], '⬇': ['download'], '📥': ['download'], '✎': ['pencil'], '📋': ['doc'], '🎉': ['party'], '💪': ['target'], '👋': ['hand'], '🆕': ['zap'],
-    '☆': ['star'], '★': ['starfull', 'c-star'], '▶': ['play'], '⏸': ['pause'], '☁': ['cloud'], '☰': ['menu'], '▤': ['grid'], '⋯': ['more'], '↗': ['out'], '→': ['next'], '←': ['back'], '🛣': ['route'], '🛞': ['wheel'], '🧩': ['puzzle'], '🏍': ['moto'], '🧭': ['compass'], '⏪': ['rewind'], '⏮': ['back'], '⏭': ['next'], '⛶': ['full'], '👁': ['eye'], '🙈': ['eyeoff'], '🛡': ['shield']
+    '☆': ['star'], '★': ['starfull', 'c-star'], '▶': ['play'], '⏸': ['pause'], '☁': ['cloud'], '☰': ['menu'], '▤': ['grid'], '⋯': ['more'], '↗': ['out'], '📤': ['out'], '→': ['next'], '←': ['back'], '🛣': ['route'], '🛞': ['wheel'], '🧩': ['puzzle'], '🏍': ['moto'], '🧭': ['compass'], '⏪': ['rewind'], '⏮': ['back'], '⏭': ['next'], '⛶': ['full'], '👁': ['eye'], '🙈': ['eyeoff'], '🛡': ['shield']
   };
   var keys = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp('(' + keys.join('|') + ')\\uFE0F?', 'g');
