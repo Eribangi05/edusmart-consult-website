@@ -182,7 +182,7 @@
   function refreshCard() { var host = document.getElementById('cloudCard'); if (host) { host.innerHTML = cardInner(); pinEyes(host); bindCard(); } }
 
   function cardInner() {
-    var canCode = !!(window.api && window.api.applyAccountContent);
+    var canCode = !!(window.api && window.api.applyAccountContent) && !(window.api.needsCode && !window.api.needsCode());       // no code box while access is free
     if (signedIn()) {
       return '<b>☁ ' + L('Konti kuri interineti', 'Cloud account', 'Compte en ligne') + '</b>' +
         '<p class="muted" style="margin:8px 0;line-height:1.5">' + L('Winjiye nka ', 'Signed in as ', 'Connecté en tant que ') + '<b>' + esc(S.cloud.name || '') + '</b> (' + esc(S.cloud.phone) + '). ' +

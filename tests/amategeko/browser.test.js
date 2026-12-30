@@ -317,3 +317,22 @@ test('lessons: the law it rests on, the diagram, the simulation, and back to the
   await p.click('.ls-law [data-do=openLaw] >> nth=0'); await p.click('[data-do=closeGazette] >> nth=0'); assert.equal(await p.innerText('.ls-h h1'), title);
   assert.deepEqual(p.problems, []); await c.close();
 });
+
+test('free access: everyone gets the full content, it stays offline, and the server can end it', async () => {
+  const read = (n) => JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/data', n + '.json'))), bundle = {};
+  for (const n of ['questions', 'signs', 'glossary', 'lessons', 'gazette']) bundle[n] = read(n);
+  bundle.questions = [...bundle.questions, ...bundle.questions.map((q) => ({ ...q, id: 'x' + q.id }))];                 // a stand-in: the real full set is private
+  const { c, p } = await signedUp(); let answer = 'open', asked = [];
+  await c.route(CLOUD, (r) => {
+    if (!r.request().url().includes('/v1/theory/open') || answer === 'down') return r.abort();
+    asked.push(r.request().url()); const same = r.request().url().includes('have=v1');
+    return r.fulfill({ status: answer === 'open' ? 200 : 403, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(answer !== 'open' ? { ok: false, error: 'closed' } : same ? { ok: true, version: 'v1', unchanged: true } : { ok: true, version: 'v1', bundle }) });
+  });
+  const again = async () => { await p.reload(); await p.waitForFunction(() => typeof DB !== 'undefined' && DB.questions.length && document.querySelector('#view').innerText.length > 20); await p.waitForTimeout(500); return p.evaluate(() => ({ n: DB.questions.length, chip: !!document.getElementById('amgChip'), teach: canTeach() })); };
+  assert.deepEqual(await again(), { n: 80, chip: false, teach: false });
+  await go(p, 'settings'); assert.equal(await p.locator('input[placeholder*="AMG-"]').count(), 0, 'no code box while access is free');
+  answer = 'down'; assert.equal((await again()).n, 80, 'kept on the device');
+  answer = 'open'; await again(); assert.match(asked.at(-1), /have=v1/, 'the content is not downloaded twice');
+  answer = 'closed'; await again(); assert.deepEqual(await again(), { n: 40, chip: true, teach: false }, 'locked again');
+  answer = 'open'; await again(); assert.equal((await again()).n, 80); assert.deepEqual(p.problems, []); await c.close();
+});
