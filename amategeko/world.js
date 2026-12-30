@@ -4,7 +4,7 @@
    REAL: where the roads run, how they join, one-way, names, paved or not, limits where the map has them, outlines, hills.
    ESTIMATED: widths, lanes, kerbs, lines, signs without a limit, floors, lamps, trees. The app says so.
      World.load() -> Promise    World.ready()    World.run(id, cat, o) as Road.run    World.SPOTS places to start */
-(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V) {
+(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR) {
   'use strict';
   var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
@@ -28,7 +28,7 @@
     }));
   }
   /* what the officer shows at a moment: g the group that may go (-1 nobody), t seconds since the change, next the group after */
-  function signal(P, t) { var c = GO[0] + GO[1] + 2 * ALL, z = ((t + P.i * 4.7) % c + c) % c; return z < GO[0] ? { g: 0, t: z, next: 1 } : z < GO[0] + ALL ? { g: -1, t: z - GO[0], next: 1 } : z < GO[0] + ALL + GO[1] ? { g: 1, t: z - GO[0] - ALL, next: 0 } : { g: -1, t: z - GO[0] - ALL - GO[1], next: 0 }; }
+  function signal(P, t) { var c = GO[0] + GO[1] + 2 * ALL, z = ((t + P.i * 4.7) % c + c) % c; return z < GO[0] ? { g: 0, t: z, left: GO[0] - z, next: 1 } : z < GO[0] + ALL ? { g: -1, t: z - GO[0], next: 1 } : z < GO[0] + ALL + GO[1] ? { g: 1, t: z - GO[0] - ALL, left: GO[0] + ALL + GO[1] - z, next: 0 } : { g: -1, t: z - GO[0] - ALL - GO[1], next: 0 }; }
 
   /* ---------- reading the files ---------- */
   function make(J, buf) {
@@ -87,7 +87,7 @@
     var p = at || spot(id.slice(5)), v = V.VEH[V.OF[cat]], c = { id: id, cat: cat, free: 1, world: W, train: 1, grade: W.grade, solid: [], kerbs: [], lines: [], bars: [], labels: [], arrows: [], path: [], end: 1e9, view: [p.x - 60, p.y - 60, p.x + 60, p.y + 60],
       start: { x: p.x - Math.cos(p.h) * v.wb / 2, y: p.y - Math.sin(p.h) * v.wb / 2, h: p.h } }, was = null;
     c.streets = { H: W.H, grade: W.grade, parked: [], q: { legs: [] }, roads: [], box: c.view, free: 1 };
-    function near(s, now) { if (!now && was && hyp(s.x - was[0], s.y - was[1]) < 6) return; was = [s.x, s.y]; var q = W.around(s.x, s.y, 22); c.solid = q.solid; c.kerbs = q.kerbs; c.cops.forEach(function (o) { c.solid = c.solid.concat(o.box); }); }
+    function near(s, now) { if (!now && was && hyp(s.x - was[0], s.y - was[1]) < 6) return; was = [s.x, s.y]; var q = W.around(s.x, s.y, 22); c.solid = q.solid; c.kerbs = q.kerbs; c.cops.forEach(function (o) { c.solid = c.solid.concat(o.box); }); c.still = c.solid; }
     /* the officers: where they turn, what they show, a step aside for a car that comes close; and what the learner does with it */
     function duty(r, dt) {
       var s = r.s, m = r.m, ca = Math.cos(s.h), sa = Math.sin(s.h), mx = s.x + ca * v.wb / 2, my = s.y + sa * v.wb / 2;
@@ -98,6 +98,7 @@
         /* where the car will be in the next two seconds; if that is where the officer stands, a step to the side */
         var tx = 0, ty = 0, best = 1e9, yaw = s.v * Math.tan((s.steer || 0) * v.max * PI / 180) / v.wb, n = Math.abs(s.v) > 0.4 ? 9 : 1, X = mx, Y = my, h = s.h;
         for (var i = 0; i < n; i++) { var c1 = Math.cos(h), s1 = Math.sin(h), bx = P.x - X, by = P.y - Y, al = bx * c1 + by * s1, la = -bx * s1 + by * c1, gap = v.W / 2 + 1.2 - Math.abs(la); if (Math.abs(al) < v.L / 2 + 0.9 && gap > 0 && i * 10 - gap < best) { best = i * 10 - gap; tx = -s1 * (la < 0 ? -gap : gap); ty = c1 * (la < 0 ? -gap : gap); } X += c1 * s.v * 0.25; Y += s1 * s.v * 0.25; h += yaw * 0.25; }
+        if (c.traf && !tx && !ty) c.traf.list.forEach(function (a) { var B = a.b, w = P.x - B.mx, z = P.y - B.my; if (Math.abs(w) > 14 || Math.abs(z) > 14) return; var al = w * B.c + z * B.s, la = -w * B.s + z * B.c, gap = B.hw + 0.75 - Math.abs(la); if (gap > 0 && al > -a.veh.L / 2 - 0.6 && al < a.veh.L / 2 + 1 + B.v * 1.3) { tx = -B.s * (la < 0 ? -gap : gap); ty = B.c * (la < 0 ? -gap : gap); } });
         var ex = tx - o.px, ey = ty - o.py, l = hyp(ex, ey), st = Math.min(l, (tx || ty ? 2.6 : 1.4) * dt); if (l > 0.02) { o.px += ex / l * st; o.py += ey / l * st; o.walk += st; o.v = dt ? st / dt : 0; o.dir = Math.atan2(ey, ex); } else o.v = 0; o.x = P.x + o.px; o.y = P.y + o.py; o.face = d < 45 ? norm(Math.atan2(dy, dx) - o.h) : 0;
         var b = 0.22, B = o.box; B[0][0][0] = B[1][0][0] = o.x - b; B[0][1][0] = B[1][1][0] = o.x + b; B[0][0][1] = B[1][1][1] = o.y - b; B[0][1][1] = B[1][0][1] = o.y + b;
         if (!dt || !m.at) return; var leg = P.legs.find(function (e) { return e.e === m.at.e; }), f = hyp(P.x - (s.x + ca * (v.L - v.ro)), P.y - (s.y + sa * (v.L - v.ro))), into = leg && Math.cos(s.h - leg.h) > 0.6 && s.v > -0.2, may = leg && z.g === leg.g;
@@ -105,14 +106,14 @@
         else if (m.pol === o) { if (into && f <= P.line - 1.2) { if (m.sig === 'stop' && z.t > 1.2 && s.v > 0.6) { m.cop.bad++; r.last['note.cop_bad'] = null; r.note('note.cop_bad'); } else if (m.sig === 'go' && m.waited === P.i + 1) { m.cop.ok++; r.note('note.cop_ok'); } } m.pol = null; m.sig = null; m.sigw = null; m.waited = 0; }
       });
     }
-    c.near = near; c.cops = []; c.begin = function (r) { c.cops = posts().map(function (P) { return { k: 'ped', cop: 'officer-' + P.who, P: P, x: P.x, y: P.y, h: P.axis + PI / 2, px: 0, py: 0, v: 0, walk: 0, act: 'arms', face: 0, box: [[[0, 0], [0, 0]], [[0, 0], [0, 0]]], fa: 0.4, fb: 0.4 }; }); r.npcs = c.cops; duty(r, 0); r.m.cop = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); };
+    c.near = near; c.cops = []; c.begin = function (r) { c.cops = posts().map(function (P) { return { k: 'ped', cop: 'officer-' + P.who, P: P, x: P.x, y: P.y, h: P.axis + PI / 2, px: 0, py: 0, v: 0, walk: 0, act: 'arms', face: 0, box: [[[0, 0], [0, 0]], [[0, 0], [0, 0]]], fa: 0.4, fb: 0.4 }; }); r.npcs = c.cops; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts(), signal: signal }) : null; duty(r, 0); r.m.cop = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); r.npcs = c.cops.concat(c.traf.list); } };
     /* where we are: road, side, limit. Nothing is judged here; only what helps a learner is said */
     c.look = function (r) {
       var s = r.s, m = r.m, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, q = W.nearest(x, y, s.h); m.at = q; m.off = !q || q.off > q.e.w / 2 + 1; if (!q || m.off) return;
       m.k = Math.cos(s.h - q.h) >= 0 ? 1 : -1; m.name = q.e.name; m.lim = q.e.lim; if (m.name && !m.seen[m.name]) { m.seen[m.name] = 1; m.names++; }
     };
     c.check = function (r, dt) {
-      var s = r.s, m = r.m, q; duty(r, dt); near(s); m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
+      var s = r.s, m = r.m, q; duty(r, dt); near(s); if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); r.npcs = c.cops.concat(c.traf.list); c.solid = c.still.slice(); c.traf.list.forEach(function (a) { if (a.far < 22 && a.box) c.solid.push(a.box); }); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }
@@ -125,10 +126,11 @@
   function rescue(r) { var s = r.s, v = V.VEH[s.type], q = W.nearest(s.x, s.y, s.h, function (e) { return !e.out; }) || { e: r.c.start && spot(r.c.id.slice(5)).e, s: 20, h: 0 }, k = q.e.ow || Math.cos(s.h - q.h) >= 0 ? 1 : -1, p = W.on(q.e, Math.max(3, Math.min(q.e.L - 3, q.s)), k * Math.abs(W.lane(q.e, k))), h = norm(p.h + (k < 0 ? PI : 0)); s.x = p.x - Math.cos(h) * v.wb / 2; s.y = p.y - Math.sin(h) * v.wb / 2; s.h = h; s.v = s.a = s.steer = s.steerT = 0; r.ty = null; r.up = null; r.c.near(s, 1); }
   function plate(n) { return n.toUpperCase().replace(/ STREET$/, ' ST').replace(/ AVENUE$/, ' AVE').replace(/ ROAD$/, ' RD'); }
   /* the map from above, north up: c a 2d canvas, k pixels for a metre */
-  function paint(c, w, h, s, k, v) {
+  function paint(c, w, h, s, k, v, others) {
     var x0 = s.x - w / 2 / k, x1 = s.x + w / 2 / k, y0 = s.y - h / 2 / k, y1 = s.y + h / 2 / k; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#14233c'; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round'; if (!W) return;
     var l = W.edges.filter(function (e) { var b = e.bb || (e.bb = e.p.reduce(function (o, p) { return [Math.min(o[0], p[0]), Math.min(o[1], p[1]), Math.max(o[2], p[0]), Math.max(o[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9])); return b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0; });
     [7, 5, 4, 3, 2, 1, 0].forEach(function (g) { c.beginPath(); l.forEach(function (e) { if ((e.c === 6 ? 5 : e.c) !== g) return; e.p.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo']((p[0] - x0) * k, (p[1] - y0) * k); }); }); c.strokeStyle = g < 2 ? '#ffd27a' : g < 4 ? '#ffffff' : g < 6 ? '#a9b9d2' : '#6f819f'; c.lineWidth = Math.max(1.6, [9, 9, 8, 7, 5, 5, 5, 4][g] * k); c.stroke(); });
+    (others || []).forEach(function (q) { var x = (q.x - x0) * k, y = (q.y - y0) * k, r = Math.max(2.2, w / 90); if (x < 0 || y < 0 || x > w || y > h) return; c.beginPath(); c.arc(x, y, q.cop ? r * 1.7 : r, 0, 7); c.fillStyle = q.cop ? '#c8f03c' : '#7fd0ff'; c.fill(); });
     c.font = '600 ' + Math.max(11, Math.round(w / 22)) + 'px Inter, Arial, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.strokeStyle = '#14233c'; c.lineWidth = 4; W.J.places.forEach(function (p) { var x = (p[1] - x0) * k, y = (p[2] - y0) * k; if (x < 0 || y < 0 || x > w || y > h) return; c.strokeText(p[0], x, y); c.fillText(p[0], x, y); });
     var z = Math.max(7, w / 26); c.save(); c.translate(w / 2, h / 2); c.rotate(s.h); c.beginPath(); c.moveTo(z * 1.3, 0); c.lineTo(-z, z * 0.85); c.lineTo(-z * 0.5, 0); c.lineTo(-z, -z * 0.85); c.closePath(); c.fillStyle = '#ffb703'; c.strokeStyle = '#1b1500'; c.lineWidth = 2; c.fill(); c.stroke(); c.restore();
   }

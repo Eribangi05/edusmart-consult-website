@@ -14,7 +14,7 @@ Area: Kimihurura, KCC, Gishushu and Kisimenti, 3.0 x 1.8 km. Origin longitude 30
 | Kigali Convention Centre, Radisson, Kigali Heights, Parliament, Simba | Place from the map; simple shapes, no logos | Approximation |
 | Direction round a roundabout | Counter-clockwise where the map lacks it | Follows the rule of the road |
 
-Roads that leave the area end at a barrier. There is no other traffic and there are no people on foot yet, and nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
+Roads that leave the area end at a barrier. There are no people on foot yet, and nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
 
 
 ## Simulated traffic officers
@@ -29,6 +29,12 @@ Nine junctions of the map have an officer (`POSTS` in `world.js`). That an offic
 The roads of a junction go in turn (11 s and 9 s, 3 s for everybody to stop between them: our choice). Waiting is praised, passing a stop is pointed out, never fined. The officer steps aside for a car that comes close.
 
 Not there yet: slowing down, turning signals for one car, checking papers, talking to a driver, radio, checkpoints, Busanza.
+
+
+## The other traffic
+`traffic.js`: cars, minibuses, buses and moto-taxis, 0, 7, 14 or 24 at a time within about 200 m of the learner. How many there are, their kinds and their way are invented. They follow the lanes of the map, slow for bends, keep their distance, give way (smaller road to larger road, entry to roundabout, one at a time where ways cross), obey the officers, and pass a learner who stands still when the other side is free. The moto-taxis have a red or yellow vest and helmet and no company name.
+
+Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (a few pairs in 37 simulated minutes of busy traffic). No people on foot yet.
 
 ## Making it again
 `tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`; `tools/amategeko/models/world_plants.py` (Blender) draws `plants.webp`. Then `stamp.py`. The world files are fetched when the drive is first opened, then kept on the device.
