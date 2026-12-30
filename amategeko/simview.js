@@ -31,7 +31,7 @@
 
   /* ---------- the list ---------- */
   function first(s) { return s.rounds.find(function (r) { return !r.lab; }); }
-  function thumb(box, s) { var r = first(s), p = Sim.mount(box, r, null, null); p.seek(r.ask ? r.ask.at : 7.4); p.stop(); var g = box.querySelector('svg'); if (g) g.setAttribute('preserveAspectRatio', 'xMidYMid slice'); }
+  function thumb(box, s) { var r = Object.assign({}, first(s), { flat: 1 }), p = Sim.mount(box, r, null, null); p.seek(r.ask ? r.ask.at : 7.4); p.stop(); var g = box.querySelector('svg'); if (g) g.setAttribute('preserveAspectRatio', 'xMidYMid slice'); }
   function badge(s) { var x = book()[s.id]; if (!x) return '<span class="sm-tag">' + L('Ntarakorwa', 'Not tried yet', 'Pas encore fait') + '</span>'; var all = x.last[0] === x.last[1]; return '<span class="sm-tag ' + (all ? 'is-ok' : 'is-mid') + '">' + (all ? '✓ ' : '↻ ') + x.last.join('/') + '</span>'; }
   function landing() {
     var b = book(), list = DATA.sims, a = advice(), done = list.filter(function (s) { return b[s.id]; }), ok = 0, all = 0, hf = 0, ha = 0;
@@ -277,6 +277,7 @@
   };
   window.SimView = {
     data: function () { return DATA && DATA.sims; }, load: function (then) { load().then(then).catch(function () { }); },        // for the plan, search and progress
+    pic: function (box, id) { box.classList.add('pl-pic'); box.innerHTML = Play.pic('sim-' + id); },
     thumb: function (box, id) { load().then(function () { var s = get(id); if (s && document.body.contains(box)) thumb(box, s); }).catch(function () { }); }, title: function (id) { var s = DATA && get(id); return s ? s.title : null; },       // a still picture of a scenario, for the lessons
     kit: { law: law, verdict: verdict, strip: strip },       // shared with the learning activities (play.js)
     show: show, act: function (name) { if (EX && !EX.done || !DATA && name !== 'open') return; DO[name].apply(null, [].slice.call(arguments, 1)); view().scrollTop = 0; },

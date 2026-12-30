@@ -39,7 +39,7 @@
 
   /* ---------- the road from the driver's seat: drive.js draws it, with your own steering wheel and hood ---------- */
   function live(id) { return '<span class="pl-live" data-live="' + id + '"></span>'; }
-  P.live = function (box) { box.querySelectorAll('[data-live]').forEach(function (e) { var g = P.get(e.dataset.live); e.classList.add('sm-box'); Sim.mount(e, g.scene(), null, null).seek(g.seek || 0); }); };       // the small pictures of the list
+  P.live = function (box) { box.querySelectorAll('[data-live]').forEach(function (e) { var g = P.get(e.dataset.live); e.classList.add('sm-box'); Sim.mount(e, Object.assign({}, g.scene(), { flat: 1 }), null, null).seek(g.seek || 0); }); };       // the small pictures of the list
   var ROADV = ['Umuhanda imbere yawe, urebeye ku ntebe y’umushoferi', 'The road ahead, seen from the driver’s seat', 'La route devant vous, vue du siège du conducteur'];
   function watch(api, sc, v, what) { if (api.view) api.view.stop(); api.stage.classList.add('sm-box'); api.stage.setAttribute('role', 'img'); api.stage.setAttribute('aria-label', L.apply(null, what || ROADV)); api.view = Sim.mount(api.stage, sc, v || null, null); if (!sc.still) api.view.play(null, null); return api.view; }
   function drive(o, objects, more) { return Object.assign({ T: 600, calm: 1, drive: Object.assign({ cam: [[0, 0], [600, 0]], env: 'city', seed: 4, t0: 1.2, objects: objects }, o) }, more); }
