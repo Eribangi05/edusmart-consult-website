@@ -9,5 +9,8 @@
 ## What is real and what is ours
 The car follows three photographs of the Busanza test cars given by the product owner: white saloon, DRIVING TEST lettering, number circle, roof sign with three lamps. The plate is empty and the emblem neutral on purpose. Vehicle sizes are close to such a car (4.88 x 1.83 m, wheelbase 2.80 m), not official. The parts of the examination, their order, times and mistakes come from the booklet (`data/practical-exam.json`, with pages). The buildings, hedges, the place of the examiner and the way between the parts are ours. The examiner is an invented person.
 
+## The scenes of "Kina wige" and the 2D simulations
+`drive.js` and `sim.js` use pictures made from the same models: `seat-*` (cockpit), `road-*` (vehicles seen from the road), `top-*` (from above), by `scenes_seat.py` and `scenes_cars.py`. Speed and needles come from how the scene really moves. The simple drawings stay underneath for a phone that has not saved the pictures.
+
 ## Known limits
 Checked with software drawing only, not on real phones. Quality steps down by itself on a slow device; Settings can fix it. The hands slide on the rim instead of crossing. The big cockpit serves truck, coaster and bus. First opening loads about 4 MB for a car; after that it works offline.

@@ -92,7 +92,15 @@
   function box4(w, h, f, r) { return rect(-w / 2, -h / 2, w, h, f, ' rx="' + r + '"'); }
   function lamps(w, h) { var x = w / 2, y = h / 2; return '<path class="dg-brake" d="M' + -x + ' ' + (-y + 1) + 'h3v5h-3zM' + -x + ' ' + (y - 6) + 'h3v5h-3z" fill="#ff3b3b"/><path class="dg-L" d="M' + (x - 7) + ' ' + (-y - 2) + 'h7v4h-7zM' + -x + ' ' + (-y - 2) + 'h7v4h-7z" fill="#ffb300"/><path class="dg-R" d="M' + (x - 7) + ' ' + (y - 2) + 'h7v4h-7zM' + -x + ' ' + (y - 2) + 'h7v4h-7z" fill="#ffb300"/>'; }
   function person(c, k) { return '<ellipse rx="' + 4 * k + '" ry="' + 6.8 * k + '" fill="' + c + '"/><circle r="' + 3.6 * k + '" fill="#5a3825"/>'; }
+  /* The real vehicles from above (assets/models/top-*.webp). The simple drawing stays under the picture, a little smaller, for a phone that has not saved the picture yet. */
+  var TOP = { car: [46, 'grey'], bus: [78, 'white'], truck: [66, 'grey'] };
   function body(a) {
+    var r = TOP[a.k], c = a.c || (a.k === 'car' ? 'blue' : r && r[1]), L, w; if (!r || (a.k === 'car' ? !COLOR[c] : ['orange', 'green', r[1]].indexOf(c) < 0)) return drawn(a);
+    L = r[0]; w = L * 200 / 420; var file = 'top-' + a.k + (a.k !== 'car' && c === r[1] ? '' : '-' + c);
+    return '<g transform="scale(.74)">' + drawn(a) + '</g><ellipse cx="1" cy="1.800" rx="' + L * .5 + '" ry="' + w * .43 + '" fill="#0b1220" opacity=".25"/><image href="assets/models/' + file + '.webp" x="' + -w / 2 + '" y="' + -L / 2 + '" width="' + w + '" height="' + L + '" transform="rotate(90)"/>' + lamps(L - 3, w * .72);
+  }
+  if (document.addEventListener) document.addEventListener('error', function (e) { if (e.target && e.target.nodeName === 'image' && /top-/.test(e.target.getAttribute('href') || '')) e.target.remove(); }, true);
+  function drawn(a) {
     var z = SIZE[a.k], w = z[0], h = z[1], c = COLOR[a.c] || a.c || COLOR.blue, shade = rect(-w / 2 + 1.5, -h / 2 + 2.5, w, h, '#0b1220', ' rx="5" opacity=".22"');
     var lit = '<path d="M' + (-w / 2 + 3) + ' -8.3h' + (w - 8) + '" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".28"/>';
     if (a.k === 'car') return shade + '<path d="M8-12.4h3.5l-1 3h-3zM8 12.4h3.5l-1-3h-3z" fill="' + c + '"/><path d="M-19-6Q-19.5-10-14-10H11Q18.5-9.6 19.5-4.5V4.5Q18.5 9.6 11 10H-14Q-19.5 10-19 6z" fill="' + c + '"/><path d="M-18 5.5Q-17.5 10-14 10H11Q17.5 9.7 19 5.5z" fill="#0b1220" opacity=".2"/>' + lit + '<path d="M11.5-7.6q2.7 7.6 0 15.2l-6.5-1.9V-5.7zM-14.5-7q-1.7 7 0 14l4.5-1.4V-5.6zM-9-8.2H4L2.8-6.4H-8zM-9 8.2H4L2.8 6.4H-8z" fill="#16233f"/><path d="M10.8-6.5q1.3 3 1.3 6l-3.5-5z" fill="#fff" opacity=".35"/><rect x="-9.5" y="-5.8" width="13.5" height="11.6" rx="2.5" fill="#fff" opacity=".14"/><path d="M13.5-5.5q3 5.5 0 11" fill="none" stroke="#0b1220" stroke-width=".7" opacity=".35"/><path d="M15.5-8.6l3.3 2-.3 2.2-3-1.7zM15.5 8.6l3.3-2-.3-2.2-3 1.7z" fill="#fff9dc"/>' + lamps(w, h);
