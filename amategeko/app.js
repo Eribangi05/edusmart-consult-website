@@ -7,7 +7,7 @@
 const I18N = {
   rw: {
     home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
-    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", account:"Konti yanjye", school:"Ishuri ryanjye ryo gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
+    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", controls:"Uko utwara", account:"Konti yanjye", school:"Ishuri ryanjye ryo gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
     progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
@@ -63,7 +63,7 @@ const I18N = {
   },
   en: {
     home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
-    markings:"Markings & signals", academy:"Driving academy", account:"My account", school:"My driving school", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
+    markings:"Markings & signals", academy:"Driving academy", controls:"Driving controls", account:"My account", school:"My driving school", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
     progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
@@ -119,7 +119,7 @@ const I18N = {
   },
   fr: {
     home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
-    markings:"Marquages et signaux", academy:"École de conduite", account:"Mon compte", school:"Mon auto-école", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
+    markings:"Marquages et signaux", academy:"École de conduite", controls:"Commandes de conduite", account:"Mon compte", school:"Mon auto-école", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
     progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
@@ -1509,6 +1509,7 @@ window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
 VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>Play.act(...a);   // learning activities: play.js (screens) and plays.js (the activities)
 VIEWS.account=()=>People.account(); VIEWS.school=()=>People.portal(); ACTIONS.people=(...a)=>People.act(...a);   // the platform: people.js
+VIEWS.controls=()=>ControlsView.show();   // wheels, controllers, keys: controls.js and controls-view.js
 VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>Academy.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
@@ -2216,6 +2217,7 @@ VIEWS.settings = function(){
       <div class="row"><button class="btn ghost sm" id="fsDown">A−</button>
         <span id="fsVal" style="min-width:56px;text-align:center;font-weight:700">${Math.round((S.textScale||1)*100)}%</span>
         <button class="btn ghost sm" id="fsUp">A+</button></div></div>
+    <div class="field"><label>${t('controls')}</label><button type="button" class="btn ghost wide" ${act('go','controls')}>${loc({rw:'Isitiyari, pedali, manete na kibodi',en:'Steering wheel, pedals, controller and keyboard',fr:'Volant, pédales, manette et clavier'})}</button></div>
     <button class="btn wide" id="stSave">${t('save')}</button>
     <button class="btn ghost wide" id="stReset" style="margin-top:10px;color:var(--red)">🗑 ${t('reset')}</button>
   </div>
