@@ -47,7 +47,7 @@ Known limits: they do not change lanes, park, stop for passengers or use the hor
 | Sign boards | IDUKA, RESITORA, FARUMASI, KOGOSHA or no word. No names of real businesses | Invented |
 | Paved places before shops, water tanks, aerials, air conditioners, water heaters | By rule | Invented |
 
-A real building therefore stands where it should but does not look like itself. What sticks out of a wall (balcony, awning, steps, posts) cannot be hit; the outline for collisions is still that of the map. Balconies and awnings are at most 1.25 m deep, only on the side of the nearest road, and only where the ground before them is free.
+A real building therefore stands where it should but does not look like itself. What sticks out of a wall (balcony, awning, steps, posts) cannot be hit; the outline for collisions is still that of the map. Balconies are at most 1 m deep and awnings 1.25 m, only on the side of the nearest road, and only where the ground before them is free.
 
 The cells of the picture are 3.2 x 3.1 m (one bay, one storey), 240 pixels with 8 pixels of the neighbouring bay all round. `KIT` in `houses.js` says which cell is used where; its numbers are the order of `KIT` in the script. `facades-mask.webp`: red takes the wall colour, green is glass (reflection, and light at night), blue is paint of doors and shutters. While the pictures are missing the walls show the simpler computed windows.
 
