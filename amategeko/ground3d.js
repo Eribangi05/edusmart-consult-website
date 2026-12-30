@@ -456,7 +456,7 @@
         var ex = n.extras || {}, q = mats[p.material] || { kind: ex.kind || 'lit', col: [0.5, 0.5, 0.5, 1], rough: 0.6, metal: 0, two: true, lamp: 0 }, kd = q.kind, own = kd === 'face' || kd === 'screen' || kd === 'needle' ? (/^(cluster|screen|knob_face|gate_face|moto_face)$/.test(nm) ? nm : kd === 'face' ? 'cluster' : 'screen') : kd === 'mirror' ? (/^mirror_(left|right|mid)$/.test(nm) ? nm : 'env') : '', key = [pt.name, kd, q.map || '', own, q.two ? 1 : 0, kd === 'glass' || kd === 'paint' ? q.name.replace(/\.\d+$/, '') : ''].join('|'), G = groups[key] || (groups[key] = { part: pt, kind: kd, map: q.map, own: own, name: q.name, two: q.two, l: [], n: 0 });
         /* where things are, in the space of the part: for fingers and for S.project */
         var nd = m.nodes[nm] || (m.nodes[nm] = { name: nm, part: pt, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], tri: [], ex: n.extras || {}, own: own }), Q = new Float32Array(cnt * 3); for (i = 0; i < cnt; i++) { var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (var c = 0; c < 3; c++) { var v = Q[i * 3 + c] = M[c] * x + M[4 + c] * y + M[8 + c] * z + M[12 + c]; if (v < nd.lo[c]) nd.lo[c] = v; if (v > nd.hi[c]) nd.hi[c] = v; if (v < pt.lo[c]) pt.lo[c] = v; if (v > pt.hi[c]) pt.hi[c] = v; } }
-        nd.tri.push([Q, I]); tris += I.length / 3; G.l.push({ Q: Q, N: N, U: U, C: C, cn: cn, I: I, M: M, q: q, n: cnt }); G.n += cnt;
+        nd.tri.push([Q, I]); if (ex.bones && a.JOINTS_0 != null) m.rig = { bones: ex.bones, wrist: ex.wrist, elbow: ex.elbow, P: P, N: N, J: acc(a.JOINTS_0), W: acc(a.WEIGHTS_0) }; tris += I.length / 3; G.l.push({ Q: Q, N: N, U: U, C: C, cn: cn, I: I, M: M, q: q, n: cnt }); G.n += cnt;
       });
       (n.children || []).forEach(function (c) { walk(c, M, pt); });
     }
@@ -531,7 +531,8 @@
     '#elif defined(SKY)', 'vec4 s=texture2D(a,uv);', '#ifdef HILL', 's.rgb=pow(s.rgb,vec3(.93))*1.04;', '#ifdef WX', 's.rgb=mix(s.rgb*tint.rgb,fogc,tint.a);', '#endif', 'gl_FragColor=s;', '#elif defined(WX)', 'gl_FragColor=vec4(mix(s.rgb*tint.rgb,fogc,tint.a),1.);', '#else', 'gl_FragColor=vec4(s.rgb,1.);', '#endif',
     '#else',
     'vec3 v=eye-w;float d=length(v);v/=d;vec3 n=normalize(N);',
-    '#if defined(BAKED)', 'vec3 o=C.rgb*C.rgb;', '#ifdef MAP', 'vec3 k=texture2D(a,uv).rgb;o=k*sqrt(o);', '#else', 'o=sqrt(o);', '#endif', 'o*=tint.rgb;', '#ifdef WX', 'o*=min(vec3(1.35),(wa*.8+ws*.25)+(inn>.5?vec3(0.):beam(w)*.55));', '#endif', 'gl_FragColor=vec4(mix(o,fogc,inn>.5?0.:haze(d)),1.);',
+    '#if defined(BAKED)', 'vec3 o=C.rgb*C.rgb;', '#ifdef MAP', 'vec3 k=texture2D(a,uv).rgb;o=k*sqrt(o);', '#else', 'o=sqrt(o);', '#endif', 'o*=tint.rgb;', '#ifdef WX', 'o*=min(vec3(1.35),(wa*.8+ws*.25)+(inn>.5?vec3(0.):beam(w)*.55));', '#endif', '#ifdef SOFT', '{float nv=clamp(dot(n,v),0.,1.);o*=.50+.36*max(n.y+.25,0.)+.30*nv;o+=vec3(.50,.58,.70)*(pow(1.-nv,3.)*.055+pow(max(dot(n,normalize(v+vec3(0.,1.6,0.))),0.),26.)*.05);}', '#endif',
+    'gl_FragColor=vec4(mix(o,fogc,inn>.5?0.:haze(d)),1.);',
     '#elif defined(MIRR)', 'vec2 q=uv;q=mix(q,1.-q,tint.xy);vec3 o=texture2D(a,q).rgb;float x=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));gl_FragColor=vec4(o*(.90)*mix(.72,1.,smoothstep(0.,.05,x))+vec3(.012,.018,.022),1.);',
     '#elif defined(CARD)', 'vec4 s=texture2D(a,uv);s.rgb/=max(s.a,.004);', 'float al=clamp((s.a-.42)/max(fwidth(s.a),.0001)+.5,0.,1.);if(al<.06)discard;',
     '#ifdef TREE', 'float l=.98-.20*T;', '#else', 'float l=mix(.72,1.06,max(dot(n.y<0.?-n:n,sun),0.));', '#endif',
@@ -662,7 +663,7 @@
     function pose3d(m, M, s, npc) {
       for (var k in m.parts) {
         var p = m.parts[k], base = p.up ? p.up.M : M, ang = 0, ax = p.ex.axis || Zz, q = p.piv, w = k.slice(0, 5); if (!k) { p.M.set(M); continue; }
-        p.on = p.up.on && !(k === 'gate_manual' || k === 'lever_manual' || k === 'knob_face' ? veh.auto : k === 'gate_auto' || k === 'selector' || k === 'gate_face' ? !veh.auto : k === 'livery' || k === 'roofsign' ? npc != null : w === 'hand_' && S.nohands);
+        p.on = p.up.on && !(k === 'gate_manual' || k === 'lever_manual' || k === 'knob_face' ? veh.auto : k === 'gate_auto' || k === 'selector' || k === 'gate_face' ? !veh.auto : k === 'livery' || k === 'roofsign' ? npc != null : w === 'hand_' && (S.nohands || G_.hand));
         if (w === 'wheel') {
           turn(t2, Zz, -(npc != null ? npc : spin * K.wr / Math.max(0.1, q[1])), O3);
           if (k.charCodeAt(6) === 102 && npc == null) { var st = m.parts.steer; if (st) { turn(tmp, axis(st), -wheelAngle(s), st.piv); mm(base, tmp, t3); mm(t3, set3(tmp, q[0] - st.piv[0], q[1] - st.piv[1], q[2] - st.piv[2]), t4); mm(t4, t2, p.M); } else { ry2(tmp, -s.steer * veh.max * PI / 180, q); mm(tmp, t2, t3); mm(base, t3, p.M); } } else { set3(tmp, q[0], q[1], q[2]); mm(tmp, t2, t3); mm(base, t3, p.M); }
@@ -695,6 +696,18 @@
     var XX = [1, 0, 0];
 
     /* draw a model. o.coat paint, o.skip(batch) leave out, o.flat 'depth'/'tint' one plain way for all */
+    /* the driver's hands: bones, see hands3d.js. Until they are here the still hands of the inside model are shown */
+    var G_ = { hand: null, l: {} };
+    function grip(inn, s, dt) {
+      var g = !K.moto && S.nohands !== true && window.Hands3D && inn.m.parts.steering ? got('hand') : null, k = inn.m.name, h; G_.hand = null; if (!g || !g.m.rig) return;
+      if (!(h = G_.l[k])) { var st = inn.m.parts.steering, nx = axis(st), big = veh.wb > 3.8 ? 1.32 : 1; g.m.rig.v = g.m.batches[0].v.b; h = G_.l[k] = Hands3D.make(g.m.rig, { r: 0.169 * big, t: 0.0155 * big - 0.0152, n: nx, v: unit([-nx[1] * (nx[0] < 0 ? -1 : 1), Math.abs(nx[0]), 0]), u: [0, 0, 1] }); h.sides.forEach(function (q) { q.b = gl.createBuffer(); }); }
+      h.step(wheelAngle(s), dt, CALM); G_.hand = h; h.g = g; h.steer = inn.m.parts.steering;
+    }
+    function gloves(M) {
+      var h = G_.hand; if (!h) return; var q = h.g.l[0], t = TX[q.b.map] && TX[q.b.map].t; if (!t) return; bind(0, t); var u = use('BAKED MAP SOFT'); gl.uniform4f(u.tint, 1, 1, 1, 1); set3(tmp, h.steer.piv[0], h.steer.piv[1], h.steer.piv[2]); mm(h.steer.up.M, tmp, GM_);
+      h.sides.forEach(function (e) { gl.bindBuffer(gl.ARRAY_BUFFER, e.b); if (e.dirty) { gl.bufferData(gl.ARRAY_BUFFER, e.data, gl.DYNAMIC_DRAW); e.dirty = false; } mm(GM_, e.M, t2); put({ v: e.b, x: q.x, b: q.b, ty: q.ty }, t2); });
+    }
+    var GM_ = new Float32Array(16);
     function dm(g, o) {
       var sw = SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', cull = null, l = g.l; for (var i = 0; i < l.length; i++) {
         var q = l[i], b = q.b, kd = b.kind; if (!b.part.on || o.glass !== undefined && (kd === 'glass') !== o.glass || o.skip && o.skip(b)) continue;
@@ -758,8 +771,8 @@
         var n = q.n, k = n.k, w = -(n.spin || 0) / 0.33; if (!how && q.d > 45) return;
         if (n.mesh) { if (how) { VIEW.lp = OFF5; pass++; use(ms); } course.set.parts(n).forEach(function (e) { dr(e[0], e[1] ? mm(q.M, e[1]) : q.M); }); return; }
         if (k === 'ped') { var c = (n.c || 0) % 4; if (how) { VIEW.lp = OFF5; use(ms); } dr('pd' + c, q.M); legs(q, c); return; }
-        if (how) { var lp = q.lp = q.lp || new Float32Array(5); lp[0] = n.lit ? 1 : 0; lp[1] = n.brake && n.max ? 1 : n.lit ? 0.4 : 0; lp[2] = n.blL && bl ? 1 : 0; lp[3] = n.blR && bl ? 1 : 0; VIEW.lp = lp; pass++; }
-        if (q.g && how !== 2) { pose3d(q.g.m, q.M, s, -w); if (q.g === G.ext) moved = true; if (!how) { dm(q.g, FLATD); return; } OUTS.coat = COATS[n.c] && (k === 'car' || course.set) ? mul3(hex(COATS[n.c])) : null; dm(q.g, OUTS); gl.enable(gl.BLEND); dm(q.g, GLS); gl.disable(gl.BLEND); if (n.add) { VIEW.lp = lp; use(ms); extras(q); } return; }
+        if (how) { var lp = q.lp = q.lp || new Float32Array(5); lp[0] = n.lit ? 1 : 0; lp[1] = n.brake && n.max ? 1 : n.lit ? 0.4 : 0; lp[2] = n.blL && bl ? 1 : 0; lp[3] = n.blR && bl ? 1 : 0; lp[4] = n.rev ? 1 : 0; if (n.tail != null) lp[1] = n.tail; VIEW.lp = lp; pass++; }
+        if (q.g && how !== 2) { pose3d(q.g.m, q.M, s, -w); if (q.g === G.ext) moved = true; if (!how) { dm(q.g, FLATD); return; } OUTS.coat = COATS[n.c] && (k === 'car' || course.set) ? mul3(hex(COATS[n.c])) : null; if (n.hide || n.livery) { OUTS.skip = n.hide ? function (b) { return n.hide.indexOf(b.part.name) >= 0; } : null; if (n.livery) ['livery', 'roofsign'].forEach(function (e) { var p = q.g.m.parts[e]; if (p) p.on = true; }); } dm(q.g, OUTS); OUTS.skip = null; gl.enable(gl.BLEND); dm(q.g, GLS); gl.disable(gl.BLEND); if (n.add) { VIEW.lp = lp; use(ms); extras(q); } if (n.with) { VIEW.lp = lp; n.with.forEach(function (e) { use(ms); course.set.parts(e).forEach(function (f) { var m0 = e.M ? mm(q.M, e.M) : q.M; dr(f[0], f[1] ? mm(m0, f[1]) : m0); }); }); } return; }
         var K2 = FAR[k], v2 = V().VEH[k]; if (!K2) return; if (how) use(ms); dr('n_' + k, q.M); if (how) extras(q); if (q.d > 120 && how) { dr('g_' + k, q.M); return; } dr('e_' + k, q.M); if (K2.moto) { dr('r_' + k, q.M); dr('w_' + k, mm(q.M, mm(tr(0, K2.wr, 0), rz(w)))); dr('s_' + k, mm(q.M, tr(K2.axis, 0, 0))); dr('w_' + k, mm(q.M, mm(tr(v2.wb, K2.wr, 0), rz(w)))); } else [-1, 1].forEach(function (e) { [0, v2.wb].forEach(function (x) { dr('w_' + k, mm(q.M, mm(tr(x, K2.wr, e * K2.wz), rz(w)))); }); }); if (how) dr('g_' + k, q.M);
       }); if (moved) pose3d(G.ext.m, M, s); OUTS.coat = null;
     }
@@ -776,7 +789,7 @@
     function outside_() { return veh.id === 'auto' ? 'car' : veh.id; }
     function inside_() { return veh.moto ? 'cockpit-moto' : veh.wb > 3 ? 'cockpit-big' : 'cockpit'; }
     var INOFF = [0.15, 0, 0], IM = new Float32Array(16);                /* the cockpit of the car is made 15 cm further back than the body has it */
-    function need() { var l = [[outside_()], ['site', 'world/'], ['examiner', 'world/']]; if (inside_()) l.push([inside_()]); if (course && (course.id === 'round' || course.yard && !veh.moto)) l.push(['car']); if (course && course.set) { l = course.set.driver ? [[inside_()]] : []; if (!pl.hide) l.push(['examiner', 'world/']); if (course.set.outside) l.push([outside_()]); if (course.set.people) l.push(['people', 'world/']); course.set.kinds.forEach(function (k) { l.push([k]); }); } if (course && course.streets) { l = l.filter(function (q) { return q[0] !== 'site' && (q[0] !== 'examiner' || pl && !pl.hide); }); kinds_().forEach(function (k) { l.push([k]); }); } return l; }
+    function need() { var l = [[outside_()], ['site', 'world/'], ['examiner', 'world/']]; if (inside_()) l.push([inside_()]); if (inside_() && !veh.moto) l.push(['hand']); if (course && (course.id === 'round' || course.yard && !veh.moto)) l.push(['car']); if (course && course.set) { l = course.set.driver ? veh.moto ? [[inside_()]] : [[inside_()], ['hand']] : []; if (!pl.hide) l.push(['examiner', 'world/']); if (course.set.outside) l.push([outside_()]); if (course.set.people) l.push(['people', 'world/']); course.set.kinds.forEach(function (k) { l.push([k]); }); } if (course && course.streets) { l = l.filter(function (q) { return q[0] !== 'site' && (q[0] !== 'examiner' || pl && !pl.hide); }); kinds_().forEach(function (k) { l.push([k]); }); } return l; }
     S.extra = function () { if (gl && !lost && course && course.set) course.set.meshes(up, B); };
     /* calls f once, as soon as all pictures and models for the loaded course are in (or known to be missing); for still pictures */
     S.ready = function (f) { if (!gl || !course) { setTimeout(f, 0); return; } function ok() { return need().every(function (q) { return here(model(q[0], q[1])); }) && Object.keys(TEX).every(function (k) { return pic('world/' + k + '.webp').st; }); } (function t() { if (ok()) setTimeout(f, 0); else WAIT.push(t); })(); };
@@ -812,7 +825,7 @@
     function scene(s, o, V0, inside, side) {
       pass++; VIEW = V0; var M = o.M, G = o.G, sw = SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', t, u, ms = 'MESH LIGHTS' + sw; gl.disable(gl.BLEND); gl.depthMask(true);
       bind(1, world('macro') || X.white); bind(2, world('env') || X.env0); if (SM) bind(3, SM.t);
-      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, INN); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
+      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, INN); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
       if (inside === 1 && !G.inn && G.ext && K.moto) dm(G.ext, NORIDER); else if (inside === 1 && !G.inn && !K.moto && !o.walker) { VIEW.lp = LP; use(ms); if (!G.ext) { dr('body', M); } dr('dash', M); dr('sw', mm(M, mm(tr(K.sw[0], K.sw[1], K.sw[2]), mm(rz(veh.wb > 3.8 ? -0.75 : -0.42), rx(wheelAngle(s)))))); }
       if (!o.ghost && (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext)) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = null; dm(G.ext, inside === 2 && K.moto ? NORIDER : OUTS); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
       if (o.npc) { VIEW.lp = NL; pass++; if (G.car) { pose3d(G.car.m, o.Mn, s, o.time * 14); OUTS.coat = OTHER; dm(G.car, OUTS); if (G.car !== G.ext) { gl.enable(gl.BLEND); dm(G.car, GLS); gl.disable(gl.BLEND); } if (G.car === G.ext) pose3d(G.ext.m, M, s); } else { use(ms); dr('npc', o.Mn); dr('npce', o.Mn); wheels(null, o.Mn, o.time * 14); } }
@@ -882,7 +895,7 @@
       cams.now = c; var backw = inside && Math.abs(S.yawNow) > 2;
       /* which models have come */
       var G = o.G = S.G = S.G || {}, nn = inside_(); G.ext = o.ghost ? null : got(outside_()); G.site = course.streets || course.set ? null : got('site', 'world/'); G.man = pl.hide ? null : got('examiner', 'world/'); G.car = o.npc ? got('car') : null; G.inn = nn && inside && !o.walker ? got(nn) : null; 
-      if (G.ext) pose3d(G.ext.m, M, s); if (G.inn) { S.nohands = o.hands === false; var io = K.moto ? O3 : veh.wb > 3 ? K.eye : INOFF; mm(M, set3(t4, io[0], io[1], io[2]), IM); pose3d(G.inn.m, IM, s); } if (G.man) poseMan(G.man.m, s, dt);
+      if (G.ext) pose3d(G.ext.m, M, s); if (G.inn) { S.nohands = o.hands === false; var io = K.moto ? O3 : veh.wb > 3 ? K.eye : INOFF; mm(M, set3(t4, io[0], io[1], io[2]), IM); grip(G.inn, s, dt); pose3d(G.inn.m, IM, s); } if (G.man) poseMan(G.man.m, s, dt);
       if (o.npc) { var n = o.npc; o.Mn = basis([n.x, 0, n.y], [Math.cos(n.h), 0, Math.sin(n.h)], [0, 1, 0], [-Math.sin(n.h), 0, Math.cos(n.h)]); }
       var bl = (o.time * 1.45 % 1) < 0.55; S.blink = bl; LP[0] = o.lights ? 1 : 0; LP[1] = s.brake > 0.05 ? 1 : o.lights ? 0.35 : 0; LP[2] = (s.left || s.haz) && bl ? 1 : 0; LP[3] = (s.right || s.haz) && bl ? 1 : 0; LP[4] = s.gear === 'R' ? 1 : 0; if (o.npc) NL[3] = o.npc.out || o.npc.a < 1.2 && bl ? 1 : 0;
       if (course.streets || course.set) gather(o, c.e);

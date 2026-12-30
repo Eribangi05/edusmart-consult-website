@@ -174,6 +174,7 @@
     var ro = window.ResizeObserver ? new ResizeObserver(again) : null; if (ro) ro.observe(box); st.ready(again);
     return { d3: true, hits: null, zones: zones, draw: draw, canvas: st.cv, cam: function (k) { choose(k); again(); }, stop: function () { gone = true; st.gone = true; if (ro) ro.disconnect(); } };
   }
+  Z.scenery = { houses: houses, trees: trees, avenue: avenue, walls: walls, kerbs: kerbs, bushes: bushes, street: street, lampsOf: lampsOf };
   Z.top = top;
   Z.drive = drive;
 })();
