@@ -143,7 +143,7 @@
   function contact(r, was, dt) {
     var s = r.s, c = r.c, i, j, q, k, sp = Math.abs(s.v);
     function stay() { s.x = was[0]; s.y = was[1]; s.h = was[2]; s.v = 0; s.a = 0; }
-    if (c.solid) { var bd = body(s); for (i = 0; i < c.solid.length; i++) if (hits(bd, c.solid[i])) { stay(); if (sp > 0.15) push(s, 'wall', 0.25 + sp / 3); if (sp >= HARD) { r.fault('c.crash'); r.done = true; return; } r.note('note.wall'); break; } }
+    if (c.solid) { var bd = body(s); for (i = 0; i < c.solid.length; i++) if (hits(bd, c.solid[i])) { stay(); if (sp > 0.15) push(s, 'wall', 0.25 + sp / 3); if (sp >= HARD && c.free) { r.note('note.crash'); r.m.hits = (r.m.hits || 0) + 1; break; } if (sp >= HARD) { r.fault('c.crash'); r.done = true; return; } r.note('note.wall'); break; } }
     if (c.kerbs) {
       var now = tyres(s), t0 = r.ty || now, up = r.up || (r.up = [0, 0, 0, 0]);
       for (j = 0; j < now.length; j++) for (i = 0; i < c.kerbs.length; i++) for (q = c.kerbs[i], k = 1; k < q.length; k++) if (cross(t0[j], now[j], q[k - 1], q[k])) {
