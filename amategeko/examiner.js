@@ -4,7 +4,7 @@
    Engine, indicator and other sounds are made here, not downloaded. */
 (function () {
   'use strict';
-  var KEY = 'amg-academy', O = { voice: 0.9, fx: 0.5, text: true, lang: '', easy: false, low: false }, AC = null, eng = null, LIST = null, buf = {}, src = null, said = null, tok = 0;
+  var KEY = 'amg-academy', O = { voice: 0.9, fx: 0.5, text: true, lang: '', easy: false, q: 'auto', hands: true }, AC = null, eng = null, LIST = null, buf = {}, src = null, said = null, tok = 0;
   try { var sv = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.keys(O).forEach(function (k) { if (typeof sv[k] === typeof O[k]) O[k] = sv[k]; }); } catch (e) { }
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(O)); } catch (e) { } }
   function ctx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume().catch(function () { }); return AC; }

@@ -15,8 +15,8 @@
 
   /* k: engine turns per minute for each metre per second, by gear. ro/fo: overhang behind and in front of the axles. */
   var VEH = {
-    car: { L: 4.2, W: 1.72, wb: 2.55, ro: 0.75, max: 38, k: [0, 486, 280, 190, 140, 112], kr: 470, m: 1100, T: 112, I: 0.16, idle: 800, red: 6000, brk: 7.2, low: 1, move: 1 },
-    auto: { L: 4.2, W: 1.72, wb: 2.55, ro: 0.75, max: 38, auto: 1, m: 1150, T: 115, idle: 750, red: 6000, brk: 7.2, low: 'D', move: 'D' },
+    car: { L: 4.88, W: 1.83, wb: 2.8, ro: 1.13, max: 40, k: [0, 486, 280, 190, 140, 112], kr: 470, m: 1100, T: 112, I: 0.16, idle: 800, red: 6000, brk: 7.2, low: 1, move: 1 },
+    auto: { L: 4.88, W: 1.83, wb: 2.8, ro: 1.13, max: 40, auto: 1, m: 1150, T: 115, idle: 750, red: 6000, brk: 7.2, low: 'D', move: 'D' },
     truck: { L: 8.5, W: 2.4, wb: 4.9, ro: 2.2, max: 42, k: [0, 1660, 1240, 930, 692, 516, 386, 288, 215], kr: 1000, m: 9000, T: 720, I: 1.6, idle: 600, red: 2400, brk: 6, low: 7, move: 5 },
     coaster: { L: 7, W: 2.05, wb: 3.95, ro: 1.8, max: 41, k: [0, 520, 290, 180, 125, 95], kr: 500, m: 4500, T: 340, I: 0.5, idle: 700, red: 3600, brk: 6.4, low: 2, move: 1 },
     bus: { L: 9.6, W: 2.45, wb: 5.1, ro: 2.6, max: 43, k: [0, 560, 330, 205, 140, 105, 85], kr: 560, m: 10000, T: 800, I: 1.8, idle: 650, red: 2500, brk: 6, low: 2, move: 1 },
