@@ -80,7 +80,7 @@ add("status.html", "Service status | EduSmart Consult", "Live status of Smart Sc
 
 # ---------------- Road code (Amategeko y'Umuhanda) web app landing page
 import urllib.parse as _up
-_topic = _up.quote("Amategeko y'Umuhanda unlock code enquiry")
+_topic = _up.quote("Amategeko y'Umuhanda enquiry")
 
 _amg_facts = ["328 practice questions", "126 road signs explained", "Timed mock exam: 20 in 20 minutes",
               "Kinyarwanda, English and French", "Free sample, no sign up needed", "Works on Windows, Android and the web"]
@@ -112,12 +112,12 @@ rc = hero_page("Road code", "Amategeko y'Umuhanda", "Practise for the Rwanda pro
 <section class="section"><div class="container split" style="align-items:start">
 <div><div class="kicker">Try it now</div><h2>Open it in your browser</h2>
 <p>No download and no sign up. Create a small profile with a name and a PIN, and start practising. Your results stay in your own browser.</p>
-<ol class="next"><li>Press <b>Open the web app</b>.</li><li>Create your profile and choose your language.</li><li>Practise questions, learn the road signs and take a timed mock exam.</li><li>Press <b>Unlock full version</b> and type your code to get everything.</li></ol>
-<p style="margin-top:1.2rem"><a class="btn btn-gold" href="amategeko/">Open the web app</a> <a class="btn btn-outline" href="contact.html?topic={_topic}#form">Ask for an unlock code</a> <a class="btn btn-outline" href="assets/brochures/Amategeko-Umuhanda-guide.pdf" download>Download the guide (PDF)</a></p></div>
+<ol class="next"><li>Press <b>Open the web app</b>.</li><li>Create your profile and choose your language.</li><li>Practise questions, learn the road signs and take a timed mock exam.</li><li>Create a free online account to get all the questions. No code is needed for now.</li></ol>
+<p style="margin-top:1.2rem"><a class="btn btn-gold" href="amategeko/">Open the web app</a> <a class="btn btn-outline" href="contact.html?topic={_topic}#form">Ask a question</a> <a class="btn btn-outline" href="assets/brochures/Amategeko-Umuhanda-guide.pdf" download>Download the guide (PDF)</a></p></div>
 <div class="grid" style="gap:1rem">
 <img src="assets/amategeko-logo.png" alt="Amategeko y'Umuhanda logo" width="260" height="265" style="width:min(260px,70%);height:auto;margin:0 auto .4rem;display:block;filter:drop-shadow(0 12px 24px rgba(6,48,122,.25))">
 <div class="card">{ico("target")}<h3>Free sample</h3><p>40 practice questions, 36 road signs, 15 glossary terms and a mock exam. Enough to see how it works.</p></div>
-<div class="card">{ico("shield")}<h3>Full version</h3><p>All 328 questions, 126 road signs, 61 glossary terms, 8 lessons and the traffic law documents. Unlocked with a code from EduSmart Consult or your driving school.</p></div>
+<div class="card">{ico("shield")}<h3>Full version</h3><p>All 328 questions, 126 road signs, 61 glossary terms, 8 lessons and the traffic law documents. Free for now with a free online account.</p></div>
 </div></div></section>
 <section class="section sky"><div class="container tour" data-tour>
 <div class="section-head"><div><div class="kicker">See it for yourself</div><h2>Screen by screen</h2></div><p>Real screens from the web app. Click a screenshot to enlarge it.</p></div>
@@ -148,11 +148,11 @@ rc = hero_page("Road code", "Amategeko y'Umuhanda", "Practise for the Rwanda pro
 <tr><td>Timed mock exam</td><td>Yes</td><td>Yes</td></tr><tr><td>Progress and exam history</td><td>Yes</td><td>Yes</td></tr><tr><td>Kinyarwanda, English, French</td><td>Yes</td><td>Yes</td></tr></table></div>
 <div class="callout-box"><b>Installed apps.</b> Amategeko y'Umuhanda is also available as a Windows program and an Android app that work fully offline, which suits driving schools with shared computers. <a href="contact.html?topic={_topic}#form">Ask about the installed apps</a>.</div></div></section>
 <section class="section soft"><div class="container" style="max-width:820px"><div class="section-head"><div><div class="kicker">Questions</div><h2>Good to know</h2></div></div>
-<details><summary>Do I need the internet?</summary><p>You need a connection to open the web app and to unlock the full version. After you unlock, the full content is kept in your browser and opens again without a connection.</p></details>
+<details><summary>Do I need the internet?</summary><p>You need a connection the first time you open the web app and to create your account. After that, the full content is kept in your browser and opens again without a connection.</p></details>
 <details><summary>Will I lose my progress?</summary><p>Your progress is saved in your browser on your device. It stays there unless you clear the browser data or use a private window. Use the backup option in Settings to keep a copy.</p></details>
-<details><summary>How many devices can use my code?</summary><p>Each code has a limit set when it was made, for example one phone for a learner or thirty for a driving school. If you reach the limit, contact whoever gave you the code.</p></details>
+<details><summary>Can I use more than one device?</summary><p>Yes. Sign in with the same phone number and PIN on each device, and your progress follows your account.</p></details>
 <details><summary>Is this the official exam?</summary><p>No. It is a practice tool made by EduSmart Consult, and it is not an official Rwanda National Police or government product. Questions follow the published road code, so always check the current official texts too, and treat your score as a guide.</p></details>
-<details><summary>Where do I get a code?</summary><p>From your driving school, or from us. <a href="contact.html?topic={_topic}#form">Send an enquiry</a> or message us on WhatsApp.</p></details>
+<details><summary>Do I need a code?</summary><p>No, not for now. Create a free online account and the web app gives you all the questions. The installed Windows and Android apps may still ask for a code.</p></details>
 </div></section>
 <section class="section"><div class="container"><div class="reach"><div>
 <div class="kicker">Ready when you are</div><h2>Start practising in the next two minutes</h2>
@@ -161,7 +161,7 @@ rc = hero_page("Road code", "Amategeko y'Umuhanda", "Practise for the Rwanda pro
 </div>
 <div class="reach-actions">
 <a class="btn btn-gold" href="amategeko/">Open the web app</a>
-<a class="btn btn-ghost-light" href="contact.html?topic={_topic}#form">Ask for an unlock code</a>
+<a class="btn btn-ghost-light" href="contact.html?topic={_topic}#form">Ask a question</a>
 <a class="btn btn-ghost-light" href="assets/brochures/Amategeko-Umuhanda-guide.pdf" download>Download the guide (PDF)</a>
 </div></div></div></section>'''
 add("road-code.html", "Amategeko y'Umuhanda | Road code theory practice in your browser", "Practise for the Rwanda provisional driving licence theory test in your browser: road signs, questions and timed mock exams in Kinyarwanda, English and French.", "products", rc,

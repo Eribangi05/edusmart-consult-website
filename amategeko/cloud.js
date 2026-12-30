@@ -143,9 +143,10 @@
     S.cloud = { phone: j.user.phone, name: j.user.name, token: j.token, device: deviceId(), cursor: 0, shadow: {}, localU: {}, lastSync: 0, user: j.user };
     return ensureLocalAccount(j.user.phone, j.user.name, pin).then(function () { S.onboarded = true; if (!S.school || !S.school.name) S.school = { name: "Amategeko y'Umuhanda", location: '', contact: '' }; return persist(); });
   }
-  function signIn(phone, pin) {
-    return call('POST', '/login', { phone: phone, pin: pin, device: deviceId(), label: navigator.platform || 'device', platform: window.AMG_PLATFORM || 'web' }, false)
-      .then(function (j) { if (!j.ok) return j; return link(j, phone, pin).then(function () { return j; }); });
+  /** next: the person's own new PIN, only after a temporary one from an administrator */
+  function signIn(phone, pin, next) {
+    return call('POST', '/login', { phone: phone, pin: pin, new_pin: next, device: deviceId(), label: navigator.platform || 'device', platform: window.AMG_PLATFORM || 'web' }, false)
+      .then(function (j) { if (!j.ok) return j; return link(j, phone, next || pin).then(function () { return j; }); });
   }
   function register(phone, name, pin, extra) {
     return call('POST', '/register', Object.assign({ phone: phone, name: name, pin: pin, device: deviceId(), label: navigator.platform || 'device', platform: window.AMG_PLATFORM || 'web' }, extra), false)
@@ -233,12 +234,32 @@
       var acc = accGet(S.currentPhone), norm = phone[0] === '+' && !/^\+\s*250/.test(phone) ? phone.replace(/[^\d+]/g, '') : phone.replace(/\D/g, '').replace(/^250(?=\d{9}$)/, '0');
       if (acc && norm !== acc.phone) return err(L('Koresha nimero ya konti ufunguye: ', 'Use the phone number of the account you have open: ', 'Utilisez le numéro du compte ouvert : ') + acc.phone);
       (create ? register(phone, (acc && acc.name) || phone, pin) : signIn(phone, pin)).then(function (j) {
+        if (j.error === 'new_pin_required') { err(''); return newPinGate(phone, pin, enterApp); }
         if (!j.ok) return err(friendly(j));
         toast('✓'); refreshCard(); syncNow(true); checkEntitlement();
       }).catch(function () { err(L('Ntibishoboye kugera kuri seriveri. Reba interineti.', 'Could not reach the server. Check your connection.', 'Serveur injoignable. Vérifiez la connexion.')); });
     };
     if (q('cloudIn')) q('cloudIn').onclick = function () { acct(false); };
     if (q('cloudNew')) q('cloudNew').onclick = function () { acct(true); };
+  }
+
+  /** after a temporary PIN: nothing opens until the person has chosen their own */
+  function newPinGate(phone, temp, back) {
+    gate(gateTop('ngBack', t('new_pin'), L('PIN waduhawe ni iy’agateganyo. Hitamo iyawe, ntuyibwire undi muntu.', 'The PIN we gave you is temporary. Choose your own and tell nobody.', 'Le PIN reçu est temporaire. Choisissez le vôtre et ne le dites à personne.')) +
+      pinField('ngPin', t('pin'), pinRule()) + pinField('ngPin2', t('confirm_pin')) + '<div class="err" id="ngErr"></div><button class="btn sign wide" id="ngGo">' + t('save') + '</button>', { again: function () { newPinGate(phone, temp, back); } });
+    document.getElementById('ngBack').onclick = back;
+    gateGo('ngGo', function () {
+      var a = document.getElementById('ngPin').value;
+      if (!validPin(a)) return gateErr('ngErr', t('invalid_pin'), 'ngPin');
+      if (a !== document.getElementById('ngPin2').value) return gateErr('ngErr', t('pin_mismatch'), 'ngPin2');
+      if (a === temp) return gateErr('ngErr', L('Hitamo PIN itandukanye n’iy’agateganyo.', 'Choose a PIN that is different from the temporary one.', 'Choisissez un PIN différent du PIN temporaire.'), 'ngPin');
+      gateWait('ngErr', L('Tegereza...', 'Please wait...', 'Patientez...'));
+      return signIn(phone, temp, a).then(function (j) {
+        if (!j.ok) return gateErr('ngErr', friendly(j));
+        S.currentPhone = S.cloud.phone; S.role = 'candidate';
+        return syncNow(true).then(function () { checkEntitlement(); enterApp(); });
+      }).catch(function () { gateErr('ngErr', L('Ntibishoboye kugera kuri seriveri. Reba interineti.', 'Could not reach the server. Check your connection.', 'Serveur injoignable. Vérifiez la connexion.')); });
+    });
   }
 
   /** the sign-in screen for a new device, before any local account exists */
@@ -258,6 +279,7 @@
       if (!validPin(pin)) return gateErr('cgErr', t('invalid_pin'), 'cgPin');
       gateWait('cgErr', L('Tegereza...', 'Please wait...', 'Patientez...'));
       return signIn(phone, pin).then(function (j) {
+        if (j.error === 'new_pin_required') return newPinGate(phone, pin, signInGate);
         if (!j.ok) return gateErr('cgErr', friendly(j));
         S.currentPhone = S.cloud.phone; S.role = 'candidate';
         return syncNow(true).then(function () { checkEntitlement(); enterApp(); });

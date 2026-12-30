@@ -74,7 +74,7 @@ APP_CARDS = [
       apk="assets/downloads/Ikimina-Android-1.2.1.apk", apk_size="7 MB", win="https://downloads.edusmartconsult.com/Ikimina-Setup-1.2.1.exe", win_size="82 MB", note="Test version on a demo server. Open it, look around and ask us to set up your group."),
  dict(slug="amategeko", name="Amategeko y'Umuhanda", tag="Road code theory practice", logo="assets/products/amategeko.png", page="road-code.html", web="amategeko/",
       blurb="Prepare for the Rwanda provisional driving licence theory test in Kinyarwanda, English or French: questions, signs and mock exams.",
-      apk=R2_BASE + "/Amategeko-Android-1.1.0.apk", apk_size="26 MB", win=R2_BASE + "/Amategeko-Setup-1.1.0.exe", win_size="105 MB", note="Free sample. Full version with a code. Progress follows your account."),
+      apk=R2_BASE + "/Amategeko-Android-1.1.0.apk", apk_size="26 MB", win=R2_BASE + "/Amategeko-Setup-1.1.0.exe", win_size="105 MB", note="Free for now with an online account. Progress follows your account."),
  dict(slug="school", name="Smart School App", tag="Offline learning and school management", logo="assets/ssa-logo-96.png", page="smart-school-app.html", web="try.html",
       blurb="The full Primary 1 to 6 curriculum, exams, lesson plans, timetables and reports for schools, with Smart School Cloud for online access.",
       apk=None, apk_size="", win=None, win_size="", note="Live demo school. Installers on the downloads page."),
@@ -439,7 +439,7 @@ home = f'''
       <div class="split">
         <div class="rv">
           <div class="prod-head"><img src="assets/amategeko-192.png" alt="Amategeko y'Umuhanda logo" width="84" height="84"><div><span class="badge">Made by EduSmart Consult</span><h2 style="margin:.3rem 0 0;color:#fff">Amategeko y'Umuhanda</h2></div></div>
-          <p>Practice for the Rwanda provisional driving licence theory test, in Kinyarwanda, English or French. Try a free sample straight in your browser, then unlock the full question bank with a code from your driving school or from us. It also runs as a Windows program and an Android app that work fully offline.</p>
+          <p>Practice for the Rwanda provisional driving licence theory test, in Kinyarwanda, English or French. Try a free sample straight in your browser, then create a free account for the full question bank. It is free for now. It also runs as a Windows program and an Android app that work fully offline.</p>
           <ul class="checklist">
           <li>328 practice questions and 126 road signs</li>
           <li>Timed mock exam: 20 questions in 20 minutes</li>
