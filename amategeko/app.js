@@ -590,8 +590,8 @@ function buildLang(){
 }
 
 const NAV_GROUPS = [
-  { items:[['home','🏠'],['search','🔎']] },
-  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['sim','🛞'],['play','🧩'],['study','📋']] },
+  { items:[['home','🏠'],['play','🧩'],['sim','🛞'],['search','🔎']] },
+  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
   { label:'g_exam', items:[['exam','📝']] },
   { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
   { label:'g_me', items:[['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
@@ -613,7 +613,7 @@ function buildNav(){
   });
   // phones: the five places people go most, always under the thumb; everything else is in the full menu
   const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
-  [['home','🏠'],['practice','🎯'],['exam','📝'],['signs','🚸']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='signs') b.lastChild.textContent=loc({rw:'Ibyapa',en:'Signs',fr:'Panneaux'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
+  [['home','🏠'],['play','🧩'],['practice','🎯'],['exam','📝']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='play') b.lastChild.textContent=loc({rw:'Kina wige',en:'Play',fr:'Jouer'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
   const more=document.createElement('button'); more.type='button'; more.id='tabMore'; more.className='tab'+(tabs.querySelector('.active')?'':' active'); more.setAttribute('aria-expanded','false');
   more.innerHTML=`<span class="ni-ico">☰</span><span>${loc({rw:'Ibindi',en:'More',fr:'Plus'})}</span>`; more.onclick=()=>openMenu(!document.body.classList.contains('amg-nav-open')); tabs.appendChild(more);
 }
@@ -950,8 +950,6 @@ VIEWS.home = function(){
   const rd=Engine.readiness(DB.questions,S.qstats,S.history), ready=rd.pct, nx=nextStep();
   const groups=[
     ['g_learn',[
-      ['sim','🛞',{rw:"Fata ibyemezo mu muhanda, urebe icyo bitera",en:"Make road decisions and see what happens",fr:"Décidez sur la route et voyez le résultat"}],
-      ['play','🧩',{rw:"Imikino 14: umupolisi, amatara, ibyapa, umuvuduko",en:"14 activities: officer, lights, signs, speed",fr:"14 activités : agent, feux, panneaux, vitesse"}],
       ['lessons','📚',{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
       ['study','🔎',{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
       ['flash','🃏',{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
@@ -973,6 +971,9 @@ VIEWS.home = function(){
   ];
   view().innerHTML = `<div class="home">
     <header class="home-hi"><div><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></div><button type="button" class="home-s" ${act('go','search')}><span>🔎</span> ${loc({rw:'Shakisha icyapa, itegeko, ijambo…',en:'Search signs, rules, words…',fr:'Chercher un panneau, une règle…'})}</button></header>
+    ${assignmentBanner()}
+    ${Play.home()}
+    <h2 class="section-title">${loc({rw:'Itegure ikizamini',en:'Get ready for the exam',fr:'Préparez l\'examen'})}</h2>
     <section class="now now-pic"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div>
       <div class="now-main">
         <h2>${loc(nx.h)}</h2><p>${loc(nx.d)}</p>
@@ -983,11 +984,10 @@ VIEWS.home = function(){
         <span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span>
         <span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></button>
     </section>
-    ${assignmentBanner()}
     ${Guide.plan({mistakes:'mistakes',due:'due',new:'new',all:'first'}[nx.m])}
     <div class="home-2"><div>${coachCard(ready)}${lawNotice()}</div>${signOfDayCard()}</div>
     ${groups.map(([g,items])=>`<h2 class="section-title">${t(g)}</h2>
-    <div class="links">${items.map(([k,ic,ds])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b><span>${loc(ds)}</span></span></button>`).join('')}</div>`).join('')}</div>`;
+    <div class="links">${items.map(([k,ic,ds])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b><span>${loc(ds)}</span></span></button>`).join('')}</div>`).join('')}</div>`; Play.live(view());
 };
 
 function avgAccuracy(){
@@ -1077,12 +1077,12 @@ function assignmentBanner(){
   const a=sess().assignment, cats=(a&&a.cats)||[], ids=(a&&a.sims)||[];
   if(!cats.length&&!ids.length) return '';
   if(ids.length&&!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
-  const sims=ids.filter(id=>SimView.title(id)), left=sims.filter(id=>!simDone(sess(),a,id)).length;
+  const name=id=>Play.title(id)||SimView.title(id), sims=ids.filter(name), left=sims.filter(id=>!simDone(sess(),a,id)).length;
   return `<section class="card asg" id="asgBox"><h2>👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</h2>
     ${a.note?`<p>“${esc(a.note)}”</p>`:''}
     ${cats.length?`<div class="asg-r"><span><b>${cats.map(c=>catLabel(c)).join(', ')}</b><small>${t('questions')}</small></span><button class="btn accent sm" ${act('drillWeak',cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`:''}
-    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(SimView.title(id))}</b><small>${loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
-    ${sims.length&&!left?`<p class="muted">${loc({rw:'Imyitozo yo mu muhanda wahawe warayirangije.',en:'You have finished the simulations you were given.',fr:'Vous avez terminé les simulations demandées.'})}</p>`:''}</section>`;
+    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(name(id))}</b><small>${Play.title(id)?t('play'):loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${Play.title(id)?act('play','intro',id.slice(3)):act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
+    ${sims.length&&!left?`<p class="muted">${loc({rw:'Ibikorwa wahawe byose warabirangije.',en:'You have finished everything you were given.',fr:'Vous avez terminé tout ce qui était demandé.'})}</p>`:''}</section>`;
 }
 // Done means: the whole scenario was finished after the teacher gave it.
 function simDone(p,a,id){ const r=(p.sims||{})[id]; return !!r&&(r.t||0)>(a.date||0); }
@@ -1147,6 +1147,11 @@ function emptyPractice(){
     new:{rw:'Ibibazo byose wabibonye.',en:'You have seen every question here.',fr:'Vous avez vu toutes les questions.'}}[PRACTICE.mode]||{rw:'Nta bibazo.',en:'No questions.',fr:'Aucune question.'};
   return `<div class="empty">${loc(m)}</div>`;
 }
+// After a practice session: activities on the topic that went least well.
+function practicePlays(){
+  const n={}; PR.queue.forEach(q=>{ const d=PR.done[q.id]; n[q.category]=(n[q.category]||0)+(d&&d.ok===false?10:1); });
+  const c=Object.keys(n).sort((a,b)=>n[b]-n[a]).find(x=>Play.topic(x)); return c?`<h2 class="section-title">${loc({rw:'Bikore mu mukino',en:'Now do it in an activity',fr:'Passez à la pratique'})}: ${catLabel(c)}</h2><div class="links">${Play.topic(c)}</div>`:'';
+}
 function practiceSummary(){
   const all=Object.values(PR.done), ok=all.filter(x=>x.ok).length, wrong=all.length-ok;
   document.getElementById('prArea').innerHTML=`<div class="card done-card" id="prSummary">
@@ -1155,7 +1160,7 @@ function practiceSummary(){
     <div class="row" style="justify-content:center;margin-top:16px">
       ${wrong?`<button class="btn" ${act('redoWrong')}>↻ ${loc({rw:'Subiramo ibyo wibeshyeho',en:'Redo the ones I missed',fr:'Refaire mes erreurs'})} (${wrong})</button>`:''}
       <button class="btn ${wrong?'ghost':''}" ${act('againPractice')}>${loc({rw:'Undi mwitozo',en:'New session',fr:'Nouvelle séance'})}</button>
-      <button class="btn ghost" ${act('go','exam')}>📝 ${t('start_exam')}</button></div></div>`;
+      <button class="btn ghost" ${act('go','exam')}>📝 ${t('start_exam')}</button></div></div>${practicePlays()}`;
   drawModes(); document.getElementById('view').scrollTop=0;
 }
 function markBtn(id){ const on=isMarked(id); return `<button type="button" class="btn sm ghost" id="prMark" aria-pressed="${on}" aria-label="${loc({rw:'Bika iki kibazo',en:'Save this question',fr:'Enregistrer cette question'})}">${on?'★':'☆'}</button>`; }
@@ -1604,7 +1609,7 @@ window.openLesson=function(i){
     <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button></div>
     <h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2>
     <div class="links">${next?`<button type="button" class="link" ${act('openLesson',i+1)}><span class="t-ico">📚</span><span class="link-t"><b>${lz(next,'title')}</b><span>${loc({rw:'Isomo rikurikira',en:'Next lesson',fr:'Leçon suivante'})}</span></span></button>`:''}
-      ${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div></aside>
+      ${Play.topic(l.category)}${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div></aside>
   </div>`;
   drawArt(); view().scrollTop=0;
 };
@@ -2017,7 +2022,7 @@ window.candidateDetail=function(phone){
       <label class="row" style="gap:6px;font-size:12px;margin-left:12px;cursor:pointer"><input type="checkbox" class="asgChk" value="${w.cat}" ${assigned.has(w.cat)?'checked':''}/> ${loc({rw:'Umwitozo',en:'Assign',fr:'Assigner'})}</label>
     </div>`;}).join('');
   const given=new Set((p.assignment&&p.assignment.sims)||[]);
-  const simRows=()=>(SimView.data()||[]).map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
+  const simRows=(list=SimView.data()||[])=>list.map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
     return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} decisions right`,fr:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
   if(!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgSims'); if(b){ b.innerHTML=simRows(); b.dataset.ready=1; } });
   modal(`<div style="max-width:520px">
@@ -2025,7 +2030,8 @@ window.candidateDetail=function(phone){
     <div style="margin:14px 0"><b style="font-size:13px">${t('history')}</b><div style="margin-top:6px">${trend}</div></div>
     <div><b style="font-size:13px">${loc({rw:'Aho adahagaze neza',en:'Weak topics',fr:'Points faibles'})}</b>
       <div style="margin-top:10px">${weakRows||`<span class="muted">-</span>`}</div></div>
-    <details class="asg-d" ${given.size?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
+    <details class="asg-d" ${[...given].some(id=>!Play.title(id))?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
+    <details class="asg-d" ${[...given].some(id=>Play.title(id))?'open':''}><summary>🧩 ${loc({rw:'Tanga igikorwa cyo muri "Kina wige"',en:'Assign an activity',fr:'Assigner une activité'})}</summary><div id="asgPlays">${simRows(Play.shown().map(g=>({id:Play.key(g),title:Play.title(Play.key(g))})))}</div></details>
     <div class="field" style="margin-top:10px"><label>${loc({rw:'Ubutumwa (si ngombwa)',en:'Note (optional)',fr:'Note (facultatif)'})}</label>
       <input id="asgNote" value="${esc((p.assignment&&p.assignment.note)||'')}" placeholder="${loc({rw:'urugero: witoze ibyapa mbere y\'ejo',en:'e.g. focus on signs before Friday',fr:'ex : réviser les panneaux'})}"/></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
@@ -2039,7 +2045,8 @@ window.assignDrill=function(phone){
   const note=(document.getElementById('asgNote').value||'').trim();
   const p=S.progress[phone]||(S.progress[phone]={qstats:{},history:[]});
   const old=p.assignment||{}, box=document.getElementById('asgSims');
-  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]);   // the list may not have loaded: keep what was given
+  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]).filter(x=>!Play.title(x));   // the list may not have loaded: keep what was given
+  sims.push(...[...document.querySelectorAll('#asgPlays .asgSim:checked')].map(c=>c.value));
   const any=cats.length||sims.length, same=any&&old.date&&String(cats.slice().sort())===String((old.cats||[]).slice().sort())&&String(sims.slice().sort())===String((old.sims||[]).slice().sort());
   if(any) p.assignment={cats,sims,note,date:same?old.date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};   // changing only the note keeps what is already done
   else delete p.assignment;

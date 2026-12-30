@@ -503,4 +503,5 @@
       var bs = api.stage.querySelectorAll('.pl-balloon'); bs.forEach(function (b) { b.onclick = function () { var x = r.o[b.dataset.i]; bs.forEach(function (y) { y.disabled = true; y.classList.add(r.o[y.dataset.i].correct ? 'ok' : y === b ? 'no' : 'off'); }); api.done(!!x.correct, x.correct ? L('Uwo ni wo mubare uri mu itegeko.', 'That is the number in the law.', 'C’est bien le nombre fixé par la loi.') : L('Uwo mubare si wo itegeko rivuga.', 'That is not the number in the law.', 'Ce n’est pas le nombre fixé par la loi.'), { ref: [r.q.ref.article, r.q.ref.page, r.q.ref.quote, r.q.ref.doc], label: esc(loc(r.q.stem)), right: esc(loc(right)) }); }; });
     }
   });
+  P.kit = { svg: svg, R: R, C: C, D: D, W: W, G: G, T: T, tag: tag, side: side, SIDE: SIDE, backdrop: backdrop, street: street, sacks: sacks, live: live, watch: watch, drive: drive, then: then_, still: stillness, claims: claims, brief: brief, INK: INK };      // for plays2.js
 })();

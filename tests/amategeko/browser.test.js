@@ -62,7 +62,7 @@ test('exam: answers survive a reload, blank answers are pointed out, and it is m
 test('practice: article shown, saved questions, mistakes list, summary; going back keeps the answer', async () => {
   const { c, p } = await signedUp();
   await go(p, 'practice'); await p.selectOption('#prLen', '10');
-  await p.evaluate(() => { PR.queue = [DB.questions.find((q) => q.ref), ...PR.queue.filter((q) => !q.ref).slice(0, 2)]; renderPractice(); });
+  await p.evaluate(() => { PR.queue = [DB.questions.find((q) => q.ref), ...DB.questions.filter((q) => !q.ref && Engine.usable(q)).slice(0, 2)]; renderPractice(); });
   await p.click('#prMark'); await p.click('#prOpts .opt[data-correct=false]');
   assert.match(await p.innerText('.law-ref'), /Article \d+/); await p.click('#prNext'); await p.click('#prPrev');
   assert.equal(await p.locator('#prOpts .wrong').count(), 1); await p.click('#prOpts .opt >> nth=0', { force: true }); assert.equal(await p.evaluate(() => S.qstats[PR.queue[0].id].seen), 1);
@@ -354,7 +354,7 @@ async function answerRound(p) {      // does whatever the round asks for, withou
 for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity plays to the end and quotes the decree correctly, ' + lang, async () => {
   const { c, p } = await signedUp({ reducedMotion: 'reduce' }); await p.evaluate((l) => { S.lang = l; buildNav(); }, lang); await go(p, 'play');
   // the number activity needs more questions than the sample has, so it is not listed here
-  assert.equal(await p.locator('.sm-card').count(), 13); assert.ok(await fits(p));
+  assert.equal(await p.locator('.sm-card').count(), await p.evaluate(() => Play.list.filter((g) => !g.claims || g.claims().length > 2).length)); assert.ok(await p.locator('.sm-card').count() >= 17); assert.ok(await fits(p));
   for (const id of await p.evaluate(() => Play.list.filter((g) => !g.claims || g.claims().length > 2).map((g) => g.id))) {
     await p.evaluate((i) => { const g = Play.get(i); g.quick = false; if (g.items && i !== 'sort' && !g.whole) { g.whole = true; g.make = () => g.items; } Play.act('open', i); }, id);      // every item, not a sample of them
     const n = await p.evaluate(() => Play.session().list.length); assert.ok(n >= 3, id + ' has rounds');
@@ -363,8 +363,8 @@ for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity
     }
     const s = await p.evaluate(() => { const x = Play.session(), g = x.g; return { done: x.done, ans: x.ans.length, saved: sess().sims['_p_' + g.id].last[1], refs: [...x.ans.map((a) => a.ref), ...(g.items || []).flatMap((i) => (i.spots || []).map((q) => q.ref))].filter(Boolean) }; });
     assert.ok(s.done && s.ans === n && s.saved === n, id + ' is saved');
-    if (['cop', 'ruler', 'dial', 'lamps', 'night', 'find', 'order', 'lights', 'lines'].includes(id)) assert.ok(s.refs.length, id + ' names its articles');
-    for (const r of s.refs) for (const part of r[2].split('…')) { const q = plainText(part); assert.ok(q.length > 8 && lawPage(r[3] || 'po_85_01_2002', r[1]).includes(q), `${id}: article ${r[0]}, page ${r[1]}: ${q}`); }
+    if (['cop', 'ruler', 'dial', 'lamps', 'night', 'find', 'order', 'lights', 'lines', 'road', 'chief', 'ladder', 'lanes', 'trip'].includes(id)) assert.ok(s.refs.length, id + ' names its articles');
+    for (const r of s.refs) for (const part of r[2].split('…').filter((x) => x.trim())) { const q = plainText(part); assert.ok(q.length > 8 && lawPage(r[3] || 'po_85_01_2002', r[1]).includes(q), `${id}: article ${r[0]}, page ${r[1]}: ${q}`); }
   }
   assert.deepEqual(p.problems, []); await c.close();
 });
@@ -395,4 +395,19 @@ test('traffic lights: every light card shows the right lamps, its article and no
   const cards = await p.evaluate(() => [...document.querySelectorAll('.mk-card')].map((k) => { const v = k.querySelector('.mk-light').getBoundingClientRect(), h = k.querySelector('.mk-light rect[rx="16"]').getBoundingClientRect(); return { inside: h.top >= v.top && h.bottom <= v.bottom + 1, lit: [...k.querySelectorAll('circle[fill$="h)"]')].map((x) => x.getAttribute('fill').slice(-3, -2)).join(''), src: k.querySelector('.mk-src').textContent }; }));
   assert.deepEqual(cards.map((x) => x.lit), ['r', 'y', 'g', 'ry', 'g', 'g', 'g', 'y', 'r', 'g']); assert.ok(cards.every((x) => x.inside));
   assert.deepEqual(cards.map((x) => (/Article (\d+)/.exec(x.src) || [])[1] || ''), ['104', '104', '104', '', '104', '104', '104', '107', '104', '104']); assert.deepEqual(p.problems, []); await c.close();
+});
+
+test('activities: introduction, search, filters, redo, and a teacher gives one', async () => {
+  const { c, p } = await signedUp(); await go(p, 'home'); assert.equal(await p.locator('.pl-home .sm-card').count(), 6); assert.match(await p.innerText('#tabs'), /Play/); await go(p, 'play');
+  await p.fill('#plS', 'horn'); const few = await p.locator('.sm-card').count(); await p.fill('#plS', 'zzzz'); assert.equal(await p.locator('.sm-card').count(), 0); await p.fill('#plS', ''); assert.ok(few < await p.locator('.sm-card').count());
+  await p.click('[data-args*=l3]'); assert.ok(await p.locator('.sm-card').count() >= 3); await p.click('.pl-f [data-args*=all]');
+  await p.evaluate(() => Play.act('intro', 'road')); assert.equal(await p.locator('.pl-steps li').count(), 3); assert.equal(await p.evaluate(() => Play.session()), null); await p.click('#plStart');
+  const n = await p.evaluate(() => Play.session().list.length); for (let i = 0; i < n; i++) { await p.evaluate((k) => { const o = [...document.querySelectorAll('.pl-opts .opt')], r = Play.session().list[Play.session().i], ok = o.findIndex((b) => b.innerText.includes(r.o[r.go][1])); o[k < 2 ? (ok + 1) % 3 : ok].click(); }, i); await p.click('#plNext'); }
+  const saved = () => p.evaluate(() => JSON.stringify(sess().sims._p_road)), was = await saved(); assert.deepEqual(JSON.parse(was).last, [n - 2, n]);
+  await p.click('[data-args*=redo]'); assert.equal(await p.evaluate(() => Play.session().list.length), 2); for (let i = 0; i < 2; i++) { await answerRound(p); await p.click('#plNext'); } assert.equal(await saved(), was, 'a second look keeps the score');
+  await p.evaluate(() => Play.act('intro', 'road')); assert.ok(await p.evaluate(() => !!Play.session()), 'played before: straight in');
+  await p.evaluate(() => { S.role = 'owner'; go('dashboard'); candidateDetail(S.currentPhone); document.querySelectorAll('.asg-d').forEach((d) => { d.open = true; }); }); await p.check('.asgSim[value=_p_cop]'); await p.evaluate(() => assignDrill(S.currentPhone));
+  await p.evaluate(() => candidateDetail(S.currentPhone)); assert.ok(await p.isChecked('.asgSim[value=_p_cop]'), 'kept when the teacher opens it again'); await p.evaluate(() => { closeModal(); S.role = 'candidate'; go('home'); });
+  assert.match(await p.innerText('#asgBox'), /What does the officer order/); assert.match(await p.innerText('.pl-home h2 >> nth=0'), /officer/); await p.evaluate(() => { const s = sess(); s.sims = { ...s.sims, _p_cop: { n: 1, t: Date.now() + 9, last: [8, 8], best: [8, 8] } }; go('home'); }); assert.match(await p.innerText('#asgBox'), /done/);
+  assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
 });
