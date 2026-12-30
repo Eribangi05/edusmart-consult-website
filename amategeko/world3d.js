@@ -64,7 +64,7 @@
   /* surface kinds of the file: [layer, lift, material, colour] */
   var KIND = { 0: ['tar', 0, 6, ASPH], 1: ['props', 0, 26, EARTH], 2: ['props', 0.13, 24, BRICK], 3: ['tar', 0.13, 4, SLAB], 4: ['med', 0.14, 5, GR], 5: ['green', 0.1, 5, GR], 6: ['med', 0.1, 5, GR], 7: ['tar', 0.018, 7, WHITE], 9: ['tar', 0.012, 7, REDP] };
   function tile(W, n) {
-    var t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'bld', 'board', 'plates', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
+    var t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'plates', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     t.s.forEach(function (q) {
       var k = KIND[q.k], b = o[k[0]], P = [], N = [], i; for (i = 0; i < q.nv; i++) { var x = q.v[i * 2] / 100 + t.ox, z = q.v[i * 2 + 1] / 100 + t.oy, g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1], z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
       for (i = 0; i < q.i.length; i++) { var e = q.i[i], p = P[e]; b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], k[3]); }
@@ -74,7 +74,8 @@
       var s = 0, m = q.k === 1 ? 20 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
-    t.b.forEach(function (q) { house(o.bld, q); });
+    /* lm: the simple house of a landmark, drawn only while its own model is not there (landmarks.js) */
+    t.b.forEach(function (q) { house(window.Landmarks && Landmarks.of(q) ? o.lm : o.bld, q); });
     var trees = [], plants = []; t.th.forEach(function (q) {
       var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o.props, o.plates, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); var k = PLANT[q.k]; if (k != null) { plants.push([q.x, y - 0.08, q.y, k, q.b / 100, q.a]); shadow(o, q, H, PK[k][4] * q.b / 100 * [0.3, 0.42, 0.22, 0.26, 0.48, 0.42][k], PK[k][4] * q.b / 100 * [0.72, 0.5, 0.4, 0.4, 0.7, 0.2][k], k === 1 || k === 0 ? 1 : 0, y); return; } k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
       var z = K.KIND[k][4] * q.b / 100 * 0.5; shadow(o, q, H, z, k === 3 ? 0 : z * 1.1, k % 2, y);
@@ -83,5 +84,5 @@
   }
   /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
   function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'bld', 'board', 'shade', 'crowns', 'trees', 'plants', 'plates', 'border'], ears: ears };
+  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plants', 'plates', 'border'], ears: ears };
 })();

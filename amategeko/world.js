@@ -4,7 +4,7 @@
    REAL: where the roads run, how they join, one-way, names, paved or not, limits where the map has them, outlines, hills.
    ESTIMATED: widths, lanes, kerbs, lines, signs without a limit, floors, lamps, trees. The app says so.
      World.load() -> Promise    World.ready()    World.run(id, cat, o) as Road.run    World.SPOTS places to start */
-(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic, typeof module === 'object' ? require('./walkers.js') : window.Walkers); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR, WK) {
+(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic, typeof module === 'object' ? require('./walkers.js') : window.Walkers, typeof module === 'object' ? require('./landmarks.js') : window.Landmarks); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR, WK, LM) {
   'use strict';
   var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
@@ -47,6 +47,7 @@
       k = U[p++]; while (k--) { q = { k: U[p] }; c = U[p + 1]; p += 2; q.p = pts(c); t.l.push(q); }
       k = U[p++]; while (k--) { c = U[p]; q = { z: U[p + 1] / 100, z2: U[p + 2] / 100, f: U[p + 3], s: U[p + 4] & 15, m: U[p + 4] >> 4 }; p += 5; q.p = pts(c); t.b.push(q); }
       k = U[p++]; while (k--) { t.th.push({ k: U[p], x: I[p + 1] / 100 + t.ox, y: I[p + 2] / 100 + t.oy, a: U[p + 3] / 10000, b: U[p + 4] }); p += 5; }
+      if (LM) t.th = LM.things(n, t.th, M.at);
       return M.cache[n] = t;
     };
     M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
@@ -72,7 +73,7 @@
         t.b.forEach(function (q) { var g = q.box || (q.box = q.p.reduce(function (o, p) { return [Math.min(o[0], p[0]), Math.min(o[1], p[1]), Math.max(o[2], p[0]), Math.max(o[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9])); if (g[0] < x + R && g[2] > x - R && g[1] < y + R && g[3] > y - R) solid.push(q.ring || (q.ring = q.p.concat([q.p[0]]))); });
         t.th.forEach(function (q) { if (Math.abs(q.x - x) > R || Math.abs(q.y - y) > R || q.k === 3 || q.k === 13 || q.k === 17) return; var z = q.k === 6 ? 0.5 : q.k >= 10 || q.k === 4 || q.k === 7 ? 0.16 : 0.08; solid.push([[q.x - z, q.y - z], [q.x + z, q.y + z]], [[q.x - z, q.y + z], [q.x + z, q.y - z]]); });
         t.l.forEach(function (q) { if (q.k === 2 || q.k > 3 && q.k < 7) return; for (var i = 1; i < q.p.length; i++) { var a = q.p[i - 1], b = q.p[i]; if (Math.min(a[0], b[0]) < x + R && Math.max(a[0], b[0]) > x - R && Math.min(a[1], b[1]) < y + R && Math.max(a[1], b[1]) > y - R) (q.k < 2 ? kerbs : solid).push([a, b]); } }); }); });
-      J.wall.forEach(function (w) { if (Math.abs(w[0] - x) < R + 9 && Math.abs(w[1] - y) < R + 9) solid.push([[w[0], w[1]], [w[2], w[3]]]); }); return { solid: solid, kerbs: kerbs };
+      J.wall.forEach(function (w) { if (Math.abs(w[0] - x) < R + 9 && Math.abs(w[1] - y) < R + 9) solid.push([[w[0], w[1]], [w[2], w[3]]]); }); if (LM) solid = solid.concat(LM.solid(x, y, R)); return { solid: solid, kerbs: kerbs };
     };
     return M;
   }

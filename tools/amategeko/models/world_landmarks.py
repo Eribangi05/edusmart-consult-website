@@ -1,0 +1,317 @@
+"""The landmark buildings of the drive in Kigali, one at a time:   python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament [look]
+Writes amategeko/assets/world/lm-<name>.glb (nodes lm_near and lm_far) for the shared picture sheet lm-atlas.webp (world_landmarks_atlas.py).
+REAL: the outline, the place and the ground come from the map files of the game. Everything above the ground is an approximation made for training:
+no survey, no logos, no names. The middle and base height of each are printed and belong into amategeko/landmarks.js.
+Run with a Python that has bpy, numpy and Pillow. 'look' also renders a picture in Blender."""
+import math, sys, numpy as np
+from world_landmarks_lib import *
+M = Map(); WHITE, OFF, STONE, CONC, DARK, STEEL, ROOF, PAVE, BRICK = (.80, .80, .78), (.66, .65, .61), (.40, .38, .345), (.46, .45, .42), (.05, .052, .056), (.52, .54, .56), (.36, .35, .33), (.42, .39, .35), (.42, .20, .125)
+def start(name, x, z, base): m = Model(name); m.c = (x, z); m.base = base; m.H = lambda a, b: M.H(a + x, b + z) - base; m.D = lambda a, b: M.drawn(a + x, b + z) - base; m.L = lambda p: [(q[0] - x, q[1] - z) for q in p]; return m
+def shift(p, n, d): return (p[0] + n[0] * d, p[1] + n[1] * d)
+def plinth(m, p, top, tile='stone', col=STONE, w=2.4, lod='nf'):                    # wall from the slope up to the ground floor
+    for i in range(len(p)):
+        a, b = p[i], p[(i + 1) % len(p)]; n = nrm(a, b); lo = min(m.H(*a), m.H(*b)) - .6
+        if lo < top - .05: m.wall(a, b, lo, top, tile, col, n, lod=lod)
+def steps(m, a, b, n, top, depth=.36, col=PAVE):                                    # steps from an edge a-b down to the ground
+    y, k = top, 0
+    while y > min(m.H(*shift(a, n, k * depth)), m.H(*shift(b, n, k * depth))) and k < 40:
+        a1, b1, a2, b2 = shift(a, n, k * depth), shift(b, n, k * depth), shift(a, n, (k + 1) * depth), shift(b, n, (k + 1) * depth); m.quad((a2[0], y, a2[1]), (b2[0], y, b2[1]), (b1[0], y, b1[1]), (a1[0], y, a1[1]), 'plain', col, out=(0, 1, 0), scale=3); m.wall(a2, b2, y - .16, y, 'plain', tuple(v * .9 for v in col), n, scale=3); y -= .16; k += 1
+def plant(m, x, z, y, w, d, h, t=(1, 0)):                                           # a machine on the roof
+    r = (-t[1], t[0]); P = lambda a, b: (x + t[0] * a * w / 2 + r[0] * b * d / 2, z + t[1] * a * w / 2 + r[1] * b * d / 2); c = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)]; c = turnwise(c)
+    for i in range(4): m.wall(c[i], c[(i + 1) % 4], y, y + h, 'plant', STEEL, nrm(c[i], c[(i + 1) % 4]), lod='n')
+    m.flat(c, y + h, 'metal', STEEL, scale=4)
+def rail(m, a, b, y, n, post=True, lod='n'):                                             # glass railing with a steel top
+    m.wall(a, b, y + .06, y + .98, 'plain', (.30, .52, .48), n, kind='glass', scale=8, lod=lod); f = np.array((b[0] - a[0], 0, b[1] - a[1])); m.beam((a[0], y + 1.02, a[1]), (b[0], y + 1.02, b[1]), .06, .06, 'plain', STEEL, 'd01', scale=8, lod=lod)
+
+# ------------------------------------------------------------------------------------------------ the hotel with the coloured blades
+def radisson():
+    q = M.house(-808, -17); m = start('radisson', -808, -17, 132.0); P = m.L(q['p']); assert area(P) > 0
+    P = smooth(P, {2, 6, 9, 12}); G = q['z2'] - m.base + .15; n8 = {2 * 8, 6 * 8, 9 * 8, 12 * 8}; B = along(P, 3.6, True, sorted(n8)); N = len(B); GF, FL, NF = 4.5, 3.4, 5; T = G + GF + NF * FL
+    nn = [nrm(B[i], B[(i + 1) % N]) for i in range(N)]; IN = lambda d: inset(B, d); g0, i1, i2, c1 = IN(3.4), IN(.95), IN(.25), IN(17); GLASS = (1.0, 1.0, 1.0); m.rough = .1
+    PAL = BLADES; W = np.array([p[1] for p in PAL], 'f8')
+    # which colours stand together changes slowly round the building, as on the photograph
+    ph = rnd.uniform(0, 6.28, (8, 3)); hold = [None]
+    def colour(s, f):
+        if hold[0] is not None and rnd.random() < .42: return tuple(hold[0] * rnd.uniform(.88, 1.08))
+        w = W * np.array([1.05 + math.sin(s * .052 * (1 + .3 * k) + ph[k, 0] + f * .5) + .5 * math.sin(s * .019 + ph[k, 1] + f * .2) for k in range(8)]).clip(.03) ** 1.7; c = hold[0] = np.array(PAL[rnd.choice(8, p=w / w.sum())][0]); return tuple(c * rnd.uniform(.86, 1.1))
+    plinth(m, B, G); s = 0
+    for i in range(N):
+        a, b, n = B[i], B[(i + 1) % N], nn[i]; j = (i + 1) % N; l = math.dist(a, b)
+        m.quad((B[i][0], G, B[i][1]), (B[j][0], G, B[j][1]), (g0[j][0], G, g0[j][1]), (g0[i][0], G, g0[i][1]), 'paving', PAVE, out=(0, 1, 0), lod='nf', fit=(1, 1))
+        m.wall(g0[i], g0[j], G, G + GF, 'shop' if i % 7 == 3 else 'lobby', GLASS, n, kind='lit', fit=(1, 1), lod='nf')
+        m.quad((B[i][0], G + GF, B[i][1]), (B[j][0], G + GF, B[j][1]), (g0[j][0], G + GF, g0[j][1]), (g0[i][0], G + GF, g0[i][1]), 'soffit', WHITE, out=(0, -1, 0), fit=(1, 1), lod='n')
+        if i % 2 == 0: c = shift(a, n, -.55); m.post(*c, G, G + GF, .62, 'cream', WHITE, n=8, scale=1.2)
+        for f in range(NF + 1):
+            y = G + GF + f * FL; h = .42 if f else .75
+            m.wall(i2[i], i2[j], y - h * .4, y + h * .6, 'metal', WHITE, n, lod='n', scale=2)
+            if f < NF:
+                m.quad((i2[i][0], y + h * .6, i2[i][1]), (i2[j][0], y + h * .6, i2[j][1]), (i1[j][0], y + h * .6, i1[j][1]), (i1[i][0], y + h * .6, i1[i][1]), 'plain', OFF, out=(0, 1, 0), fit=(1, 1), lod='n')
+                m.wall(i1[i], i1[j], y + .2, y + FL - .15, 'room' if rnd.random() < .6 else 'room2', GLASS, n, kind='lit', fit=(1, 1), lod='n')
+                k = max(3, round(l / .78))
+                for e in range(k):                                                  # one blade: a narrow panel turned out of the line of the wall
+                    u = (e + .5) / k; x, z = B[i][0] + (B[j][0] - B[i][0]) * u, B[i][1] + (B[j][1] - B[i][1]) * u; c = colour(s + l * u, f)
+                    if rnd.random() < .06: continue
+                    th = rnd.choice([-1, 1]) * rnd.uniform(.25, .95); t = (-n[1] * math.cos(th) + n[0] * math.sin(th), n[0] * math.cos(th) + n[1] * math.sin(th)); w = .25
+                    nz = np.array((n[0], 0, n[1])); m.quad((x - t[0] * w, y + .12, z - t[1] * w), (x + t[0] * w, y + .12, z + t[1] * w), (x + t[0] * w, y + FL - .1, z + t[1] * w), (x - t[0] * w, y + FL - .1, z - t[1] * w), 'plain', c, n=nz, fit=(1, 1), lod='n')
+                if i % 2 == 0 and f % 2 == 0: b2 = B[(i + 2) % N] if i + 1 < N else b; v = int(2.99 * (.5 + .5 * math.sin(s * .03 + f))); y1 = y + FL * (2 if f + 1 < NF else 1); m.wall(B[i], b2, y, y1, f'blades{v}', (.30, .19, .10) if v == 0 else (.27, .20, .10) if v == 1 else (.30, .24, .16), nrm(B[i], b2), lod='f', fit=(1, 1), uv=[(0, 1), (1, 1), (1, 0), (0, 0)] if f + 1 < NF else [(0, 1), (1, 1), (1, .5), (0, .5)])   # far away: a painted strip for two bays and two floors
+        m.wall(i2[i], i2[j], T, T + 1.0, 'metal', WHITE, n, lod='nf', scale=2)
+        s += l
+    # roof: a ring round the court
+    R1, R2 = IN(.25), IN(.55); CI = turnwise(along(smooth(inset(m.L(q['p']), 16.5), set()), 5.0)); NC = len(CI); near = [min(range(N), key=lambda i: math.dist(B[i], c)) for c in CI]; ring = IN(8.5)
+    m.flat(inset(B, .5), T + .1, 'gravel', ROOF, lod='nf', scale=1) if False else None
+    for i in range(N):
+        j = (i + 1) % N; m.wall(R2[i], R2[j], T, T + 1.0, 'plaster', OFF, (-nn[i][0], -nn[i][1]), lod='n'); m.quad((R1[i][0], T + 1, R1[i][1]), (R1[j][0], T + 1, R1[j][1]), (R2[j][0], T + 1, R2[j][1]), (R2[i][0], T + 1, R2[i][1]), 'plain', WHITE, out=(0, 1, 0), fit=(1, 1), lod='n')
+    S, mask = roof_ring(m, inset(B, .5), CI, T + .02)
+    CG = G + GF; yy = [CG + f * FL for f in range(NF + 1)]
+    for i in range(NC):
+        a, b = CI[i], CI[(i + 1) % NC]; n = nrm(a, b); n = (-n[0], -n[1])
+        for f in range(NF): m.wall(a, b, yy[f] + .35, yy[f + 1] - .1, 'ribbon' if f % 2 else 'office', GLASS, n, kind='lit', fit=(1, 1), lod='nf'); a1, b1 = shift(a, n, .5), shift(b, n, .5); m.wall(a1, b1, yy[f + 1] - .3, yy[f + 1] + .25, 'plaster', WHITE, n, lod='nf' if f == NF - 1 else 'n')
+        a1, b1 = shift(a, n, .5), shift(b, n, .5); m.quad((a[0], T + .25, a[1]), (b[0], T + .25, b[1]), (b1[0], T + .25, b1[1]), (a1[0], T + .25, a1[1]), 'plain', OFF, out=(0, 1, 0), lod='n', fit=(1, 1)); m.wall(a, b, T, T + 1.0, 'plaster', OFF, (-n[0], -n[1]), lod='n')
+    m.flat(CI, CG, 'terrace', (.40, .36, .30), scale=2)
+    for (x, z, w, d, h) in ((0, 0, 0, 0, 0),): pass
+    for i in range(4, N, 7): p = ring[i]; n = nn[i]; t = (-n[1], n[0]); plant(m, *p, T, rnd.uniform(4, 8), rnd.uniform(2.4, 4), rnd.uniform(1.3, 2.6), t)
+    for i in range(0, N, 23): p = ring[i]; n = nn[i]; block(m, shift(p, n, -1), 11, 5.5, T, 3.2, (-n[1], n[0]), 'plaster', OFF)
+    # the white arched canopies in front of the entrance, on the side of the convention centre
+    for x, z, w, L, h in ((53.2, -23, 11.5, 17, 9.0), (49.0, -4.5, 13, 14, 7.6)): canopy(m, x, z, w, L, h, .20)
+    ap = [(47, -34), (59.6, -34), (58.8, -14), (54.5, 4), (35, 4), (39, -8)]; m.flat(turnwise(ap), lambda a, b: m.D(a, b) + .05, 'paving', PAVE, g=4.8, lod='nf')
+    return m
+def block(m, p, w, d, y, h, t, tile, col, lod='nf'):                                 # a hut on the roof with a thin cover
+    r = (-t[1], t[0]); c = turnwise([(p[0] + t[0] * a * w / 2 + r[0] * b * d / 2, p[1] + t[1] * a * w / 2 + r[1] * b * d / 2) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])
+    for i in range(4): m.wall(c[i], c[(i + 1) % 4], y, y + h, tile, col, nrm(c[i], c[(i + 1) % 4]), lod=lod)
+    e = inset(c, -.35); m.flat(e, y + h + .18, 'membrane', ROOF, lod=lod); [m.wall(e[i], e[(i + 1) % 4], y + h, y + h + .18, 'plain', WHITE, nrm(e[i], e[(i + 1) % 4]), scale=3, lod='n') for i in range(4)]
+def roof_ring(m, P, C, y, tile='gravel', col=ROOF, g=8.0, lod='nf'):                 # squares inside P and outside C; the ones on the edges are cut by a seam
+    k = min(range(len(P)), key=lambda i: math.dist(P[i], C[0])); Q = P[k:] + P[:k + 1] + [C[0]] + C[1:][::-1] + [C[0]]
+    # split into two halves so that ears stay simple
+    h = len(C) // 2; k2 = min(range(len(P)), key=lambda i: math.dist(P[i], C[h])); a, b = sorted((k, k2)); A = (P[k:k2 + 1] if k < k2 else P[k:] + P[:k2 + 1]) + C[:h + 1][::-1]; B = (P[k2:k + 1] if k2 < k else P[k2:] + P[:k + 1]) + ([C[0]] + C[h:][::-1])
+    m.flat(A, y, tile, col, lod=lod, g=g); m.flat(B, y, tile, col, lod=lod, g=g); return None, None
+def canopy(m, x, z, w, L, h, tilt):                                                 # two leaning parabola arches carry a light curved roof; w across (east), L along (south)
+    n = 14; A = lambda s, u: (x + w * .5 * u * 1.02, h * (1 - u * u) , z + s)
+    for s in (-L * .36, 0, L * .36):
+        y0 = min(m.H(x - w / 2, z + s), m.H(x + w / 2, z + s)); P = [(x + w * .52 * u, y0 - .3 + (h - y0 + .3) * (1 - abs(u) ** 2.3), z + s) for u in [i / n * 2 - 1 for i in range(n + 1)]]
+        for a, b in zip(P, P[1:]): m.beam(a, b, .42, .5, 'plain', (.86, .86, .85), '01', scale=4, lod='nf' if s == 0 else 'n')
+    k = 8; f = lambda u, v: (x + w * .62 * u, h * .86 + .9 * (1 - u * u) - tilt * 2 * abs(v) ** 2, z + L * .5 * v * (1 - .12 * u * u))
+    for i in range(k):
+        for j in range(6):
+            u0, u1, v0, v1 = i / k * 2 - 1, (i + 1) / k * 2 - 1, j / 3 - 1, (j + 1) / 3 - 1; q = [f(u0, v1), f(u1, v1), f(u1, v0), f(u0, v0)]; m.quad(*q, 'metal', (.86, .86, .85), out=(0, 1, 0), fit=(1, 1), lod='nf'); m.quad(*[(p[0], p[1] - .16, p[2]) for p in q], 'plain', (.82, .82, .80), out=(0, -1, 0), fit=(1, 1), lod='n')
+    for v in (-1, 1):
+        for i in range(k): a, b = f(i / k * 2 - 1, v), f((i + 1) / k * 2 - 1, v); m.quad((a[0], a[1] - .2, a[2]), (b[0], b[1] - .2, b[2]), (b[0], b[1] + .05, b[2]), (a[0], a[1] + .05, a[2]), 'plain', WHITE, out=(0, 0, v), fit=(1, 1), lod='n')
+
+# ------------------------------------------------------------------------------------------------ the convention centre: long hall and dome
+def kcc():
+    q = M.house(-600, 0); d = M.house(-678, -17); X, Z = -639, -9; m = start('kcc', X, Z, 134.0); P = turnwise(m.L(q['p'])); D = m.L(d['p']); G = q['z2'] - m.base + .2; cx, cz = sum(p[0] for p in D) / len(D), sum(p[1] for p in D) / len(D); R = math.sqrt(area(turnwise(D)) / math.pi); print('dome', cx, cz, R, 'floor', G)
+    k = min(range(4), key=lambda i: P[i][0] * 1 + P[i][1] * .2); P = P[k:] + P[:k]; F1, RF = 6.4, G + 6.4; LOW = G - 4.4; GL = (1, 1, 1); m.rough = .09
+    for i in range(4):
+        a, b = P[i], P[(i + 1) % 4]; n = nrm(a, b); L = math.dist(a, b); k = round(L / 7.2); pt = lambda t, d_=0: shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, d_)
+        for j in range(k):
+            t0, t1 = j / k, (j + 1) / k; p0, p1 = pt(t0), pt(t1); g = min(m.H(*p0), m.H(*p1)); solid = (j * 7 + i * 3) % 11 in (4, 5) and k > 14
+            m.wall(p0, p1, g - .6, G if g > LOW + 1.6 else max(LOW, g) + .25, 'stone', STONE, n, lod='nf')
+            if g <= LOW + 1.6: lo = max(LOW, g) + .25; m.wall(pt(t0, -.35), pt(t1, -.35), lo, G - .5, 'lobby', GL, n, kind='lit', fit=(2, 1), lod='nf'); m.quad((p0[0], lo, p0[1]), (p1[0], lo, p1[1]), (*[v for v in (pt(t1, -.35)[0], lo, pt(t1, -.35)[1])],), (pt(t0, -.35)[0], lo, pt(t0, -.35)[1]), 'plain', PAVE, out=(0, 1, 0), fit=(1, 1), lod='n'); m.wall(p0, p1, G - .5, G, 'metal', OFF, n, lod='nf', scale=3)
+            # upper hall: glass behind upright stone fins, some parts closed
+            if solid: m.wall(pt(t0, -.9), pt(t1, -.9), G, RF, 'stone', (.50, .47, .42), n, lod='nf')
+            else: m.wall(pt(t0, -1.1), pt(t1, -1.1), G, G + 3.6, 'lobby', GL, n, kind='lit', fit=(2, 1), lod='nf'); m.wall(pt(t0, -1.1), pt(t1, -1.1), G + 3.6, RF, 'office2', GL, n, kind='lit', fit=(3, 1), lod='nf'); m.wall(pt(t0, -1.0), pt(t1, -1.0), G + 3.5, G + 3.72, 'plain', STEEL, n, lod='n', fit=(1, 1))
+            for e in range(6):
+                if solid: break
+                c = pt(t0 + (t1 - t0) * (e + .5) / 6, -.55); m.box((-.0, 0, 0), (0, 0, 0)) if False else None; tt = (-n[1], n[0]); w = .06
+                f0, f1 = shift(c, n, .45), shift(c, n, -.45)
+                for sg in (-1, 1): m.quad((f1[0] + tt[0] * w * sg, G + .02, f1[1] + tt[1] * w * sg), (f0[0] + tt[0] * w * sg, G + .02, f0[1] + tt[1] * w * sg), (f0[0] + tt[0] * w * sg, RF, f0[1] + tt[1] * w * sg), (f1[0] + tt[0] * w * sg, RF, f1[1] + tt[1] * w * sg), 'plain', (.62, .59, .53), out=(tt[0] * sg, 0, tt[1] * sg), fit=(1, 1), lod='n') if (e % 2 == 0) or sg > 0 else None
+                m.quad((f0[0] - tt[0] * w, G + .02, f0[1] - tt[1] * w), (f0[0] + tt[0] * w, G + .02, f0[1] + tt[1] * w), (f0[0] + tt[0] * w, RF, f0[1] + tt[1] * w), (f0[0] - tt[0] * w, RF, f0[1] - tt[1] * w), 'plain', (.66, .63, .57), n=(n[0], 0, n[1]), fit=(1, 1), lod='n')
+            m.quad((*[pt(t0, 0)[0], G, pt(t0, 0)[1]],), (pt(t1)[0], G, pt(t1)[1]), (pt(t1, -1.1)[0], G, pt(t1, -1.1)[1]), (pt(t0, -1.1)[0], G, pt(t0, -1.1)[1]), 'paving', PAVE, out=(0, 1, 0), lod='n', fit=(1, 1))
+            # roof edge: a thin white plate that stands out
+            o0, o1, i0, i1 = pt(t0, 1.5), pt(t1, 1.5), pt(t0, -1.2), pt(t1, -1.2)
+            m.wall(o0, o1, RF, RF + .7, 'metal', WHITE, n, lod='nf', scale=3); m.quad((o0[0], RF, o0[1]), (o1[0], RF, o1[1]), (i1[0], RF, i1[1]), (i0[0], RF, i0[1]), 'soffit', WHITE, out=(0, -1, 0), lod='n', fit=(2, 1))
+    m.flat(inset(P, -1.5), RF + .7, 'gravel', (.40, .39, .37), g=16, lod='nf')
+    u = np.array(P[1]) - np.array(P[0]); e = [np.array(P[(i + 1) % 4]) - np.array(P[i]) for i in range(4)]; lg = max(range(4), key=lambda i: np.linalg.norm(e[i])); t = e[lg] / np.linalg.norm(e[lg]); t = t if t[0] > 0 else -t; r = np.array((-t[1], t[0])); C = lambda a, b: (t[0] * a + r[0] * b, t[1] * a + r[1] * b)
+    # the big halls rise out of the roof
+    for a0, a1, b0, b1, h, tile, col in ((18, 78, -26, 22, 6.5, 'metal', (.60, .60, .585)), (82, 95, -30, 10, 3.6, 'stone', (.50, .47, .42)), (-92, -80, -14, 26, 3.4, 'stone', (.50, .47, .42))):
+        c = turnwise([C(a0, b0), C(a1, b0), C(a1, b1), C(a0, b1)]); y = RF + .7
+        for i in range(4):
+            n = nrm(c[i], c[(i + 1) % 4]); m.wall(c[i], c[(i + 1) % 4], y, y + h, tile, col, n, lod='nf', scale=2)
+            if h > 5: a, b = shift(c[i], n, .06), shift(c[(i + 1) % 4], n, .06); m.wall(a, b, y + h - 1.9, y + h - .5, 'louvre', (.36, .37, .38), n, scale=2, lod='n'); s_ = math.dist(a, b)
+        ed = inset(c, -.5); [m.wall(ed[i], ed[(i + 1) % 4], y + h, y + h + .4, 'plain', WHITE, nrm(ed[i], ed[(i + 1) % 4]), scale=4, lod='nf') for i in range(4)]; m.flat(ed, y + h + .4, 'membrane', (.46, .45, .43), scale=2)
+        if h > 5: [m.box((C(a, 0)[0] - 2, y + h + .4, C(a, 0)[1] - 5), (C(a, 0)[0] + 2, y + h + 1.1, C(a, 0)[1] + 5), 'plant', STEEL, 'd', lod='n', scale=3) for a in range(26, 76, 12)]
+    for a, b in ((4, -30), (8, 28), (-18, 34), (70, 32)): plant(m, *C(a, b), RF + .7, 6, 3.2, 2.2, tuple(t))
+    # entrance hall towards the drop-off in the west, with a deep porch on slim posts
+    w0 = min(range(4), key=lambda i: P[i][0] + P[(i + 1) % 4][0]); a, b = P[w0], P[(w0 + 1) % 4]; n = nrm(a, b); L = math.dist(a, b); pt = lambda t_, d_=0: shift((a[0] + (b[0] - a[0]) * t_, a[1] + (b[1] - a[1]) * t_), n, d_); y = LOW + 4.0 + 1.2
+    s0, s1 = [min(.9, max(.06, abs(v - a[1]) / abs(b[1] - a[1]))) for v in (-28, 14)]; c = [pt(s0, .2), pt(s0, 4.3), pt(s1, 4.3), pt(s1, .2)]; c = turnwise(c); m.flat(c, y + .45, 'membrane', WHITE, lod='nf', scale=2); m.flat(c, y, 'soffit', WHITE, up=-1, lod='n'); [m.wall(c[i], c[(i + 1) % 4], y, y + .45, 'plain', WHITE, nrm(c[i], c[(i + 1) % 4]), scale=3, lod='nf') for i in range(4)]
+    for k in range(6): p = pt(s0 + (s1 - s0) * (.04 + .184 * k), 3.6); m.post(*p, m.H(*p) - .3, y, .34, 'plain', WHITE, n=8, scale=4)
+    # ---- the dome. Sheets wind up it like the coils of a basket, each standing out a little over the one below
+    y0, top = RF + 1.9, 174.1 - m.base; H = top - y0; R0 = R * .86; NS, NR, S = 60, 21, 12; pr = lambda v: R0 * (1 - v ** 2.25) ** .60 * (1 + .035 * math.sin(math.pi * min(1, v * 1.6))); W_, B_, G_, Y_ = (.70, .74, .77), (.055, .20, .44), (.10, .34, .20), (.80, .60, .10); band = [W_, W_, B_, W_, W_, G_, W_, W_, B_, W_, W_, Y_]
+    ring = lambda r, n_, y: [(cx + r * math.cos(i / n_ * 2 * math.pi), y, cz + r * math.sin(i / n_ * 2 * math.pi)) for i in range(n_ + 1)]
+    # ground: a round hall of glass under the dome with a white ring round it
+    for r0, r1, ya, yb, tl, kd, col, fit, n_ in ((R, R, RF + .7, RF + 1.25, 'metal', 'baked', WHITE, (1, 1), 40), (R0 * .985, R0 * .985, RF + 1.2, y0 + .5, 'office2', 'lit', GL, (1, 1), 60)):
+        a, b = ring(r0, n_, ya), ring(r1, n_, yb)
+        for i in range(n_): m.quad(a[i + 1], a[i], b[i], b[i + 1], tl, col, out=(a[i][0] - cx, 0, a[i][2] - cz), kind=kd, fit=fit, lod='nf' if n_ == 40 else 'n')
+    a, b = ring(R, 40, RF + 1.25), ring(R0 * .98, 40, RF + 1.25); [m.quad(a[i + 1], a[i], b[i], b[i + 1], 'terrace', (.56, .55, .52), out=(0, 1, 0), fit=(2, 1), lod='nf') for i in range(40)]
+    def at(j, i, ns, push=0, nr=NR):                                                 # row j (may run past the ends), step i round
+        v = (j + S * i / ns - S) / nr; v = min(1, max(0, v)); r_ = pr(v) + push; an = -i / ns * 2 * math.pi; return (cx + r_ * math.cos(an), y0 + H * v, cz + r_ * math.sin(an)), v
+    for lod, ns, st in (('n', NS, 1), ('f', 24, 1)):
+        for j in range(0, NR + S, st):
+            for i in range(ns):
+                a, v0 = at(j, i, ns, .62); b, v1 = at(j, i + 1, ns, .62); c, v2 = at(j + st, i + 1, ns, -.05); d_, v3 = at(j + st, i, ns, -.05)
+                if max(v2, v3) <= 0 or min(v0, v1) >= 1: continue
+                mid = np.array(((a[0] + b[0]) / 2 - cx, 6 + 20 * (v0 + v2) / 2, (a[2] + b[2]) / 2 - cz)); col = band[j % S]; k = rnd.uniform(.94, 1.05); m.quad(a, b, c, d_, 'dome', tuple(q_ * k for q_ in col), out=mid, kind='sheen', fit=(1, 1), lod=lod)
+                if lod == 'n' and v0 > 0 and v0 < .97: e, _ = at(j, i, ns, -.1); f, _ = at(j, i + 1, ns, -.1); m.quad(e, f, b, a, 'plain', (.10, .11, .12), out=(0, -1, 0), fit=(1, 1), lod='n')
+    for i in range(24):                                                             # ribs wind the other way
+        P_ = []
+        for k in range(15): v = k / 14 * .96; an = i / 24 * 2 * math.pi - v * 1.5; r_ = pr(v) + .72; P_.append(np.array((cx + r_ * math.cos(an), y0 + H * v, cz + r_ * math.sin(an))))
+        for a, b in zip(P_, P_[1:]): o = np.array((a[0] - cx, 8, a[2] - cz)); f = b - a; r_ = np.cross(f, o); r_ /= np.linalg.norm(r_); w = .11; m.quad(a - r_ * w, a + r_ * w, b + r_ * w, b - r_ * w, 'plain', (.74, .75, .75), out=o, fit=(1, 1), lod='n')
+    m.post(cx, cz, top - .5, top + .7, 3.4, 'metal', STEEL, n=12, scale=4, lod='nf'); m.flat([(cx + 1.7 * math.cos(-i / 12 * 6.283), cz + 1.7 * math.sin(-i / 12 * 6.283)) for i in range(12)], top + .7, 'plain', STEEL, lod='nf')
+    return m
+
+# ------------------------------------------------------------------------------------------------ the garden in the roundabout
+def garden():
+    X, Z = -850.9, -135.0; m = start('garden', X, Z, round(M.H(X, Z), 2)); Y = lambda a, b: m.D(a, b); FY = max(Y(9 * math.cos(k), 9 * math.sin(k)) for k in range(7)) + .12; A0 = math.radians(115); EDGE = (.56, .53, .48); m.alpha = .34
+    P = lambda r, an, o=0: (r * math.cos(an) - o * math.sin(an), r * math.sin(an) + o * math.cos(an))
+    def strip(L, w, tile, col, up=.07, edge=True, lod='nf'):                         # a path laid over the ground: L points of the middle line
+        N = [];
+        for i in range(len(L)): a, b = L[max(0, i - 1)], L[min(len(L) - 1, i + 1)]; d = math.dist(a, b); N.append((-(b[1] - a[1]) / d, (b[0] - a[0]) / d))
+        for i in range(len(L) - 1):
+            for k in range(2): o0, o1 = -w / 2 + w / 2 * k, w / 2 * k; q = [shift(L[i], N[i], o0), shift(L[i + 1], N[i + 1], o0), shift(L[i + 1], N[i + 1], o1), shift(L[i], N[i], o1)]; m.quad(*[(a, Y(a, b) + up, b) for a, b in q], tile, col, out=(0, 1, 0), lod=lod, fit=(1, 1))
+            if edge:
+                for sg in (-1, 1): q = [shift(L[i], N[i], sg * w / 2), shift(L[i + 1], N[i + 1], sg * w / 2), shift(L[i + 1], N[i + 1], sg * (w / 2 + .16)), shift(L[i], N[i], sg * (w / 2 + .16))]; m.quad(*[(a, Y(a, b) + up + .05, b) for a, b in q], 'plain', EDGE, out=(0, 1, 0), lod='n', fit=(1, 1)); m.wall(q[3], q[2], min(Y(*q[2]), Y(*q[3])) - .1, max(Y(*q[2]), Y(*q[3])) + up + .05, 'plain', EDGE, (N[i][0] * sg, N[i][1] * sg), lod='n', fit=(1, 1))
+    def hedge(L, w, h, tile='hedge', col=(.075, .125, .032), lod='nf'):
+        for i in range(len(L) - 1):
+            a, b = L[i], L[i + 1]; n = nrm(a, b); q = [shift(a, n, w / 2), shift(b, n, w / 2), shift(b, n, -w / 2), shift(a, n, -w / 2)]; g = [Y(*k) for k in q]; t = [shift(a, n, w * .40), shift(b, n, w * .40), shift(b, n, -w * .40), shift(a, n, -w * .40)]
+            V = lambda k, y: (q[k][0], g[k] + y, q[k][1]); U = lambda k: (t[k][0], g[k] + h, t[k][1])
+            for x, y in ((0, 1), (2, 3)) + (((3, 0),) if i == 0 else ()) + (((1, 2),) if i == len(L) - 2 else ()): m.quad(V(x, -.1), V(y, -.1), U(y), U(x), tile, col, out=((q[x][0] + q[y][0]) - a[0] - b[0], .3, (q[x][1] + q[y][1]) - a[1] - b[1]), lod=lod)
+            m.quad(U(0), U(1), U(2), U(3), tile, tuple(v * 1.12 for v in col), out=(0, 1, 0), lod=lod)
+    BR = (.46, .215, .135); n = 9
+    for k in range(6):
+        an = A0 + k * math.pi / 3
+        strip([P(11 + i * 2.3, an) for i in range(20)], 4.6, 'brick', BR)
+        for sg in (-1, 1):
+            hedge([P(r, an, sg * 3.0) for r in (13.5, 18, 22.5, 27.2)], .75, .62); hedge([P(r, an, sg * 3.0) for r in (33, 38.5, 44, 49.5, 55)], .75, .62); hedge([P(54.6, an, sg * 2.7), P(54.6, an, sg * 5.2)], .8, .64)
+            hedge([P(r, an, sg * 5.6) for r in (15, 20, 25)], 1.1, .42, 'flowers', (.42, .36, .06), 'n')
+            if k % 2: hedge([P(r, an + sg * .20, 0) for r in (36, 40, 44, 48)], .9, .5, 'hedge', (.20, .28, .07), 'n')
+    for k in range(6):
+        a0, a1 = A0 + k * math.pi / 3 + 2.45 / 30, A0 + (k + 1) * math.pi / 3 - 2.45 / 30; strip([P(30, a0 + (a1 - a0) * i / 10) for i in range(11)], 2.8, 'brick', BR)
+        am = (a0 + a1) / 2; bed = [P(r, am + s_) for r, s_ in ((12.5, 0), (20, .17), (21.5, 0), (20, -.17))]; m.flat(turnwise(bed), lambda a, b: Y(a, b) + .22, 'flowers', (.60, .46, .06), lod='n'); bd = turnwise(bed); [m.wall(bd[i], bd[(i + 1) % 4], min(Y(*bd[i]), Y(*bd[(i + 1) % 4])) - .1, max(Y(*bd[i]), Y(*bd[(i + 1) % 4])) + .22, 'flowers', (.40, .34, .06), nrm(bd[i], bd[(i + 1) % 4]), lod='n') for i in range(4)]
+        for r, o in ((11.3, 0),):                                                 # clipped round bushes at the plaza
+            c = P(r, am, o); ball(m, c[0], Y(*c) + .55, c[1], .95, (.065, .115, .03))
+    # plaza: light paving, a ring of blue tiles, low steps; the ground is level here
+    def ring(r0, r1, y0, y1, tile, col, n_=36, up=None, lod='nf', kind='baked', fit=(1, 1)):
+        for i in range(n_):
+            a, b = -i / n_ * 2 * math.pi, -(i + 1) / n_ * 2 * math.pi; q = [(r1 * math.cos(a), y1, r1 * math.sin(a)), (r1 * math.cos(b), y1, r1 * math.sin(b)), (r0 * math.cos(b), y0, r0 * math.sin(b)), (r0 * math.cos(a), y0, r0 * math.sin(a))]; c = (math.cos((a + b) / 2), math.sin((a + b) / 2)); m.quad(*q, tile, col, out=up or (c[0], .01, c[1]), lod=lod, kind=kind, fit=fit)
+    lo = min(Y(11.2 * math.cos(k), 11.2 * math.sin(k)) for k in range(7)) - .2; PW = (.62, .60, .57); BLUE = (.035, .20, .52); LB = (.10, .42, .62)
+    ring(11.2, 11.2, FY - .0, lo, 'plain', EDGE); ring(9.6, 11.2, FY, FY, 'paving', PW, up=(0, 1, 0)); ring(9.6, 9.6, FY + .16, FY, 'plain', EDGE); ring(6.9, 9.6, FY + .16, FY + .16, 'paving', (.70, .69, .67), up=(0, 1, 0)); ring(7.6, 8.1, FY + .175, FY + .175, 'mosaic', BLUE, up=(0, 1, 0), lod='n')
+    # the outer basin, two bowls on blue stems, water that falls from rim to rim
+    ring(6.9, 6.9, FY + .72, FY + .16, 'mosaic', BLUE); ring(6.45, 6.9, FY + .72, FY + .72, 'plain', WHITE, up=(0, 1, 0)); ring(6.45, 6.45, FY + .40, FY + .72, 'mosaic', LB, up=(-1, 0, 0), lod='n'); ring(2.6, 6.45, FY + .5, FY + .5, 'water', LB, up=(0, 1, 0), kind='sheen')
+    ring(2.6, 3.0, FY + 1.35, FY + .4, 'mosaic', BLUE); ring(3.6, 2.6, FY + 1.75, FY + 1.35, 'mosaic', (.05, .27, .60)); ring(3.4, 3.6, FY + 1.75, FY + 1.75, 'plain', WHITE, up=(0, 1, 0)); ring(1.2, 3.4, FY + 1.66, FY + 1.66, 'water', LB, up=(0, 1, 0), kind='sheen', n_=24)
+    ring(.8, 1.1, FY + 2.5, FY + 1.6, 'mosaic', BLUE, n_=20); ring(2.0, .9, FY + 2.85, FY + 2.5, 'mosaic', (.62, .48, .06), n_=20); ring(1.85, 2.0, FY + 2.85, FY + 2.85, 'plain', WHITE, up=(0, 1, 0), n_=20); ring(.01, 1.85, FY + 2.78, FY + 2.78, 'water', LB, up=(0, 1, 0), kind='sheen', n_=20)
+    for r, y0, y1, w, k in ((.0, 2.7, 6.2, .26, 1), (1.2, 2.7, 4.3, .15, 6), (4.9, .5, 2.1, .14, 12)):  # jets: upright pictures of falling water, half clear
+        for i in range(k):
+            a = i / k * 2 * math.pi; x, z = r * math.cos(a), r * math.sin(a)
+            for t in ((1, 0), (0, 1)): m.quad((x - t[0] * w, FY + y0, z - t[1] * w), (x + t[0] * w, FY + y0, z + t[1] * w), (x + t[0] * w * .25, FY + y1, z + t[1] * w * .25), (x - t[0] * w * .25, FY + y1, z - t[1] * w * .25), 'spray', (.95, .97, 1), n=(0, 1, 0), kind='glass', lod='n', fit=(1, 1))
+    ring(3.62, 3.75, FY + 1.75, FY + .55, 'spray', (.95, .97, 1), kind='glass', lod='n'); ring(2.02, 2.12, FY + 2.85, FY + 1.7, 'spray', (.95, .97, 1), kind='glass', lod='n', n_=20)
+    for k in range(6): c = P(10.4, A0 + (k + .5) * math.pi / 3 + .22); t = (-c[1] / 10.4, c[0] / 10.4); seat(m, c, t, FY)
+    return m
+def ball(m, x, y, z, r, col, n=8):
+    R = [(-.62, .78), (0, 1.), (.55, .84), (.9, .42)]
+    for (h0, w0), (h1, w1) in zip(R, R[1:]):
+        for i in range(n): a, b = -i / n * 6.2832, -(i + 1) / n * 6.2832; q = [(x + r * w * math.cos(c), y + r * h, z + r * w * math.sin(c)) for w, h, c in ((w0, h0, a), (w0, h0, b), (w1, h1, b), (w1, h1, a))]; m.quad(*q, 'hedge', col, out=(math.cos((a + b) / 2), (h0 + h1) * .8, math.sin((a + b) / 2)), fit=(1, 1))
+    m.flat([(x + r * .42 * math.cos(-i / n * 6.2832), z + r * .42 * math.sin(-i / n * 6.2832)) for i in range(n)], y + r * .9, 'hedge', col)
+def seat(m, c, t, y):
+    r = (-t[1], t[0]); P = [(c[0] + t[0] * a + r[0] * b, c[1] + t[1] * a + r[1] * b) for a, b in ((-.9, -.22), (.9, -.22), (.9, .22), (-.9, .22))]; P = turnwise(P); m.flat(P, y + .46, 'wood', (.42, .26, .14)); [m.wall(P[i], P[(i + 1) % 4], y, y + .46, 'plain', (.60, .59, .56), nrm(P[i], P[(i + 1) % 4]), scale=3) for i in range(4)]
+
+# ------------------------------------------------------------------------------------------------ the white galleries under a sweeping roof, beside the avenue
+def kbc():
+    q = M.house(-921, -266); m = start('kbc', -921, -266, 130.0); p = m.L(q['p']); assert area(p) > 0; d = np.array(p[10]) - np.array(p[0]); d /= np.linalg.norm(d); Q = lambda s: tuple(np.array(p[0]) + d * s); I = lambda s: tuple(np.array(p[1]) + d * s); L2 = math.dist(p[1], p[2]) - .01; GL = (1, 1, 1); W = (.82, .82, .81); FL = 4.0
+    parts = [([I(0), I(L2 / 2), Q(L2 / 2), Q(0)], 'wing'), ([I(L2 / 2), I(L2), Q(L2), Q(L2 / 2)], 'wing'), ([p[2], p[3], p[4], p[5], p[6], p[7], p[8], p[9], p[10], Q(L2)], 'head')]; out = np.array((d[1], -d[0])); out = out if np.dot(out, np.array(p[0]) - np.array(p[1])) > 0 else -out; prow = np.array(p[10])
+    for P, kind in parts:
+        P = turnwise(P)
+        if kind == 'head': k = P.index(p[6]); P = P[k:] + P[:k]; P = along(P, 4.6, True, [P.index(c) for c in (p[10], p[3], p[4], p[5], p[2]) if c in P])
+        else: P = along(P, 4.6, True, [1, 2, 3])
+        G = max(m.H(*c) for c in P if min(math.dist(c, o) for o in (p[3], p[4], p[5], p[6])) > (14 if kind == 'head' else -1)) + .25; T = G + 3 * FL; N = len(P); IN = inset(P, 3.3); ED = inset(P, .35); C = inset(P, .75); plinth(m, P, G, 'concrete', (.60, .59, .56)); m.flat(P, G, 'terrace', (.52, .49, .45), lod='nf', scale=1.6)
+        c0 = np.mean(P, 0)
+        def top(x, z, P=P, T=T, kind=kind):                                      # the roof: lifted like a prow at the corner, low behind
+            v = np.array((x, z))
+            if kind == 'head': e = np.linalg.norm(v - prow); return T + .5 + 6.4 * math.exp(-(e / 21) ** 1.25) + .7 * math.sin(x * .07 + .5)
+            o = float(np.dot(v - np.array(p[0]), out)); a = float(np.dot(v - np.array(P[0]), d)); return T + 1.0 + 2.9 * max(0, min(1.2, 1 + o / 21)) ** 1.6 + .022 * a
+        for i in range(N):
+            j = (i + 1) % N; a, b = IN[i], IN[j]; n = nrm(P[i], P[j]); l = math.dist(a, b)
+            if l < .3: continue
+            for f_ in range(3):
+                y = G + f_ * FL; blank = (i * 5 + f_ * 0 + 1) % 9 == 0
+                m.wall(a, b, y, y + FL - .35, 'plaster', W, n, lod='nf' if blank else 'n')
+                if not blank: e = .10 if f_ else .05; g = lambda t: shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, .07); m.wall(g(e), g(1 - e), y + (.05 if f_ == 0 else .1), y + FL - (.75 if f_ else .5), ('shop' if (i + f_) % 3 == 1 else 'lobby') if f_ == 0 else 'office2' if (i + f_) % 3 else 'office', GL, n, kind='lit', fit=(1, 1), lod='nf')
+                y1 = y + FL                                                         # the floor above: slab with a white edge, walkway, railing
+                if f_ < 2: m.wall(ED[i], ED[j], y1 - .55, y1 + .05, 'plain', W, n, lod='nf', scale=2); [m.quad((ED[i][0], h, ED[i][1]), (ED[j][0], h, ED[j][1]), (b[0], h, b[1]), (a[0], h, a[1]), 'soffit' if u < 0 else 'plain', W if u < 0 else OFF, out=(0, u, 0), fit=(1, 1), lod='n') for h, u in ((y1 - .55, -1), (y1 + .05, 1))]; rail(m, ED[i], ED[j], y1, n)
+            c = C[i]; prev = nrm(P[i - 1], P[i]); cr = i > 0 and abs(prev[0] * n[1] - prev[1] * n[0]) > .5
+            if i % 2 == 0 or cr: m.post(*c, G - .1, top(*c) - .2, .85, 'plaster', W, (-n[1], n[0]), lod='nf')
+            m.wall(a, b, T - .35, min(top(*a), top(*b)) - .3, 'plaster', W, n, lod='n')
+        o = inset(P, -2.6 if kind == 'head' else -2.2); m.flat(o, lambda x, z: top(x, z), 'metal', (.78, .78, .77), g=5.2, lod='nf'); m.flat(o, lambda x, z: top(x, z) - .42, 'plain', W, up=-1, g=5.2, lod='nf')
+        for i in range(N): a, b = o[i], o[(i + 1) % N]; m.quad((a[0], top(*a) - .44, a[1]), (b[0], top(*b) - .44, b[1]), (b[0], top(*b) + .06, b[1]), (a[0], top(*a) + .06, a[1]), 'plain', WHITE, out=(*[nrm(a, b)[0], 0, nrm(a, b)[1]],), lod='nf', fit=(1, 1))
+        if kind == 'wing':                                                          # open stairs at the end of each wing
+            a = np.array(Q(L2 / 2 if P[0] != I(0) and False else 0)); e = np.array(P[0]) * 0
+            for f_ in range(2):
+                s0 = np.array(ED[max(range(N), key=lambda i: np.dot(np.array(ED[i]), d) + np.dot(np.array(ED[i]), out))]) - d * 1.4 - out * 1.2; h0, h1 = G + f_ * FL, G + (f_ + 1) * FL; s1 = s0 - d * 7; m.beam((s0[0], h0 + .1, s0[1]), (s1[0], h1 - .1, s1[1]), 1.5, .28, 'plain', W, '01', scale=2, lod='n')
+    return m
+
+# ------------------------------------------------------------------------------------------------ offices and shops in a bent block with white bands
+def heights():
+    q = M.house(-810, -230); m = start('heights', -792, -230, 134.0); p = m.L(q['p']); k = len(p); P = smooth(p, {4, 6, 7, 11, 12, 13, 14, 0}, 4); B = along(P, 4.4, True, sorted({c * 4 for c in (4, 6, 7, 11, 12, 13, 14)})); N = len(B); G = q['z2'] - m.base + .2; GF, FL, NF = 4.8, 3.7, 4; T = G + GF + NF * FL; GL = (1, 1, 1); W = (.76, .76, .74); TER = (.40, .165, .10)
+    IN = lambda d: inset(B, d); g0, i1, e1, e2, s1 = IN(3.0), IN(.9), IN(.15), IN(-.55), IN(4.2); plinth(m, B, G); m.rough = .07; s = 0
+    corner = {min(range(N), key=lambda i: math.dist(B[i], p[c])) for c in (4, 6, 7, 11, 12, 13, 14)}; mid = min(range(N), key=lambda i: math.dist(B[i], p[2]))
+    for i in range(N):
+        j = (i + 1) % N; a, b, n = B[i], B[j], nrm(B[i], B[j]); l = math.dist(a, b); front = p[0][0] >= B[i][0] and B[i][1] > p[4][1] - 4 and n[1] > .2; core = min((i - c) % N for c in corner) in (0,) or min((c - i) % N for c in corner) == 1; atr = abs(i - mid) < 2
+        m.quad((a[0], G, a[1]), (b[0], G, b[1]), (g0[j][0], G, g0[j][1]), (g0[i][0], G, g0[i][1]), 'paving', PAVE, out=(0, 1, 0), fit=(1, 1), lod='nf'); m.wall(g0[i], g0[j], G, G + GF, 'shop' if i % 3 == 1 else 'lobby', GL, n, kind='lit', fit=(1, 1), lod='nf')
+        m.quad((e1[i][0], G + GF, e1[i][1]), (e1[j][0], G + GF, e1[j][1]), (g0[j][0], G + GF, g0[j][1]), (g0[i][0], G + GF, g0[i][1]), 'soffit', W, out=(0, -1, 0), fit=(1, 1), lod='n')
+        c = shift(a, n, -.5); m.post(*c, G, G + GF, .7, 'stone', STONE, (-n[1], n[0]), lod='nf')
+        for f in range(NF):
+            y = G + GF + f * FL; set_ = f == NF - 1
+            if set_:
+                m.wall(s1[i], s1[j], y, y + FL, 'office2' if (i + f) % 2 else 'office', GL, n, kind='lit', fit=(1, 1), lod='nf'); m.quad((e1[i][0], y + .02, e1[i][1]), (e1[j][0], y + .02, e1[j][1]), (s1[j][0], y + .02, s1[j][1]), (s1[i][0], y + .02, s1[i][1]), 'terrace', (.50, .48, .44), out=(0, 1, 0), fit=(1, 1), lod='nf'); rail(m, e1[i], e1[j], y + .45, n); m.wall(e1[i], e1[j], y - .5, y + .5, 'metal', W, n, lod='nf', scale=2); continue
+            if core and not atr: m.wall(e1[i], e1[j], y - (.5 if f == 0 else 0), y + FL, 'stone', TER, n, lod='nf', scale=1.6); w0, w1 = [shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, -.10) for t in (.36, .64)]; m.wall(w0, w1, y + .7, y + FL - .5, 'office', GL, n, kind='lit', fit=(1, 1), lod='n', uv=[(0, 1), (.33, 1), (.33, 0), (0, 0)]); continue
+            if atr: m.wall(e2[i], e2[j], y - (.5 if f == 0 else 0), y + FL, 'office2', GL, n, kind='lit', fit=(2, 1), lod='nf'); continue
+            m.wall(i1[i], i1[j], y + .5, y + FL - .5, 'ribbon' if (i * 3 + f) % 4 else 'office', GL, n, kind='lit', fit=(1, 1), lod='nf')
+            m.wall(e1[i], e1[j], y - .5, y + .5, 'metal', W, n, lod='nf', scale=2)
+            m.quad((e1[i][0], y + .5, e1[i][1]), (e1[j][0], y + .5, e1[j][1]), (i1[j][0], y + .5, i1[j][1]), (i1[i][0], y + .5, i1[i][1]), 'plain', OFF, out=(0, 1, 0), fit=(1, 1), lod='n'); m.quad((e1[i][0], y + FL - .5, e1[i][1]), (e1[j][0], y + FL - .5, e1[j][1]), (i1[j][0], y + FL - .5, i1[j][1]), (i1[i][0], y + FL - .5, i1[i][1]), 'plain', OFF, out=(0, -1, 0), fit=(1, 1), lod='n')
+            if front or i % 2 == 0: c = shift(a, n, -.42); m.post(*c, y + .5, y + FL - .5, .28, 'plain', (.50, .50, .49), (-n[1], n[0]), scale=2, lod='n')
+            if front and f < NF - 1:                                                 # sun shades: a thin plate stands out over each band of windows
+                m.quad((e2[i][0], y + FL - .95, e2[i][1]), (e2[j][0], y + FL - .95, e2[j][1]), (e1[j][0], y + FL - .95, e1[j][1]), (e1[i][0], y + FL - .95, e1[i][1]), 'plain', W, out=(0, 1, 0), fit=(1, 1), lod='n'); m.wall(e2[i], e2[j], y + FL - 1.07, y + FL - .95, 'plain', W, n, scale=2, lod='n')
+        o0, o1 = IN(1.4)[i], IN(1.4)[j]; m.wall(o0, o1, T, T + .55, 'metal', W, n, lod='nf', scale=2); m.quad((o0[0], T, o0[1]), (o1[0], T, o1[1]), (s1[j][0], T, s1[j][1]), (s1[i][0], T, s1[i][1]), 'soffit', W, out=(0, -1, 0), fit=(1, 1), lod='n')
+    m.flat(IN(1.4), T + .55, 'gravel', ROOF, lod='nf', g=8)
+    for i in range(1, N, 6):
+        c = IN(11)[i]; n = nrm(B[i], B[(i + 1) % N])
+        if inside(IN(6), *c): (block(m, c, 8, 5, T + .55, 3.0, (-n[1], n[0]), 'plaster', OFF) if i % 4 == 1 else plant(m, *c, T + .55, 5, 2.6, 1.9, (-n[1], n[0])))
+    a = [shift(B[mid + o], nrm(B[mid], B[mid + 1]), v) for o, v in ((-2, .2), (-2, 5.0), (3, 5.0), (3, .2))]; a = turnwise(a); m.flat(a, G + GF + .1, 'membrane', W, lod='nf'); m.flat(a, G + GF - .25, 'soffit', W, up=-1, lod='n'); [m.wall(a[i], a[(i + 1) % 4], G + GF - .25, G + GF + .1, 'plain', W, nrm(a[i], a[(i + 1) % 4]), lod='nf', scale=3) for i in range(4)]
+    for o in (-1, 2): c = shift(B[mid + o], nrm(B[mid], B[mid + 1]), 4.4); m.post(*c, m.H(*c) - .3, G + GF - .2, .3, 'plain', STEEL, n=8, scale=4)
+    steps(m, B[mid - 2], B[mid + 3], nrm(B[mid], B[mid + 1]), G)
+    return m
+
+# ------------------------------------------------------------------------------------------------ the house of the two chambers: white piers on a stone base
+def parliament():
+    q = M.house(-137, -270); m = start('parliament', -137, -270, 144.0); p = m.L(q['p']); assert area(p) > 0; B = along(p, 3.9, True, list(range(1, len(p)))); N = len(B); G = q['z2'] - m.base + .25; FL, NF = 3.7, 5; T = G + NF * FL; GL = (1, 1, 1); W = (.80, .785, .74); BR = (.27, .155, .095); IN = lambda d: inset(B, d); i1, o1, c1 = IN(.85), IN(-.35), IN(.3); plinth(m, B, G); n8 = [min(range(N), key=lambda i: math.dist(B[i], c)) for c in p]; m.rough = .1
+    f = max(range(len(p)), key=lambda i: nrm(p[i], p[(i + 1) % len(p)])[1] * math.dist(p[i], p[(i + 1) % len(p)]))  # the longest side that looks south: the entrance
+    fa, fb = n8[f], n8[(f + 1) % len(p)]; me = (fa + (fb if fb > fa else fb + N)) // 2; ent = {(me + o) % N for o in (-2, -1, 0, 1, 2)}
+    for i in range(N):
+        j = (i + 1) % N; a, b, n = B[i], B[j], nrm(B[i], B[j]); l = math.dist(a, b); t = (-n[1], n[0])
+        for k in range(NF):
+            y = G + k * FL; hall = i in ent and k < 3
+            m.wall(i1[i], i1[j], y + (.0 if k == 0 or hall else 1.0), y + FL - (.0 if hall else .4), ('lobby' if hall else 'office' if (i + 2 * k) % 3 else 'office2'), GL, n, kind='lit', fit=(1, 1), lod='nf')
+            if k and not hall: m.wall(IN(.6)[i], IN(.6)[j], y - .4, y + 1.0, 'plaster', BR if k < NF - 1 else (.34, .20, .13), n, lod='nf', scale=1.2); m.quad((IN(.6)[i][0], y + 1.0, IN(.6)[i][1]), (IN(.6)[j][0], y + 1, IN(.6)[j][1]), (i1[j][0], y + 1, i1[j][1]), (i1[i][0], y + 1, i1[i][1]), 'plain', OFF, out=(0, 1, 0), fit=(1, 1), lod='n')
+        w = .27; f0, f1, r0, r1 = shift(shift(a, t, -w), n, .25), shift(shift(a, t, w), n, .25), shift(shift(a, t, -w), n, -.85), shift(shift(a, t, w), n, -.85)      # one pier: front and two sides
+        for u0, u1, nn in ((f0, f1, n), (r0, f0, (-t[0], -t[1])), (f1, r1, t)): m.wall(u0, u1, G - .1, T, 'cream', W, nn, lod='nf' if nn is n else 'n', scale=1.2)
+        m.wall(o1[i], o1[j], T, T + 1.25, 'cream', W, n, lod='nf', scale=1.2); m.quad((o1[i][0], T, o1[i][1]), (o1[j][0], T, o1[j][1]), (i1[j][0], T, i1[j][1]), (i1[i][0], T, i1[i][1]), 'plain', W, out=(0, -1, 0), fit=(1, 1), lod='n'); z = IN(.1); m.wall(z[i], z[j], T + .4, T + 1.25, 'plaster', OFF, (-n[0], -n[1]), lod='n', scale=1.5)
+    m.flat(IN(.1), T + .4, 'gravel', ROOF, lod='nf', g=9)
+    # the high middle part with the chambers, a lift tower and machines
+    c = np.mean(p, 0); d = np.array(p[(f + 1) % len(p)]) - np.array(p[f]); d = d / np.linalg.norm(d); r = np.array((-d[1], d[0])); C = lambda x, y: tuple(c + d * x + r * y)
+    for x0, x1, y0, y1, h in ((-30, 30, -13, 13, 5.4), (38, 47, -8, 8, 3.6), (-52, -44, -7, 7, 3.6)):
+        e = turnwise([C(x0, y0), C(x1, y0), C(x1, y1), C(x0, y1)])
+        if not all(inside(p, *k) for k in e): e = turnwise([C(x0 * .8, y0 * .6), C(x1 * .8, y0 * .6), C(x1 * .8, y1 * .6), C(x0 * .8, y1 * .6)])
+        E = along(e, 4.2, True, [1, 2, 3]); big = h > 5
+        for i in range(len(E)):
+            a, b = E[i], E[(i + 1) % len(E)]; n = nrm(a, b); m.wall(a, b, T + .4, T + .4 + h, 'cream', W, n, lod='nf')
+            if big: a1, b1 = [shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, .06) for t in (.1, .9)]; m.wall(a1, b1, T + 3.4, T + 5.0, 'louvre', (.20, .19, .18), n, fit=(1, 1), lod='nf')
+        o = inset(E, -.7); m.flat(o, T + .9 + h, 'membrane', ROOF, lod='nf', scale=1.5); m.flat(o, T + .4 + h, 'plain', W, up=-1, lod='n', scale=2); [m.wall(o[i], o[(i + 1) % len(o)], T + .4 + h, T + .9 + h, 'plain', W, nrm(o[i], o[(i + 1) % len(o)]), lod='nf', scale=2) for i in range(len(o))]
+    for x, y in ((-38, 8), (34, -9), (-36, -9)): plant(m, *C(x, y), T + .4, 5, 2.6, 1.9, tuple(d))
+    # entrance: a flat roof on four tall posts, wide steps
+    a, b = B[(me - 2) % N], B[(me + 3) % N]; n = nrm(a, b); e = turnwise([shift(a, n, .5), shift(a, n, 6.5), shift(b, n, 6.5), shift(b, n, .5)]); y = G + 2 * FL + 2.2; m.flat(e, y + .7, 'membrane', W, lod='nf'); m.flat(e, y, 'soffit', W, up=-1, lod='nf', scale=2); [m.wall(e[i], e[(i + 1) % 4], y, y + .7, 'cream', W, nrm(e[i], e[(i + 1) % 4]), lod='nf', scale=2) for i in range(4)]
+    for k in range(4): t = .06 + .88 * k / 3; c_ = shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, 5.7); m.post(*c_, m.H(*c_) - .3, y, .9, 'cream', W, (-n[1], n[0]), lod='nf')
+    a, b = shift(a, n, 6.4), shift(b, n, 6.4); e = turnwise([a, b, shift(b, n, -6.4), shift(a, n, -6.4)]); m.flat(e, G, 'paving', PAVE, lod='nf'); steps(m, a, b, n, G); z = nrm(b, shift(b, n, -6.4)); 
+    for u, v in ((a, shift(a, n, -6.4)), (b, shift(b, n, -6.4))): w_ = nrm(u, v); w_ = w_ if np.dot(w_, np.array(u) - np.mean((a, b), 0)) > 0 else (-w_[0], -w_[1]); m.wall(u, v, min(m.H(*u), m.H(*v)) - .5, G, 'stone', STONE, w_, lod='nf')
+    return m
+
+NAMES = dict(kcc=kcc, radisson=radisson, garden=garden, kbc=kbc, heights=heights, parliament=parliament)
+if __name__ == '__main__':
+    n = sys.argv[1]; m = NAMES[n](); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H); m.write()

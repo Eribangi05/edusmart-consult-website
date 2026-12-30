@@ -442,7 +442,7 @@
     for (i = 0; i < Q.length; i += 3) { if (Q[i + 1] > y) top = Math.max(top, Q[i] * d); else low = Math.max(low, Q[i] * d); }
     m.tags = m.tags || []; m.tags.push({ part: pt, rear: rear, top: (top + 0.0025) * d, low: (low + 0.0025) * d, lo: lo, hi: hi, two: hi[2] - lo[2] < 0.3 });
   }
-  var MOVES = /^(wheel_|steering$|steer$|needle_|pedal_|lever|selector$|gate_|knob_face$|hand_|stalk_|hazard$|handbrake$|site_|man_|fig_|livery$|roofsign$|rider$)/, LAMP = { head: 0, tail: 1, left: 2, right: 3, reverse: 4, fog: 5 };
+  var MOVES = /^(wheel_|steering$|steer$|needle_|pedal_|lever|selector$|gate_|knob_face$|hand_|stalk_|hazard$|handbrake$|site_|man_|fig_|livery$|roofsign$|rider$|lm_)/, LAMP = { head: 0, tail: 1, left: 2, right: 3, reverse: 4, fog: 5 };
   function glb(m, buf, dir) {
     var dv = new DataView(buf); if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('not a glb'); var jl = dv.getUint32(12, true), txt = new Uint8Array(buf, 20, jl), str = '', i;
     if (window.TextDecoder) str = new TextDecoder().decode(txt); else { for (i = 0; i < jl; i++) str += String.fromCharCode(txt[i]); }
@@ -616,7 +616,7 @@
     function tex(url, how) {
       var t = TX[url]; if (t) return t.t; var p = pic(url); if (p.st !== 1) return null; if (S.budget <= 0 && !S.now) return null; S.budget -= 1; t = TX[url] = { t: gl.createTexture() }; bind(0, t.t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, how === 3 ? 1 : 0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
       var alpha = how === 3 || /hills/.test(url), cap = Math.min(X.max, lvl.d < 1.5 && !S.now ? 2048 : 4096), f = alpha ? gl.RGBA : gl.RGB; gl.texImage2D(gl.TEXTURE_2D, 0, f, f, gl.UNSIGNED_BYTE, pot(p.im, cap)); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0); gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, how === 1 || how === 2 ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, how === 1 ? gl.REPEAT : gl.CLAMP_TO_EDGE); if (X.an && how && lvl.an > 1) gl.texParameterf(gl.TEXTURE_2D, X.an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(lvl.an, gl.getParameter(X.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t.t;
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, how === 1 || how === 2 ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, how === 1 ? gl.REPEAT : gl.CLAMP_TO_EDGE); if (X.an && (how || /lm-/.test(url)) && lvl.an > 1) gl.texParameterf(gl.TEXTURE_2D, X.an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(lvl.an, gl.getParameter(X.an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t.t;
     }
     function world(k) { return tex('world/' + k + '.webp', TEX[k] || PLANTS[k]); }
     /* the name plates of the streets: one sheet with every name of this world */
@@ -787,6 +787,19 @@
     /* which tiles stand before this eye */
     function insight() { var m = VIEW.VP, l = [], k = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), h = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]), R = 165; Object.keys(TOWN.t).forEach(function (n) { var t = TOWN.t[n], w = m[3] * t.x + m[7] * t.y + m[11] * t.z + m[15]; if (w < -R) return; var x = m[0] * t.x + m[4] * t.y + m[8] * t.z + m[12], y = m[1] * t.x + m[5] * t.y + m[9] * t.z + m[13]; if (Math.abs(x) > w + R * (k + 1) || Math.abs(y) > w + R * (h + 1)) return; l.push(t); }); return l.sort(function (a, b) { return a.d - b.d; }); }
     function dt_(layer, l, max) { for (var i = 0; i < l.length; i++) if (l[i].d < max) dr('w' + l[i].n + layer); }
+    /* the landmarks (landmarks.js): fetched when near, a simpler form far away; until a model is here its simple house stands in the layer lm of the tile */
+    var LMS = {}, LMO = { glass: false };
+    function marks_(eye) { if (!TOWN || !window.Landmarks) return; Landmarks.LIST.forEach(function (L) { var q = LMS[L.id] || (LMS[L.id] = { L: L }), d = q.d = Math.max(0, Math.sqrt((L.x - eye[0]) * (L.x - eye[0]) + (L.z - eye[2]) * (L.z - eye[2])) - L.r * 0.6); q.g = GM['lm-' + L.id] || (d < Landmarks.FAR ? got('lm-' + L.id, 'world/') : null); }); }
+    /* how: 0 depth only, 1 the picture, 2 a mirror, 3 what can be seen through */
+    function marked(how, max) {
+      if (!TOWN || !window.Landmarks) return; var m = VIEW.VP, kx = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), ky = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]); Object.keys(LMS).forEach(function (id) {
+        var q = LMS[id], g = q.g, L = q.L, P; if (!g || q.d > max || !(P = g.m.parts).lm_near) return;
+        if (how) { var y = L.y + 12, w = m[3] * L.x + m[7] * y + m[11] * L.z + m[15]; if (w < -L.r || Math.abs(m[0] * L.x + m[4] * y + m[8] * L.z + m[12]) > w + L.r * (kx + 1) || Math.abs(m[1] * L.x + m[5] * y + m[9] * L.z + m[13]) > w + L.r * (ky + 1)) return; }
+        var near = q.d < (how === 2 ? 60 : 150); if (how === 3 && !near) return; P.lm_near.on = near; if (P.lm_far) P.lm_far.on = !near; [P.lm_both, P.lm_near, P.lm_far].forEach(function (p) { if (p) set3(p.M, L.x, L.y, L.z); }); dm(g, how === 0 ? FLATD : how === 3 ? GLS : LMO);
+      });
+    }
+    /* the simple houses of landmarks that have not come */
+    function unmarked(l, max) { l.forEach(function (t) { if (t.d >= max || !B['w' + t.n + 'lm']) return; if (Landmarks.LIST.some(function (L) { return L.own.some(function (o) { return TOWN.W.at(o[0], o[1]) === t.n; }) && !(LMS[L.id] && LMS[L.id].g); })) dr('w' + t.n + 'lm'); }); }
     /* in the yard: the stage that is driven now and its place. States, cones and the way are then given in the measures of that stage */
     S.stage = function (c, T) { S.T = T; active = c; zones(c); };
     var active = null;
@@ -870,7 +883,7 @@
       var sm = shadowMap(); if (!sm) return; var R = veh.L * 0.6 + 13, a = add(o.pose.p, mul(o.pose.f, veh.wb / 2 + 7)), k = 2 * R / sm.n, x = Math.round(dot(a, LR) / k) * k, y = Math.round(dot(a, LU) / k) * k, z = dot(a, SUN), m = sm.M, n = 50;
       m[0] = LR[0] / R; m[4] = LR[1] / R; m[8] = LR[2] / R; m[12] = -x / R; m[1] = LU[0] / R; m[5] = LU[1] / R; m[9] = LU[2] / R; m[13] = -y / R; m[2] = -SUN[0] / n; m[6] = -SUN[1] / n; m[10] = -SUN[2] / n; m[14] = z / n; m[3] = m[7] = m[11] = 0; m[15] = 1;
       bind(3, null); gl.bindFramebuffer(gl.FRAMEBUFFER, sm.f); gl.viewport(0, 0, sm.n, sm.n); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); pass++; VIEW = { VP: m, eye: a }; use('DEPTH');
-      dr('props'); if (TOWN) { var tl_ = Object.keys(TOWN.t).map(function (k) { return TOWN.t[k]; }).filter(function (q) { return q.d < 25; }); dt_('props', tl_, 99); dt_('bld', tl_, 99); dt_('board', tl_, 99); } cones(o); dr('board'); if (G.man) dm(G.man, FLATD); else dr('man'); crowd(s, o, M, G, 0); solid(s, o, M, G, true);
+      dr('props'); if (TOWN) { var tl_ = Object.keys(TOWN.t).map(function (k) { return TOWN.t[k]; }).filter(function (q) { return q.d < 25; }); dt_('props', tl_, 99); dt_('bld', tl_, 99); unmarked(tl_, 99); dt_('board', tl_, 99); marked(0, 45); } cones(o); dr('board'); if (G.man) dm(G.man, FLATD); else dr('man'); crowd(s, o, M, G, 0); solid(s, o, M, G, true);
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); bind(3, sm.t);
     }
     /* cones: standing where they were put, or knocked over by a tyre and lying on their side */
@@ -887,8 +900,9 @@
       if (inside === 1 && !G.inn && G.ext && K.moto) dm(G.ext, NORIDER); else if (inside === 1 && !G.inn && !K.moto && !o.walker) { VIEW.lp = LP; use(ms); if (!G.ext) { dr('body', M); } dr('dash', M); dr('sw', mm(M, mm(tr(K.sw[0], K.sw[1], K.sw[2]), mm(rz(veh.wb > 3.8 ? -0.75 : -0.42), rx(wheelAngle(s)))))); }
       if (!o.ghost && (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext)) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = null; dm(G.ext, inside === 2 && K.moto ? NORIDER : OUTS); plates(G.ext, 0, SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : ''); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
       if (o.npc) { VIEW.lp = NL; pass++; if (G.car) { pose3d(G.car.m, o.Mn, s, o.time * 14); OUTS.coat = OTHER; dm(G.car, OUTS); plates(G.car, 2, ''); if (G.car !== G.ext) { gl.enable(gl.BLEND); dm(G.car, GLS); gl.disable(gl.BLEND); } if (G.car === G.ext) pose3d(G.ext.m, M, s); } else { use(ms); dr('npc', o.Mn); dr('npce', o.Mn); wheels(null, o.Mn, o.time * 14); } }
-      VIEW.lp = OFF5; pass++; if (tl) { use('MESH TOWN' + sw); dt_('bld', tl, fr); dt_('props', tl, nr); } use(ms); dr('props'); cones(o); if (V0.man) { } else if (G.man) dm(G.man, OUTS); else { use(ms); dr('man'); }
+      VIEW.lp = OFF5; pass++; if (tl) { use('MESH TOWN' + sw); dt_('bld', tl, fr); unmarked(tl, fr); dt_('props', tl, nr); } use(ms); dr('props'); cones(o); if (V0.man) { } else if (G.man) dm(G.man, OUTS); else { use(ms); dr('man'); }
       if (course.streets || course.set) { crowd(s, o, M, G, inside === 2 ? 2 : 1); VIEW.lp = OFF5; pass++; signals(o, V0.eye); }
+      if (tl) marked(inside === 2 ? 2 : 1, fr);
       if (G.site) { u = use('BAKED MAP'); pl.site.forEach(function (q) { var p = G.site.m.parts[q[0]]; if (!p) return; set3(p.M, q[1], 0, q[2]); }); dm(G.site, OUTS); }
       if (course.set) { if (B.board && (t = sheetTex())) { bind(0, t); gl.enable(gl.BLEND); use('CARD'); dr('board'); gl.disable(gl.BLEND); } } else { bind(0, course.streets ? signTex() : boardTex()); u = use('BAKED MAP'); gl.uniform4f(u.tint, 1, 1, 1, 1); dr('board'); if (tl) { dt_('board', tl, 220); bind(0, plateTex()); dt_('plates', tl, 120); } }
       if (t = world('concrete')) { bind(0, t); use('TAR UPN' + sw); } else use(ms); dr('tar'); if (tl) dt_('tar', tl, nr); if (t = world('grass')) { bind(0, t); use('GREEN UPN' + (course.set ? ' LUSH' : '') + sw); } else { use(ms); } dr('green'); if (tl) { dt_('green', tl, nr); dr('land'); if (world('grass')) use('GREEN UPN LUSH' + sw); dt_('med', tl, nr); }
@@ -901,6 +915,7 @@
       if (o.guide && B.guide) { u = use('TINT'); gl.uniform4f(u.tint, S.rev ? 0.2 : 0.1, S.rev ? 0.65 : 0.85, S.rev ? 1 : 0.45, 0.75); dr('guide'); }
       if (!SM && inside !== 2 && !o.ghost) { var p = o.pose; gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); u = use('FLAT TINT'); gl.uniform4f(u.tint, 0.05, 0.06, 0.09, 0.46); gl.uniform4f(u.pl, p.n[0], p.n[1], p.n[2], dot(p.n, p.p)); if (G.ext) dm(G.ext, FLATD); else { dr('body', M); dr('ext', M); if (K.moto) dr('rider', M); wheels(s, M); } if (o.npc) { gl.uniform4f(u.pl, 0, 1, 0, 0); if (!G.car) dr('npc', o.Mn); else if (G.car !== G.ext) dm(G.car, FLATD); } gl.disable(gl.STENCIL_TEST); }
       gl.depthMask(true);
+      if (tl && inside !== 2) marked(3, fr);
       if (o.halos) halos(o, V0.eye); if (o.rain && B.rain && inside !== 2) { u = use('TINT'); gl.uniform4f(u.tint, 0.86, 0.9, 0.96, 0.34); [0, 1].forEach(function (j) { var fy = (o.time * 9 + j * 8) % 16; dr('rain', tr(V0.eye[0] + o.rain * 0.4 * (fy / 8 - 1), V0.eye[1] + 8 - fy - 4, V0.eye[2])); }); } if (!o.ghost && (!inside || inside === 2 && side)) { if (G.ext) dm(G.ext, GLS); else { use(ms); dr('glass', M); } } if (o.npc && !G.car) { use(ms); dr('npcg', o.Mn); }
       if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, GLS); gl.depthRange(0, 1); VIEW = V0; pass++; }
       /* what touched the line, or the wrong place, shown in red */
@@ -950,7 +965,7 @@
       S.budget = 3; if (!S.level) level(); dc = 0; var W = cv.width, H = cv.height, D = S.d || 1, pb = Math.min(H * 0.6, ((S.pad && S.pad.b) || 0) * D), pt = Math.min(H * 0.3, ((S.pad && S.pad.t) || 0) * D), Hv = H - pb - pt, cy = (pb - pt) / H, as = W / Hv, dt = Math.min(0.1, o.dt || 0.016); spin = (spin + s.v * dt / K.wr) % (2 * PI * 1000); S.yawNow = (S.yawNow || 0) + (S.yaw - (S.yawNow || 0)) * (S.now ? 1 : Math.min(1, dt * 7)); S.pitchNow = (S.pitchNow || 0) + (S.pitch - (S.pitchNow || 0)) * (S.now ? 1 : Math.min(1, dt * 7));
       S.wheel = wheelAngle(s); var p = o.pose = pose(s), c = cam(S.cam, s, p, as), inside = S.cam === 'driver', M = o.M = basis(p.p, p.f, p.u, p.r);
       if (cams.from && cams.t < 1) { cams.t = Math.min(1, cams.t + dt / 0.55); var k = cams.t * cams.t * (3 - 2 * cams.t), a = cams.from, mx = function (x, y) { return add(mul(x, 1 - k), mul(y, k)); }; if (k < 0.96) { c = { e: mx(a.e, c.e), t: mx(a.t, c.t), u: unit(mx(a.u, c.u)), fov: a.fov + (c.fov - a.fov) * k, steep: k > 0.6 ? c.steep : a.steep }; inside = false; } }
-      if (TOWN) { grow(c.e, TOWN.on ? 0 : 1); TOWN.on = 1; } cams.now = c; var backw = inside && Math.abs(S.yawNow) > 2;
+      if (TOWN) { grow(c.e, TOWN.on ? 0 : 1); TOWN.on = 1; marks_(c.e); } cams.now = c; var backw = inside && Math.abs(S.yawNow) > 2;
       /* which models have come */
       var G = o.G = S.G = S.G || {}, nn = inside_(); G.ext = o.ghost ? null : got(outside_()); G.site = course.streets || course.set ? null : got('site', 'world/'); G.man = pl.hide ? null : got('examiner', 'world/'); G.car = o.npc ? got('car') : null; G.inn = nn && inside && !o.walker ? got(nn) : null; 
       if (G.ext) pose3d(G.ext.m, M, s); if (G.inn) { S.nohands = o.hands === false; var io = K.moto ? O3 : veh.wb > 3 ? K.eye : INOFF; mm(M, set3(t4, io[0], io[1], io[2]), IM); grip(G.inn, s, dt); pose3d(G.inn.m, IM, s); } if (G.man) poseMan(G.man.m, s, dt);
