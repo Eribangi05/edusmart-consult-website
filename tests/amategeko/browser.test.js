@@ -411,3 +411,23 @@ test('activities: introduction, search, filters, redo, and a teacher gives one',
   assert.match(await p.innerText('#asgBox'), /What does the officer order/); assert.match(await p.innerText('.pl-home h2 >> nth=0'), /officer/); await p.evaluate(() => { const s = sess(); s.sims = { ...s.sims, _p_cop: { n: 1, t: Date.now() + 9, last: [8, 8], best: [8, 8] } }; go('home'); }); assert.match(await p.innerText('#asgBox'), /done/);
   assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
 });
+test('forgotten PIN: a temporary PIN opens only the screen for a new one', async () => {
+  const { c, p } = await open(); await c.unroute(CLOUD); const seen = [];
+  await c.route(CLOUD, async (r) => {
+    const u = r.request().url(), b = r.request().postDataJSON() || {}; if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' } });
+    const say = (status, j) => r.fulfill({ status, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(j) });
+    if (u.endsWith('/login')) { seen.push(b); return b.new_pin ? say(200, { ok: true, token: 'act_x', user: { id: '1', phone: '0788000009', name: 'Test' } }) : say(403, { ok: false, error: 'new_pin_required', message: 'x' }); }
+    if (u.endsWith('/sync')) return say(200, { ok: true, changes: [], cursor: 0, skipped: [] }); return say(404, { ok: false });
+  });
+  await p.evaluate(() => { S.onboarded = true; S.lang = 'en'; Cloud.signInGate(); }); await p.fill('#cgPhone', '0788000009'); await p.fill('#cgPin', '123456'); await p.click('#cgGo');
+  await p.waitForSelector('#ngPin'); assert.equal(await p.evaluate(() => S.cloud), null, 'not signed in yet');
+  await p.fill('#ngPin', '123456'); await p.fill('#ngPin2', '123456'); await p.click('#ngGo'); assert.match(await p.innerText('#ngErr'), /different/);
+  await p.fill('#ngPin', '4321'); await p.fill('#ngPin2', '4321'); await p.click('#ngGo'); await p.waitForFunction(() => S.cloud && S.currentPhone === '0788000009');
+  assert.deepEqual(seen.map((x) => [x.pin, x.new_pin]), [['123456', undefined], ['123456', '4321']]); assert.equal(await p.evaluate(() => accAuth('0788000009', '4321').then((x) => !!x)), true, 'the device knows the new PIN'); assert.deepEqual(p.problems, []); await c.close();
+});
+test('a report from an online account reaches the server; when that fails the email way is offered', async () => {
+  const { c, p } = await signedUp(); await p.evaluate(() => { S.cloud = { phone: S.currentPhone, token: 'act_x', shadow: {}, localU: {}, user: {} }; const real = Cloud.call; window.sent = []; window.works = true; Cloud.call = (m, u, b) => (u === '/amg/rate' ? (window.sent.push(b), window.works ? Promise.resolve({ ok: true }) : Promise.reject(new Error('down'))) : real(m, u, b)); });
+  await p.evaluate(() => signDetail('B.2a')); await p.click('.sg-d [data-do=report]'); assert.match(await p.innerText('.modal'), /EduSmart Consult staff with your account/); await p.fill('#rpNote', 'too small'); await p.click('#rpGo'); await p.waitForFunction(() => /Sent\. Thank you/.test(document.querySelector('.modal').innerText));
+  const s = await p.evaluate(() => window.sent[0]); assert.equal(s.topic, 'content'); assert.match(s.text, /B\.2a.*too small/); assert.ok(!s.text.includes('0788000001')); await p.evaluate(() => { closeModal(); window.works = false; signDetail('B.2a'); });
+  await p.click('.sg-d [data-do=report]'); await p.click('#rpGo'); await p.waitForSelector('.modal a[href^="mailto:"]'); assert.equal(await p.evaluate(() => S.reports.length), 2); assert.deepEqual(p.problems, []); await c.close();
+});
