@@ -14,7 +14,21 @@ Area: Kimihurura, KCC, Gishushu and Kisimenti, 3.0 x 1.8 km. Origin longitude 30
 | Kigali Convention Centre, Radisson, Kigali Heights, Parliament, Simba | Place from the map; simple shapes, no logos | Approximation |
 | Direction round a roundabout | Counter-clockwise where the map lacks it | Follows the rule of the road |
 
-Roads that leave the area end at a barrier. There is no other traffic, no person and no officer yet, and nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
+Roads that leave the area end at a barrier. There is no other traffic and there are no people on foot yet, and nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
+
+
+## Simulated traffic officers
+Nine junctions of the map have an officer (`POSTS` in `world.js`). That an officer stands there is invented. Three invented people, made by `tools/amategeko/models/world_officers.py a|b|c`: a man and a woman with cap, a man with white helmet and gloves. The clothes follow photographs of traffic police at work. Left out on purpose: crest, rank, service number, name and any real face. The page says that they are simulated and that the Rwanda National Police has not endorsed this.
+
+| Signal | Meaning shown | Source |
+|---|---|---|
+| One arm straight up | Everybody stops | Presidential Decree 85/01, Art. 5 |
+| Arms held out to the sides | Stop for those whose way crosses the arms | Presidential Decree 85/01, Art. 5 |
+| One arm out, the other hand beckons | Helps the side that may go; the rule is still the arm held out | Movement added by us |
+
+The roads of a junction go in turn (11 s and 9 s, 3 s for everybody to stop between them: our choice). Waiting is praised, passing a stop is pointed out, never fined. The officer steps aside for a car that comes close.
+
+Not there yet: slowing down, turning signals for one car, checking papers, talking to a driver, radio, checkpoints, Busanza.
 
 ## Making it again
 `tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`; `tools/amategeko/models/world_plants.py` (Blender) draws `plants.webp`. Then `stamp.py`. The world files are fetched when the drive is first opened, then kept on the device.
