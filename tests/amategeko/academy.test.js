@@ -1,0 +1,67 @@
+/* The driving academy in the real app: pages, the cockpit by keys and by finger, the examination, teachers, no internet, no WebGL. */
+const test = require('node:test'), assert = require('node:assert/strict'), { signedUp, go, fits, offline, page } = require('./_app.js');
+const A = (p, ...a) => p.evaluate((x) => { Academy.act(...x); }, a);
+const ready = async (p) => { await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); };
+const drive = async (p, cat, id, mode = 'free') => { await A(p, 'cat', cat); await A(p, 'drive', id, mode); await p.waitForSelector('#acad .ac-wheel, #acad canvas'); };
+const st = (p) => p.evaluate(() => { const s = Academy.probe().r.s; return { v: s.v, gear: s.gear, on: s.on, steer: s.steer, gas: s.gas, x: s.x, left: s.left }; });
+
+test('pages in three languages: no stray text, no sideways scrolling, the disclaimer is there', async () => {
+  const { c, p } = await signedUp(); await ready(p);
+  for (const l of ['rw', 'en', 'fr']) { await p.evaluate((x) => { S.lang = x; }, l); for (const a of [['page', 'home'], ['page', 'learn'], ['page', 'busanza'], ['open', 'part', 'slope'], ['open', 'part', 'zigzag'], ['open', 'ex', 'bite'], ['open', 'ex', 'ctrl'], ['test', 'know']]) for (const cat of ['A', 'BA']) {
+    await A(p, 'cat', cat); await A(p, ...a); const t = await p.innerText('#view'); assert.ok(t.length > 80 && !/undefined|\[object|NaN|null/.test(t), l + a); assert.ok(await fits(p), 'too wide: ' + l + a); } }
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('automatic car by keyboard: D only with the brake, gas moves it, the wheel turns it, four views', async () => {
+  const { c, p } = await signedUp(); await ready(p); await drive(p, 'BA', 'bends');
+  await p.keyboard.press('d'); assert.equal((await st(p)).gear, 'P', 'D without the brake'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('d'); await p.keyboard.up('ArrowDown'); assert.equal((await st(p)).gear, 'D');
+  const a = await st(p); await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => Academy.probe().r.s.v > 1.2); await p.keyboard.up('ArrowUp'); assert.ok((await st(p)).x > a.x);
+  await p.keyboard.down('ArrowRight'); await p.waitForFunction(() => Academy.probe().r.s.steer > 0.05); await p.keyboard.up('ArrowRight');
+  const cams = new Set(); for (let i = 0; i < 4; i++) { cams.add(await p.evaluate(() => Academy.probe().g.cam)); await p.keyboard.press('v'); await p.waitForTimeout(60); } assert.equal(cams.size, 4); assert.deepEqual(p.problems, []); await c.close();
+});
+test('manual car: letting the clutch go stalls it and the reason is told; it starts again', async () => {
+  const { c, p } = await signedUp(); await ready(p); await drive(p, 'B', 'bite'); await p.keyboard.press('1'); assert.equal((await st(p)).gear, 1);
+  await p.evaluate(() => { Academy.probe().d.in.clutch = 0; }); await p.waitForFunction(() => !Academy.probe().r.s.on); assert.match(await p.innerText('.ac-toast'), /stalled/); await c.close();
+});
+test('touch: the steering wheel follows the finger and the indicator button works; nothing is cut off on small or sideways phones', async () => {
+  for (const v of [[360, 640], [390, 844], [667, 375]]) {
+    const { c, p } = await signedUp({ viewport: { width: v[0], height: v[1] } }); await ready(p); await drive(p, 'BA', 'bends');
+    const w = await p.locator('.ac-wheel').boundingBox(), x = w.x + w.width / 2, y = w.y + w.height / 2, r = w.width * 0.35; await p.mouse.move(x, y - r); await p.mouse.down(); for (let k = 1; k <= 9; k++) await p.mouse.move(x + r * Math.sin(k / 6), y - r * Math.cos(k / 6)); await p.waitForFunction(() => Academy.probe().r.s.steer > 0.05); await p.mouse.up();
+    await p.click('.ac-tools [data-c=left]'); assert.equal((await st(p)).left, true);
+    const out = await p.evaluate(() => [...document.querySelectorAll('#acad button, #acad .ac-ped, #acad .ac-wheel')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && getComputedStyle(e).visibility !== 'hidden' && (q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || q.left < -1 || q.top < -1); }).map((e) => e.className + e.dataset.c)); assert.deepEqual(out, [], String(v)); assert.deepEqual(p.problems, []); await c.close();
+  }
+});
+const exam = (p, cat) => p.evaluate(async (cat) => {
+  const w = (ms) => new Promise((r) => setTimeout(r, ms)), q = (k) => document.querySelector(k); Academy.act('cat', cat); Academy.act('exam'); await w(200);
+  for (const k of ['seat', 'mirror', 'belt', 'engine', 'look', 'finger', 'horn']) { const b = q('.ac-prep [data-p="' + k + '"]'); if (b) { if (k === 'engine') Academy.probe().d.in.clutch = 1; b.click(); await w(40); } }
+  let seen = [], pl, of; for (const t0 = Date.now(); Date.now() - t0 < 40000;) { const a = Academy.probe(); if (!a) break; const D = a.d;
+    if (!q('.ac-over').hidden) { seen.push(D.id); const b = q('.ac-over [data-o=next]'); if (!b) break; b.click(); await w(20); continue; }
+    if (D.sec) { D.r.s.brake = 1; D.in.brake = 1; D.in.clutch = 1; await w(300); if (!D.r.s.hand && cat !== 'A') q('.ac-tools [data-c=hand]').click(); if (D.r.s.on) q('.ac-tools [data-c=engine]').click(); await w(150); continue; }
+    if (of !== D.r) { of = D.r; pl = Vehicle.Pilot(of); }
+    for (let i = 0; i < 300 && !D.r.done; i++) { pl.step(1 / 60); Vehicle.tick(D.r, 1 / 60); D.in.clutch = D.r.s.clutch; D.in.gas = 0; D.in.brake = D.r.s.brake; } await w(25); }
+  await w(1700); return seen;
+}, cat);
+for (const cat of ['A', 'B', 'BA']) test('the whole examination, one part after the other, to the report: ' + cat, async () => {
+  const { c, p } = await signedUp(); await ready(p); await exam(p, cat); const t = await p.innerText('#view'); assert.match(t, /100%/); assert.match(t, /training score.*not a police mark/s); assert.ok(await fits(p));
+  const b = await p.evaluate(() => sess().sims); assert.deepEqual(b._d_t_busanza.last, [100, 100]); assert.equal(Object.keys(b).filter((k) => k.startsWith(`_d_${cat}_`)).length, cat === 'A' ? 4 : 9);
+  assert.ok(await p.evaluate(() => { return Object.keys(sess().sims).every((k) => /^\w{1,30}$/.test(k)); }), 'names a backup accepts'); assert.deepEqual(p.problems, []); await c.close();
+});
+test('without WebGL the ground is drawn from above and the car still drives', async () => {
+  const { c, p } = await signedUp(); await ready(p); await p.evaluate(() => { Ground3D.off = true; }); await drive(p, 'BA', 'bends'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('d'); await p.keyboard.up('ArrowDown'); await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => Academy.probe().r.s.v > 1); await p.keyboard.up('ArrowUp');
+  assert.ok(await p.evaluate(() => { const k = document.querySelector('#acad canvas'), d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data, s = new Set(); for (let i = 0; i < d.length; i += 97 * 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size > 2; }), 'an empty picture'); assert.deepEqual(p.problems, []); await c.close();
+});
+test('a teacher gives a driving test; the learner opens it from home; it is found by search', async () => {
+  const { c, p } = await signedUp(); await ready(p); const PH = '0788000001';
+  await p.evaluate((x) => { S.role = 'owner'; go('dashboard'); candidateDetail(x); }, PH); await p.click('.asg-d:has(#asgDrive) summary'); await p.check('#asgDrive [value=_d_B_slope]'); await p.click('[data-do=assignDrill]'); assert.deepEqual(await p.evaluate((x) => S.progress[x].assignment.sims, PH), ['_d_B_slope']);
+  await p.evaluate(() => { S.role = 'candidate'; go('home'); }); await p.click('#asgBox [data-do=academy]'); assert.equal(await p.evaluate(() => current), 'academy'); assert.match(await p.innerText('#view'), /slope/i);
+  await go(p, 'search'); await p.fill('#srQ', 'zigzag'); await p.waitForSelector('#srRes [data-do=academy]'); assert.deepEqual(p.problems, []); await c.close();
+});
+test('the ground opens and drives without internet', async () => {
+  const { c, p } = await page(); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.waitForFunction(() => navigator.serviceWorker.controller && document.getElementById('gate'));
+  await p.evaluate(async () => { S.onboarded = true; await accRegister('0788000001', 'Off', '1234'); S.currentPhone = '0788000001'; await persist(); enterApp(); }); offline(true);
+  try { await p.reload(); await p.waitForFunction(() => typeof DB !== 'undefined' && DB.questions.length && !document.getElementById('gate')); await ready(p); await drive(p, 'B', 'zigzag', 'demo'); await p.waitForFunction(() => Academy.probe().r.t > 1); } finally { offline(false); } await c.close();
+});
+test('every demonstration starts and runs, in 3D and from above, with no error', async () => {
+  const { c, p } = await signedUp(); await ready(p);
+  for (const [cat, id] of [['B', 'start'], ['B', 'round'], ['BA', 'round'], ['C', 'round'], ['B', 'parallel'], ['BA', 'tpark'], ['B', 'gears'], ['B', 'brake'], ['A', 'eight'], ['A', 'mstop']]) { await drive(p, cat, id, 'demo'); await p.waitForFunction(() => Academy.probe().r.t > 0.6); await p.keyboard.press('v'); await p.waitForTimeout(200); assert.deepEqual(p.problems, [], cat + ' ' + id); await p.evaluate(() => { Academy.leave('x'); }); }
+  await c.close();
+});

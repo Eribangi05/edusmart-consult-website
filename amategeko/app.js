@@ -7,7 +7,7 @@
 const I18N = {
   rw: {
     home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
-    markings:"Imirongo n'ibimenyetso", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
+    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
     progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
@@ -59,11 +59,11 @@ const I18N = {
     flag:"Shyira akamenyetso", flagged:"Bifite akamenyetso", five_min:"Hasigaye iminota itanu.",
     font_size:"Ingano y'inyuguti", locked_wait:"Wagerageje PIN nabi kenshi. Tegereza", cert_serial:"Nimero y'icyemezo",
     ob_skip:"Simbuka", ob_next:"Komeza", ob_start:"Tangira",
-    sim:"Umuhanda w'imyitozo", g_learn:"KWIGA", g_exam:"IKIZAMINI", g_ref:"IBYITABWAHO", g_me:"KONTI YANJYE", g_manage:"UBUYOBOZI",
+    sim:"Umuhanda w'imyitozo", play:"Kina wige", g_learn:"KWIGA", g_exam:"IKIZAMINI", g_ref:"IBYITABWAHO", g_me:"KONTI YANJYE", g_manage:"UBUYOBOZI",
   },
   en: {
     home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
-    markings:"Markings & signals", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
+    markings:"Markings & signals", academy:"Driving academy", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
     progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
@@ -115,11 +115,11 @@ const I18N = {
     flag:"Flag", flagged:"Flagged", five_min:"Five minutes remaining.",
     font_size:"Text size", locked_wait:"Too many wrong PINs. Wait", cert_serial:"Certificate no.",
     ob_skip:"Skip", ob_next:"Next", ob_start:"Get started",
-    sim:"Road Safety Simulator", g_learn:"LEARN", g_exam:"EXAM", g_ref:"REFERENCE", g_me:"MY ACCOUNT", g_manage:"MANAGEMENT",
+    sim:"Road Safety Simulator", play:"Play and learn", g_learn:"LEARN", g_exam:"EXAM", g_ref:"REFERENCE", g_me:"MY ACCOUNT", g_manage:"MANAGEMENT",
   },
   fr: {
     home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
-    markings:"Marquages et signaux", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
+    markings:"Marquages et signaux", academy:"École de conduite", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
     progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
@@ -171,7 +171,7 @@ const I18N = {
     flag:"Marquer", flagged:"Marquées", five_min:"Cinq minutes restantes.",
     font_size:"Taille du texte", locked_wait:"Trop de PIN erronés. Attendez", cert_serial:"N° du certificat",
     ob_skip:"Passer", ob_next:"Suivant", ob_start:"Commencer",
-    sim:"Simulateur de sécurité routière", g_learn:"APPRENDRE", g_exam:"EXAMEN", g_ref:"RÉFÉRENCE", g_me:"MON COMPTE", g_manage:"GESTION",
+    sim:"Simulateur de sécurité routière", play:"Jouer et apprendre", g_learn:"APPRENDRE", g_exam:"EXAMEN", g_ref:"RÉFÉRENCE", g_me:"MON COMPTE", g_manage:"GESTION",
   }
 };
 
@@ -260,31 +260,6 @@ const MARKINGS = [
 
 // SVG art per marking kind (viewBox 0 0 120 80). Road bg for imirongo; housing for lights; figure for police.
 const ROAD = '<rect width="120" height="80" fill="#41474e"/>';
-const LIGHT = c=>`<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/>`+
-  `<circle cx="60" cy="20" r="10" fill="${c[0]}"/><circle cx="60" cy="40" r="10" fill="${c[1]}"/><circle cx="60" cy="60" r="10" fill="${c[2]}"/>`;
-const DIM={r:'#4a1d1f',a:'#4a3a12',g:'#153a1c'}, ON={r:'#e5484d',a:'#ffb020',g:'#1db954'};
-// Traffic officer, facing the viewer - a solid figure, not stick lines. Body is drawn first,
-// then each arm is a jacketed upper-arm (blue) + skin forearm + a rounded white glove.
-const COP_BODY =
-  // legs + shoes
-  '<rect x="52" y="58" width="7" height="18" rx="3" fill="#0f1f52"/><rect x="61" y="58" width="7" height="18" rx="3" fill="#0f1f52"/>'+
-  '<rect x="49" y="73" width="12" height="5" rx="2.5" fill="#08122e"/><rect x="59" y="73" width="12" height="5" rx="2.5" fill="#08122e"/>'+
-  // jacket (torso), rounded shoulders, sash, belt
-  '<path d="M46 41 Q46 35 52 35 L68 35 Q74 35 74 41 L72 58 Q72 60 70 60 L50 60 Q48 60 48 58 Z" fill="#1c3aa9"/>'+
-  '<circle cx="49" cy="41" r="6.5" fill="#1c3aa9"/><circle cx="71" cy="41" r="6.5" fill="#1c3aa9"/>'+
-  '<rect x="48" y="41" width="24" height="5" fill="#ffd24a"/><rect x="49" y="54" width="22" height="4" fill="#0f1f52"/>'+
-  // neck + head
-  '<rect x="56" y="30" width="8" height="6" fill="#e6b58c"/>'+
-  '<circle cx="60" cy="23" r="8.5" fill="#e6b58c"/>'+
-  // cap dome + peak + badge
-  '<path d="M50 17 Q50 8 60 8 Q70 8 70 17 Z" fill="#0f1f52"/><rect x="46" y="16" width="28" height="4" rx="2" fill="#08122e"/><rect x="57" y="10" width="6" height="4" rx="1" fill="#ffd24a"/>';
-const GLOVE = (x,y,r=6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#0f1f52" stroke-width="1.5"/>`;
-// A full arm: jacketed upper arm (shoulder→elbow) + skin forearm (elbow→hand) + gloved hand.
-const arm = (sx,sy,ex,ey,hx,hy) =>
-  `<polyline points="${sx},${sy} ${ex},${ey}" fill="none" stroke="#1c3aa9" stroke-width="11" stroke-linecap="round"/>`+
-  `<polyline points="${ex},${ey} ${hx},${hy}" fill="none" stroke="#e6b58c" stroke-width="9" stroke-linecap="round"/>`+
-  GLOVE(hx,hy);
-const ARM_DOWN_L = arm(49,42, 47,51, 46,60);   // resting left arm along the body
 const MK_SVG = {
   solid_white: ROAD+'<rect x="57" y="8" width="6" height="64" fill="#fff"/>',
   broken_white: ROAD+'<rect x="57" y="8" width="6" height="16" fill="#fff"/><rect x="57" y="32" width="6" height="16" fill="#fff"/><rect x="57" y="56" width="6" height="16" fill="#fff"/>',
@@ -299,37 +274,16 @@ const MK_SVG = {
   diagonal_hatch: ROAD+'<rect x="40" y="8" width="40" height="64" fill="none" stroke="#fff" stroke-width="3"/>'+[0,1,2,3,4].map(i=>`<line x1="40" y1="${12+i*14}" x2="80" y2="${8+i*14-6}" stroke="#fff" stroke-width="2"/>`).join(''),
   bus_lane: ROAD+'<rect x="57" y="8" width="6" height="12" fill="#fff"/><rect x="57" y="60" width="6" height="12" fill="#fff"/><text x="60" y="46" font-size="20" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial">BUS</text>',
   cycle_lane: ROAD+'<g stroke="#fff" stroke-width="3" fill="none"><circle cx="44" cy="50" r="10"/><circle cx="78" cy="50" r="10"/><path d="M44 50 L58 50 L66 34 M52 50 L66 34 L78 50"/></g><rect x="62" y="30" width="10" height="4" fill="#fff"/>',
-  light_red: LIGHT([ON.r,DIM.a,DIM.g]),
-  light_amber: LIGHT([DIM.r,ON.a,DIM.g]),
-  light_green: LIGHT([DIM.r,DIM.a,ON.g]),
-  light_red_amber: LIGHT([ON.r,ON.a,DIM.g]),
-  light_amber_flash: LIGHT([DIM.r,ON.a,DIM.g])+'<line x1="80" y1="40" x2="92" y2="40" stroke="#ffb020" stroke-width="3"/><line x1="80" y1="32" x2="90" y2="26" stroke="#ffb020" stroke-width="3"/><line x1="80" y1="48" x2="90" y2="54" stroke="#ffb020" stroke-width="3"/>',
-  light_arrow_left: LIGHT([DIM.r,DIM.a,'#15181c']).replace('cy="60" r="10" fill="#15181c"','cy="60" r="10" fill="#15181c"')+'<polygon points="52,60 68,52 68,68" fill="#1db954"/>',
-  light_arrow_right: LIGHT([DIM.r,DIM.a,'#15181c'])+'<polygon points="68,60 52,52 52,68" fill="#1db954"/>',
-  light_arrow_straight: LIGHT([DIM.r,DIM.a,'#15181c'])+'<polygon points="60,50 70,62 63,62 63,70 57,70 57,62 50,62" fill="#1db954"/>',
-  light_ped_stop: '<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/><circle cx="60" cy="22" r="6" fill="#e5484d"/><rect x="56" y="30" width="8" height="20" rx="3" fill="#e5484d"/><rect x="52" y="34" width="16" height="6" rx="3" fill="#e5484d"/><rect x="55" y="48" width="4" height="16" fill="#e5484d"/><rect x="61" y="48" width="4" height="16" fill="#e5484d"/>',
-  light_ped_go: '<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/><circle cx="58" cy="20" r="6" fill="#1db954"/><rect x="55" y="28" width="8" height="18" rx="3" fill="#1db954" transform="rotate(8 59 37)"/><rect x="52" y="30" width="14" height="5" rx="2" fill="#1db954" transform="rotate(20 59 32)"/><rect x="54" y="44" width="5" height="18" fill="#1db954" transform="rotate(18 56 53)"/><rect x="60" y="44" width="5" height="18" fill="#1db954" transform="rotate(-14 62 53)"/>',
-  // One arm raised straight up = everyone stops.
-  police_stop_all: COP_BODY+ARM_DOWN_L+arm(71,41, 72,27, 72,11),
-  // Both arms straight out sideways = traffic to front/back stops, sides may go.
-  police_arms_side: COP_BODY+arm(49,41, 35,41, 22,41)+arm(71,41, 85,41, 98,41),
-  // One arm raised with an open palm facing the viewer = stop, you in front.
-  police_stop_front: COP_BODY+ARM_DOWN_L+
-    `<polyline points="71,41 78,31 82,24" fill="none" stroke="#1c3aa9" stroke-width="11" stroke-linecap="round"/>`+
-    `<polyline points="82,24 83,20" fill="none" stroke="#e6b58c" stroke-width="9" stroke-linecap="round"/>`+
-    '<rect x="76" y="8" width="15" height="15" rx="5" fill="#fff" stroke="#0f1f52" stroke-width="1.5"/>'+
-    [80,83.5,87].map(x=>`<line x1="${x}" y1="9" x2="${x}" y2="15" stroke="#0f1f52" stroke-width="1.3" stroke-linecap="round"/>`).join(''),
-  // Forearm brought up across the chest with a curved arrow = beckoning you to proceed.
-  police_beckon: COP_BODY+ARM_DOWN_L+arm(71,41, 76,49, 62,34)+
-    '<path d="M90,28 A 24 24 0 0 1 66 26" fill="none" stroke="#1db954" stroke-width="3.5"/>'+
-    '<polygon points="66,20 66,32 58,26" fill="#1db954"/>',
-  // Arm held out to the side with a flat palm-down hand and an up/down arrow = slow down.
-  police_slow: COP_BODY+ARM_DOWN_L+
-    `<polyline points="71,43 84,46 95,47" fill="none" stroke="#1c3aa9" stroke-width="11" stroke-linecap="round"/>`+
-    '<rect x="93" y="44" width="14" height="6" rx="3" fill="#fff" stroke="#0f1f52" stroke-width="1.5"/>'+
-    '<line x1="100" y1="26" x2="100" y2="40" stroke="#e5484d" stroke-width="3"/><line x1="100" y1="54" x2="100" y2="66" stroke="#e5484d" stroke-width="3"/>'+
-    '<polygon points="100,22 95,31 105,31" fill="#e5484d"/><polygon points="100,70 95,61 105,61" fill="#e5484d"/>',
 };
+// the police signals are drawn by officer.js: a jointed figure that makes the gesture
+const COP_POSE={police_stop_all:'stop_all',police_arms_side:'arms_side',police_stop_front:'stop_front',police_beckon:'beckon',police_slow:'slow'};
+const COP_BACK='<rect x="-60" y="-70" width="320" height="380" fill="#d9e8f6"/><path d="M-60 190V96h34V70h40v60h26v-24h30v84zM170 190v-70h26V84h44v36h20v70z" fill="#bccfe3"/><path d="M-60 188h320v122H-60z" fill="#8fae7d"/><path d="M-60 212h320v98H-60z" fill="#59616f"/><path d="M-60 216h320" stroke="#e9edf3" stroke-width="3"/><path d="M-50 262h44M206 262h44" stroke="#fff" stroke-width="5"/>';
+// where a signal comes from: the article, or a note that the decree does not describe it
+function mkSource(k){
+  const n=/police_(stop_all|arms_side)/.test(k)?5:k==='light_amber_flash'?107:/^light_/.test(k)&&k!=='light_red_amber'?104:0; if(!COP_POSE[k]&&!Lights.kinds[k]) return '';
+  return `<small class="mk-src">${n?loc({rw:`Ingingo ya ${n} y’Iteka 85/01`,en:`Article ${n}, Decree 85/01`,fr:`Article ${n}, arrêté 85/01`}):k==='light_red_amber'?loc({rw:'Ntibivugwa mu Iteka 85/01',en:'Not described in Decree 85/01',fr:'Absent de l’arrêté 85/01'}):loc({rw:'Ikoreshwa mu muhanda; ntikiri mu Iteka 85/01',en:'Common practice; not described in Decree 85/01',fr:'Usage courant ; absent de l’arrêté 85/01'})}</small>`;
+}
+function mkArt(k){ return Lights.kinds[k]?Lights.svg(k):COP_POSE[k]?`<svg class="mk-cop" viewBox="-54 -62 308 368" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COP_BACK}${Officer.svg(COP_POSE[k],{inner:1})}</svg>`:`<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[k]||''}</svg>`; }
 function mkName(m){ return m.name[S.lang]||m.name.rw; }
 function mkMeaning(m){ return m.meaning[S.lang]||m.meaning.rw; }
 
@@ -636,8 +590,8 @@ function buildLang(){
 }
 
 const NAV_GROUPS = [
-  { items:[['home','🏠'],['search','🔎']] },
-  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['sim','🛞'],['study','📋']] },
+  { items:[['home','🏠'],['play','🧩'],['academy','🚙'],['sim','🛞'],['search','🔎']] },
+  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
   { label:'g_exam', items:[['exam','📝']] },
   { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
   { label:'g_me', items:[['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
@@ -651,7 +605,7 @@ function buildNav(){
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
     b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
-    b.onclick=()=>{ if(key==='sim') SimView.leave(); go(key); }; return b;
+    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play') Play.leave(); go(key); }; return b;
   };
   groups.forEach(g=>{
     if(g.label){ const h=document.createElement('div'); h.className='nav-section'; h.textContent=t(g.label); nav.appendChild(h); }
@@ -659,7 +613,7 @@ function buildNav(){
   });
   // phones: the five places people go most, always under the thumb; everything else is in the full menu
   const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
-  [['home','🏠'],['practice','🎯'],['exam','📝'],['signs','🚸']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='signs') b.lastChild.textContent=loc({rw:'Ibyapa',en:'Signs',fr:'Panneaux'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
+  [['home','🏠'],['play','🧩'],['practice','🎯'],['exam','📝']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='play') b.lastChild.textContent=loc({rw:'Kina wige',en:'Play',fr:'Jouer'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
   const more=document.createElement('button'); more.type='button'; more.id='tabMore'; more.className='tab'+(tabs.querySelector('.active')?'':' active'); more.setAttribute('aria-expanded','false');
   more.innerHTML=`<span class="ni-ico">☰</span><span>${loc({rw:'Ibindi',en:'More',fr:'Plus'})}</span>`; more.onclick=()=>openMenu(!document.body.classList.contains('amg-nav-open')); tabs.appendChild(more);
 }
@@ -672,7 +626,7 @@ function go(key){
   // Strict exam: block navigating away while an exam is in progress - warn, save, end instead.
   if(EX && !EX.done && key!=='exam'){ confirmLeaveExam(); return; }
   if(key!=='legal') LEG=null;
-  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key);
+  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key); if(window.Play) Play.leave(key); if(window.Academy) Academy.leave(key);
   openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
   VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
@@ -996,7 +950,6 @@ VIEWS.home = function(){
   const rd=Engine.readiness(DB.questions,S.qstats,S.history), ready=rd.pct, nx=nextStep();
   const groups=[
     ['g_learn',[
-      ['sim','🛞',{rw:"Fata ibyemezo mu muhanda, urebe icyo bitera",en:"Make road decisions and see what happens",fr:"Décidez sur la route et voyez le résultat"}],
       ['lessons','📚',{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
       ['study','🔎',{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
       ['flash','🃏',{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
@@ -1018,6 +971,10 @@ VIEWS.home = function(){
   ];
   view().innerHTML = `<div class="home">
     <header class="home-hi"><div><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></div><button type="button" class="home-s" ${act('go','search')}><span>🔎</span> ${loc({rw:'Shakisha icyapa, itegeko, ijambo…',en:'Search signs, rules, words…',fr:'Chercher un panneau, une règle…'})}</button></header>
+    ${assignmentBanner()}
+    ${Play.home()}
+    ${driveCard()}
+    <h2 class="section-title">${loc({rw:'Itegure ikizamini',en:'Get ready for the exam',fr:'Préparez l\'examen'})}</h2>
     <section class="now now-pic"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div>
       <div class="now-main">
         <h2>${loc(nx.h)}</h2><p>${loc(nx.d)}</p>
@@ -1028,11 +985,10 @@ VIEWS.home = function(){
         <span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span>
         <span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></button>
     </section>
-    ${assignmentBanner()}
     ${Guide.plan({mistakes:'mistakes',due:'due',new:'new',all:'first'}[nx.m])}
     <div class="home-2"><div>${coachCard(ready)}${lawNotice()}</div>${signOfDayCard()}</div>
     ${groups.map(([g,items])=>`<h2 class="section-title">${t(g)}</h2>
-    <div class="links">${items.map(([k,ic,ds])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b><span>${loc(ds)}</span></span></button>`).join('')}</div>`).join('')}</div>`;
+    <div class="links">${items.map(([k,ic,ds])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b><span>${loc(ds)}</span></span></button>`).join('')}</div>`).join('')}</div>`; Play.live(view());
 };
 
 function avgAccuracy(){
@@ -1116,18 +1072,21 @@ function signOfDayCard(){
 }
 window.answerSOD=function(i){ if(!SOD_STATE||SOD_STATE.pick!=null) return; SOD_STATE.pick=SOD_STATE.opts[i]; bumpDaily(); saveProgress(); go('home'); };
 
+// The way into the driving academy from the home page.
+function driveCard(){ return `<button type="button" class="link drive-card" ${act('go','academy')}><span class="t-ico">🚙</span><span class="link-t"><b>${loc({rw:'Fata isitiyari: itoze ikizamini cy’i Busanza',en:'Take the wheel: practise the Busanza examination',fr:'Prenez le volant : l’examen de Busanza'})}</b><span>${loc({rw:'Imodoka ya manuweri, iya otomatike na moto. Ni wowe utwara, ijwi rikuyobora.',en:'Manual, automatic and motorcycle. You drive, and a voice guides you.',fr:'Manuelle, automatique et moto. Vous conduisez, une voix vous guide.'})}</span></span></button>`; }
 // Teacher assignment banner (#8): a candidate sees the topics their instructor asked them to drill.
 function assignmentBanner(){
   if(isOwner()) return '';
   const a=sess().assignment, cats=(a&&a.cats)||[], ids=(a&&a.sims)||[];
   if(!cats.length&&!ids.length) return '';
   if(ids.length&&!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
-  const sims=ids.filter(id=>SimView.title(id)), left=sims.filter(id=>!simDone(sess(),a,id)).length;
+  if(ids.some(x=>/^_d_/.test(x))&&!Academy.ready()) Academy.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
+  const name=id=>Play.title(id)||Academy.title(id)||SimView.title(id), sims=ids.filter(name), left=sims.filter(id=>!simDone(sess(),a,id)).length;
   return `<section class="card asg" id="asgBox"><h2>👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</h2>
     ${a.note?`<p>“${esc(a.note)}”</p>`:''}
     ${cats.length?`<div class="asg-r"><span><b>${cats.map(c=>catLabel(c)).join(', ')}</b><small>${t('questions')}</small></span><button class="btn accent sm" ${act('drillWeak',cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`:''}
-    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(SimView.title(id))}</b><small>${loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
-    ${sims.length&&!left?`<p class="muted">${loc({rw:'Imyitozo yo mu muhanda wahawe warayirangije.',en:'You have finished the simulations you were given.',fr:'Vous avez terminé les simulations demandées.'})}</p>`:''}</section>`;
+    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(name(id))}</b><small>${Play.title(id)?t('play'):Academy.title(id)?t('academy'):loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${Play.title(id)?act('play','intro',id.slice(3)):Academy.title(id)?act('academy','given',id):act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
+    ${sims.length&&!left?`<p class="muted">${loc({rw:'Ibikorwa wahawe byose warabirangije.',en:'You have finished everything you were given.',fr:'Vous avez terminé tout ce qui était demandé.'})}</p>`:''}</section>`;
 }
 // Done means: the whole scenario was finished after the teacher gave it.
 function simDone(p,a,id){ const r=(p.sims||{})[id]; return !!r&&(r.t||0)>(a.date||0); }
@@ -1192,6 +1151,11 @@ function emptyPractice(){
     new:{rw:'Ibibazo byose wabibonye.',en:'You have seen every question here.',fr:'Vous avez vu toutes les questions.'}}[PRACTICE.mode]||{rw:'Nta bibazo.',en:'No questions.',fr:'Aucune question.'};
   return `<div class="empty">${loc(m)}</div>`;
 }
+// After a practice session: activities on the topic that went least well.
+function practicePlays(){
+  const n={}; PR.queue.forEach(q=>{ const d=PR.done[q.id]; n[q.category]=(n[q.category]||0)+(d&&d.ok===false?10:1); });
+  const c=Object.keys(n).sort((a,b)=>n[b]-n[a]).find(x=>Play.topic(x)); return c?`<h2 class="section-title">${loc({rw:'Bikore mu mukino',en:'Now do it in an activity',fr:'Passez à la pratique'})}: ${catLabel(c)}</h2><div class="links">${Play.topic(c)}</div>`:'';
+}
 function practiceSummary(){
   const all=Object.values(PR.done), ok=all.filter(x=>x.ok).length, wrong=all.length-ok;
   document.getElementById('prArea').innerHTML=`<div class="card done-card" id="prSummary">
@@ -1200,7 +1164,7 @@ function practiceSummary(){
     <div class="row" style="justify-content:center;margin-top:16px">
       ${wrong?`<button class="btn" ${act('redoWrong')}>↻ ${loc({rw:'Subiramo ibyo wibeshyeho',en:'Redo the ones I missed',fr:'Refaire mes erreurs'})} (${wrong})</button>`:''}
       <button class="btn ${wrong?'ghost':''}" ${act('againPractice')}>${loc({rw:'Undi mwitozo',en:'New session',fr:'Nouvelle séance'})}</button>
-      <button class="btn ghost" ${act('go','exam')}>📝 ${t('start_exam')}</button></div></div>`;
+      <button class="btn ghost" ${act('go','exam')}>📝 ${t('start_exam')}</button></div></div>${practicePlays()}`;
   drawModes(); document.getElementById('view').scrollTop=0;
 }
 function markBtn(id){ const on=isMarked(id); return `<button type="button" class="btn sm ghost" id="prMark" aria-pressed="${on}" aria-label="${loc({rw:'Bika iki kibazo',en:'Save this question',fr:'Enregistrer cette question'})}">${on?'★':'☆'}</button>`; }
@@ -1495,8 +1459,8 @@ VIEWS.markings = function(){
   view().innerHTML=`<div class="chips" id="mkTabs">${MK_GROUPS.map((g,i)=>`<div class="chip ${i===0?'active':''}" data-k="${g}">${loc(MK_GROUP_LABEL[g])}</div>`).join('')}</div><div class="mk-grid" id="mkGrid"></div>`;
   const draw=(g)=>{ document.getElementById('mkGrid').innerHTML=MARKINGS.filter(m=>m.group===g).map(m=>`
     <button type="button" class="mk-card" ${act('speak',mkName(m)+'. '+mkMeaning(m))}>
-      <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[m.kind]||''}</svg>
-      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span></span></button>`).join(''); };
+      ${mkArt(m.kind)}
+      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span>${mkSource(m.kind)}</span></button>`).join(''); };
   view().querySelectorAll('#mkTabs .chip').forEach(c=>c.onclick=()=>{ view().querySelectorAll('#mkTabs .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); draw(c.dataset.k); });
   draw('imirongo');
 };
@@ -1510,8 +1474,10 @@ VIEWS.diagrams = function(){
   view().querySelectorAll('.dg-thumb').forEach(x=>Diagrams.mount(x,Diagrams.get(x.dataset.dg),()=>{}).go(1));
 };
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
-window.simOfficer=k=>MK_SVG[k]||'';
+window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
+VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>Play.act(...a);   // learning activities: play.js (screens) and plays.js (the activities)
+VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>Academy.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
 // Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.
@@ -1552,7 +1518,7 @@ let PX={zoom:100};
 VIEWS.practical = function(){
   const total=32;
   const pages=Array.from({length:total},(_,i)=>i+1);
-  view().innerHTML=`
+  view().innerHTML=`${driveCard()}
     <div class="doc-toolbar">
       <label class="px-go"><span>${loc({rw:'Urupapuro',en:'Page',fr:'Page'})}</span><select id="pxGo">${pages.map(n=>`<option value="${n}">${n} / ${total}</option>`).join('')}</select></label><span class="muted px-src">${loc({rw:"Ikizamini cy'imikorere (RNP / Busanza)",en:'Practical test (RNP / Busanza)',fr:'Examen pratique (RNP / Busanza)'})}</span>
       <div class="row">
@@ -1618,7 +1584,7 @@ VIEWS.lessons = function(){
         <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['sim','signs','markings','diagrams','flash','glossary','practical'])}`;
   window.__lessonList=list; LESSON_AT=null; drawArt();
 };
-function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',sim:'🛞',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
+function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',sim:'🛞',play:'🧩',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
   return `<h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2><div class="links more">${keys.map(k=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic[k]}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>`; }
 const LESSON_MORE={ ibyapa:[['signs','🚸'],['sim','🛞'],['flash','🃏']], imirongo:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], amatara:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], inzira:[['sim','🛞'],['diagrams','🛣'],['signs','🚸']], umuvuduko:[['sim','🛞'],['legal','⚖️']], ibipimo:[['sim','🛞'],['legal','⚖️']] };
 // Learn, watch, do: the diagram and the simulation that belong to a lesson, then the words of the law it rests on.
@@ -1648,7 +1614,7 @@ window.openLesson=function(i){
     <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button></div>
     <h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2>
     <div class="links">${next?`<button type="button" class="link" ${act('openLesson',i+1)}><span class="t-ico">📚</span><span class="link-t"><b>${lz(next,'title')}</b><span>${loc({rw:'Isomo rikurikira',en:'Next lesson',fr:'Leçon suivante'})}</span></span></button>`:''}
-      ${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div></aside>
+      ${Play.topic(l.category)}${(LESSON_MORE[l.category]||[['legal','⚖️'],['glossary','📖']]).map(([k,ic])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div></aside>
   </div>`;
   drawArt(); view().scrollTop=0;
 };
@@ -2061,15 +2027,18 @@ window.candidateDetail=function(phone){
       <label class="row" style="gap:6px;font-size:12px;margin-left:12px;cursor:pointer"><input type="checkbox" class="asgChk" value="${w.cat}" ${assigned.has(w.cat)?'checked':''}/> ${loc({rw:'Umwitozo',en:'Assign',fr:'Assigner'})}</label>
     </div>`;}).join('');
   const given=new Set((p.assignment&&p.assignment.sims)||[]);
-  const simRows=()=>(SimView.data()||[]).map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
-    return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} decisions right`,fr:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
+  const simRows=(list=SimView.data()||[])=>list.map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
+    return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:/^_d_/.test(x.id)?`amanota y’imyitozo ${r.last[0]}/${r.last[1]}`:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} ${/^_d_/.test(x.id)?'points (training)':'decisions right'}`,fr:/^_d_/.test(x.id)?`${r.last[0]} points sur ${r.last[1]} (entraînement)`:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
   if(!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgSims'); if(b){ b.innerHTML=simRows(); b.dataset.ready=1; } });
+  if(!Academy.ready()) Academy.load(()=>{ const b=document.getElementById('asgDrive'); if(b){ b.innerHTML=simRows(Academy.list()); b.dataset.ready=1; } });
   modal(`<div style="max-width:520px">
     <h2 style="margin-bottom:2px">${esc(a.name)}</h2><div class="muted" style="font-size:12px">${esc(a.phone)}</div>
     <div style="margin:14px 0"><b style="font-size:13px">${t('history')}</b><div style="margin-top:6px">${trend}</div></div>
     <div><b style="font-size:13px">${loc({rw:'Aho adahagaze neza',en:'Weak topics',fr:'Points faibles'})}</b>
       <div style="margin-top:10px">${weakRows||`<span class="muted">-</span>`}</div></div>
-    <details class="asg-d" ${given.size?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
+    <details class="asg-d" ${[...given].some(id=>!/^_/.test(id))?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
+    <details class="asg-d" ${[...given].some(id=>Play.title(id))?'open':''}><summary>🧩 ${loc({rw:'Tanga igikorwa cyo muri "Kina wige"',en:'Assign an activity',fr:'Assigner une activité'})}</summary><div id="asgPlays">${simRows(Play.shown().map(g=>({id:Play.key(g),title:Play.title(Play.key(g))})))}</div></details>
+    <details class="asg-d" ${[...given].some(id=>/^_d_/.test(id))?'open':''}><summary>🚙 ${loc({rw:'Tanga umwitozo wo gutwara',en:'Assign a driving exercise or test',fr:'Assigner un exercice ou un test de conduite'})}</summary><div id="asgDrive" ${Academy.ready()?'data-ready="1"':''}>${simRows(Academy.list())}</div></details>
     <div class="field" style="margin-top:10px"><label>${loc({rw:'Ubutumwa (si ngombwa)',en:'Note (optional)',fr:'Note (facultatif)'})}</label>
       <input id="asgNote" value="${esc((p.assignment&&p.assignment.note)||'')}" placeholder="${loc({rw:'urugero: witoze ibyapa mbere y\'ejo',en:'e.g. focus on signs before Friday',fr:'ex : réviser les panneaux'})}"/></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
@@ -2083,7 +2052,9 @@ window.assignDrill=function(phone){
   const note=(document.getElementById('asgNote').value||'').trim();
   const p=S.progress[phone]||(S.progress[phone]={qstats:{},history:[]});
   const old=p.assignment||{}, box=document.getElementById('asgSims');
-  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]);   // the list may not have loaded: keep what was given
+  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]).filter(x=>!/^_/.test(x));   // the list may not have loaded: keep what was given
+  sims.push(...[...document.querySelectorAll('#asgPlays .asgSim:checked')].map(c=>c.value));
+  const dv=document.getElementById('asgDrive'); sims.push(...(dv&&dv.dataset.ready?[...dv.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]).filter(x=>/^_d_/.test(x))));
   const any=cats.length||sims.length, same=any&&old.date&&String(cats.slice().sort())===String((old.cats||[]).slice().sort())&&String(sims.slice().sort())===String((old.sims||[]).slice().sort());
   if(any) p.assignment={cats,sims,note,date:same?old.date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};   // changing only the note keeps what is already done
   else delete p.assignment;

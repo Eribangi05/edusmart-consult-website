@@ -77,20 +77,21 @@
 
   /* ---------- search across everything, in the three languages at once ---------- */
   var Q = '', ALL = null, IDX = null, IDX_OF = null, timer = 0;
-  var KINDS = [['sign', '🚸', ['Ibyapa', 'Signs', 'Panneaux']], ['lesson', '📚', ['Amasomo', 'Lessons', 'Leçons']], ['sim', '🛞', ['Imyitozo yo mu muhanda', 'Road simulations', 'Simulations']], ['diagram', '🛣', ['Ibishushanyo', 'Diagrams', 'Schémas']], ['mark', '🚦', ['Imirongo n’ibimenyetso', 'Markings and signals', 'Marquages et signaux']], ['term', '📖', ['Amagambo', 'Glossary', 'Glossaire']], ['question', '🎯', ['Ibibazo', 'Questions', 'Questions']], ['law', '⚖️', ['Inyandiko z’amategeko', 'Legal documents', 'Documents juridiques']]];
+  var KINDS = [['sign', '🚸', ['Ibyapa', 'Signs', 'Panneaux']], ['lesson', '📚', ['Amasomo', 'Lessons', 'Leçons']], ['sim', '🛞', ['Imyitozo yo mu muhanda', 'Road simulations', 'Simulations']], ['drive', '🚙', ['Iga gutwara', 'Driving academy', 'École de conduite']], ['diagram', '🛣', ['Ibishushanyo', 'Diagrams', 'Schémas']], ['mark', '🚦', ['Imirongo n’ibimenyetso', 'Markings and signals', 'Marquages et signaux']], ['term', '📖', ['Amagambo', 'Glossary', 'Glossaire']], ['question', '🎯', ['Ibibazo', 'Questions', 'Questions']], ['law', '⚖️', ['Inyandiko z’amategeko', 'Legal documents', 'Documents juridiques']]];
   function three(x) { return x ? [x.rw, x.en, x.fr].filter(Boolean).join(' ') : ''; }
   function index() {
-    if (IDX && IDX_OF === DB.questions && IDX.sims === sims().length) return IDX;
+    if (IDX && IDX_OF === DB.questions && IDX.sims === sims().length + Academy.list().length) return IDX;
     var out = [], add = function (kind, id, head, body, title, sub, go, code, pic) { out.push({ kind: kind, id: id, head: Engine.fold(head), body: Engine.fold(body), title: title, sub: sub, go: go, code: code, pic: pic }); };
     DB.signs.forEach(function (s) { add('sign', s.code, s.code + ' ' + (s.intlName || '') + ' ' + three(s.meaning), three(s.familyLabel), function () { return s.code; }, function () { return loc(s.meaning) || s.intlName || ''; }, ['signDetail', s.code], Engine.fold(s.code).replace(/ /g, ''), s); });
     (DB.lessons || []).forEach(function (l) { add('lesson', l.id || l.category, [l.titleRw, l.titleEn, l.titleFr].join(' '), [l.introRw, l.introEn, l.introFr].concat(l.pointsRw || [], l.pointsEn || [], l.pointsFr || []).join(' '), function () { return lz(l, 'title'); }, function () { return lz(l, 'intro'); }, ['lessonOf', l.id || l.category]); });
     sims().forEach(function (s) { add('sim', s.id, three(s.title), three(s.goal) + ' ' + s.rounds.map(function (r) { return three(r.see); }).join(' '), function () { return loc(s.title); }, function () { return loc(s.goal); }, ['sim', 'open', s.id, 'guided']); });
+    Academy.list().forEach(function (d) { add('drive', d.id, three(d.title), 'Busanza', function () { return loc(d.title); }, function () { return t('academy'); }, ['academy', 'given', d.id]); });
     Diagrams.list.forEach(function (d) { add('diagram', d.id, three(d.title), d.quote, function () { return loc(d.title); }, function () { return L('Ingingo ya ', 'Article ', 'Article ') + d.art; }, ['openDiagram', d.id]); });
     MARKINGS.forEach(function (m) { add('mark', m.kind, three(m.name), three(m.meaning), function () { return mkName(m); }, function () { return mkMeaning(m); }, ['openMark', m.group]); });
     DB.glossary.forEach(function (g) { add('term', g.id, three(g.term), three(g.definition), function () { return loc(g.term); }, function () { return loc(g.definition); }, ['openTerm', g.id]); });
     DB.questions.forEach(function (q) { add('question', q.id, three(q.stem), q.id + ' ' + q.options.map(three).join(' ') + ' ' + (q.ref ? q.ref.quote : ''), function () { return loc(q.stem); }, function () { return catLabel(q.category); }, ['openQuestion', q.id]); });
     (DB.gazette || []).forEach(function (g) { add('law', g.file, [g.ref, g.titleRw, g.titleEn, g.titleFr].join(' '), [g.descRw, g.descEn].join(' '), function () { return gTitle(g); }, function () { return g.ref; }, ['openLaw', g.file, 1]); });
-    IDX = out; IDX.sims = sims().length; IDX_OF = DB.questions; return out;
+    IDX = out; IDX.sims = sims().length + Academy.list().length; IDX_OF = DB.questions; return out;
   }
   function results() {
     var box = document.getElementById('srRes'); if (!box) return;
@@ -103,6 +104,7 @@
   }
   function search() {
     if (!SimView.data()) SimView.load(function () { if (current === 'search') results(); });
+    if (!Academy.ready()) Academy.load(function () { if (current === 'search') results(); });
     view().innerHTML = '<div class="find"><input class="search" id="srQ" type="search" autocomplete="off" enterkeyhint="search" aria-label="' + t('search') + '" placeholder="' + L('Icyapa, itegeko, ijambo, ikibazo…', 'A sign, a rule, a word, a question…', 'Un panneau, une règle, un mot…') + '" value="' + esc(Q) + '"/><div id="srRes"></div></div>';
     var i = document.getElementById('srQ'); i.oninput = function () { Q = i.value; ALL = null; clearTimeout(timer); timer = setTimeout(results, 160); };
     if (!Q && !matchMedia('(pointer: coarse)').matches) i.focus(); results();
