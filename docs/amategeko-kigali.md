@@ -82,3 +82,16 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 ## Number plates
 
 `models/plates.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. The digits are always 000, a placeholder, so no plate can be that of a real vehicle. The two-line plate of motorcycles is an approximation.
+
+## Speed cameras
+
+`cameras.js` (places, measuring, words), drawn in `ground3d.js` (`eyes_`, `flash_`), models `assets/world/cameras.glb` with one picture sheet `cameras.webp`, stills `cam-*.webp` for the page. Start place `cam`.
+
+- Models: the fixed round column known as Sophia with its concrete base, four posts and crossed tubes; the camera on a tripod with its case; the hand radar held by a simulated officer; the limit sign with the board SPEED CAMERA AHEAD. Own models after photographs that were only looked at. All measures are estimates. No maker's name, no crest.
+- **The places are invented.** A rule picks eight columns, two tripods and one officer on straight stretches of main roads without a junction between sign and camera, each sign 60 to 120 m before its camera. They are not the places of real cameras. `SEEDS` holds the roads the rule found, only to save time; if the map changes, the rule looks at every road again (a test compares the two).
+- **The limit** is always the one on the sign before the camera: the limit of the map where the map has one, and 60 only on streets for which the map gives none anywhere. 60 there is an assumption from local knowledge, not a source.
+- **The measurement** is the speed of the vehicle engine when the nose of the vehicle crosses the line (13 m before a camera, 32 m before the officer). No tolerance is assumed, no fine and no amount is named, and the words say that it is practice. Stopping distance: 1.5 s to react and 5.4 m/s2, our own sum, as in the simulations of this app.
+- Each pass is kept in the progress of the learner under `<category>_free-cam` as within or over the limit. One soft white flash, never two; none for who asks for less motion.
+- The other traffic keeps to the limit on a road with a camera.
+
+Again: `WORLD_TMP=<folder> python tools/amategeko/models/world_cameras.py` writes model and sheet, with `cards` also the stills (Cycles, about two minutes each). Then `stamp.py`. Tests: `tests/amategeko/cameras.test.js` and one in `world-app.test.js`.

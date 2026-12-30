@@ -804,6 +804,28 @@
         var near = q.d < (how === 2 ? 60 : 150); if (how === 3 && !near) return; P.lm_near.on = near; if (P.lm_far) P.lm_far.on = !near; [P.lm_both, P.lm_near, P.lm_far].forEach(function (p) { if (p) set3(p.M, L.x, L.y, L.z); }); dm(g, how === 0 ? FLATD : how === 3 ? GLS : LMO);
       });
     }
+    /* the speed cameras (cameras.js), their signs and the radar in the hand of an officer: assets/world/cameras.glb, one picture sheet, one draw call for each thing.
+       how: 0 depth only, 1 the picture, 2 a mirror. Fetched when the first one is near; without the file nothing is drawn */
+    var EYE_ = new Float32Array(16), EYF = new Float32Array(16);
+    function eyes_(how, o) {
+      if (!TOWN || !window.Cameras || !TOWN.W.cams) return; var m = VIEW.VP, e = o.eye || VIEW.eye, max = how === 0 ? 40 : how === 2 ? 110 : S.level === 'least' ? 200 : 330;
+      TOWN.W.cams.forEach(function (q) {
+        [[q.x, q.y, q.h, q.kind === 'hand' ? '' : q.kind, how === 2 ? 14 : 42], [q.sx, q.sy, q.sh, 'sign' + q.lim, 1e9]].forEach(function (z) {
+          var dx = z[0] - e[0], dz = z[1] - e[2], d = Math.sqrt(dx * dx + dz * dz), y, g, p; if (!z[3] || d > max) return; if (!(g = got('cameras', 'world/'))) return; y = pl.H(z[0], z[1]) + 0.1;
+          if (how) { var w = m[3] * z[0] + m[7] * (y + 1.5) + m[11] * z[1] + m[15]; if (w < -3 || Math.abs(m[0] * z[0] + m[4] * (y + 1.5) + m[8] * z[1] + m[12]) > w * 1.05 + 4) return; }
+          p = g.m.parts[z[3] + (d > z[4] ? '_far' : '_near')]; if (!p) return; var c = -Math.cos(z[2]), s = -Math.sin(z[2]); p.M.set(basis([z[0], y, z[1]], [c, 0, s], [0, 1, 0], [-s, 0, c])); one_(g, p, how);
+        });
+      });
+      (o.crowd || []).forEach(function (q) { var g, B, p; if (!q.n.radar || !q.g || q.d > (how ? 120 : 40) || !(g = got('cameras', 'world/'))) return; B = q.g.m.parts[q.d > (how === 2 ? 14 : 34) ? 'far_body' : 'body']; p = g.m.parts[q.d > 34 ? 'hand_far' : 'hand_near']; if (!B || !p) return; mm(B.M, set3(EYE_, RADAR.at[0] - B.piv[0], RADAR.at[1] - B.piv[1], RADAR.at[2] - B.piv[2]), p.M); one_(g, p, how); });
+    }
+    /* one part of a model */
+    function one_(g, p, how) { for (var k in g.m.parts) g.m.parts[k].on = g.m.parts[k] === p; dm(g, how === 0 ? FLATD : LMO); }
+    /* the flash: one soft white light at the camera, up at once and gone within half a second. Not shown to who asked for less motion */
+    function flash_(eye) {
+      var f = window.Cameras && Cameras.now, q = f && TOWN && TOWN.W.cams && TOWN.W.cams[f.i], a; if (!q || CALM || q.kind === 'hand' || !B.soft || !(a = Cameras.glow(f.t - f.t0))) return;
+      var u = use('BLOB'), p = [q.x - Math.cos(q.h) * 0.4, pl.H(q.x, q.y) + (q.kind === 'sophia' ? 2.36 : 1.3), q.y - Math.sin(q.h) * 0.4], d = unit(subt(eye, p)), r = unit(cross([0, 1, 0], d)), v = cross(d, r); gl.depthMask(false); gl.enable(gl.BLEND);
+      [[0.7, 0.95], [2.8, 0.42]].forEach(function (z) { gl.uniform4f(u.tint, 1, 1, 0.97, a * z[1]); dr('soft', basis(p, mul(r, z[0]), d, mul(v, z[0]))); }); gl.depthMask(true);
+    }
     /* the simple houses of landmarks that have not come */
     function unmarked(l, max) { l.forEach(function (t) { if (t.d >= max || !B['w' + t.n + 'lm']) return; if (Landmarks.LIST.some(function (L) { return L.own.some(function (o) { return TOWN.W.at(o[0], o[1]) === t.n; }) && !(LMS[L.id] && LMS[L.id].g); })) dr('w' + t.n + 'lm'); }); }
     /* in the yard: the stage that is driven now and its place. States, cones and the way are then given in the measures of that stage */
@@ -825,8 +847,11 @@
       l.sort(function (a, b) { return a.d - b.d; }); l.forEach(function (q) { if (q.n.k === 'ped' || q.n.mesh) return; if (full > 0 && q.d < (course.traf && S.level !== 'high' ? 48 : 90)) { q.g = got(q.n.model || q.n.k); if (q.g) full--; } }); return o.crowd = l;
     }
     /* a traffic officer: arms as the signal asks, the hand that fits it, the head after the learner, and steps when walking. The pose glides from one signal to the next */
+    /* aiming the hand radar: where it is on the body (m) and how the arms reach it (forward, up, outwards), worked out for officer-a; the turn of the hands */
+    var RADAR = { at: [0.290, 1.430, 0.032], ur: [0.580, -0.812, -0.069], fr: [0.390, 0.769, -0.507], rr: 0, ul: [0.811, -0.560, -0.167], fl: [0.536, 0.693, -0.483], rl: 0 };
     var CU = [-0.037, -0.99, 0.176], CF = [0.21, -0.98, 0.05], HANG = [CU, CF, 0], POSES = { arms: [[0, 0.02, 1], [0.02, 0, 1], -1.45, 1, [0, 0.02, 1], [0.02, 0, 1], -1.45, 1], up: [[0.10, 0.98, 0.16], [0.04, 1, 0.02], 1.5, 1, CU, CF, 0, 0], stand: [CU, CF, 0, 0, CU, CF, 0, 0] };
     function mir(a) { return [a[0], a[1], -a[2]]; }
+    POSES.radar = [RADAR.ur, RADAR.fr, RADAR.rr, 0, RADAR.ul, RADAR.fl, RADAR.rl, 0];
     function cop(q, time, how) {
       var n = q.n, P = q.g.m.parts, st = n.st || (n.st = { g: null, t: time }), far = q.d > (how === 2 ? 14 : 34), pre = far ? 'far_' : '', want, w = 0, dt = Math.max(0, Math.min(0.1, time - st.t)), k; st.t = time;
       want = POSES[n.act === 'wave' ? 'arms' : n.act] || POSES.stand; if (n.act === 'wave') { w = CALM ? 0.5 : 0.5 - 0.5 * Math.cos((n.z - 2.5) * 2 * PI / 1.25); want = want.slice(); want[0] = [0.12, -0.02, 1]; want[1] = [0.35 + 0.25 * w, 0.25 + 0.75 * w, 0.75 - 0.95 * w]; want[2] = 1.45; }
@@ -890,6 +915,7 @@
       m[0] = LR[0] / R; m[4] = LR[1] / R; m[8] = LR[2] / R; m[12] = -x / R; m[1] = LU[0] / R; m[5] = LU[1] / R; m[9] = LU[2] / R; m[13] = -y / R; m[2] = -SUN[0] / n; m[6] = -SUN[1] / n; m[10] = -SUN[2] / n; m[14] = z / n; m[3] = m[7] = m[11] = 0; m[15] = 1;
       bind(3, null); gl.bindFramebuffer(gl.FRAMEBUFFER, sm.f); gl.viewport(0, 0, sm.n, sm.n); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); pass++; VIEW = { VP: m, eye: a }; use('DEPTH');
       dr('props'); if (TOWN) { var tl_ = Object.keys(TOWN.t).map(function (k) { return TOWN.t[k]; }).filter(function (q) { return q.d < 25; }); dt_('props', tl_, 99); dt_('bld', tl_, 99); unmarked(tl_, 99); dt_('board', tl_, 99); marked(0, 45); } cones(o); dr('board'); if (G.man) dm(G.man, FLATD); else dr('man'); crowd(s, o, M, G, 0); solid(s, o, M, G, true);
+      eyes_(0, o);
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); bind(3, sm.t);
     }
     /* cones: standing where they were put, or knocked over by a tyre and lying on their side */
@@ -911,6 +937,7 @@
         dt_('bld', tl, fr); unmarked(tl, fr); dt_('props', tl, nr); } use(ms); dr('props'); cones(o); if (V0.man) { } else if (G.man) dm(G.man, OUTS); else { use(ms); dr('man'); }
       if (course.streets || course.set) { crowd(s, o, M, G, inside === 2 ? 2 : 1); VIEW.lp = OFF5; pass++; signals(o, V0.eye); }
       if (tl) marked(inside === 2 ? 2 : 1, fr);
+      if (tl) eyes_(inside === 2 ? 2 : 1, o);
       if (G.site) { u = use('BAKED MAP'); pl.site.forEach(function (q) { var p = G.site.m.parts[q[0]]; if (!p) return; set3(p.M, q[1], 0, q[2]); }); dm(G.site, OUTS); }
       if (course.set) { if (B.board && (t = sheetTex())) { bind(0, t); gl.enable(gl.BLEND); use('CARD'); dr('board'); gl.disable(gl.BLEND); } } else { bind(0, course.streets ? signTex() : boardTex()); u = use('BAKED MAP'); gl.uniform4f(u.tint, 1, 1, 1, 1); dr('board'); if (tl) { dt_('board', tl, 220); bind(0, plateTex()); dt_('plates', tl, 120); } }
       if (t = world('concrete')) { bind(0, t); use('TAR UPN' + sw); } else use(ms); dr('tar'); if (tl) dt_('tar', tl, nr); if (t = world('grass')) { bind(0, t); use('GREEN UPN' + (course.set ? ' LUSH' : '') + sw); } else { use(ms); } dr('green'); if (tl) { dt_('green', tl, nr); dr('land'); if (world('grass')) use('GREEN UPN LUSH' + sw); dt_('med', tl, nr); }
@@ -924,6 +951,7 @@
       if (!SM && inside !== 2 && !o.ghost) { var p = o.pose; gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); u = use('FLAT TINT'); gl.uniform4f(u.tint, 0.05, 0.06, 0.09, 0.46); gl.uniform4f(u.pl, p.n[0], p.n[1], p.n[2], dot(p.n, p.p)); if (G.ext) dm(G.ext, FLATD); else { dr('body', M); dr('ext', M); if (K.moto) dr('rider', M); wheels(s, M); } if (o.npc) { gl.uniform4f(u.pl, 0, 1, 0, 0); if (!G.car) dr('npc', o.Mn); else if (G.car !== G.ext) dm(G.car, FLATD); } gl.disable(gl.STENCIL_TEST); }
       gl.depthMask(true);
       if (tl && inside !== 2) marked(3, fr);
+      if (tl && inside !== 2) flash_(V0.eye);
       if (o.halos) halos(o, V0.eye); if (o.rain && B.rain && inside !== 2) { u = use('TINT'); gl.uniform4f(u.tint, 0.86, 0.9, 0.96, 0.34); [0, 1].forEach(function (j) { var fy = (o.time * 9 + j * 8) % 16; dr('rain', tr(V0.eye[0] + o.rain * 0.4 * (fy / 8 - 1), V0.eye[1] + 8 - fy - 4, V0.eye[2])); }); } if (!o.ghost && (!inside || inside === 2 && side)) { if (G.ext) dm(G.ext, GLS); else { use(ms); dr('glass', M); } } if (o.npc && !G.car) { use(ms); dr('npcg', o.Mn); }
       if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, GLS); gl.depthRange(0, 1); VIEW = V0; pass++; }
       /* what touched the line, or the wrong place, shown in red */

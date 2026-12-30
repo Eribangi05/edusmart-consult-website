@@ -4,11 +4,13 @@
    REAL: where the roads run, how they join, one-way, names, paved or not, limits where the map has them, outlines, hills.
    ESTIMATED: widths, lanes, kerbs, lines, signs without a limit, floors, lamps, trees. The app says so.
      World.load() -> Promise    World.ready()    World.run(id, cat, o) as Road.run    World.SPOTS places to start */
-(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic, typeof module === 'object' ? require('./walkers.js') : window.Walkers, typeof module === 'object' ? require('./landmarks.js') : window.Landmarks); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR, WK, LM) {
+(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic, typeof module === 'object' ? require('./walkers.js') : window.Walkers, typeof module === 'object' ? require('./landmarks.js') : window.Landmarks, typeof module === 'object' ? require('./cameras.js') : window.Cameras); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR, WK, LM, CM) {
   'use strict';
   var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
+  /* the speed cameras: places invented for training, chosen by rule (cameras.js) */
+  function cams() { if (!CM || !W) return []; posts(); return CM.places(W); }
   /* where a drive can begin: a place on a road, found again by its name and the nearest point */
   var SPOTS = [
     { id: 'kimi', at: [-560, 330], t: ['Kimihurura, umuhanda utuje', 'Kimihurura, a quiet street', 'Kimihurura, une rue calme'], d: ['Umuhanda utuje, inzu n’ibiti ku mpande', 'Houses and trees on both sides, a calm place to begin', 'Maisons et arbres des deux côtés, un endroit calme pour commencer'], cls: [4], quiet: 1 },
@@ -16,7 +18,8 @@
     { id: 'gish', at: [120, -10], t: ['Gishushu', 'Gishushu', 'Gishushu'], d: ['Umuhanda w’ibyerekezo bibiri bitandukanyijwe n’ubusitani', 'A divided road with a planted strip in the middle', 'Une route à chaussées séparées avec un terre-plein planté'], cls: [1] },
     { id: 'kisi', at: [880, 430], t: ['Kisimenti, ujya ku masangano', 'Kisimenti, towards the roundabout', 'Kisimenti, vers le rond-point'], d: ['Injira mu masangano manini ya Kisimenti', 'Enter the large Kisimenti roundabout', 'Entrez dans le grand rond-point de Kisimenti'], cls: [1, 2, 3] },
     { id: 'pol', at: [567, 785], post: 2, t: ['Umupolisi mu masangano', 'An officer at the junction', 'Un agent au carrefour'], d: ['Umupolisi w’umwitozo ayobora ibinyabiziga. Kurikiza ibimenyetso bye', 'A simulated officer directs the traffic. Follow the signals', 'Un agent simulé règle la circulation. Suivez ses signes'], cls: [1, 2, 3, 4] },
-    { id: 'zeb', at: [363, 19], zebra: 4, t: ['Aho abanyamaguru bambukira', 'A zebra crossing', 'Un passage pour piétons'], d: ['Tegereza abanyamaguru bambuka', 'Watch for people who want to cross', 'Attention aux piétons qui veulent traverser'], cls: [1] }];
+    { id: 'zeb', at: [363, 19], zebra: 4, t: ['Aho abanyamaguru bambukira', 'A zebra crossing', 'Un passage pour piétons'], d: ['Tegereza abanyamaguru bambuka', 'Watch for people who want to cross', 'Attention aux piétons qui veulent traverser'], cls: [1] },
+    { id: 'cam', at: [1482, 659], cam: 1, t: ['Kamera ipima umuvuduko', 'A speed camera', 'Un radar de vitesse'], d: ['Icyapa, kamera n’umuvuduko wawe: urabona ako kanya uko byagenze', 'The sign, the camera and your own speed: you see at once how you did', 'Le panneau, le radar et votre vitesse : vous voyez aussitôt le résultat'], cls: [0, 1, 2] }];
   /* simulated officers: junctions of the real map (the nearest is found again after a new map) and who stands there. That an officer stands there is invented */
   var POSTS = [[383, -538, 'a'], [-943, 420, 'b'], [567, 785, 'c'], [-488, 97, 'a'], [670, 588, 'b'], [194, -784, 'c'], [-315, 514, 'a'], [314, -106, 'b'], [1191, 146, 'c']], GO = [11, 9], ALL = 3;
   /* the officer of a junction. Two groups of roads go in turn; between them everybody waits.
@@ -73,7 +76,7 @@
         t.b.forEach(function (q) { var g = q.box || (q.box = q.p.reduce(function (o, p) { return [Math.min(o[0], p[0]), Math.min(o[1], p[1]), Math.max(o[2], p[0]), Math.max(o[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9])); if (g[0] < x + R && g[2] > x - R && g[1] < y + R && g[3] > y - R) solid.push(q.ring || (q.ring = q.p.concat([q.p[0]]))); });
         t.th.forEach(function (q) { if (Math.abs(q.x - x) > R || Math.abs(q.y - y) > R || q.k === 3 || q.k === 13 || q.k === 17) return; var z = q.k === 6 ? 0.5 : q.k >= 10 || q.k === 4 || q.k === 7 ? 0.16 : 0.08; solid.push([[q.x - z, q.y - z], [q.x + z, q.y + z]], [[q.x - z, q.y + z], [q.x + z, q.y - z]]); });
         t.l.forEach(function (q) { if (q.k === 2 || q.k > 3 && q.k < 7) return; for (var i = 1; i < q.p.length; i++) { var a = q.p[i - 1], b = q.p[i]; if (Math.min(a[0], b[0]) < x + R && Math.max(a[0], b[0]) > x - R && Math.min(a[1], b[1]) < y + R && Math.max(a[1], b[1]) > y - R) (q.k < 2 ? kerbs : solid).push([a, b]); } }); }); });
-      J.wall.forEach(function (w) { if (Math.abs(w[0] - x) < R + 9 && Math.abs(w[1] - y) < R + 9) solid.push([[w[0], w[1]], [w[2], w[3]]]); }); if (LM) solid = solid.concat(LM.solid(x, y, R)); return { solid: solid, kerbs: kerbs };
+      J.wall.forEach(function (w) { if (Math.abs(w[0] - x) < R + 9 && Math.abs(w[1] - y) < R + 9) solid.push([[w[0], w[1]], [w[2], w[3]]]); }); if (LM) solid = solid.concat(LM.solid(x, y, R)); if (CM) solid = solid.concat(CM.solid(M, x, y, R)); return { solid: solid, kerbs: kerbs };
     };
     return M;
   }
@@ -81,7 +84,7 @@
 
   /* ---------- the drive ---------- */
   function spot(id) {
-    var q = SPOTS.find(function (z) { return z.id === id; }) || SPOTS[0], best = null, bd = 1e9; if (q.p) return q.p; if (q.zebra != null) { var y = WK.zebras(W)[q.zebra], g = W.on(y.e, y.s - Math.min(70, y.s - 6), Math.max(0, y.e.w / 2 - 1.75)); return q.p = { x: g.x, y: g.y, h: g.h, e: y.e }; } if (q.post != null) { var P = posts()[q.post], b = P.legs.filter(function (l) { return l.into && l.e.L > 60; }).sort(function (x, y) { return x.g - y.g || y.e.L - x.e.L; })[0], z = Math.min(78, b.e.L - 14), at = W.on(b.e, b.k > 0 ? b.e.L - z : z, b.k * Math.abs(W.lane(b.e, b.k))); return q.p = { x: at.x, y: at.y, h: norm(at.h + (b.k < 0 ? PI : 0)), e: b.e }; }
+    var q = SPOTS.find(function (z) { return z.id === id; }) || SPOTS[0], best = null, bd = 1e9; if (q.p) return q.p; if (q.cam && cams().length) return q.p = CM.start(W); if (q.zebra != null) { var y = WK.zebras(W)[q.zebra], g = W.on(y.e, y.s - Math.min(70, y.s - 6), Math.max(0, y.e.w / 2 - 1.75)); return q.p = { x: g.x, y: g.y, h: g.h, e: y.e }; } if (q.post != null) { var P = posts()[q.post], b = P.legs.filter(function (l) { return l.into && l.e.L > 60; }).sort(function (x, y) { return x.g - y.g || y.e.L - x.e.L; })[0], z = Math.min(78, b.e.L - 14), at = W.on(b.e, b.k > 0 ? b.e.L - z : z, b.k * Math.abs(W.lane(b.e, b.k))); return q.p = { x: at.x, y: at.y, h: norm(at.h + (b.k < 0 ? PI : 0)), e: b.e }; }
     W.edges.forEach(function (e) { if (e.out || !e.paved || e.L < 45 || q.cls.indexOf(e.c) < 0) return; var p = W.on(e, e.L * 0.4), d = hyp(p.x - q.at[0], p.y - q.at[1]); if (d < bd) { bd = d; best = e; } });
     var p = W.on(best, best.L * 0.4, best.ow ? Math.max(0, best.w / 2 - 1.75) : best.w / 4 + 0.25); return q.p = { x: p.x, y: p.y, h: p.h, e: best };
   }
@@ -108,17 +111,19 @@
         else if (m.pol === o) { if (into && f <= P.line - 1.2) { if (m.sig === 'stop' && z.t > 1.2 && s.v > 0.6) { m.cop.bad++; r.last['note.cop_bad'] = null; r.note('note.cop_bad'); } else if (m.sig === 'go' && m.waited === P.i + 1) { m.cop.ok++; r.note('note.cop_ok'); } } m.pol = null; m.sig = null; m.sigw = null; m.waited = 0; }
       });
     }
-    c.near = near; c.cops = []; c.begin = function (r) { c.cops = posts().map(function (P) { return { k: 'ped', cop: 'officer-' + P.who, P: P, x: P.x, y: P.y, h: P.axis + PI / 2, px: 0, py: 0, v: 0, walk: 0, act: 'arms', face: 0, box: [[[0, 0], [0, 0]], [[0, 0], [0, 0]]], fa: 0.4, fb: 0.4 }; }); r.npcs = c.cops; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts(), zebras: WK.zebras(W), signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; duty(r, 0); r.m.cop = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } };
+    cams(); c.near = near; c.cops = []; c.begin = function (r) { c.cops = posts().map(function (P) { return { k: 'ped', cop: 'officer-' + P.who, P: P, x: P.x, y: P.y, h: P.axis + PI / 2, px: 0, py: 0, v: 0, walk: 0, act: 'arms', face: 0, box: [[[0, 0], [0, 0]], [[0, 0], [0, 0]]], fa: 0.4, fb: 0.4 }; }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts(), zebras: WK.zebras(W), signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; duty(r, 0); r.m.cop = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } };
     /* where we are: road, side, limit. Nothing is judged here; only what helps a learner is said */
     c.look = function (r) {
       var s = r.s, m = r.m, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, q = W.nearest(x, y, s.h); m.at = q; m.off = !q || q.off > q.e.w / 2 + 1; if (!q || m.off) return;
-      m.k = Math.cos(s.h - q.h) >= 0 ? 1 : -1; m.name = q.e.name; m.lim = q.e.lim; if (m.name && !m.seen[m.name]) { m.seen[m.name] = 1; m.names++; }
+      m.k = Math.cos(s.h - q.h) >= 0 ? 1 : -1; m.name = q.e.name; m.lim = q.e.lim || (c.cam && c.cam.on ? c.cam.on.lim : 0); if (m.name && !m.seen[m.name]) { m.seen[m.name] = 1; m.names++; }
     };
     c.check = function (r, dt) {
-      var s = r.s, m = r.m, q; duty(r, dt); near(s); if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); c.solid = c.still.slice(); c.traf.list.forEach(function (a) { if (a.far < 22 && a.box) c.solid.push(a.box); }); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
+      var s = r.s, m = r.m, q; duty(r, dt); near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
+      if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still.slice(); c.traf.list.forEach(function (a) { if (a.far < 22 && a.box) c.solid.push(a.box); }); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }
+      if (c.cam && c.cam.on) m.ot = 0; else                                       /* near a camera its own words say it */
       if (m.lim && V.kmh(s) > m.lim + 5) { m.ot = (m.ot || 0) + dt; if (m.ot > 1.5) { r.note('note.limit'); m.ot = -6; } } else m.ot = 0;
     };
     return c;
@@ -136,5 +141,5 @@
     c.font = '600 ' + Math.max(11, Math.round(w / 22)) + 'px Inter, Arial, sans-serif'; c.textAlign = 'center'; c.fillStyle = '#ffffff'; c.strokeStyle = '#14233c'; c.lineWidth = 4; W.J.places.forEach(function (p) { var x = (p[1] - x0) * k, y = (p[2] - y0) * k; if (x < 0 || y < 0 || x > w || y > h) return; c.strokeText(p[0], x, y); c.fillText(p[0], x, y); });
     var z = Math.max(7, w / 26); c.save(); c.translate(w / 2, h / 2); c.rotate(s.h); c.beginPath(); c.moveTo(z * 1.3, 0); c.lineTo(-z, z * 0.85); c.lineTo(-z * 0.5, 0); c.lineTo(-z, -z * 0.85); c.closePath(); c.fillStyle = '#ffb703'; c.strokeStyle = '#1b1500'; c.lineWidth = 2; c.fill(); c.stroke(); c.restore();
   }
-  return { posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, load: load, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
+  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, load: load, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
 });
