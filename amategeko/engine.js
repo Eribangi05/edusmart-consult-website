@@ -292,7 +292,7 @@
     if (!Array.isArray(d.accounts) || !isObj(d.progress) || !isObj(d.school)) return { ok: false, reason: 'incomplete' };
     var seen = {}, accounts = [];
     for (var i = 0; i < d.accounts.length; i++) {
-      var a = d.accounts[i]; if (!isObj(a) || !/^\d{10}$/.test(a.phone) || seen[a.phone]) return { ok: false, reason: 'account' };
+      var a = d.accounts[i]; if (!isObj(a) || !/^(\d{10}|\+\d{8,15})$/.test(a.phone) || seen[a.phone]) return { ok: false, reason: 'account' };
       seen[a.phone] = 1; accounts.push({ phone: a.phone, name: str(a.name, 80) || a.phone, createdAt: num(a.createdAt) });
     }
     if (d.counts && d.counts.accounts !== accounts.length) return { ok: false, reason: 'incomplete' };

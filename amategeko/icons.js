@@ -68,6 +68,9 @@
     compass: '<circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/>',
     rewind: '<path d="M11 19 2 12l9-7z"/><path d="m22 19-9-7 9-7z"/>',
     route: '<path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/>',
+    bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    chat: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    grad: '<path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 10v6"/>',
     more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
     full: '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
     light: '<rect x="7" y="2" width="10" height="20" rx="4"/><circle cx="12" cy="7" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="17" r="1.6"/>',
@@ -78,7 +81,7 @@
   // emoji -> [icon, colour class]
   var M = {
     '🏠': ['home'], '📚': ['books'], '🎯': ['target'], '🔎': ['search'], '📝': ['doc'], '🚸': ['signs'], '🚦': ['light'], '🚙': ['car'], '🚗': ['car'], '🃏': ['cards'],
-    '📖': ['openbook'], '⚖': ['scale'], '📈': ['chart'], '📊': ['chart'], '🕘': ['clock'], '⏱': ['timer'], '🖨': ['printer'], '🏅': ['medal'], '⚙': ['gear'], '🏫': ['school'],
+    '📖': ['openbook'], '⚖': ['scale'], '📈': ['chart'], '📊': ['chart'], '🕘': ['clock'], '⏱': ['timer'], '🖨': ['printer'], '🏅': ['medal'], '⚙': ['gear'], '🏫': ['school'], '🔔': ['bell'], '💬': ['chat'], '🎓': ['grad'], '✏': ['pencil'],
     '✓': ['check'], '✔': ['check'], '✅': ['ok', 'c-ok'], '✕': ['cross'], '✗': ['cross'], '❌': ['bad', 'c-bad'], '⚠': ['warn'], 'ℹ': ['info'], '🔊': ['volume'], '🔇': ['mute'],
     '🔑': ['key'], '🔐': ['lock'], '🔓': ['unlock'], '👤': ['user'], '👩‍🏫': ['user'], '📅': ['calendar'], '🗑': ['trash'], '📷': ['camera'], '☀': ['sun'], '🌙': ['moon'],
     '🎧': ['headphones'], '🚩': ['flagfull', 'c-flag'], '⚐': ['flag'], '🖼': ['image'], '📄': ['doc'], '💾': ['save'], '🔄': ['refresh'], '↻': ['redo'], '↺': ['redo'], '↶': ['redo'],
