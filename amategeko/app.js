@@ -6,9 +6,9 @@
 // ---------- i18n (UI wording) ----------
 const I18N = {
   rw: {
-    home:"Ahabanza", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
+    home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
     markings:"Imirongo n'ibimenyetso", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
-    progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", settings:"Igenamiterere",
+    progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
     questions:"ibibazo", signsN:"ibyapa", terms:"amagambo", readiness:"Uko witeguye",
@@ -62,9 +62,9 @@ const I18N = {
     sim:"Umuhanda w'imyitozo", g_learn:"KWIGA", g_exam:"IKIZAMINI", g_ref:"IBYITABWAHO", g_me:"KONTI YANJYE", g_manage:"UBUYOBOZI",
   },
   en: {
-    home:"Home", practice:"Practice", exam:"Mock exam", signs:"Road signs",
+    home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
     markings:"Markings & signals", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
-    progress:"Progress", history:"Exam history", cert:"Practice certificate", settings:"Settings",
+    progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
     questions:"questions", signsN:"signs", terms:"terms", readiness:"Readiness",
@@ -118,9 +118,9 @@ const I18N = {
     sim:"Road Safety Simulator", g_learn:"LEARN", g_exam:"EXAM", g_ref:"REFERENCE", g_me:"MY ACCOUNT", g_manage:"MANAGEMENT",
   },
   fr: {
-    home:"Accueil", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
+    home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
     markings:"Marquages et signaux", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
-    progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", settings:"Paramètres",
+    progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
     questions:"questions", signsN:"panneaux", terms:"termes", readiness:"Préparation",
@@ -618,29 +618,7 @@ function applyTheme(){
 function toggleTheme(){ S.theme = S.theme==='dark'?'light':'dark'; applyTheme(); persist(); }
 function applyTextScale(){ document.documentElement.style.fontSize = Math.round((S.textScale||1)*16)+'px'; }
 
-// ---- Report a question (candidates/teachers flag a bad question for the owner to review) ----
-function reportQuestion(q){
-  const reasons=[
-    {k:'wrong',rw:'Igisubizo si cyo',en:'Wrong answer',fr:'Réponse fausse'},
-    {k:'typo',rw:'Ikosa mu nyandiko',en:'Typo',fr:'Faute de frappe'},
-    {k:'unclear',rw:'Ntibisobanutse',en:'Unclear',fr:'Peu clair'},
-    {k:'image',rw:'Ishusho ibura/ihariye',en:'Image missing/wrong',fr:'Image manquante'},
-    {k:'other',rw:'Ikindi',en:'Other',fr:'Autre'},
-  ];
-  let chosen='wrong';
-  modal(`<h2>⚠ ${t('report_q')}</h2>
-    <p class="muted" style="font-size:13px;margin:4px 0 12px">${loc(q.stem).slice(0,120)}…</p>
-    <div class="chips" id="rpReasons">${reasons.map((r,i)=>`<div class="chip ${i===0?'active':''}" data-k="${r.k}">${loc(r)}</div>`).join('')}</div>
-    <div class="field"><label>${t('report_note')}</label><input id="rpNote" placeholder="${t('report_note')}"/></div>
-    <button class="btn wide" id="rpGo">${t('report_send')}</button>`);
-  document.querySelectorAll('#rpReasons .chip').forEach(c=>c.onclick=()=>{ document.querySelectorAll('#rpReasons .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); chosen=c.dataset.k; });
-  document.getElementById('rpGo').onclick=()=>{
-    S.reports.unshift({ qid:q.id, stem:loc(q.stem).slice(0,160), reason:chosen,
-      note:document.getElementById('rpNote').value.trim(), by:S.name||'', phone:S.currentPhone||'', date:Date.now() });
-    persist(); closeModal(); toast('✓ '+t('report_thanks'));
-  };
-}
-window.reportQuestion=reportQuestion;
+function reportQuestion(q){ Guide.report('question',q.id); }     // guide.js
 
 function buildLang(){
   const el=document.getElementById('langSwitch'); el.innerHTML='';
@@ -652,8 +630,8 @@ function buildLang(){
 }
 
 const NAV_GROUPS = [
-  { items:[['home','🏠']] },
-  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['sim','🛞'],['study','🔎']] },
+  { items:[['home','🏠'],['search','🔎']] },
+  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['sim','🛞'],['study','📋']] },
   { label:'g_exam', items:[['exam','📝']] },
   { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
   { label:'g_me', items:[['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
@@ -735,33 +713,11 @@ function signForText(txt){
   const code = `${m[1].toUpperCase()}.${m[2]}${(m[3]||'').toLowerCase()}`;
   return byCode(code) || (CODE_ALIASES[code] ? byCode(CODE_ALIASES[code]) : null);
 }
-// Inline vector art for the 6 signs that have no PNG (parity with Android SignPictograms.kt)
-const SIGN_SVG = {
-  'A.15': `<polygon points="50,8 94,86 6,86" fill="#fff" stroke="#d92121" stroke-width="7" stroke-linejoin="round"/>
-    <circle cx="40" cy="42" r="5" fill="#1a1a1a"/><rect x="37" y="48" width="6" height="16" fill="#1a1a1a"/>
-    <line x1="43" y1="52" x2="60" y2="40" stroke="#1a1a1a" stroke-width="4"/><rect x="58" y="34" width="8" height="8" fill="#1a1a1a"/>
-    <path d="M46 74 L74 74 L60 60 Z" fill="#1a1a1a"/>`,
-  'A.19': `<polygon points="50,8 94,86 6,86" fill="#fff" stroke="#d92121" stroke-width="7" stroke-linejoin="round"/>
-    <g fill="#1a1a1a"><rect x="38" y="38" width="5" height="30"/><polygon points="40.5,30 33,42 48,42"/>
-    <rect x="57" y="38" width="5" height="30"/><polygon points="59.5,76 52,64 67,64"/></g>`,
-  'B.2a': `<polygon points="30,6 70,6 94,30 94,70 70,94 30,94 6,70 6,30" fill="#d92121" stroke="#fff" stroke-width="4"/>
-    <text x="50" y="60" font-size="24" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial">STOP</text>`,
-  'B.5': `<rect x="8" y="8" width="84" height="84" rx="8" fill="#1565c0"/>
-    <polygon points="42,20 42,60 34,60 50,80 66,60 58,60 58,20" fill="#fff"/>
-    <polygon points="30,74 30,50 24,50 34,38 44,50 38,50 38,74" fill="#d92121"/>`,
-  'B.6': `<rect x="8" y="8" width="84" height="84" rx="8" fill="#fff" stroke="#d92121" stroke-width="7"/>
-    <polygon points="44,22 44,58 34,58 52,82 70,58 60,58 60,22" fill="#d92121"/>`,
-  'C.20a': `<circle cx="50" cy="50" r="40" fill="#1565c0" stroke="#d92121" stroke-width="8"/>
-    <line x1="22" y1="22" x2="78" y2="78" stroke="#d92121" stroke-width="8"/>
-    <text x="50" y="62" font-size="34" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial">I</text>`,
-};
 function signImg(s,cls){
   if(!s) return '';
-  if(s.vector && SIGN_SVG[s.code]) return `<svg class="${cls||''}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">${SIGN_SVG[s.code]}</svg>`;
   return `<img alt="${esc(s.code)}" class="${cls||''}" src="assets/signs/images/${s.assetId}.png"/>`;
 }
 function signBig(s,px){
-  if(s.vector && SIGN_SVG[s.code]) return `<svg viewBox="0 0 100 100" style="width:${px}px;height:${px}px;background:#fff;border-radius:14px;padding:10px">${SIGN_SVG[s.code]}</svg>`;
   return `<img alt="${esc(s.code)}" src="assets/signs/images/${s.assetId}.png" style="width:${px}px;height:${px}px;object-fit:contain;background:#fff;border-radius:14px;padding:10px"/>`;
 }
 // Downscale an uploaded image (data URL) to fit maxPx, keeping it small in the store.
@@ -1055,7 +1011,7 @@ VIEWS.home = function(){
     ]],
   ];
   view().innerHTML = `<div class="home">
-    <header class="home-hi"><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></header>
+    <header class="home-hi"><div><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></div><button type="button" class="home-s" ${act('go','search')}><span>🔎</span> ${loc({rw:'Shakisha icyapa, itegeko, ijambo…',en:'Search signs, rules, words…',fr:'Chercher un panneau, une règle…'})}</button></header>
     <section class="now now-pic"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div>
       <div class="now-main">
         <h2>${loc(nx.h)}</h2><p>${loc(nx.d)}</p>
@@ -1067,6 +1023,7 @@ VIEWS.home = function(){
         <span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></button>
     </section>
     ${assignmentBanner()}
+    ${Guide.plan({mistakes:'mistakes',due:'due',new:'new',all:'first'}[nx.m])}
     <div class="home-2"><div>${coachCard(ready)}${lawNotice()}</div>${signOfDayCard()}</div>
     ${groups.map(([g,items])=>`<h2 class="section-title">${t(g)}</h2>
     <div class="links">${items.map(([k,ic,ds])=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic}</span><span class="link-t"><b>${t(k)}</b><span>${loc(ds)}</span></span></button>`).join('')}</div>`).join('')}</div>`;
@@ -1156,16 +1113,18 @@ window.answerSOD=function(i){ if(!SOD_STATE||SOD_STATE.pick!=null) return; SOD_S
 // Teacher assignment banner (#8): a candidate sees the topics their instructor asked them to drill.
 function assignmentBanner(){
   if(isOwner()) return '';
-  const a=sess().assignment;
-  if(!a||!a.cats||!a.cats.length) return '';
-  const names=a.cats.map(c=>catLabel(c)).join(', ');
-  return `<div class="card" style="margin-top:16px;border-left:4px solid var(--gold)">
-    <div class="row" style="justify-content:space-between;align-items:center;gap:12px">
-      <div style="flex:1"><div style="font-weight:800">👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</div>
-        <div class="muted" style="font-size:13px">${esc(names)}${a.note?` · “${esc(a.note)}”`:''}</div></div>
-      <button class="btn accent sm" ${act('drillWeak',a.cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button>
-    </div></div>`;
+  const a=sess().assignment, cats=(a&&a.cats)||[], ids=(a&&a.sims)||[];
+  if(!cats.length&&!ids.length) return '';
+  if(ids.length&&!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
+  const sims=ids.filter(id=>SimView.title(id)), left=sims.filter(id=>!simDone(sess(),a,id)).length;
+  return `<section class="card asg" id="asgBox"><h2>👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</h2>
+    ${a.note?`<p>“${esc(a.note)}”</p>`:''}
+    ${cats.length?`<div class="asg-r"><span><b>${cats.map(c=>catLabel(c)).join(', ')}</b><small>${t('questions')}</small></span><button class="btn accent sm" ${act('drillWeak',cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`:''}
+    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(SimView.title(id))}</b><small>${loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
+    ${sims.length&&!left?`<p class="muted">${loc({rw:'Imyitozo yo mu muhanda wahawe warayirangije.',en:'You have finished the simulations you were given.',fr:'Vous avez terminé les simulations demandées.'})}</p>`:''}</section>`;
 }
+// Done means: the whole scenario was finished after the teacher gave it.
+function simDone(p,a,id){ const r=(p.sims||{})[id]; return !!r&&(r.t||0)>(a.date||0); }
 
 // ---- PRACTICE: short sessions, weakest questions first ----
 let KEEP_PR=false;   // coming back from a diagram or the law continues the same session
@@ -1213,7 +1172,7 @@ window.drillWeak=function(cats){ PENDING_DRILL=(cats||[]).slice(); go('practice'
 function startPractice(){
   const drill=PENDING_DRILL; PENDING_DRILL=null;
   let queue;
-  if(drill){ const set=new Set(drill); queue=Engine.pick('all',DB.questions.filter(q=>set.has(q.category)),S.qstats,{},Date.now()).slice(0,20); }
+  if(drill){ const set=new Set(drill); const pool=DB.questions.filter(q=>set.has(q.category)); queue=Engine.pick('focus',pool,S.qstats,{},Date.now()).slice(0,20); if(!queue.length) queue=Engine.pick('all',pool,S.qstats,{},Date.now()).slice(0,20); }
   else { queue=practicePool(PRACTICE.mode,PRACTICE.cat); if(PRACTICE.len) queue=queue.slice(0,PRACTICE.len); }
   PR={ queue, i:0, done:{}, drill };
   drawModes(); renderPractice();
@@ -1244,10 +1203,11 @@ function renderPractice(){
   if(PR.i>=PR.queue.length) return practiceSummary();
   const q=PR.queue[PR.i], was=PR.done[q.id];
   const opts=was?was.opts:Engine.orderOptions(q); PR._opts=opts;
+  PR.why=PR.why||{}; if(PR.why[q.id]===undefined) PR.why[q.id]=Guide.reason(q);
   document.getElementById('prArea').innerHTML = `
     ${PR.drill?`<div class="card" style="margin-bottom:10px;border-left:4px solid var(--blue-600)"><b>🎯 ${loc({rw:'Umwitozo w\'aho udahagaze neza',en:'Weak-topics drill',fr:'Exercice ciblé'})}</b> <span class="muted">· ${PR.drill.map(c=>catLabel(c)).join(', ')}</span></div>`:''}
     <article class="q-card">
-      <div class="q-meta"><span>${t('question')} ${PR.i+1} ${t('of')} ${PR.queue.length}<span class="q-cat"> · ${catLabel(q.category)}</span></span>
+      <div class="q-meta"><span>${t('question')} ${PR.i+1} ${t('of')} ${PR.queue.length}<span class="q-cat"> · ${catLabel(q.category)}</span>${PR.why[q.id]?`<span class="q-why">${PR.why[q.id]}</span>`:''}</span>
         <span class="q-tools">${markBtn(q.id)}<button type="button" class="btn sm ghost" id="prSpeak" aria-label="${t('listen')}">🔊</button>
         <button type="button" class="btn sm ghost" id="prReport" title="${t('report_q')}" aria-label="${t('report_q')}">⚠</button></span></div>
       <div class="q-progress"><div style="width:${PR.i/PR.queue.length*100}%"></div></div>
@@ -1304,7 +1264,7 @@ function showAnswer(q,pick){
   const exp=loc(q.explanation);
   document.getElementById('prExplain').innerHTML =
     `<div class="explain ${ok?'is-ok':'is-bad'}"><b>${ok?'✅ '+t('correct'):'❌ '+t('wrong')}.</b> ${exp||''}
-     ${exp?`<button class="btn sm ghost" style="margin-left:8px" aria-label="${t('listen')}" ${act('speak',exp)}>🔊</button>`:''}${refHtml(q)}${diagramBtn(q)}</div>`;
+     ${exp?`<button class="btn sm ghost" style="margin-left:8px" aria-label="${t('listen')}" ${act('speak',exp)}>🔊</button>`:''}${refHtml(q)}${Guide.why(q,pick)}${diagramBtn(q)}</div>`;
   document.getElementById('prNext').disabled=false;
   document.getElementById('prExplain').scrollIntoView({block:'nearest'});
 }
@@ -1478,6 +1438,8 @@ function missedHtml(ids){
       <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${refHtml(q)}${diagramBtn(q)}</div>`; }).join('')}</div>`;
 }
 
+// true when every word typed is somewhere in the texts given (strings, or {rw,en,fr})
+function has(q,...xs){ const all=Engine.fold(xs.map(x=>typeof x==='string'?x:[x.rw,x.en,x.fr].join(' ')).join(' ')); return Engine.fold(q).split(' ').every(w=>all.includes(w)); }
 // ---- SIGNS ----
 let SIGN_FILTER={fam:'',q:''};
 VIEWS.signs = function(){
@@ -1491,7 +1453,7 @@ VIEWS.signs = function(){
     <div class="grid signs-grid" id="sgGrid"></div>`;
   const draw=()=>{
     const list=DB.signs.filter(s=>(!SIGN_FILTER.fam||s.family===SIGN_FILTER.fam)&&
-      (!SIGN_FILTER.q||(s.code+loc(s.meaning)).toLowerCase().includes(SIGN_FILTER.q.toLowerCase())));
+      (!SIGN_FILTER.q||has(SIGN_FILTER.q,s.code,s.code.replace('.',''),s.meaning)));
     document.getElementById('sgGrid').innerHTML=list.length?list.map(s=>`
       <div class="sign-card" ${actBox('signDetail',s.code)}>
         ${signImg(s)}<div class="code">${s.code}</div><div class="fam">${loc(s.familyLabel)}</div></div>`).join(''):`<div class="empty">-</div>`;
@@ -1517,6 +1479,7 @@ window.signDetail=function(code){
       ${qs?`<button class="btn" ${act('signPractice',s.code)}>🎯 ${loc({rw:`Ibibazo bifite iki cyapa: ${qs}`,en:`Questions with this sign: ${qs}`,fr:`Questions avec ce panneau : ${qs}`})}</button>`:''}</div>
     ${like.length?`<h3>${loc({rw:'Gereranya n\'ibiri hafi yacyo',en:'Compare with its neighbours',fr:'Comparez avec les panneaux voisins'})}</h3>
       <div class="sg-like">${like.map(x=>`<button type="button" ${act('signDetail',x.code)}>${signImg(x)}<span><b>${x.code}</b>${mean(x)}</span></button>`).join('')}</div>`:''}
+    <button type="button" class="btn sm ghost" ${act('report','sign',s.code)}>⚠ ${loc({rw:'Menyesha ikosa',en:'Report a mistake',fr:'Signaler une erreur'})}</button>
     <p class="muted sg-src">${s.source&&s.source.document?`${loc({rw:'Aho byavuye',en:'Source',fr:'Source'})}: ${s.source.document}`:''}</p></div>`);
 };
 ACTIONS.signPractice=function(code){ const s=byCode(code); closeModal(); PR={queue:questionsWithSign(s),i:0,done:{},drill:null}; KEEP_PR=true; go('practice'); };
@@ -1542,8 +1505,12 @@ VIEWS.diagrams = function(){
 };
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
 window.simOfficer=k=>MK_SVG[k]||'';
+VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
-ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } go(back||'diagrams'); };
+ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
+// Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.
+function backTo(k){ const n=LESSON_AT; go(k); if(k==='lessons'&&n!=null) openLesson(n); }
+let LESSON_AT=null;
 function drawDiagram(){
   const d=DG.sc, a=d.ask;
   view().innerHTML=`<div class="dg-view">
@@ -1618,6 +1585,12 @@ function lz(l,base){
   return l[base+'Rw'];
 }
 // The picture on a lesson: real signs, one of the app's own diagrams, or a road photo. Other topics show their icon.
+// A lesson can name its own moving diagram (dg) or road simulation (sim); without one it gets the picture of its topic.
+function lessonPic(l){
+  if(l.id&&l.dg&&Diagrams.get(l.dg)) return `<div class="la la-dg" data-dg="${l.dg}"></div>`;
+  if(l.id&&l.sim) return `<div class="la la-dg la-sim" data-simpic="${l.sim}"></div>`;
+  return lessonArt(l.category);
+}
 const LESSON_ART={ ibyapa:'signs', inzira:'right', imirongo:'lines', amatara:'lights', rusange:'kigali', umuvuduko:'nyungwe' };
 function lessonArt(cat){
   const a=LESSON_ART[cat];
@@ -1626,33 +1599,45 @@ function lessonArt(cat){
   if(a&&window.Diagrams) return `<div class="la la-dg" data-dg="${a}"></div>`;
   return `<div class="la la-ico">${catIcon(cat,72)}</div>`;
 }
-function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(0); }); }
+function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(sc.id==='beam'?0:1); }); view().querySelectorAll('[data-simpic]').forEach(b=>SimView.thumb(b,b.dataset.simpic)); }
 function topicStats(cat){ const qs=DB.questions.filter(q=>q.category===cat); return { n:qs.length, known:qs.filter(q=>(S.qstats[q.id]||{}).box>=2).length, seen:qs.filter(q=>(S.qstats[q.id]||{}).seen>0).length }; }
 VIEWS.lessons = function(){
   // only topics that have questions in the bank (mirrors Android)
   const cats = new Set(DB.questions.map(q=>q.category));
-  const list = (DB.lessons||[]).filter(l=>cats.has(l.category));
+  const list = (DB.lessons||[]).filter(l=>cats.has(l.category)).map((l,i)=>[l,i]).sort((a,b)=>Object.keys(CAT_LABELS).indexOf(a[0].category)-Object.keys(CAT_LABELS).indexOf(b[0].category)||a[1]-b[1]).map(x=>x[0]);     // lessons on one topic follow each other
   view().innerHTML = `<p class="muted lead">${t('lessons_intro')}</p>
     <div class="ls-grid">${list.map((l,i)=>{ const s=topicStats(l.category), p=Math.round(s.known/Math.max(1,s.n)*100); return `
-      <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonArt(l.category)}
-        <span class="ls-t"><b>${lz(l,'title')}</b><small>${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
+      <button type="button" class="ls-card" ${act('openLesson',i)}>${lessonPic(l)}
+        <span class="ls-t"><b>${lz(l,'title')}</b><small>${l.id?catLabel(l.category)+' · ':''}${loc({rw:`Ibibazo ${s.n} · uzi neza ${s.known}`,en:`${s.n} questions · ${s.known} known`,fr:`${s.n} questions · ${s.known} acquises`})}</small>
         <span class="bar"><i style="width:${p}%"></i></span></span></button>`; }).join('')}</div>${moreLinks(['sim','signs','markings','diagrams','flash','glossary','practical'])}`;
-  window.__lessonList=list; drawArt();
+  window.__lessonList=list; LESSON_AT=null; drawArt();
 };
 function moreLinks(keys){ const ic={signs:'🚸',markings:'🚦',diagrams:'🛣',sim:'🛞',flash:'🃏',glossary:'📖',legal:'⚖️',lessons:'📚',practice:'🎯',study:'🔎',exam:'📝',progress:'📈',history:'🕘',practical:'🚙'};
   return `<h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2><div class="links more">${keys.map(k=>`<button type="button" class="link" ${act('go',k)}><span class="t-ico">${ic[k]}</span><span class="link-t"><b>${t(k)}</b></span></button>`).join('')}</div>`; }
 const LESSON_MORE={ ibyapa:[['signs','🚸'],['sim','🛞'],['flash','🃏']], imirongo:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], amatara:[['sim','🛞'],['markings','🚦'],['diagrams','🛣']], inzira:[['sim','🛞'],['diagrams','🛣'],['signs','🚸']], umuvuduko:[['sim','🛞'],['legal','⚖️']], ibipimo:[['sim','🛞'],['legal','⚖️']] };
+// Learn, watch, do: the diagram and the simulation that belong to a lesson, then the words of the law it rests on.
+function lessonTry(l){
+  const d=l.dg&&Diagrams.get(l.dg), b=(ic,h,s,a)=>`<button type="button" class="link" ${a}><span class="t-ico">${ic}</span><span class="link-t"><b>${h}</b><span>${s}</span></span></button>`;
+  if(!d&&!l.sim) return '';
+  return `<h2 class="section-title">${loc({rw:'Bibone, ubikore',en:'See it, then do it',fr:'Voir, puis faire'})}</h2><div class="links">${d?b('🛣',loc(d.title),loc({rw:'Igishushanyo kigenda, intambwe ku yindi',en:'Moving diagram, step by step',fr:'Schéma animé, étape par étape'}),act('openDiagram',l.dg)):''}${l.sim?b('🛞',loc({rw:'Bikore mu muhanda',en:'Practise it on the road',fr:'Exercez-vous sur la route'}),loc({rw:'Hitamo icyo ukora, urebe icyo bitera',en:'Choose what to do and see what happens',fr:'Choisissez et voyez ce qui se passe'}),act('sim','open',l.sim,'guided')):''}</div>`;
+}
+function lessonLaw(l){
+  if(l.advice) return `<p class="ls-advice muted">💡 ${loc({rw:'Ibi ni inama z’umutekano, si amagambo y’itegeko. Bitegereje isuzuma ry’umwarimu wo gutwara.',en:'This is safety advice, not the wording of the law. Waiting for a driving instructor’s review.',fr:'Ce sont des conseils de sécurité, pas le texte de la loi. En attente de relecture par un moniteur.'})}</p>`;
+  if(!l.law) return '';
+  return `<h2 class="section-title">${loc({rw:'Icyo itegeko rivuga',en:'What the law says',fr:'Ce que dit la loi'})}</h2><div class="card ls-law">${l.law.map(r=>`<div><b>⚖️ ${loc({rw:`Ingingo ya ${r.art} y'Iteka rya Perezida n° 85/01 (2002)`,en:`Article ${r.art}, Presidential Decree 85/01 (2002), original Kinyarwanda`,fr:`Article ${r.art}, arrêté présidentiel 85/01 (2002), original en kinyarwanda`})}</b><blockquote lang="rw">${esc(r.quote)}</blockquote><button type="button" class="btn sm ghost" ${act('openLaw','po_85_01_2002',r.page)}>${loc({rw:'Soma mu itegeko',en:'Read in the document',fr:'Lire dans le document'})} (${t('page').toLowerCase()} ${r.page})</button></div>`).join('')}<p class="muted">${loc({rw:'Iri somo ntirirasuzumwa n’umunyamategeko.',en:'A lawyer has not reviewed this lesson yet.',fr:'Cette leçon n’a pas encore été relue par un juriste.'})}</p></div>`;
+}
 window.openLesson=function(i){
-  const list=window.__lessonList, l=list[i]; if(!l) return;
+  const list=window.__lessonList, l=list[i]; if(!l) return; LESSON_AT=i;
   const intro=lz(l,'intro');
   const points=(S.lang==='fr'?(l.pointsFr||l.pointsRw):(S.lang==='en'?l.pointsEn:l.pointsRw))||[];
   const title=lz(l,'title'), next=list[i+1];
   view().innerHTML=`<div class="split ls"><div>
     <button class="g-back" ${act('go','lessons')}>← ${t('lessons')}</button>
-    <div class="ls-cover">${lessonArt(l.category)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
+    <div class="ls-cover">${lessonPic(l)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
     <p class="ls-intro">${intro}</p>
     <h2 class="section-title">${t('key_points')}</h2>
-    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol></div>
+    <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol>${lessonTry(l)}${lessonLaw(l)}
+    <button type="button" class="btn sm ghost" ${act('report','lesson',l.id||l.category)}>⚠ ${loc({rw:'Menyesha ikosa',en:'Report a mistake',fr:'Signaler une erreur'})}</button></div>
     <aside class="side"><div class="card"><b>${catLabel(l.category)}</b><p class="muted">${(s=>loc({rw:`Uzi neza ibibazo ${s.known} kuri ${s.n}`,en:`You know ${s.known} of ${s.n} questions`,fr:`${s.known} questions acquises sur ${s.n}`}))(topicStats(l.category))}</p><span class="bar"><i style="width:${(s=>Math.round(s.known/Math.max(1,s.n)*100))(topicStats(l.category))}%"></i></span>
     <button class="btn wide" ${act('practiseTopic',l.category)}>🎯 ${t('start_quiz')}</button></div>
     <h2 class="section-title">${loc({rw:'Komeza wige',en:'Keep learning',fr:'Pour continuer'})}</h2>
@@ -1671,10 +1656,12 @@ VIEWS.study = function(){
     <div class="chips" id="stuChips"><div class="chip ${STU.cat===''?'active':''}" data-c="">${t('all')}</div>
       ${cats.map(c=>`<div class="chip ${STU.cat===c?'active':''}" data-c="${c}">${chipIcon(c)}${catLabel(c)}</div>`).join('')}</div>
     <div id="stuList" class="st-list"></div>`;
+  ACTIONS.studyMore=()=>{ STU.max=(STU.max||40)+40; draw(); };
   const draw=()=>{
     const list=DB.questions.filter(q=>(!STU.cat||q.category===STU.cat)&&
-      (!STU.q||loc(q.stem).toLowerCase().includes(STU.q.toLowerCase())));
-    document.getElementById('stuList').innerHTML= list.length? list.map(q=>{
+      (!STU.q||has(STU.q,q.id,q.stem,...q.options)));
+    const max=STU.max||40;      // a cheap phone needs a moment to draw 300 questions: 40 at a time
+    document.getElementById('stuList').innerHTML= list.length? list.slice(0,max).map(q=>{
       const media=q.media&&q.media.assetId?`<div style="margin:8px 0"><img alt="" src="${assetUrl(q.media.assetId)}" style="max-height:120px;max-width:180px;object-fit:contain;background:#fff;border-radius:8px;padding:6px"/></div>`:'';
       // Always show ALL 4 options with the correct one(s) highlighted - so options that refer to
       // others ("A na B ni ibisubizo by'ukuri", "Nta gisubizo cy'ukuri kirimo") make sense.
@@ -1691,10 +1678,10 @@ VIEWS.study = function(){
       return `<div class="card" style="margin-bottom:12px">
         <div style="font-weight:700;line-height:1.4">${loc(q.stem)}</div>${media}
         <div style="margin-top:6px">${opts}</div>${heldNote(q)}${refHtml(q)}</div>`;
-    }).join('') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
+    }).join('')+(list.length>max?`<button type="button" class="btn ghost wide" ${act('studyMore')}>${loc({rw:'Erekana ibindi',en:'Show more',fr:'Afficher plus'})} (${list.length-max})</button>`:'') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
   };
-  document.getElementById('stuSearch').oninput=e=>{STU.q=e.target.value;draw();};
-  view().querySelectorAll('#stuChips .chip').forEach(ch=>ch.onclick=()=>{STU.cat=ch.dataset.c;
+  document.getElementById('stuSearch').oninput=e=>{STU.q=e.target.value;STU.max=0;clearTimeout(STU.w);STU.w=setTimeout(()=>document.getElementById('stuList')&&draw(),160);};
+  view().querySelectorAll('#stuChips .chip').forEach(ch=>ch.onclick=()=>{STU.cat=ch.dataset.c;STU.max=0;
     view().querySelectorAll('#stuChips .chip').forEach(x=>x.classList.remove('active'));ch.classList.add('active');draw();});
   draw();
 };
@@ -1751,7 +1738,7 @@ VIEWS.legal = function(){
         ${fact(loc({rw:'Yagenzuwe bwa nyuma',en:'Last checked',fr:'Dernière vérification'}),dmy(g.checked))}
         ${r?fact('SHA-256',`<code>${r.sha256}</code>`):''}
       </dl></details></article>`; };
-  view().innerHTML=`<p class="muted" style="max-width:680px;margin:0 0 16px">${t('legal_intro')}</p>${lawNotice()}
+  view().innerHTML=`<p class="muted" style="max-width:680px;margin:0 0 16px">${t('legal_intro')} <button type="button" class="linkish" ${act('go','status')}>${loc({rw:'Reba ibyasuzumwe n’ibitarasuzumwa',en:'See what has been checked and what has not',fr:'Voir ce qui est vérifié et ce qui ne l’est pas'})}</button></p>${lawNotice()}
     <div class="lib-find"><input class="search" id="libQ" type="search" value="${esc(LIB.q)}" placeholder="${loc({rw:'Shakisha izina, nimero cyangwa umwaka',en:'Search by title, number or year',fr:'Chercher par titre, numéro ou année'})}" aria-label="${loc({rw:'Shakisha inyandiko',en:'Search documents',fr:'Chercher un document'})}"/>
       <div class="chips" id="libSt" role="group">${[['',{rw:'Byose',en:'All',fr:'Tous'}],...Object.keys(LIB_STATUS).map(k=>[k,LIB_STATUS[k].t])].map(([k,l])=>`<button type="button" class="chip ${LIB.st===k?'active':''}" aria-pressed="${LIB.st===k}" data-k="${k}">${loc(l)}</button>`).join('')}</div></div>
     <div id="libList"></div>`;
@@ -1857,7 +1844,7 @@ VIEWS.glossary = function(){
     <nav class="gl-az" aria-label="A-Z">${[...new Set(items.map(x=>let1(x.n)))].map(l=>`<button type="button" ${act('glJump',l)}>${l}</button>`).join('')}</nav>
     <p class="muted gl-n" id="glN" role="status"></p><div id="glList"></div></div>`;
   const draw=(q='')=>{
-    q=q.toLowerCase(); const list=items.filter(x=>!q||(x.n+loc(x.g.definition)).toLowerCase().includes(q)); let last='';
+    const list=items.filter(x=>!q||has(q,x.g.term,x.g.definition)); let last='';
     document.getElementById('glN').textContent=loc({rw:`Amagambo: ${list.length}`,en:`Terms: ${list.length}`,fr:`Termes : ${list.length}`});
     document.querySelector('.gl-az').style.display=q?'none':'';
     document.getElementById('glList').innerHTML=list.length?list.map(({g,n})=>{ const l=let1(n), h=l!==last&&!q?`<h2 class="gl-l" id="gl-${l}">${l}</h2>`:''; last=l;
@@ -1882,6 +1869,13 @@ function trendChart(){
       <line x1="34" x2="346" y1="${Y(60)}" y2="${Y(60)}" class="tp"/><polyline points="${pts.join(' ')}" class="tl"/>${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.pct)}" r="4.5" class="${x.passed?'ok':'no'}"/>`).join('')}
       <text x="34" y="146">${new Date(h[0].date).toLocaleDateString()}</text><text x="346" y="146" text-anchor="end">${new Date(h[h.length-1].date).toLocaleDateString()}</text></svg></div>`;
 }
+// the simulator and the sign cards belong to the same learning record as the questions
+function simProgress(){
+  const b=sess().sims||{}, list=SimView.data()||[], done=list.filter(s=>b[s.id]), cards=Object.values(sess().cards||{}).filter(c=>c[0]>=3).length;
+  if(!done.length&&!cards) return '';
+  return `<div class="card pg-more">${done.length?`<button type="button" class="linkish" ${act('go','sim')}>🛞 ${loc({rw:'Imyitozo yo mu muhanda',en:'Road simulations',fr:'Simulations'})}: <b>${done.length}/${list.length}</b>, ${loc({rw:'ibyemezo bikwiye',en:'right decisions',fr:'bonnes décisions'})} <b>${done.reduce((a,s)=>a+(b[s.id].ok||0),0)}/${done.reduce((a,s)=>a+(b[s.id].all||0),0)}</b></button>`:''}
+    ${cards?`<button type="button" class="linkish" ${act('go','flash')}>🃏 ${loc({rw:'Ibyapa uzi ku makarita',en:'Signs known on cards',fr:'Panneaux connus (cartes)'})}: <b>${cards}/${DB.signs.length}</b></button>`:''}</div>`;
+}
 VIEWS.progress = function(){
   const rd=Engine.readiness(DB.questions,S.qstats,S.history), seen=Object.values(S.qstats).filter(x=>x.seen>0).length;
   const acc=Math.round(avgAccuracy());
@@ -1891,6 +1885,8 @@ VIEWS.progress = function(){
     <section class="now pg-now"><div class="now-ready">${ring(rd.pct)}<span><b>${t('readiness')}</b><span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span><span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></div>
       <dl><div><dt>${loc({rw:'Ibibazo wabonye',en:'Questions seen',fr:'Questions vues'})}</dt><dd>${seen}</dd></div><div><dt>${loc({rw:'Ibisubizo by\'ukuri',en:'Correct answers',fr:'Bonnes réponses'})}</dt><dd>${acc}%</dd></div><div><dt>${t('attempts')}</dt><dd>${S.history.length}</dd></div></dl></section>
     ${seen?'':emptyState({ic:'🎯',h:loc({rw:'Tangira kwimenyereza',en:'Start practising',fr:'Commencez à vous entraîner'}),p:loc({rw:'Umaze gusubiza ibibazo bike, urabona aho ugeze kuri buri somo.',en:'After a few questions you will see how you do on each topic.',fr:'Après quelques questions, vous verrez vos résultats par thème.'}),btn:`<button class="btn" ${act('go','practice')}>🎯 ${t('start_practice')}</button>`})}
+    <p class="muted pg-note">${loc({rw:'Iki ni ikigereranyo gishingiye ku myitozo yawe hano. Si icyemezo cya Polisi, kandi ntikwizeza gutsinda.',en:'This is only an estimate from your practice here. It is not an official result and does not promise a pass.',fr:'Simple estimation d’après vos exercices ici. Ce n’est pas un résultat officiel et cela ne garantit pas la réussite.'})}</p>
+    ${Guide.plan('')}${simProgress()}${Guide.milestones()}
     <div class="two">${trendChart()}
     ${seen?`<div><h2 class="section-title">${loc({rw:'Uko uhagaze kuri buri somo',en:'How you do on each topic',fr:'Vos résultats par thème'})}</h2>
     <div class="card pg-cats">${cats.map(x=>`<button type="button" ${act('practiseTopic',x.c)}><span class="pg-c"><b>${catLabel(x.c)}</b><small>${loc({rw:`wabonye ${x.seen}/${x.n}`,en:`${x.seen} of ${x.n} seen`,fr:`${x.seen} vues sur ${x.n}`})}</small></span><span class="bar${x.p!=null&&x.p<60?' low':''}"><i style="width:${x.p||0}%"></i></span><span class="pg-p">${x.p==null?'–':x.p+'%'}</span><span aria-hidden="true" class="muted">→</span></button>`).join('')}</div></div>`:''}</div></div>`;
@@ -2026,23 +2022,31 @@ VIEWS.revision = function(){
 };
 
 // ---- TEACHER / OWNER DASHBOARD (candidate stats, reports, backup) ----
-function candidateStats(phone){
-  const p=S.progress[phone]||{qstats:{},history:[]};
-  const hist=p.history||[]; const qs=p.qstats||{};
-  const best=hist.length?Math.max(...hist.map(h=>h.pct)):0;
-  const avg=hist.length?Math.round(hist.reduce((a,h)=>a+h.pct,0)/hist.length):0;
-  const seen=Object.values(qs).filter(x=>x.seen>0).length;
-  const last=hist.length?Math.max(...hist.map(h=>h.date)):0;
-  const passed=hist.some(h=>h.passed);
-  return { exams:hist.length, best, avg, seen, last, ready:passed&&best>=60 };
+function candidateStats(phone){ return Engine.overview(S.progress[phone],DB.questions,Date.now()); }
+const activeOn=s=>s.last?new Date(s.last).toLocaleDateString():'–';
+// "Ready" needs two passes in the last three exams: one lucky exam is not enough.
+function helpReason(s){
+  if(!s.last) return loc({rw:'Ntaratangira',en:'Has not started',fr:'N’a pas commencé'});
+  if(s.quiet) return loc({rw:'Amaze iminsi 14 atiga',en:'No practice for 14 days',fr:'Aucun exercice depuis 14 jours'});
+  if(s.weak[0]) return loc({rw:'Agira intege nke mu isomo',en:'Weak topic',fr:'Point faible'})+': '+catLabel(s.weak[0].cat)+' '+Math.round(s.weak[0].acc*100)+'%';
+  if(!s.exams) return loc({rw:'Ntarakora ikizamini',en:'No exam yet',fr:'Aucun examen'});
+  return '';
+}
+function classWeak(){                                    // topics that several learners find hard, from questions they really answered
+  const by={}; S.accounts.forEach(a=>Engine.topics(DB.questions,(S.progress[a.phone]||{}).qstats||{}).forEach(r=>{ if(r.seen<4) return; const x=by[r.cat]=by[r.cat]||{cat:r.cat,n:0,low:0,right:0,asked:0}; x.n++; if(r.acc<.7) x.low++; x.right+=r.right; x.asked+=r.asked; }));
+  return Object.values(by).filter(x=>x.low).sort((a,b)=>b.low-a.low||a.right/a.asked-b.right/b.asked);
+}
+function classWeakHtml(){
+  const w=classWeak(); if(!w.length) return '';
+  return `<div class="card db-w"><b>${loc({rw:'Ibyo ishuri ryose rikwiye gusubiramo',en:'What the class should review',fr:'À revoir avec la classe'})}</b><ul>${w.slice(0,4).map(x=>`<li>${catLabel(x.cat)}: ${loc({rw:`abakandida ${x.low} kuri ${x.n} bari munsi ya 70%`,en:`${x.low} of ${x.n} learners under 70%`,fr:`${x.low} apprenants sur ${x.n} sous 70 %`})}</li>`).join('')}</ul></div>`;
 }
 // Instructor drill-down (#8): one candidate's trend, weak topics, and an assign-practice control.
 window.candidateDetail=function(phone){
   const a=accGet(phone); if(!a) return;
   const p=S.progress[phone]||{qstats:{},history:[]};
   const hist=(p.history||[]).slice(0,8);
-  const weak=weakCatsFrom(p.qstats||{}, DB.questions).filter(w=>w.seen>0 || w.total>0).slice(0,6);
   const assigned=new Set((p.assignment&&p.assignment.cats)||[]);
+  const weak=weakCatsFrom(p.qstats||{}, DB.questions).filter(w=>w.total>0).filter((w,i)=>i<6||assigned.has(w.cat));   // a topic already given always shows, so saving keeps it
   const trend=hist.length? hist.map(h=>`<span class="pill ${h.passed?'pass':'fail'}" style="font-size:11px">${h.pct}%</span>`).reverse().join(' ') : `<span class="muted">${t('no_history')}</span>`;
   const weakRows=weak.map(w=>{const g=w.seen?Math.round(w.acc*100):0;const col=w.seen&&g>=70?'var(--green,#1B7A3D)':'var(--red)';
     return `<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -2050,11 +2054,16 @@ window.candidateDetail=function(phone){
         <div class="q-progress"><div style="width:${g}%;background:${col}"></div></div></div>
       <label class="row" style="gap:6px;font-size:12px;margin-left:12px;cursor:pointer"><input type="checkbox" class="asgChk" value="${w.cat}" ${assigned.has(w.cat)?'checked':''}/> ${loc({rw:'Umwitozo',en:'Assign',fr:'Assigner'})}</label>
     </div>`;}).join('');
+  const given=new Set((p.assignment&&p.assignment.sims)||[]);
+  const simRows=()=>(SimView.data()||[]).map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
+    return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} decisions right`,fr:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
+  if(!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgSims'); if(b){ b.innerHTML=simRows(); b.dataset.ready=1; } });
   modal(`<div style="max-width:520px">
     <h2 style="margin-bottom:2px">${esc(a.name)}</h2><div class="muted" style="font-size:12px">${esc(a.phone)}</div>
     <div style="margin:14px 0"><b style="font-size:13px">${t('history')}</b><div style="margin-top:6px">${trend}</div></div>
     <div><b style="font-size:13px">${loc({rw:'Aho adahagaze neza',en:'Weak topics',fr:'Points faibles'})}</b>
       <div style="margin-top:10px">${weakRows||`<span class="muted">-</span>`}</div></div>
+    <details class="asg-d" ${given.size?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
     <div class="field" style="margin-top:10px"><label>${loc({rw:'Ubutumwa (si ngombwa)',en:'Note (optional)',fr:'Note (facultatif)'})}</label>
       <input id="asgNote" value="${esc((p.assignment&&p.assignment.note)||'')}" placeholder="${loc({rw:'urugero: witoze ibyapa mbere y\'ejo',en:'e.g. focus on signs before Friday',fr:'ex : réviser les panneaux'})}"/></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
@@ -2067,27 +2076,32 @@ window.assignDrill=function(phone){
   const cats=[...document.querySelectorAll('.asgChk:checked')].map(c=>c.value);
   const note=(document.getElementById('asgNote').value||'').trim();
   const p=S.progress[phone]||(S.progress[phone]={qstats:{},history:[]});
-  if(cats.length) p.assignment={cats,note,date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};
+  const old=p.assignment||{}, box=document.getElementById('asgSims');
+  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]);   // the list may not have loaded: keep what was given
+  const any=cats.length||sims.length, same=any&&old.date&&String(cats.slice().sort())===String((old.cats||[]).slice().sort())&&String(sims.slice().sort())===String((old.sims||[]).slice().sort());
+  if(any) p.assignment={cats,sims,note,date:same?old.date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};   // changing only the note keeps what is already done
   else delete p.assignment;
-  persist(); closeModal(); toast(cats.length?loc({rw:'✓ Umwitozo watanzwe',en:'✓ Drill assigned',fr:'✓ Exercice assigné'}):loc({rw:'Umwitozo wakuweho',en:'Assignment cleared',fr:'Exercice retiré'})); go('dashboard');
+  persist(); closeModal(); toast(any?loc({rw:'✓ Umwitozo watanzwe',en:'✓ Drill assigned',fr:'✓ Exercice assigné'}):loc({rw:'Umwitozo wakuweho',en:'Assignment cleared',fr:'Exercice retiré'})); go('dashboard');
 };
 const DASH={q:'',show:'all',sort:'last'};
 function dashList(){
-  const now=Date.now(), key={last:x=>-(x.s.last||0),name:x=>x.a.name.toLowerCase(),best:x=>-x.s.best,low:x=>x.s.avg}[DASH.sort];
+  const key={last:x=>-(x.s.last||0),name:x=>x.a.name.toLowerCase(),best:x=>-x.s.best,low:x=>x.s.avg}[DASH.sort];
   return S.accounts.map(a=>({a, s:candidateStats(a.phone)})).filter(({a,s})=>{
     if(DASH.q&&!(a.name+' '+a.phone).toLowerCase().includes(DASH.q.toLowerCase())) return false;
-    return DASH.show==='ready'?s.ready:DASH.show==='not'?!s.ready:DASH.show==='quiet'?(now-(s.last||0))>14*86400000:true;
+    return DASH.show==='ready'?s.ready:DASH.show==='not'?!s.ready:DASH.show==='quiet'?s.quiet:DASH.show==='help'?!!helpReason(s):true;
   }).sort((x,y)=>{ const p=key(x), q=key(y); return p<q?-1:p>q?1:0; });
 }
 function classReport(){
   const list=dashList();
   return sheetHead(loc({rw:"Raporo y'abakandida",en:'Class report',fr:'Rapport de classe'}),`${list.length} ${t('candidates').toLowerCase()}`)+
-    `<table class="sheet-table"><thead><tr><th>${t('name')}</th><th>${t('phone')}</th><th>${t('exams_taken')}</th><th>${t('best_score')}</th><th>${t('avg_score')}</th><th>${t('last_active')}</th><th></th></tr></thead><tbody>
-    ${list.map(({a,s})=>`<tr><td>${esc(a.name)}</td><td>${esc(a.phone)}</td><td>${s.exams}</td><td>${s.best}%</td><td>${s.avg}%</td><td>${s.last?new Date(s.last).toLocaleDateString():'-'}</td><td>${s.ready?t('exam_ready'):t('not_ready')}</td></tr>`).join('')}</tbody></table></div>`;
+    `<table class="sheet-table"><thead><tr><th>${t('name')}</th><th>${t('phone')}</th><th>${t('exams_taken')}</th><th>${t('best_score')}</th><th>${t('avg_score')}</th><th>${loc({rw:'Ibibazo azi neza',en:'Questions known',fr:'Questions acquises'})}</th><th>${loc({rw:'Icyo gukora',en:'Needs attention',fr:'À suivre'})}</th><th>${t('last_active')}</th><th></th></tr></thead><tbody>
+    ${list.map(({a,s})=>`<tr><td>${esc(a.name)}</td><td>${esc(a.phone)}</td><td>${s.exams}</td><td>${s.best}%</td><td>${s.avg}%</td><td>${s.known}/${s.total}</td><td>${helpReason(s)||'-'}</td><td>${activeOn(s)}</td><td>${s.ready?t('exam_ready'):t('not_ready')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function candidateReport(phone){
   const a=accGet(phone), p=S.progress[phone]||{qstats:{},history:[]}, s=candidateStats(phone);
   return sheetHead(esc(a.name),a.phone)+`<p>${t('exams_taken')}: <b>${s.exams}</b> · ${t('best_score')}: <b>${s.best}%</b> · ${t('avg_score')}: <b>${s.avg}%</b> · ${s.ready?t('exam_ready'):t('not_ready')}</p>
+    <p>${loc({rw:'Ibibazo azi neza',en:'Questions known',fr:'Questions acquises'})}: <b>${s.known}/${s.total}</b> · ${loc({rw:'Ibibazo by’iminsi 7 ishize',en:'Questions in the last 7 days',fr:'Questions des 7 derniers jours'})}: <b>${s.week}</b> · ${loc({rw:'Imyitozo yo mu muhanda',en:'Road simulations',fr:'Simulations'})}: <b>${s.sims}</b> · ${t('last_active')}: <b>${activeOn(s)}</b></p>${helpReason(s)?`<p><b>${loc({rw:'Icyo gukora',en:'Needs attention',fr:'À suivre'})}:</b> ${helpReason(s)}</p>`:''}
+    <p class="muted">${loc({rw:'“Yiteguye” bivuga ko yatsinze ibizamini 2 muri 3 biheruka hano. Si icyemezo cya Leta.',en:'“Ready” means 2 passes in the last 3 exams in this app. It is not an official result.',fr:'« Prêt » : 2 réussites aux 3 derniers examens ici. Ce n’est pas un résultat officiel.'})}</p>
     <h2 class="sheet-h2">${loc({rw:'Uko ahagaze mu masomo',en:'Results by topic',fr:'Résultats par thème'})}</h2>
     <table class="sheet-table"><tbody>${weakCatsFrom(p.qstats||{},DB.questions).map(w=>`<tr><td>${catLabel(w.cat)}</td><td>${w.seen?Math.round(w.acc*100)+'%':loc({rw:'ntibarakoze',en:'not practised',fr:'non pratiqué'})}</td></tr>`).join('')}</tbody></table>
     <h2 class="sheet-h2">${t('history')}</h2>
@@ -2098,29 +2112,19 @@ VIEWS.dashboard = function(){
   if(!isOwner()){ return go('home'); }
   const total=S.accounts.length;
   const drawRows=()=>{ const cands=dashList(); document.getElementById('dbRows').innerHTML = !total?emptyState({ic:'👤',h:t('no_candidates')}):!cands.length?`<div class="empty">${loc({rw:'Nta mukandida ubonetse.',en:'No candidate matches.',fr:'Aucun candidat.'})}</div>`: cands.map(({a,s})=>{
-    const assigned=(S.progress[a.phone]&&S.progress[a.phone].assignment&&S.progress[a.phone].assignment.cats||[]).length;
+    const pr=S.progress[a.phone]||{}, g=pr.assignment, gs=(g&&g.sims)||[], assigned=g&&(g.cats||[]).length+gs.length, gd=gs.filter(id=>simDone(pr,g,id)).length;
     return `
     <div class="card db-r" ${actBox('candidateDetail',a.phone)}>
       <div class="db-n"><span class="av" aria-hidden="true">${esc(initials(a.name))}</span>
-        <div class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small>${assigned?` <span class="pill" style="background:var(--gold,#E0A500);color:#3a2a00">👩‍🏫 ${loc({rw:'yahawe umwitozo',en:'assigned',fr:'assigné'})}</span>`:''}</div>
+        <div class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)}</small>${assigned?` <span class="pill" style="background:var(--gold,#E0A500);color:#3a2a00">👩‍🏫 ${loc({rw:'yahawe umwitozo',en:'assigned',fr:'assigné'})}${gs.length?` · 🛞 ${gd}/${gs.length}`:''}</span>`:''}</div>
         <span class="pill ${s.ready?'pass':'fail'}">${s.ready?t('exam_ready'):t('not_ready')}</span>
-      </div>
-      <dl class="db-d"><div><dt>${t('exams_taken')}</dt><dd>${s.exams}</dd></div><div><dt>${t('best_score')}</dt><dd>${s.best}%</dd></div><div><dt>${t('avg_score')}</dt><dd>${s.avg}%</dd></div><div><dt>${t('last_active')}</dt><dd>${s.last?new Date(s.last).toLocaleDateString():'–'}</dd></div></dl>
+      </div>${helpReason(s)?`<p class="db-why">⚠ ${helpReason(s)}</p>`:''}
+      <dl class="db-d"><div><dt>${t('exams_taken')}</dt><dd>${s.exams}</dd></div><div><dt>${t('best_score')}</dt><dd>${s.best}%</dd></div><div><dt>${t('avg_score')}</dt><dd>${s.avg}%</dd></div><div><dt>${loc({rw:'Ibibazo azi neza',en:'Questions known',fr:'Questions acquises'})}</dt><dd>${s.known}/${s.total}</dd></div><div><dt>${loc({rw:'Iyi minsi 7',en:'Last 7 days',fr:'7 derniers jours'})}</dt><dd>${s.week}</dd></div><div><dt>${loc({rw:'Umuhanda w’imyitozo',en:'Simulations',fr:'Simulations'})}</dt><dd>${s.sims}</dd></div><div><dt>${t('last_active')}</dt><dd>${activeOn(s)}</dd></div></dl>
     </div>`;}).join(''); };
-  const reps = (S.reports||[]);
-  const repRows = reps.length? reps.map((r,i)=>`
-    <div class="card" style="margin-bottom:10px">
-      <div class="row" style="justify-content:space-between">
-        <b style="font-size:13px">${esc(r.qid)} · <span class="muted">${esc(reasonLabel(r.reason))}</span></b>
-        <button class="btn ghost sm" ${act('resolveReport',i)} style="color:var(--red)">✓ ${t('resolve')}</button>
-      </div>
-      <div style="font-size:13px;margin-top:4px">${esc(r.stem)}…</div>
-      ${r.note?`<div class="muted" style="font-size:12px;margin-top:4px">“${esc(r.note)}”</div>`:''}
-      <div class="muted" style="font-size:11px;margin-top:4px">${esc(r.by||'-')} · ${new Date(r.date).toLocaleDateString()}</div>
-    </div>`).join('') : `<p class="muted">${t('no_reports')}</p>`;
   const all=S.accounts.map(a=>candidateStats(a.phone)), took=all.filter(s=>s.exams), sum=[[total,t('candidates')],[all.filter(s=>s.ready).length,t('exam_ready')],[total-took.length,loc({rw:'Batarakora ikizamini',en:'No exam yet',fr:'Aucun examen'})],[took.length?Math.round(took.reduce((a,s)=>a+s.avg,0)/took.length)+'%':'–',t('avg_score')]];
   view().innerHTML=`
     ${total?`<div class="grid stat-tiles">${sum.map(([n,l])=>`<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('')}</div>`:''}
+    ${classWeakHtml()}
     <div class="db-h">
       <h2 class="section-title">${t('candidates')} (${total})</h2>
       <div class="row"><button class="btn ghost sm" id="dbPrint">🖨 ${loc({rw:'Raporo',en:'Report',fr:'Rapport'})}</button><button class="btn ghost sm" id="dbCsv">📄 ${t('export_csv')}</button>
@@ -2129,11 +2133,10 @@ VIEWS.dashboard = function(){
         <button class="btn ghost sm" id="dbUndo" style="display:none">↶ ${loc({rw:'Subiza uko byari',en:'Undo restore',fr:'Annuler la restauration'})}</button></div>
     </div>
     <div class="pr-pick"><label>${loc({rw:'Shakisha',en:'Search',fr:'Rechercher'})}<input id="dbQ" type="search" value="${esc(DASH.q)}"/></label>
-      <label>${loc({rw:'Erekana',en:'Show',fr:'Afficher'})}<select id="dbShow">${[['all',{rw:'Bose',en:'Everyone',fr:'Tous'}],['ready',{rw:'Biteguye',en:'Ready',fr:'Prêts'}],['not',{rw:'Batariteguye',en:'Not ready',fr:'Pas prêts'}],['quiet',{rw:'Bamaze iminsi 14 badakoze ikizamini',en:'No exam in 14 days',fr:'Aucun examen en 14 jours'}]].map(([k,l])=>`<option value="${k}" ${DASH.show===k?'selected':''}>${loc(l)}</option>`).join('')}</select></label>
+      <label>${loc({rw:'Erekana',en:'Show',fr:'Afficher'})}<select id="dbShow">${[['all',{rw:'Bose',en:'Everyone',fr:'Tous'}],['ready',{rw:'Biteguye',en:'Ready',fr:'Prêts'}],['not',{rw:'Batariteguye',en:'Not ready',fr:'Pas prêts'}],['quiet',{rw:'Bamaze iminsi 14 batiga',en:'No practice in 14 days',fr:'Aucun exercice en 14 jours'}],['help',{rw:'Bakeneye ubufasha',en:'Need help',fr:'À aider'}]].map(([k,l])=>`<option value="${k}" ${DASH.show===k?'selected':''}>${loc(l)}</option>`).join('')}</select></label>
       <label>${loc({rw:'Tondeka',en:'Sort by',fr:'Trier par'})}<select id="dbSort">${[['last',{rw:'Baherutse gukora',en:'Last active',fr:'Dernière activité'}],['name',{rw:'Izina',en:'Name',fr:'Nom'}],['best',{rw:'Amanota menshi',en:'Best score',fr:'Meilleur score'}],['low',{rw:'Bakeneye ubufasha',en:'Need help first',fr:'À aider en premier'}]].map(([k,l])=>`<option value="${k}" ${DASH.sort===k?'selected':''}>${loc(l)}</option>`).join('')}</select></label></div>
     <div id="dbRows"></div>
-    <div class="section-title">${t('reports_title')} (${reps.length})</div>
-    ${repRows}`;
+    ${Guide.reports()}`;
   drawRows();
   document.getElementById('dbQ').oninput=e=>{ DASH.q=e.target.value; drawRows(); };
   document.getElementById('dbShow').onchange=e=>{ DASH.show=e.target.value; drawRows(); };
@@ -2144,8 +2147,6 @@ VIEWS.dashboard = function(){
   document.getElementById('dbRestore').onclick=restoreData;
   Promise.resolve(window.api.getUndo&&window.api.getUndo()).then(u=>{ const b=document.getElementById('dbUndo'); if(u&&b){ b.style.display=''; b.onclick=undoRestore; } });
 };
-function reasonLabel(k){ return ({wrong:loc({rw:'Igisubizo si cyo',en:'Wrong answer',fr:'Réponse fausse'}),typo:loc({rw:'Ikosa mu nyandiko',en:'Typo',fr:'Faute'}),unclear:loc({rw:'Ntibisobanutse',en:'Unclear',fr:'Peu clair'}),image:loc({rw:'Ishusho',en:'Image',fr:'Image'}),other:loc({rw:'Ikindi',en:'Other',fr:'Autre'})})[k]||k; }
-window.resolveReport=function(i){ S.reports.splice(i,1); persist(); go('dashboard'); };
 function csvCell(v){ v=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(v)&&!/^-?\d+(\.\d+)?$/.test(v)) v="'"+v; return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
 async function exportCandidatesCsv(){
   const head=['Name','Phone','Exams','Best %','Average %','Questions seen','Exam-ready','Last active'];
@@ -2255,6 +2256,8 @@ VIEWS.settings = function(){
   <div class="card">
     <b>📖 ${loc({rw:'Ubufasha',en:'Help',fr:'Aide'})}</b>
     <p class="muted" style="margin:8px 0 12px">${loc({rw:'Ongera urebe uko porogaramu ikora mu ntambwe enye.',en:'See again how the app works, in four short steps.',fr:"Revoyez le fonctionnement de l'application en quatre étapes."})}</p>
+    <button class="btn ghost" ${act('go','status')}>🔎 ${t('status')}</button>
+    <button class="btn ghost" ${act('report','app','')}>⚠ ${loc({rw:'Menyesha ikibazo',en:'Report a problem',fr:'Signaler un problème'})}</button>
     <button class="btn ghost" ${act('replayIntro')}>${loc({rw:'Reba uko porogaramu ikora',en:'See how the app works',fr:"Voir comment fonctionne l'application"})}</button>
   </div></div>`;
   document.getElementById('stSave').onclick=()=>{
@@ -2324,11 +2327,11 @@ VIEWS.settings = function(){
   if(cuRm) cuRm.onclick=async()=>{ await window.api.clearContentUpdate(); CONTENT_BUNDLE=null; applyContent(); toast('✓ '+t('cu_removed')); go('settings'); };
 };
 
-Object.assign(ACTIONS,{ go, speak, closeModal, signDetail, openLesson, pxZoom, openGazette, legGo, histDetail, printSheet, printCert, candidateDetail, assignDrill, resolveReport,
+Object.assign(ACTIONS,{ go, speak, closeModal, signDetail, openLesson, pxZoom, openGazette, legGo, histDetail, printSheet, printCert, candidateDetail, assignDrill, 
   setTestDate, clearTestDate, saveTestDate, answerSOD,
   drillWeak(c){ closeModal(); drillWeak(c); },
   practiseTopic(c){ PENDING_TOPIC=c; go('practice'); },
-  closeGazette(){ readerFull(false); const back=LEG&&LEG.from; LEG=null; KEEP_PR=back==='practice'; go(back||'legal'); }, openLaw,
+  closeGazette(){ readerFull(false); const back=LEG&&LEG.from; LEG=null; KEEP_PR=back==='practice'; backTo(back||'legal'); }, openLaw,
   printFamily(){ printSheet('signs',document.getElementById('revFam').value); } });
 
 // external links

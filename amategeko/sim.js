@@ -60,13 +60,13 @@
   function ground(road, id) {
     var s = rect(0, 0, 400, 300, LAND), edge = 9, c = road.centre || 'dash', DASH = '13 10';
     if (road.t === 'straight') {
-      var h = road.lanes === 4 ? 66 : HALF;
+      var h = road.half || (road.lanes === 4 ? 66 : HALF), bay = [].concat(road.bay || 0);       // half: half the width of a narrow road; bay: [x, width] beside it
       s += rect(0, CY - h - edge, 400, 2 * (h + edge), SOIL) + rect(0, CY - h, 400, 2 * h, ROAD) + line(0, CY - h + 3, 400, CY - h + 3, '', 1.8) + line(0, CY + h - 3, 400, CY + h - 3, '', 1.8) + SIDEWAYS;
       if (road.lanes === 4) s += line(0, CY, 400, CY, DASH, 3) + line(0, CY - 33, 400, CY - 33, DASH, 1.8) + line(0, CY + 33, 400, CY + 33, DASH, 1.8);
       else if (c === 'mixed') s += line(0, CY - 3, 400, CY - 3, '', 2.6) + line(0, CY + 3, 400, CY + 3, DASH, 2.6);      // solid on the far side, broken on the near side
-      else s += line(0, CY, 400, CY, c === 'solid' ? '' : DASH, 3);
+      else if (c !== 'none') s += line(0, CY, 400, CY, c === 'solid' ? '' : DASH, 3);
       if (road.zebra) { s += rect(road.zebra - 12, CY - h, 24, 2 * h, ROAD); for (var y = CY - h + 4; y < CY + h - 4; y += 11) s += rect(road.zebra - 11, y, 22, 6, WHITE); }
-      if (road.bay) s += rect(road.bay, CY + h, 74, 34, ROAD, ' rx="3"');
+      if (bay[0]) s += rect(bay[0], CY + h - 5, bay[1] || 74, 34, ROAD, ' rx="5"');
       return s;
     }
     if (road.t === 'bend') return s + '<path d="' + BEND + '" fill="none" stroke="' + SOIL + '" stroke-width="94"/><path d="' + BEND + '" fill="none" stroke="' + ROAD + '" stroke-width="76"/><path d="' + BEND + '" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="' + DASH + '"/>' + [[92, 150, 22], [128, 122, 24], [168, 96, 25], [60, 116, 18], [204, 62, 22], [120, 76, 20], [160, 48, 17], [84, 60, 14], [246, 26, 16], [320, 180, 15], [362, 226, 17], [290, 250, 14]].map(function (x) { return tree(x[0], x[1], x[2]); }).join('');
@@ -84,8 +84,8 @@
   }
 
   /* ---------- road users, seen from above ---------- */
-  var SIZE = { car: [38, 20], bus: [74, 25], truck: [62, 24], moto: [25, 9], bike: [22, 7], ped: [11, 13], child: [9, 10], cop: [12, 14] };
-  var BIG = { ped: 1.6, child: 1.6, cop: 1.4, moto: 1.3, bike: 1.35 };       // people and two-wheelers are drawn a little larger, so they can be seen on a phone
+  var SIZE = { car: [38, 20], bus: [74, 25], truck: [62, 24], moto: [25, 9], bike: [22, 7], ped: [11, 13], child: [9, 10], cop: [12, 14], amb: [46, 23], tri: [14, 14] };
+  var BIG = { ped: 1.6, child: 1.6, cop: 1.4, tri: 1.2, moto: 1.3, bike: 1.35 };       // people and two-wheelers are drawn a little larger, so they can be seen on a phone
   function box4(w, h, f, r) { return rect(-w / 2, -h / 2, w, h, f, ' rx="' + r + '"'); }
   function lamps(w, h) { var x = w / 2, y = h / 2; return '<path class="dg-brake" d="M' + -x + ' ' + (-y + 1) + 'h3v5h-3zM' + -x + ' ' + (y - 6) + 'h3v5h-3z" fill="#ff3b3b"/><path class="dg-L" d="M' + (x - 7) + ' ' + (-y - 2) + 'h7v4h-7zM' + -x + ' ' + (-y - 2) + 'h7v4h-7z" fill="#ffb300"/><path class="dg-R" d="M' + (x - 7) + ' ' + (y - 2) + 'h7v4h-7zM' + -x + ' ' + (y - 2) + 'h7v4h-7z" fill="#ffb300"/>'; }
   function person(c, k) { return '<ellipse rx="' + 4 * k + '" ry="' + 6.8 * k + '" fill="' + c + '"/><circle r="' + 3.6 * k + '" fill="#5a3825"/>'; }
@@ -93,6 +93,8 @@
     var z = SIZE[a.k], w = z[0], h = z[1], c = COLOR[a.c] || a.c || COLOR.blue, shade = rect(-w / 2 + 1.5, -h / 2 + 2.5, w, h, '#0b1220', ' rx="5" opacity=".22"');
     if (a.k === 'car') return shade + box4(w, h, c, 6) + '<path d="M7-8q4 8 0 16l-5-1.5v-13zM-14-7q-2 7 0 14l4-1v-12z" fill="#16233f" opacity=".85"/><path d="M17-8h2v4h-2zM17 4h2v4h-2z" fill="#fff6c9"/>' + lamps(w, h);
     if (a.k === 'bus') return shade + box4(w, h, c, 5) + rect(29, -10, 5, 20, '#16233f', ' rx="1.5"') + rect(-30, -8, 52, 16, '#fff', ' rx="3" opacity=".28"') + lamps(w, h);
+    if (a.k === 'amb') return shade + box4(w, h, '#fff', 5) + '<path d="M-22-4h32v8h-32z" fill="#2f62e6" opacity=".35"/><path d="M13-9q4 9 0 18l-4-1.5v-15z" fill="#16233f" opacity=".85"/><path class="dg-siren" d="M2-9h5v7H2zM2 2h5v7H2z" fill="#1f5bff"/>' + lamps(w, h);
+    if (a.k === 'tri') return '<path d="M0-8 8 6H-8z" fill="#fff" stroke="#d92121" stroke-width="3.4" stroke-linejoin="round"/>';
     if (a.k === 'truck') return shade + rect(-31, -12, 44, 24, c, ' rx="2"') + rect(15, -11, 16, 22, '#dfe5ee', ' rx="4"') + rect(24, -9, 4, 18, '#16233f') + '<path d="M-20-12v24M-9-12v24M2-12v24" stroke="#0b1220" opacity=".2" stroke-width="1.5"/>' + lamps(w, h);
     if (a.k === 'moto') return rect(-12, -2.4, 25, 4.8, '#1b2333', ' rx="2.4"') + '<path d="M8-6v12" stroke="#1b2333" stroke-width="2"/><ellipse rx="5" ry="6" cx="-1" fill="' + c + '"/><circle r="4.2" cx="1" fill="#ffd24a"/>' + '<path class="dg-brake" d="M-13-2h3v4h-3z" fill="#ff3b3b"/><path class="dg-L" d="M8-8h4v3H8z" fill="#ffb300"/><path class="dg-R" d="M8 5h4v3H8z" fill="#ffb300"/>';
     if (a.k === 'bike') return rect(-11, -1, 22, 2, '#1b2333') + '<path d="M7-5v10" stroke="#1b2333" stroke-width="1.6"/><ellipse rx="4" ry="5.4" cx="-1" fill="' + c + '"/><circle r="3.4" cx="1" fill="#5a3825"/>';
@@ -187,9 +189,9 @@
       for (i = Math.max(0, Math.floor((Z + 4) / step)); i * step < Z + 150; i++) { var skip = (o.sides || []).some(function (s) { return Math.abs(s.z - i * step) < 7; }); if (!skip) { var r = rnd(i + (o.seed || 0)), q = rnd(i + 50 + (o.seed || 0)); all.push({ a: { k: o.env === 'city' ? (r > .25 ? 'shop' : 'tree') : r > .72 ? 'house' : r > .4 ? 'banana' : 'tree', n: i }, X: 10.5 + (o.env === 'city' ? 0 : q * 4), Z: i * step }); all.push({ a: { k: o.env === 'city' ? (q > .25 ? 'shop' : 'tree') : q > .78 ? 'house' : q > .45 ? 'tree' : 'banana', n: i + 1 }, X: -10.5 - (o.env === 'city' ? 0 : r * 4), Z: i * step + 3 }); } }
       objs.forEach(function (x) { all.push({ a: x.a, X: x.x ? x.x(t) : x.a.x, Z: x.z ? x.z(t) : x.a.z, own: x }); });
       all.map(function (x) { x.d = x.Z - Z; return x; }).filter(function (x) { return x.d > 2.2 && x.d < 160; }).sort(function (a, b) { return b.d - a.d; }).forEach(function (x) {
-        var art = ART[x.a.k], s = F / x.d, X = 200 + (x.X - 1.75) * s, Y = HZ + EYE * s, lit = x.a.front || (night && /^(car|bus|truck|moto)$/.test(x.a.k)), vis = see(x.d, lit); if (vis < .03) return;
+        var art = ART[x.a.k], s = F / x.d, X = 200 + (x.X - 1.75) * s, Y = HZ + EYE * s, lit = x.a.front || (night && !x.a.dark && /^(car|bus|truck|moto)$/.test(x.a.k)), vis = see(x.d, lit); if (vis < .03) return;
         g.save(); g.globalAlpha = vis; g.translate(X, Y); g.scale(s * (x.a.flip ? -1 : 1), s); g.fillStyle = 'rgba(11,18,32,.22)'; g.beginPath(); g.ellipse(0, 0, art[0] * .52, .13, 0, 0, 7); g.fill();
-        art[2](g, x.a, t, again); if (night && !lit) { g.globalAlpha = vis * .35; box2(g, -art[0] / 2, -art[1], art[0], art[1], '#060c1c'); } g.restore();
+        var slows = x.own && x.own.z && !x.a.front && x.own.z(t + .1) - x.own.z(t) < (x.own.z(t - .3) - x.own.z(t - .4)) - .1; art[2](g, slows ? Object.assign({}, x.a, { brake: 1 }) : x.a, t, again); if (night && !lit) { g.globalAlpha = vis * .35; box2(g, -art[0] / 2, -art[1], art[0], art[1], '#060c1c'); } g.restore();
         if (night && x.a.front) { var gl = g.createRadialGradient(X, Y - .7 * s, 0, X, Y - .7 * s, (x.a.beam === 'long' ? 5.5 : 2) * s); gl.addColorStop(0, 'rgba(255,246,201,.95)'); gl.addColorStop(1, 'rgba(255,246,201,0)'); g.fillStyle = gl; g.fillRect(0, 0, 400, 300); }
         if (x.own) hits.push({ id: x.a.id, k: x.a.k, x: X - art[0] * s / 2, y: Y - art[1] * s, w: art[0] * s, h: art[1] * s, d: x.d, vis: vis });
       });

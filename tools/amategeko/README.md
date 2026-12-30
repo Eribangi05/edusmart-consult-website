@@ -9,3 +9,14 @@ After any change in `amategeko/`:
 
 `amategeko/engine.js` and `src/amgEngine.js` in the cloud server must be the same file. The full questions live in the cloud server
 (`content-theory/`); `amategeko/data/` holds only the free sample.
+
+## Checking the content
+
+`python3 tools/amategeko/check_content.py` checks the free sample; give it the server's `content-theory` folder for the full bank. It finds missing languages,
+repeated ids, questions without exactly one right answer, missing pictures, articles on pages that do not exist and the same question with two different answers.
+Errors stop the GitHub checks. Notes (`--list`) are the work list for reviewers: questions on hold, without an article, or asked twice. It never changes a file.
+
+## Study plan, search and reports
+
+`guide.js` puts into words what `engine.js` decides (`plan`, `topics`, `find`, `overview`). Every step of the plan must carry a reason from the learner's own record.
+After an answer the app shows only what a source says: the article, the meaning of the signs involved, and the matching simulation. It never writes an explanation of its own.

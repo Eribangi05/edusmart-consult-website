@@ -16,6 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: python3 tools/amategeko/stamp.py --check
+      - run: python3 tools/amategeko/check_content.py
       - run: node --test tests/amategeko/engine.test.js
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node --test tests/amategeko/browser.test.js

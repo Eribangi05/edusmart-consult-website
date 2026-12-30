@@ -116,11 +116,43 @@ test('five wrong PINs lock the account; an old PIN is upgraded', async () => {
 });
 test('dashboard: search, filter, sort', async () => {
   const { c, p } = await signedUp();
-  await p.evaluate(async () => { for (const [ph, n, pct] of [['0788000002', 'Aline', 90], ['0788000003', 'Zuba', 40]]) { await accRegister(ph, n, '1234'); S.progress[ph] = { qstats: {}, history: [{ date: Date.now(), score: pct / 5, total: 20, pct, passed: pct >= 60 }] }; } S.role = 'owner'; go('dashboard'); });
+  await p.evaluate(async () => { for (const [ph, n, pct] of [['0788000002', 'Aline', 90], ['0788000003', 'Zuba', 40]]) { await accRegister(ph, n, '1234'); S.progress[ph] = { qstats: {}, history: [0, 1].map((d) => ({ date: Date.now() - d, score: pct / 5, total: 20, pct, passed: pct >= 60 })) }; } S.progress['0788000001'].history = [{ date: Date.now(), score: 18, total: 20, pct: 90, passed: true }]; S.role = 'owner'; go('dashboard'); });
   const names = () => p.locator('#dbRows b:first-child').allInnerTexts().then((x) => x.filter((n) => /Aline|Zuba|Test/.test(n)));
   await p.selectOption('#dbSort', 'name'); assert.deepEqual(await names(), ['Aline', 'Test', 'Zuba']);
   await p.selectOption('#dbShow', 'ready'); assert.deepEqual(await names(), ['Aline']); await p.selectOption('#dbShow', 'all'); await p.fill('#dbQ', 'zub'); assert.deepEqual(await names(), ['Zuba']);
   assert.ok(await fits(p)); await c.close();
+});
+test('the study plan comes from the learner\'s own answers and gives its reason', async () => {
+  const { c, p } = await signedUp();
+  await p.waitForSelector('#planBox .link'); assert.match(await p.innerText('#planBox'), /Read the lesson/);
+  await p.evaluate(() => { const q = DB.questions.filter((x) => x.category === 'ibyapa').slice(0, 5); q.forEach((x) => recordAnswer(x.id, false)); go('home'); });
+  const plan = await p.innerText('#planBox'); assert.match(plan, /Work on: Road signs/); assert.match(plan, /You got 0 of 5 answers right/); assert.doesNotMatch(plan, /Read the lesson/);
+  await p.click('#planBox [data-do=drillWeak]'); assert.ok(await p.evaluate(() => PR.queue.length && PR.queue.every((q) => q.category === 'ibyapa'))); assert.match(await p.innerText('.q-why'), /You missed it: 1/);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('after a wrong answer: the meaning of the sign chosen, the right one, and where to learn it; nothing of this in an exam', async () => {
+  const { c, p } = await signedUp(); await p.waitForSelector('#planBox .link');
+  const id = await p.evaluate(() => { const q = DB.questions.find((x) => Engine.usable(x) && x.options.some((o) => !o.correct && signForText(o.rw)) && x.options.some((o) => o.correct && signForText(o.rw))) || DB.questions.find((x) => Engine.usable(x) && x.sign && byCode(x.sign)); ACTIONS.openQuestion(q.id); return q.id; });
+  assert.ok(id); await p.click('#prOpts .opt[data-correct=false]'); assert.ok(await p.locator('.why-s').count() >= 1); await p.click('.why-s >> nth=0'); assert.ok(await p.isVisible('.sg-mean')); await p.evaluate(() => closeModal());
+  assert.ok(await fits(p)); await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=0'); assert.equal(await p.locator('.why-s, .law-ref, .q-why').count(), 0); assert.deepEqual(p.problems, []); await c.close();
+});
+test('search finds signs, terms, questions and simulations in any language, and opens them', async () => {
+  const { c, p } = await signedUp(); await p.click('.home-s'); await p.fill('#srQ', 'b2a'); await p.waitForSelector('.sr-g'); assert.match(await p.innerText('.sr-g >> nth=0'), /B\.2a/);
+  await p.click('.sr-g .link >> nth=0'); assert.match(await p.innerText('.sg-d h2'), /B\.2a/); await p.evaluate(() => closeModal());
+  for (const [q, kind] of [['kunyuranaho', 'sim'], ['OVERTAKING', 'sim'], ['depassement', 'sim'], ['inzira nyabagendwa', 'openTerm'], ['014/2026', 'openLaw']]) { await p.fill('#srQ', q); await p.waitForSelector(`#srRes [data-do=${kind}]`); }
+  await p.fill('#srQ', 'zzzz'); await p.waitForSelector('#srRes [data-do=report]'); await p.fill('#srQ', '<img src=x>'); await p.waitForTimeout(250); assert.equal(await p.locator('#srRes img[src=x]').count(), 0); assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
+});
+test('the question list draws 40 at a time and is searched in every language', async () => {
+  const { c, p } = await signedUp(); await p.evaluate(() => { const q = DB.questions.slice(); while (DB.questions.length < 100) DB.questions.push(...q.map((x, i) => ({ ...x, id: x.id + DB.questions.length + i }))); go('study'); });
+  assert.equal(await p.locator('#stuList .card:not(.note-card)').count(), 40); await p.click('[data-do=studyMore]'); assert.equal(await p.locator('#stuList .card:not(.note-card)').count(), 80);
+  await p.fill('#stuSearch', 'ikinyabiziga'); await p.waitForTimeout(250); const n = await p.locator('#stuList .card:not(.note-card)').count(); assert.ok(n > 0 && n <= 40); assert.deepEqual(p.problems, []); await c.close();
+});
+test('a report keeps what and where; the owner sees equal reports once and can finish them; the lesson content does not change', async () => {
+  const { c, p } = await signedUp(); const before = await p.evaluate(() => JSON.stringify(DB.signs));
+  for (let i = 0; i < 2; i++) { await p.evaluate(() => signDetail('B.2a')); await p.click('.sg-d [data-do=report]'); await p.fill('#rpNote', '<b>note</b> ' + i); await p.click('#rpGo'); const href = await p.getAttribute('.modal a.btn', 'href'); assert.ok(href.startsWith('mailto:') && href.includes('B.2a') && !href.includes('0788000001')); await p.evaluate(() => closeModal()); }
+  await p.evaluate(() => { S.role = 'owner'; go('dashboard'); }); assert.equal(await p.locator('.rp-c').count(), 1); assert.match(await p.innerText('.rp-c'), /×2/); assert.match(await p.innerText('.rp-c'), /<b>note<\/b>/);
+  await p.click('.rp-c [data-do=reportDone]'); assert.equal(await p.locator('.rp-c').count(), 0); assert.equal(await p.evaluate(() => S.reports.length), 2); await p.click('[data-do=reportClear]'); assert.equal(await p.evaluate(() => S.reports.length), 0);
+  assert.equal(await p.evaluate(() => JSON.stringify(DB.signs)), before); assert.deepEqual(p.problems, []); await c.close();
 });
 test('flashcards remember what is known; "not yet" comes back', async () => {
   const { c, p } = await signedUp(); await go(p, 'flash'); const n = await p.evaluate(() => FC.deck.length);
@@ -218,7 +250,7 @@ const sim = (p, ...a) => p.evaluate((x) => SimView.act(...x), a);
 const option = (p, k) => p.evaluate((n) => document.querySelector(`#smAsk .opt[data-k="${n}"]`).click(), k);
 async function simHome(o) { const x = await signedUp(o); await x.p.click('#tabMore').catch(() => {}); await go(x.p, 'sim'); await x.p.waitForSelector('.sm-card'); return x; }
 test('simulator: list, a wrong and a right answer, the law and back, result, progress after a reload', async () => {
-  const { c, p } = await simHome(); assert.equal(await p.locator('.sm-card').count(), 10); assert.match(await p.innerText('.sm-next'), /good place to start/);
+  const { c, p } = await simHome(); assert.equal(await p.locator('.sm-card').count(), 17); assert.match(await p.innerText('.sm-next'), /good place to start/);
   await p.click('.sm-card >> nth=0'); await p.waitForSelector('#smAsk'); assert.equal(await p.locator('.sm-zone').count(), 2);
   await p.click('#smHint'); assert.ok(await p.isVisible('#smHintT')); await p.locator('.sm-zone >> nth=0').click(); await p.waitForSelector('#smFb .is-bad'); assert.match(await p.innerText('#smFb'), /The right choice/); assert.ok(await p.isVisible('#smWrong'));
   await p.click('.sm-law .btn >> nth=0'); await p.waitForSelector('.rd-top'); await p.evaluate(() => ACTIONS.closeGazette()); await p.waitForSelector('#smFb .is-bad');
@@ -231,7 +263,7 @@ test('simulator: list, a wrong and a right answer, the law and back, result, pro
 test('simulator: every situation of every scenario runs right, wrong and in each mode', async () => {
   const { c, p } = await simHome({ reducedMotion: 'reduce' }), list = JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/data/sims.json'), 'utf8')).sims;
   for (const s of list) {
-    if (s.id === 'hazards') continue;
+    if (s.rounds.some((r) => r.hazards)) continue;
     for (const right of [true, false]) {
       await sim(p, 'open', s.id, right ? 'guided' : 'solo');
       for (let i = 0; i < s.rounds.length; i++) {
@@ -253,6 +285,35 @@ test('simulator: hazards are found by tapping, by the button and listed when mis
 test('simulator: brake laboratory, assessment, challenge, and never during an exam', async () => {
   const { c, p } = await simHome({ reducedMotion: 'reduce' }); await sim(p, 'open', 'distance', 'guided'); await option(p, 1); await p.waitForSelector('#smLab input');
   const d = async () => +(await p.innerText('.sm-svg text[font-size="16"]').catch(() => p.textContent('.sm-svg text[font-size="16"]'))).match(/(\d+) m/)[1], one = await d(); await p.click('[data-key=slope][data-v="-6"]'); assert.ok(await d() > one); await p.locator('#smSpeed').fill('80'); assert.ok(await d() > 2 * one); await p.click('#smRun'); assert.match(await p.innerText('#smNow'), /not enough/);
-  await sim(p, 'mix', 'test'); assert.match(await p.innerText('.sm-dots'), /1\/10/); assert.equal(await p.locator('#smHint').count(), 0); await sim(p, 'mix', 'challenge'); assert.match(await p.innerText('.sm-dots'), /1\/8/); assert.equal(await p.locator('#smAgain:visible').count(), 0);
+  await sim(p, 'mix', 'test'); assert.match(await p.innerText('.sm-dots'), /1\/17/); assert.equal(await p.locator('#smHint').count(), 0); await sim(p, 'mix', 'challenge'); assert.match(await p.innerText('.sm-dots'), /1\/8/); assert.equal(await p.locator('#smAgain:visible').count(), 0);
   await go(p, 'exam'); await p.click('#exStart'); await sim(p, 'open', 'priority', 'guided'); assert.equal(await p.locator('#smAsk').count(), 0); assert.ok(await p.evaluate(() => EX && !EX.done)); assert.deepEqual(p.problems, []); await c.close();
+});
+test('a teacher gives a simulation; the learner sees it, does it, and the teacher sees that it is done', async () => {
+  const { c, p } = await signedUp(); const PH = '0788000001';
+  await p.evaluate(() => new Promise((ok) => SimView.load(ok)));
+  await p.evaluate((x) => { S.role = 'owner'; go('dashboard'); candidateDetail(x); }, PH);
+  await p.click('.asg-d summary'); await p.check('.asgSim[value=parking]'); await p.fill('#asgNote', 'Before Friday'); await p.click('[data-do=assignDrill]');
+  assert.match(await p.innerText('#dbRows'), /0\/1/); assert.deepEqual(await p.evaluate((x) => S.progress[x].assignment.sims, PH), ['parking']);
+  await p.evaluate(() => { S.role = 'candidate'; go('home'); }); assert.match(await p.innerText('#asgBox'), /Before Friday/); assert.ok(await fits(p));
+  await p.click('#asgBox [data-do=sim]'); assert.equal(await p.evaluate(() => current), 'sim');
+  await p.evaluate((x) => { const r = S.progress[x]; r.sims = { parking: { t: Date.now() + 5, n: 1, last: [3, 4], best: [3, 4], miss: [1], ok: 3, all: 4 } }; go('home'); }, PH); assert.match(await p.innerText('#asgBox'), /You have finished/);
+  await p.evaluate((x) => { S.role = 'owner'; go('dashboard'); candidateDetail(x); }, PH); assert.match(await p.innerText('.asg-s:has([value=parking])'), /done.*3 of 4/s);
+  const at = await p.evaluate((x) => S.progress[x].assignment.date, PH); await p.fill('#asgNote', 'Well done'); await p.click('[data-do=assignDrill]'); assert.equal(await p.evaluate((x) => S.progress[x].assignment.date, PH), at, 'a new note does not undo the work');
+  assert.match(await p.innerText('#dbRows'), /1\/1/); assert.deepEqual(p.problems, []); await c.close();
+});
+test('milestones and the review status page tell the truth in three languages', async () => {
+  const { c, p } = await signedUp();
+  await p.evaluate(() => { DB.questions.slice(0, 10).forEach((q) => recordAnswer(q.id, true)); go('progress'); }); await p.waitForFunction(() => document.querySelectorAll('#stones li').length === 9);
+  assert.match(await p.innerText('#stones li.ok'), /first 10 questions/); assert.equal(await p.locator('#stones li.ok').count(), 1);
+  for (const l of ['rw', 'en', 'fr']) { await p.evaluate((x) => { S.lang = x; go('status'); }, l); await p.waitForFunction(() => document.querySelectorAll('.st-box').length === 6); assert.ok(await fits(p)); assert.doesNotMatch(await p.innerText('#view'), /undefined|NaN/); }
+  const sum = await p.evaluate(() => { const q = [...document.querySelectorAll('.st-box')][0]; return [[...q.querySelectorAll('dd')].reduce((a, d) => a + +d.textContent, 0), DB.questions.length]; }); assert.equal(sum[0], sum[1]);
+  assert.deepEqual(p.problems, []); await c.close();
+});
+test('lessons: the law it rests on, the diagram, the simulation, and back to the same lesson', async () => {
+  const { c, p } = await signedUp(); await go(p, 'lessons'); await p.evaluate(() => new Promise((ok) => SimView.load(ok)));
+  const n = await p.evaluate(() => window.__lessonList.findIndex((l) => l.dg && l.law)); assert.ok(n >= 0);
+  const title = await p.evaluate((i) => { openLesson(i); return document.querySelector('.ls-h h1').textContent; }, n); assert.ok(await p.isVisible('.ls-law'));
+  await p.click('#view [data-do=openDiagram]'); await p.click('[data-do=closeDiagram] >> nth=0'); assert.equal(await p.innerText('.ls-h h1'), title);
+  await p.click('.ls-law [data-do=openLaw] >> nth=0'); await p.click('[data-do=closeGazette] >> nth=0'); assert.equal(await p.innerText('.ls-h h1'), title);
+  assert.deepEqual(p.problems, []); await c.close();
 });

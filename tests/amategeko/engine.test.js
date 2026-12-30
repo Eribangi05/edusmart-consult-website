@@ -87,9 +87,9 @@ test('every diagram quotes words that are really on the page it names, and says 
 const SIM_DIR = path.join(__dirname, '../../amategeko/');
 const sims = () => JSON.parse(fs.readFileSync(SIM_DIR + 'data/sims.json', 'utf8')).sims;
 const simEngine = () => { const window = {}; new Function('window', 'document', fs.readFileSync(SIM_DIR + 'sim.js', 'utf8'))(window, {}); return window.Sim; };
-test('simulator: ten scenarios, complete in three languages, each decision with a hint, reasons and one right answer', () => {
+test('simulator: seventeen scenarios, complete in three languages, each decision with a hint, reasons and one right answer', () => {
   const list = sims(), full = (x, where) => { for (const l of ['rw', 'en', 'fr']) assert.ok(x && x[l] && x[l].trim(), where + ' ' + l); };
-  assert.equal(list.length, 10); assert.equal(new Set(list.map((s) => s.id)).size, 10);
+  assert.equal(list.length, 17); assert.equal(new Set(list.map((s) => s.id)).size, 17);
   for (const s of list) {
     full(s.title, s.id); full(s.goal, s.id); assert.ok([1, 2, 3].includes(s.lvl)); assert.ok(s.rounds.length >= 3, s.id);
     s.rounds.forEach((r, i) => {
@@ -130,4 +130,53 @@ test('simulator: stopping distances follow the published formula and match the a
   const { stopping } = simEngine(), m = (...a) => Math.round(stopping(...a).total);
   assert.deepEqual([30, 40, 50, 60].map((k) => m(k, 1.5, 'wet', 0)), [21, 31, 44, 58]); assert.equal(m(40, 1.5, 'dry', 0), 28); assert.equal(m(80, 1.5, 'dry', 0), 79);
   assert.ok(Math.abs(stopping(80, 1, 'dry', 0).braking / stopping(40, 1, 'dry', 0).braking - 4) < 1e-9); assert.ok(m(50, 1.5, 'dry', -6) > m(50, 1.5, 'dry', 0) && m(50, 1.5, 'dry', 6) < m(50, 1.5, 'dry', 0));
+});
+
+/* ---------- study plan, search, teacher view ---------- */
+const DAY = 86400000, NOW = 1.8e12;
+const mk = (id, category, more) => ({ id, category, stem: { rw: id }, options: [{ id: 'a', rw: 'x', correct: true }, { id: 'b', rw: 'y' }], ...more });
+const ans = (right, wrong, box, days = 0) => ({ seen: right + wrong, correct: right, wrong, box, t: NOW - days * DAY });
+const SIMS = [{ id: 's1', cats: ['ibyapa'], lvl: 1 }, { id: 's2', cats: ['inzira'], lvl: 2 }];
+test('plan: a new learner starts with ten questions; every later step comes from the record', () => {
+  const qs = Array.from({ length: 10 }, (_, i) => mk('q' + i, i < 5 ? 'ibyapa' : 'inzira', i < 2 ? { sign: 'B.5', ref: { doc: 'd', article: '16', page: 3 } } : {})), base = { questions: qs, history: [], now: NOW, sims: SIMS, book: {} };
+  const kinds = (x) => E.plan({ ...base, ...x }).map((s) => s.kind);
+  assert.deepEqual(kinds({ qstats: {} }), ['first', 'lesson', 'sim']);
+  const st = {}; for (let i = 0; i < 4; i++) st['q' + i] = ans(0, 1, 0); st.q5 = ans(2, 0, 2, 30);
+  const p = E.plan({ ...base, qstats: st }); assert.deepEqual(p.map((s) => s.kind), ['mistakes', 'topic', 'signs', 'due', 'sim', 'law', 'exam', 'new']);
+  assert.deepEqual([p[0].n, p[1].cat, p[1].right, p[1].asked, p[2].codes[0], p[4].id, p[5].n], [4, 'ibyapa', 0, 4, 'B.5', 's1', 2]);
+  assert.ok(E.plan({ ...base, qstats: st, book: { s2: { miss: [1], last: [1, 2] } } }).some((s) => s.id === 's2' && s.why === 'missed'));
+  const good = Object.fromEntries(qs.map((q) => [q.id, ans(5, 0, 5)])); assert.deepEqual(kinds({ qstats: good, history: [{ date: NOW, pct: 90 }] }), ['exam'], 'nothing mastered comes back too early');
+});
+test('focus practice leaves out what is known until it is due', () => {
+  const qs = [mk('a', 'x'), mk('b', 'x'), mk('c', 'x')]; assert.deepEqual(E.pick('focus', qs, { a: ans(4, 0, 4, 1), b: ans(4, 0, 4, 40) }, {}, NOW).map((q) => q.id).sort(), ['b', 'c']);
+});
+test('answers printed inside the picture keep their letters; an empty answer without a picture is never asked', () => {
+  const o = ['a', 'b', 'c', 'd'].map((id) => ({ id, rw: '', en: '', fr: '', correct: id === 'c' })), q = { id: 'p', stem: { rw: 's' }, media: { assetId: 'X' }, options: o };
+  for (let i = 0; i < 20; i++) assert.equal(E.orderOptions(q).map((x) => x.id).join(''), 'abcd'); assert.ok(E.usable(q)); assert.ok(!E.usable({ ...q, media: null }));
+});
+test('simulator results survive a sync from another device, a backup and a reset on time', () => {
+  const a = { sims: { s1: { t: 10, n: 1, last: [3, 3], best: [3, 3], miss: [] } } }, b = { sims: { s1: { t: 20, n: 2, last: [1, 3], best: [1, 3], miss: [0, 1] }, s2: { t: 5, last: [1, 1], best: [1, 1] } } };
+  for (const m of [E.mergeProgress(a, b, true), E.mergeProgress(b, a, true)]) { assert.deepEqual(m.sims.s1.last, [1, 3]); assert.deepEqual(m.sims.s1.best, [3, 3]); assert.ok(m.sims.s2); assert.deepEqual(E.mergeProgress(m, m, true).sims, m.sims); }
+  assert.deepEqual(Object.keys(E.mergeProgress({ resetAt: 15 }, b, false).sims), ['s1']);
+  const f = { format: 'amategeko-backup-v2', accounts: [{ phone: '0788000001', name: 'A' }], school: {}, progress: { '0788000001': { ...b, qstats: {}, history: [] } }, reports: [{ qid: 'B.5', kind: 'sign', done: 4 }] };
+  const r = E.checkBackup(JSON.stringify(f)); assert.ok(r.ok); assert.deepEqual(r.data.progress['0788000001'].sims.s1.miss, [0, 1]); assert.deepEqual([r.data.reports[0].kind, r.data.reports[0].done], ['sign', 4]);
+});
+test('search ignores accents, capitals and apostrophes, needs every word, and puts an exact sign code first', () => {
+  const it = (head, body, code) => ({ head: E.fold(head), body: E.fold(body), code }), list = [it('Dépassement interdit', 'Kunyuranaho birabujijwe'), it('B.5 priority', '', 'b5'), it("Umuyobozi w'ikinyabiziga", 'driver')];
+  assert.equal(E.find(list, 'DEPASSEMENT')[0], list[0]); assert.equal(E.find(list, 'b.5')[0], list[1]); assert.equal(E.find(list, 'w’ikinyabiziga')[0], list[2]); assert.equal(E.find(list, 'driver priority').length, 0); assert.equal(E.find(list, '  ').length, 0);
+});
+test('teacher view: practice counts as activity, and one lucky exam is not "ready"', () => {
+  const qs = [mk('a', 'x')], h = (...p) => p.map((passed) => ({ date: NOW - 40 * DAY, pct: passed ? 80 : 30, passed }));
+  assert.equal(E.overview({ qstats: { a: ans(1, 0, 1, 2) }, history: h(true) }, qs, NOW).quiet, false); assert.equal(E.overview({ history: h(true) }, qs, NOW).ready, false); assert.equal(E.overview({ history: h(true, false, true) }, qs, NOW).ready, true); assert.equal(E.overview(undefined, qs, NOW).quiet, true);
+});
+test('milestones come from what is known, not from speed or streaks, and never pass their goal', () => {
+  const qs = Array.from({ length: 12 }, (_, i) => mk('q' + i, i < 9 ? 'ibyapa' : 'inzira')), x = { questions: qs, sims: SIMS, signs: 4 }, of = (o) => Object.fromEntries(E.milestones({ ...x, ...o }).map((m) => [m.id, [m.n, m.of]]));
+  assert.ok(E.milestones(x).every((m) => m.n === 0 && m.of > 0));
+  const st = Object.fromEntries(qs.map((q) => [q.id, ans(3, 1, 3)])), r = of({ qstats: st, history: [{ passed: true }], cards: { a: [3, 1], b: [1, 1] }, book: { s1: { best: [3, 3] }, s2: { best: [1, 3] } } });
+  assert.deepEqual(r.start, [10, 10]); assert.deepEqual(r.topics, [2, 2]); assert.deepEqual(r.fixed, [10, 10]); assert.deepEqual(r.half, [6, 6]); assert.deepEqual(r.known, [12, 12]); assert.deepEqual(r.pass, [1, 1]); assert.deepEqual(r.signs, [1, 4]); assert.equal(r.sims[0], 2); assert.equal(r.safe[0], 1);
+  assert.equal(of({ qstats: { q0: ans(1, 0, 1) } }).known[0], 0, 'one right answer is not "known"');
+});
+test('a backup keeps the simulations a teacher gave and drops anything that is not an id', () => {
+  const f = { format: 'amategeko-backup-v2', accounts: [{ phone: '0788000001', name: 'A' }], school: {}, reports: [], progress: { '0788000001': { qstats: {}, history: [], assignment: { cats: [], sims: ['parking', '<b>', 3], note: 'n', date: 5, by: 'T' } } } };
+  assert.deepEqual(E.checkBackup(JSON.stringify(f)).data.progress['0788000001'].assignment.sims.filter((v) => typeof v === 'string'), ['parking']);
 });

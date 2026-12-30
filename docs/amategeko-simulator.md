@@ -43,6 +43,13 @@ Recommendation order: a scenario where more than 30% of situations are still wro
 | Following and stopping distance | Intera no guhagarara | Intermediate | 3 | ibipimo, umuvuduko |
 | Traffic lights and officers | Amatara n’umupolisi | Beginner | 4 | amatara, ibyapa |
 | Rain, fog and night | Imvura, igihu n’ijoro | Advanced | 4 | umuvuduko, amatara, inzira |
+| Stopping and parking | Guhagarara umwanya muto n’umunini | Beginner | 4 | inzira, ibyapa |
+| Speed limits | Umuvuduko ntarengwa | Beginner | 4 | umuvuduko, ibipimo |
+| Walking and cycling along the road | Abanyamaguru n’abanyamagare mu muhanda | Beginner | 4 | rusange, inzira |
+| Turning and changing direction | Gukata no guhindura icyerekezo | Intermediate | 4 | inzira, amatara |
+| Meeting others where space is short | Kubisikana ahantu hafunganye | Intermediate | 5 | inzira, ibyapa |
+| Ambulance, breakdown and accident | Ambilansi, imodoka yapfuye n’impanuka | Intermediate | 4 | rusange, inzira |
+| Spotting hazards: village, rain and night | Kubona ibyago: umudugudu, imvura n’ijoro | Advanced | 3 | rusange, umuvuduko |
 
 ## 4. Traceability register
 
@@ -88,6 +95,34 @@ Nothing here is marked legally verified. "Awaiting legal review" means the words
 | conditions 2 | It is night. You are using main beam. A car is coming towards you. | Switch from main beam to dipped lights | Decree 85/01, Art. 43, p. 26 | Awaiting legal review |
 | conditions 3 | It is raining hard. The sign shows 50. B is ahead of you. | Below 50, with a longer gap to B | Decree 85/01, Art. 26, p. 18 | Awaiting legal review |
 | conditions 4 | The fog is thick. The truck ahead is slow. The centre line is broken. | No, wait until the fog clears | Decree 85/01, Art. 22, p. 16 | Awaiting legal review |
+| parking 1 | You want to stop and leave the car. There is a pedestrian crossing ahead. | 2: on the right, well before the crossing | Decree 85/01, Art. 33, p. 20 | Awaiting legal review |
+| parking 2 | A wants to stop for a moment near a junction. | 1: well before the junction | Decree 85/01, Art. 33, p. 21 | Awaiting legal review |
+| parking 3 | A is parked at the edge. Its driver wants to get out. K is a cyclist coming from behind. | Looks behind, lets K pass, then opens | Decree 85/01, Art. 32, p. 20 | Awaiting legal review |
+| parking 4 | Outside built-up areas. A is about to stop in a bend where you cannot see far either way. | Drives on and stops where it can be seen from both directions | Decree 85/01, Art. 33, p. 21 | Awaiting legal review |
+| speed 1 | You drive a passenger car in a built-up area. There is no speed sign. | 50 km/h | Decree 85/01, Art. 29, p. 19 | Awaiting legal review |
+| speed 2 | You are in a built-up area with no speed sign. A is a motorcycle. | 40 km/h | Decree 85/01, Art. 29, p. 19 | Awaiting legal review |
+| speed 3 | Outside built-up areas. Ahead is a truck of more than 12,500 kg. | 50 km/h | Decree 85/01, Art. 29, p. 18 | Awaiting legal review |
+| speed 4 | A herder is taking cows across. One of them is getting frightened. | Slow down, keep clear or stop | Decree 85/01, Art. 28, p. 18 | Awaiting legal review |
+| sharing 1 | You walk towards the right of the picture. There is no path or usable verge. | 1: on the left, facing traffic | Decree 85/01, Art. 48, p. 28 | Awaiting legal review |
+| sharing 2 | Teacher T leads pupils in a line. There is no footpath. | On the right-hand side | Decree 85/01, Art. 48, p. 28 | Awaiting legal review |
+| sharing 3 | In a built-up area. K and L ride side by side. A is behind. | Ride one behind the other | Decree 85/01, Art. 53, p. 30 | Awaiting legal review |
+| sharing 4 | It is night. P and Q are walking. Q wears light clothes and carries a lamp. | Q | None: safety advice | Best practice, awaiting instructor review |
+| turning 1 | A wants to turn right at the junction ahead. B is behind it. | At least 50 metres before | Decree 85/01, Art. 44, p. 27 | Awaiting legal review |
+| turning 2 | A two-way road. A wants to turn left. M goes straight on. | 2: close to the centre line | Decree 85/01, Art. 25, p. 17 | Awaiting legal review |
+| turning 3 | A wants to turn right. K, a cyclist, is on its right and goes straight on. | Lets K go by, then turns | Decree 85/01, Art. 25, p. 17 | Awaiting legal review |
+| turning 4 | A wants to turn right. B is coming along the road A will enter. | Keeps right, slows down and turns tightly | Decree 85/01, Art. 25, p. 17 | Awaiting legal review |
+| meeting 1 | Truck P is parked in A’s lane. B is coming the other way. | Slows down and waits until B has passed | Decree 85/01, Art. 20, p. 14 | Awaiting legal review |
+| meeting 2 | The road is too narrow for two vehicles. The sign faces A. B is coming. | Let B go first | Decree 85/01, Art. 114, p. 58 | Awaiting legal review |
+| meeting 3 | A narrow hill road. A goes down, B goes up with a load. Passing is hard. | A, going down | Decree 85/01, Art. 20, p. 15 | Awaiting legal review |
+| meeting 4 | In a built-up area. Bus B is at a stop and signals that it is leaving. | Slows down, stops if needed, and lets the bus out | Decree 85/01, Art. 18, p. 14 | Awaiting legal review |
+| meeting 5 | A narrow road. Small car A and bus B have met; one must go back. | A, the small car | Decree 85/01, Art. 20, p. 15 | Awaiting legal review |
+| emergency 1 | Ambulance S comes from behind with blue lights and siren. | Moves right at once and stops if needed | Decree 85/01, Art. 37, p. 22 | Awaiting legal review |
+| emergency 2 | A has a green light. S, with its siren on, comes from the right on red. | Stops and lets S through | Decree 85/01, Art. 37, p. 22 | Awaiting legal review |
+| emergency 3 | A has broken down where stopping is forbidden. The driver has a warning triangle. | 1: well behind the car, where it is seen early | Decree 85/01, Art. 32, p. 20 | Awaiting legal review |
+| emergency 4 | A has bumped into B. Nobody is hurt. C is coming behind. | Stops and warns others with a triangle or lights | Decree 85/01, Art. 4, p. 6 | Awaiting legal review |
+| hazards2 1 | A village road. Children are leaving school. You drive at 40 km/h. | Notice 3 hazards in time | None: safety advice | Best practice, awaiting instructor review |
+| hazards2 2 | A town in the rain. You follow another car. | Notice 3 hazards in time | None: safety advice | Best practice, awaiting instructor review |
+| hazards2 3 | Night in the countryside with dipped lights. No street lights. | Notice 3 hazards in time | None: safety advice | Best practice, awaiting instructor review |
 
 ### Stopping-distance model
 
@@ -121,12 +156,15 @@ Distance = speed x thinking time + speed² / (2 x braking). Braking: 17.7 ft/s²
 
 Not done: a test on real phones, with real learners, or with a screen reader user.
 
+### Second release, 30 December 2026
+
+Seven scenarios were added (parking, speed, sharing the road, turning, narrow roads, emergencies, more hazards): now 17 scenarios and 66 situations. A teacher can give a learner chosen simulations and see which are done. Every situation is again answered right and wrong by the tests, and each picture was looked at.
+
 ## 8. Known limits and what comes next
 
 - Legal, driving-instructor and Kinyarwanda reviews are still needed before anything can be shown as verified.
 - Sign B,1 (give way) has no clean picture in the app, so no situation uses it.
-- A backup file does not contain simulator progress. Cloud sync does. Changing that touches the server too.
 - If two devices practise at the same time without internet, the newer simulator record replaces the older one.
 - The road in the driver's view is always straight and there is no sound.
 - The assessment has no pass mark: no official source sets one for simulations.
-- Not built yet: switching between driver, motorcyclist and pedestrian in the same scene; parking; emergencies; vehicle checks; blind spots; night walking; an editing screen for scenarios; teacher reports on simulations.
+- Not built yet: switching between driver, motorcyclist and pedestrian in the same scene; vehicle checks; an editing screen for scenarios.

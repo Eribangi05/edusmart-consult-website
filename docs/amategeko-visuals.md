@@ -9,6 +9,13 @@
 | Overtaking (`pass`) | same | drawn for this app | Decree 85/01, Arts. 21 and 22, pages 15 to 17 | **not yet** |
 | Traffic lights (`lights`) | same | drawn for this app | Decree 85/01, Arts. 104 and 105, pages 52 and 53 | **not yet** |
 | White lines (`lines`) | same | drawn for this app | Decree 85/01, Art. 110, pages 54 and 55 | **not yet** |
+| Stopping near a pedestrian crossing (`park`) | same | drawn for this app | Decree 85/01, Art. 33, page 20 | **not yet** |
+| Turning left (`left`) | same | drawn for this app | Decree 85/01, Art. 25, page 17 | **not yet** |
+| Meeting on a narrow hill (`narrow`) | same | drawn for this app | Decree 85/01, Art. 20, page 15 | **not yet** |
+| Main beam at night (`beam`) | same | drawn for this app | Decree 85/01, Art. 43, page 26 | **not yet** |
+| Making way for an ambulance (`siren`) | same | drawn for this app | Decree 85/01, Art. 37, page 22 | **not yet** |
+| The warning triangle (`triangle`) | same | drawn for this app | Decree 85/01, Art. 32, page 20 | **not yet** |
+| Walking along the road (`walk`) | same | drawn for this app | Decree 85/01, Art. 48, page 28 | **not yet** |
 
 ## Photographs
 
