@@ -13,7 +13,7 @@ def save(png, out, kb, size=None):
     print(os.path.basename(out), im.size, os.path.getsize(out) // 1024, 'KB', q, flush=True)
 
 def scene(name, colour=None, skip=(), shadow=True, sun=(.55, .62, 1.)):
-    MATS['paint2']['color'] = (.45, .012, .015) if name == 'moto' else (.80, .81, .82); MATS['paint']['map'] = name + '-ao.webp'
+    MATS['paint2']['color'] = (.010, .055, .36) if name == 'moto' else (.80, .81, .82); MATS['paint']['map'] = name + '-ao.webp'
     gr, sh, piv = pickle.load(open(f'{WORK}/{name}.pkl', 'rb')); reset(); g = world(1.0, 4.2, sun, ground=True, gcol=(.33, .30, .26))
     if shadow: g.is_shadow_catcher = True
     else: g.visible_camera = False

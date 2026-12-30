@@ -41,7 +41,7 @@ def build():
     P.append(stack(F, [(pod(-.03), -.062), (pod(-.010), -.050), (pod(.006), -.020), (pod(.010), .004), (pod(.009), .012), (pod(.005), .015), (pod(.001), .012), (pod(-.002), .001)], ['black', 'black', 'plasticd', 'plasticd', 'plasticd', 'plasticd', 'black'], cap=False, angle=50, dens=1.3))
     for s in (-1, 1): r = C.DR*K; g = F.at(s*C.DU*K, 0); P.append(stack(g, [(circ(r+.0040, 48), .0005), (circ(r+.0036, 48), .0055), (circ(r+.0016, 48), .0072), (circ(r, 48), .0058), (circ(r-.0006, 48), .0008)], ['chrome']*3+['black'], cap=False, dens=1.5))
     # head lamp shell in front, seen from behind
-    P.append(stack(Frame((1.095, 0, .965), (0, 1, 0), (0, 0, 1)), [(circ(.030, 24), -.03), (circ(.062, 24), -.005), (circ(.082, 24), .045), (circ(.088, 24), .085), (circ(.090, 24), .092), (circ(.086, 24), .10)], ['red_']*3+['chrome']*2, cap=False, angle=60))
+    P.append(stack(Frame((1.095, 0, .965), (0, 1, 0), (0, 0, 1)), [(circ(.030, 24), -.03), (circ(.062, 24), -.005), (circ(.082, 24), .045), (circ(.088, 24), .085), (circ(.090, 24), .092), (circ(.086, 24), .10)], ['black']*3+['chrome']*2, cap=False, angle=60))
     for s in (1, -1): P.append(tube([(1.10, s*.085, .955), (1.115, s*.15, .945)], .008, 'black', 4, 8)); P.append(stack(Frame((1.095, s*.165, .945), (0, 1, 0), (0, 0, 1)), [(k(.010), -.028), (k(.022), -.022), (k(.028), -.004), (k(.028), .004)], 'black', angle=60)); P.append(stack(Frame((1.099, s*.165, .945), (0, 1, 0), (0, 0, 1)), [(k(.0275), 0), (k(.026), .010), (k(.016), .024), (k(.004), .029)], 'yellow', angle=60))
     # mirror stems and shells
     mb = ge-d*.178+vec(0, 0, .010); mc = vec(.885, .400, 1.300); P += both([tube([mb-vec(0, 0, .012), mb+vec(.004, .004, .05), mb+vec(.018, .035, .10), mc+vec(.022, -.02, -.045), mc+vec(.018, 0, -.004)], .0052, 'black', 18, 10), stack(Frame(mb-vec(0, 0, .016), (0, -1, 0), (1, 0, 0)), [(circ(.0105, 6), 0), (circ(.0105, 6), .024), (circ(.008, 6), .026)], 'steel')])
@@ -58,7 +58,7 @@ def build():
         t = np.clip((x-.425)/.55, 0, 1); w = .062+.100*np.maximum(np.sin(np.clip(t*1.12+.06, 0, 1)*math.pi), 0)**.6; top = .838+.150*np.sin(np.clip(t*.80+.02, 0, 1)*math.pi/1.55)-.03*sstep(.80, .98, x); ay = np.abs(y)
         a = (np.maximum((ay/w)**2.6+(np.maximum(z-.86, 0)/np.maximum(top-.86, .01))**2.6, 1e-6)**(1/2.6)-1)*np.minimum(w, .10); a = smax(a, np.maximum(.425-x, x-.965), .05); a = smax(a, .74-z, .04)
         kn = sbox((x, ay, z), (.56, .172, .84), (.13, .022, .05), .02); return smax(a, -kn, .02)
-    tank = [sdf_piece(tk, (.40, -.19, .72), (.99, .19, 1.01), .0045, 3000, 'red_')]
+    tank = [sdf_piece(tk, (.40, -.19, .72), (.99, .19, 1.01), .0045, 3000, 'blue_')]
     cap = Frame((.775, 0, .9785), (0, -1, 0), (1, 0, 0)); z = np.linspace(1.1, .9, 401); h = z[np.argmax(tk(np.full(401, .775), np.zeros(401), z) < 0)]; cap = Frame((.775, 0, h), (0, -1, 0), (1, 0, 0))
     tank += [stack(cap, [(circ(.040, 36), -.004), (circ(.040, 36), .003), (circ(.037, 36), .005), (circ(.033, 36), .005), (circ(.033, 36), .012), (circ(.030, 36), .015), (circ(.012, 36), .016)], ['chrome']*5+['steel'], dens=1.4), slab(cap.at(0, .0, .016), .020, .011, .0025, .005, .001, 'black', dens=1.6)]
     sd = [sdf_piece(lambda x, y, z: smax(sbox((x, y, z), (.22, 0, .79), (.25, .115+.0, .045), .035), z-.815-.02*sstep(.35, .1, x), .02), (-.06, -.14, .72), (.50, .14, .86), .006, 700, 'seatside')]

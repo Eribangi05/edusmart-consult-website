@@ -118,7 +118,8 @@
     Object.keys(b || {}).forEach(function (k) {
       var x = out[k], y = b[k]; if (!x) { out[k] = y; return; }
       var z = Object.assign({}, (y.t || 0) > (x.t || 0) ? y : x), p = function (v) { return v && v.best && v.best[1] ? v.best[0] / v.best[1] : -1; }, top = p(x) >= p(y) ? x.best : y.best;
-      if (top) z.best = top; if (x.n || y.n) z.n = Math.max(x.n || 0, y.n || 0); out[k] = z;
+      if (top) z.best = top; if (x.n || y.n) z.n = Math.max(x.n || 0, y.n || 0);
+      if (x.h || y.h) { var seen = {}; z.h = (x.h || []).concat(y.h || []).filter(function (e) { return seen[e[0]] ? false : seen[e[0]] = true; }).sort(function (e, f) { return e[0] - f[0]; }).slice(-12); } out[k] = z;
     });
     return out;
   }
@@ -279,7 +280,8 @@
     if (isObj(p.cards)) { out.cards = {}; Object.keys(p.cards).forEach(function (k) { var c = p.cards[k]; if (/^[\w.-]{1,20}$/.test(k) && Array.isArray(c)) out.cards[k] = [Math.min(5, Math.max(0, num(c[0]))), num(c[1])]; }); }
     if (isObj(p.sims)) { out.sims = {}; Object.keys(p.sims).forEach(function (k) {
       var x = p.sims[k], two = function (v) { return Array.isArray(v) && num(v[1]) > 0 ? [num(v[0]), num(v[1])] : null; }; if (!/^\w{1,30}$/.test(k) || !isObj(x) || !two(x.last)) return;
-      out.sims[k] = { n: num(x.n), t: num(x.t), last: two(x.last), best: two(x.best) || two(x.last), miss: (Array.isArray(x.miss) ? x.miss : []).map(num).slice(0, 30), ok: num(x.ok), all: num(x.all), hf: num(x.hf), ha: num(x.ha) };
+      out.sims[k] = { n: num(x.n), t: num(x.t), last: two(x.last), best: two(x.best) || two(x.last), miss: (Array.isArray(x.miss) ? x.miss : []).map(function (m) { return typeof m === 'string' && /^[a-z][\w.]{0,19}$/i.test(m) ? m : num(m); }).slice(0, 30), ok: num(x.ok), all: num(x.all), hf: num(x.hf), ha: num(x.ha) };
+      if (Array.isArray(x.h)) out.sims[k].h = x.h.filter(function (e) { return Array.isArray(e) && num(e[0]) > 0 && num(e[2]) > 0; }).slice(-12).map(function (e) { return [0, 1, 2, 3, 4].map(function (i) { return num(e[i]); }); });
     }); }
     if (isObj(p.marks)) { out.marks = {}; Object.keys(p.marks).forEach(function (k) { if (/^[\w.-]{1,40}$/.test(k) && num(p.marks[k])) out.marks[k] = p.marks[k]; }); }
     if (isObj(p.assignment) && Array.isArray(p.assignment.cats)) out.assignment = { cats: p.assignment.cats.filter(function (c) { return /^\w{1,30}$/.test(c); }), sims: (Array.isArray(p.assignment.sims) ? p.assignment.sims : []).filter(function (c) { return /^\w{1,30}$/.test(c); }).slice(0, 40), note: str(p.assignment.note), date: num(p.assignment.date), by: str(p.assignment.by, 80) };

@@ -1,6 +1,7 @@
 """The simulated examiner: an invented person in a plain dark blue uniform (no badge, no words), yellow-green vest, beret, clipboard.
+The arms and the head are parts of their own with a joint, so that the simulator can move them.
 Modelled as smooth solids (signed distances) turned into a mesh; pictures baked. x forward, y left, z up. Also renders the small portrait."""
-import bpy, math, sys, numpy as np
+import bpy, bmesh, math, sys, numpy as np
 from mathutils import Vector
 from world_common import *
 V3 = lambda *a: np.array(a, 'f8'); R0 = np.random.default_rng(12)
@@ -40,9 +41,12 @@ def torso(P):
     return d
 def shirt(P):
     d = smax(torso(P) - .006, .955 - P[:, 2], .01); f = waves(P, 3, 26) * .0035 * near(P, (0, 0, 1.0), .16) + waves(P * V3(1, 1, 2.2), 4, 30) * .003
-    for S, E, W in ((SR, ER, WR), (SL, EL, WL)): a = smin(cap(P, S, E, .058, .046), cap(P, E, W, .046, .034), .03); a -= waves(P, 7, 38) * .0055 * (near(P, E, .09) + .45) + waves(P * V3(1, 1, .4), 8, 60) * .002; d = smin(d, a, .035)
     d += f; d = smin(d, smax(cap(P, (-.022, 0, 1.44), (-.012, 0, 1.505), .064, .060, (1.05, 1, 1)), (P[:, 2] - 1.512 + P[:, 0] * .22), .006), .02)      # collar stand
     return smax(d, .872 - P[:, 2], .006)
+def upper(S, E): return lambda P: cap(P, S, E, .060, .047) - waves(P, 7, 38) * .0045 - waves(P * V3(1, 1, .4), 8, 60) * .002
+def fore(E, W):
+    def f(P): d = cap(P, E, W, .0465, .034); e = V3(*W) - V3(*E); e /= np.linalg.norm(e); return smax(d - waves(P, 9, 38) * .004 * (near(P, E, .09) + .35), (P - V3(*W)) @ e - .004, .006)
+    return f
 def rot(ax, deg): a = V3(*ax) / np.linalg.norm(ax); t = math.radians(deg); K = np.array([[0, -a[2], a[1]], [a[2], 0, -a[0]], [-a[1], a[0], 0]]); return np.eye(3) + math.sin(t) * K + (1 - math.cos(t)) * K @ K
 def legs(P):
     d = smax(ell(P, (0, 0, .95), (.120, .166, .125)), P[:, 2] - 1.0, .01)
@@ -62,8 +66,9 @@ def hand(P, W, D, Nn, curl, thumb):
     for i in range(4):
         y = .029 - i * .0195; L = (.036, .041, .038, .030)[i]; a = V3(.095 - abs(i - 1.2) * .004, y, 0); c = curl; b = a + L * V3(math.cos(c), 0, -math.sin(c)); e = b + L * .72 * V3(math.cos(c * 2.1), 0, -math.sin(c * 2.1)); r = .0092 - .0006 * i; d = smin(d, cap(Q, a, b, r, r * .95), .007); d = smin(d, cap(Q, b, e, r * .95, r * .8), .003)
     d = smin(d, cap(Q, (.022, .030, -.004), (.058, .054, -.014), .0135, .0115), .012); return smin(d, cap(Q, (.058, .054, -.014), (.084, .055, -.024), .0112, .009), .004)
-HD = [(WR, (.10, .02, -1), (0, -1, 0), .55, 1), (WL, (.86, -.42, .08), (.05, .1, -1), .16, 1)]
-def hands(P): return np.minimum(hand(P, *HD[0]), hand(P, *HD[1]))
+HD = [(WR, (.10, .02, -1), (0, -1, 0), .20, 1), (WL, (.86, -.42, .08), (.05, .1, -1), .16, 1)]
+def handR(P): return hand(P, *HD[0])
+def handL(P): return hand(P, *HD[1])
 DOWN = .040                                     # the head is modelled a little higher than it sits
 def head(P):
     P = P + V3(0, 0, DOWN); A = np.abs(P[:, 1]); Q = np.c_[P[:, 0], A, P[:, 2]]
@@ -84,12 +89,12 @@ CB = rot((0, 1, 0), -52); CC = (.318, .055, 1.178)
 def clip(P): return np.minimum(box(P, CC, (.150, .110, .0025), .002, CB), np.minimum(box(P, tuple(V3(*CC) + CB @ V3(.128, 0, .006)), (.013, .045, .006), .003, CB), 9))
 def paper(P): return box(P, tuple(V3(*CC) + CB @ V3(-.012, 0, .0042)), (.128, .099, .0012), .0005, CB)
 
-PARTS = dict(legs=(legs, (-.2, -.24, .04), (.2, .24, 1.03), .006, 2300), shirt=(shirt, (-.2, -.36, .84), (.3, .36, 1.54), .005, 3300), vest=(vest, (-.18, -.22, .94), (.2, .22, 1.52), .004, 1700), belt=(belt, (-.16, -.2, .93), (.16, .2, 1.0), .004, 420), shoes=(shoes, (-.12, -.2, -.01), (.24, .2, .2), .005, 700), hands=(hands, (-.06, -.36, .70), (.40, .26, 1.18), .003, 1700), head=(head, (-.13, -.105, 1.39), (.14, .105, 1.79), .0019, 3600), eyes=(eyes, (.05, -.05, 1.625), (.09, .05, 1.663), .0014, 260), beret=(beret, (-.16, -.16, 1.66), (.14, .14, 1.80), .003, 800), clip=(clip, (.17, -.07, 1.0), (.46, .18, 1.36), .004, 160), paper=(paper, (.17, -.07, 1.0), (.46, .18, 1.36), .003, 60))
+PARTS = dict(legs=(legs, (-.2, -.24, .04), (.2, .24, 1.03), .006, 2300), shirt=(shirt, (-.2, -.30, .84), (.2, .30, 1.54), .005, 1900), upperR=(upper(SR, ER), (-.13, -.34, 1.05), (.08, -.10, 1.50), .005, 620), upperL=(upper(SL, EL), (-.12, .10, 1.06), (.08, .34, 1.50), .005, 620), foreR=(fore(ER, WR), (-.12, -.33, .85), (.09, -.19, 1.20), .005, 520), foreL=(fore(EL, WL), (-.09, .11, 1.03), (.26, .33, 1.21), .005, 520), vest=(vest, (-.18, -.22, .94), (.2, .22, 1.52), .004, 1700), belt=(belt, (-.16, -.2, .93), (.16, .2, 1.0), .004, 420), shoes=(shoes, (-.12, -.2, -.01), (.24, .2, .2), .005, 700), handR=(handR, (-.06, -.36, .66), (.16, -.16, .95), .003, 850), handL=(handL, (.13, .0, 1.02), (.42, .26, 1.19), .003, 850), head=(head, (-.13, -.105, 1.39), (.14, .105, 1.79), .0019, 3600), eyes=(eyes, (.05, -.05, 1.625), (.09, .05, 1.663), .0014, 260), beret=(beret, (-.16, -.16, 1.66), (.14, .14, 1.80), .003, 800), clip=(clip, (.17, -.07, 1.0), (.46, .18, 1.36), .004, 160), paper=(paper, (.17, -.07, 1.0), (.46, .18, 1.36), .003, 60))
 NAVY, SKIN = V3(.0125, .019, .044), V3(.155, .068, .036)
 def colour(k, V):
     if k in ('head', 'eyes'): V = V + V3(0, 0, DOWN)
     n = len(V); one = np.ones((n, 1)); g = waves(V, 50, 90)[:, None]
-    if k in ('shirt', 'legs'): c = NAVY * (1 + .10 * g + .12 * waves(V, 51, 12)[:, None]); return c
+    if k in ('shirt', 'legs') or k[:5] in ('upper', 'foreR', 'foreL'): c = NAVY * (1 + .10 * g + .12 * waves(V, 51, 12)[:, None]); return c
     if k == 'vest':
         c = one * V3(.56, .80, .035); z, y = V[:, 2], np.abs(V[:, 1]); s = (np.abs(z - 1.055) < .026) | (np.abs(z - 1.185) < .026) | ((np.abs(y - .108) < .026) & (z > 1.18)); e = (np.abs(z - 1.055) < .034) | (np.abs(z - 1.185) < .034) | ((np.abs(y - .108) < .034) & (z > 1.18)); c[e] = V3(.70, .85, .05); c[s] = V3(.62, .64, .66); return c * (1 + .05 * g)
     if k == 'head':
@@ -99,10 +104,10 @@ def colour(k, V):
         mixc(sm(.0055, .001, cap(Q, (.0865, .0165, 1.7085), (.074, .048, 1.7085), .0026)) * .85, (.012, .008, .006))                     # eyebrows
         hair = sm(.0, .010, z - np.where(x > .02, 1.7520, 1.7520 - (.02 - x) * 1.35)) * (z > 1.60) * (A > .03) ; hair = np.maximum(hair, sm(.006, .0, np.abs(x + .0 - .012) + np.maximum(0, 1.690 - z)) * (A > .06)); near_ear = ell(Q, (-.004, .080, 1.678), (.024, .016, .038)) < 0; hair[near_ear] = 0; mixc(hair * .92, (.010, .008, .007)); mixc(near(Q, (.080, .0325, 1.6845), .017) * .35, (.05, .02, .012)); mixc(near(Q, (.050, .045, 1.660), .02) * .18, (.26, .10, .06)); return c
     if k == 'eyes': Q = np.c_[V[:, 0], np.abs(V[:, 1]), V[:, 2]] - V3(.0705, .0325, 1.6842); r = np.linalg.norm(Q[:, 1:] - V3(0, 0), axis=1); c = one * V3(.36, .31, .28); c[(r < .0063) & (Q[:, 0] > 0)] = V3(.030, .013, .007); c[(r < .0030) & (Q[:, 0] > 0)] = V3(.002, .002, .002); return c
-    if k == 'hands': return SKIN * (1 + .08 * waves(V, 54, 70)[:, None])
+    if k[:4] == 'hand': return SKIN * (1 + .08 * waves(V, 54, 70)[:, None])
     if k == 'clip': return one * V3(.16, .085, .04)
     return one * dict(belt=V3(.012, .011, .010), shoes=V3(.013, .012, .012), beret=V3(.012, .017, .038), paper=V3(.72, .72, .69))[k]
-ROUGH = dict(head=.5, hands=.55, eyes=.08, shoes=.28, belt=.4, vest=.7, clip=.6)
+ROUGH = dict(head=.5, handR=.55, handL=.55, eyes=.08, shoes=.28, belt=.4, vest=.7, clip=.6)
 
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; OBS = {}
 for k, (fn, lo, hi, h, tri) in PARTS.items():
@@ -113,9 +118,9 @@ for k, (fn, lo, hi, h, tri) in PARTS.items():
         for _ in range(3 if k == 'head' else 5): e = np.concatenate([F[:, [i, (i + 1) % 4]] for i in range(4)] + [F[:, [(i + 1) % 4, i]] for i in range(4)]); q = np.zeros_like(V); np.add.at(q, e[:, 0], V[e[:, 1]]); nn = np.bincount(e[:, 0], minlength=len(V))[:, None]; V = V * .45 + q / nn * .55
     me = bpy.data.meshes.new(k); me.from_pydata(V.tolist(), [], F.tolist()); me.update(); a = me.color_attributes.new('c', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[colour(k, V), np.ones(len(V))].astype('f4').ravel()); me.polygons.foreach_set('use_smooth', [len(F) > 6] * len(F)); o = bpy.data.objects.new(k, me); sc.collection.objects.link(o); OBS[k] = (o, tri, len(F)); print(k, len(V), len(F))
 def mat(k, bake=False):
-    q = bpy.data.materials.new(k); q.use_nodes = True; t = q.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new; b = N('ShaderNodeBsdfPrincipled'); o = N('ShaderNodeOutputMaterial'); L(b.outputs[0], o.inputs[0]); a = N('ShaderNodeVertexColor'); a.layer_name = 'c'; L(a.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = ROUGH.get(k, .85); b.inputs['Specular IOR Level'].default_value = .4 if k in ('head', 'hands', 'eyes', 'shoes') else .2
-    if k in ('head', 'hands'): b.inputs['Subsurface Weight'].default_value = .12; b.inputs['Subsurface Radius'].default_value = (.012, .004, .002); b.inputs['Subsurface Scale'].default_value = 1.
-    n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 420 if k in ('head', 'hands') else 900; bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .10 if k in ('head', 'hands') else .22; bp.inputs['Distance'].default_value = .0006; c = N('ShaderNodeTexCoord'); L(c.outputs['Object'], n.inputs['Vector']); L(n.outputs[0], bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return q
+    q = bpy.data.materials.new(k); q.use_nodes = True; t = q.node_tree; t.nodes.clear(); N, L = t.nodes.new, t.links.new; b = N('ShaderNodeBsdfPrincipled'); o = N('ShaderNodeOutputMaterial'); L(b.outputs[0], o.inputs[0]); a = N('ShaderNodeVertexColor'); a.layer_name = 'c'; L(a.outputs[0], b.inputs['Base Color']); b.inputs['Roughness'].default_value = ROUGH.get(k, .85); b.inputs['Specular IOR Level'].default_value = .4 if k in ('head', 'handR', 'handL', 'eyes', 'shoes') else .2
+    if k in ('head', 'handR', 'handL'): b.inputs['Subsurface Weight'].default_value = .12; b.inputs['Subsurface Radius'].default_value = (.012, .004, .002); b.inputs['Subsurface Scale'].default_value = 1.
+    n = N('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 420 if k in ('head', 'handR', 'handL') else 900; bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = .10 if k in ('head', 'handR', 'handL') else .22; bp.inputs['Distance'].default_value = .0006; c = N('ShaderNodeTexCoord'); L(c.outputs['Object'], n.inputs['Vector']); L(n.outputs[0], bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal']); return q
 for k, (o, _, _) in OBS.items(): o.data.materials.append(mat(k))
 Lg = bpy.data.lights.new('s', 'SUN'); Lg.energy = 3.6; Lg.angle = .05; Lg.color = (1, .94, .86); lo = bpy.data.objects.new('s', Lg); lo.rotation_mode = 'QUATERNION'; lo.rotation_quaternion = Vector((.62, .55, .75)).to_track_quat('Z', 'Y'); sc.collection.objects.link(lo)
 w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; bg = next(q for q in w.node_tree.nodes if q.type == 'BACKGROUND'); bg.inputs[0].default_value = (.62, .76, .95, 1); bg.inputs[1].default_value = .85
@@ -126,9 +131,10 @@ if 'look' in sys.argv: shot('ex_face', (1.05, .22, 1.70), (0, 0, 1.655), 95, 560
 im = shot('portrait', (1.45, .26, 1.655), (0, 0, 1.600), 108, 480, 480, True).convert('RGBA'); y, x = np.mgrid[0:480, 0:480] / 479.; b = V3(.80, .89, .97) * (1 - y[..., None]) + V3(.52, .68, .84) * y[..., None]; bgd = Image.fromarray((b * 255).astype('uint8')).convert('RGBA'); bgd.alpha_composite(im); save('examiner-portrait.webp', bgd.convert('RGB').resize((160, 160), Image.LANCZOS), 88)
 
 # ---------- light copy for the simulator: fewer triangles, colour and shade from the fine model baked into one picture
+LIMB = dict(upperR='man_upperR', upperL='man_upperL', foreR='man_foreR', handR='man_foreR', foreL='man_foreL', handL='man_foreL', clip='man_foreL', paper='man_foreL', head='man_head', eyes='man_head', beret='man_head'); JOINT = dict(man_body=(0, 0, 0), man_head=(-.02, 0, 1.47), man_upperR=SR, man_upperL=SL, man_foreR=ER, man_foreL=EL)
 lows = []
 for k, (o, tri, nf) in OBS.items():
-    d = o.copy(); d.data = o.data.copy(); d.name = 'low_' + k; sc.collection.objects.link(d); md = d.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, tri / (nf * 2)); bpy.context.view_layer.objects.active = d; bpy.ops.object.select_all(action='DESELECT'); d.select_set(True); bpy.ops.object.modifier_apply(modifier='d'); lows.append(d)
+    d = o.copy(); d.data = o.data.copy(); d.name = 'low_' + k; sc.collection.objects.link(d); md = d.modifiers.new('d', 'DECIMATE'); md.ratio = min(1, tri / (nf * 2)); bpy.context.view_layer.objects.active = d; bpy.ops.object.select_all(action='DESELECT'); d.select_set(True); bpy.ops.object.modifier_apply(modifier='d'); lows.append(d); d.vertex_groups.new(name=LIMB.get(k, 'man_body')).add(list(range(len(d.data.vertices))), 1, 'ADD')
 bpy.ops.object.select_all(action='DESELECT'); [d.select_set(True) for d in lows]; bpy.context.view_layer.objects.active = lows[0]; bpy.ops.object.join(); low = bpy.context.object; low.name = 'examiner'
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=math.radians(62), island_margin=.003); bpy.ops.object.mode_set(mode='OBJECT')
 # the face gets more of the picture
@@ -143,4 +149,10 @@ bpy.ops.mesh.primitive_plane_add(size=6); fl = bpy.context.object; fl.data.mater
 ao = bk('DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}).mean(2, keepdims=True); ao = np.dstack([blur(ao[..., 0], .8)])[..., None] if ao.ndim == 2 else blur(ao[..., 0], .8)[..., None]
 a = np.clip(col * np.clip(ao * 1.12, .12, 1.05), 0, 1); a8 = Image.fromarray((a ** (1 / 2.2) * 255).astype('uint8')); save('examiner.webp', a8, 80)
 M = bpy.data.materials.new('examiner'); M['kind'] = 'lit'; M['map'] = 'examiner.webp'; M['rough'] = .7; low.data.materials.clear(); low.data.materials.append(M); [low.data.color_attributes.remove(q) for q in list(low.data.color_attributes)]
-bpy.ops.object.select_all(action='DESELECT'); low.hide_render = False; low.select_set(True); bpy.ops.export_scene.gltf(filepath=OUT + '/examiner.glb', export_format='GLB', use_selection=True, export_extras=True, export_yup=True, export_animations=False, export_image_format='NONE'); print('examiner.glb', os.path.getsize(OUT + '/examiner.glb') // 1024, 'KB', len(low.data.polygons))
+# one object for each part, with its origin in the joint and its parent above it
+gn = [g.name for g in low.vertex_groups]; pg = [gn[low.data.vertices[p.vertices[0]].groups[0].group] for p in low.data.polygons]; made = {}
+for nm, J in JOINT.items():
+    q = low.copy(); q.data = low.data.copy(); q.name = nm; sc.collection.objects.link(q); bm = bmesh.new(); bm.from_mesh(q.data); bm.faces.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[f for f in bm.faces if pg[f.index] != nm], context='FACES'); bmesh.ops.translate(bm, verts=bm.verts, vec=[-v for v in J]); bm.to_mesh(q.data); bm.free(); q.vertex_groups.clear(); up = {'man_foreR': 'man_upperR', 'man_foreL': 'man_upperL', 'man_body': None}.get(nm, 'man_body'); q.location = V3(*J) - (V3(*JOINT[up]) if up else 0)
+    if up: q.parent = made[up]
+    made[nm] = q
+bpy.ops.object.select_all(action='DESELECT'); [q.select_set(True) for q in made.values()]; low.hide_render = True; bpy.ops.export_scene.gltf(filepath=OUT + '/examiner.glb', export_format='GLB', use_selection=True, export_extras=True, export_yup=True, export_animations=False, export_image_format='NONE'); print('examiner.glb', os.path.getsize(OUT + '/examiner.glb') // 1024, 'KB', len(low.data.polygons))

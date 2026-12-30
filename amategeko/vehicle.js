@@ -28,11 +28,14 @@
   /* ---------- the vehicle ---------- */
   function make(type, o) {
     var v = VEH[type], s = { type: type, v: 0, w: 0, x: 0, y: 0, h: 0, gear: v.auto ? 'P' : 0, clutch: 0, gas: 0, brake: 0, hand: v.moto ? 0 : 1,
-      on: false, steer: 0, steerT: 0, left: false, right: false, haz: false, belt: !!v.moto, foot: !!v.moto, footT: 0, ev: [], a: 0, odo: 0, easy: false, slip: 0 };
+      on: false, steer: 0, steerT: 0, left: false, right: false, haz: false, belt: !!v.moto, foot: !!v.moto, footT: 0, ev: [], a: 0, odo: 0, easy: false, slip: 0, front: 0, rear: 0, jolt: 0 };
     for (var k in (o || {})) s[k] = o[k];
     if (s.on) s.w = v.idle / RPM;
     return s;
   }
+  /* a motorcycle has two brakes: the lever for the front wheel does more than the pedal for the rear wheel, and both together stop best.
+     s.brake is what they do together: 0 to 1 of the full braking of the vehicle. */
+  function brakes(s, f, r) { s.front = clamp(f, 0, 1); s.rear = clamp(r, 0, 1); s.brake = Math.min(1, s.front * 0.6 + s.rear * 0.45); }
   function bite(c) { var e = clamp((0.72 - c) / 0.45, 0, 1); return e * e * (3 - 2 * e); }
   function ratio(s) { var v = VEH[s.type]; return s.gear === 'R' ? -v.kr / RPM : (v.k[s.gear] || 0) / RPM; }
   function rpm(s) { return s.on ? Math.max(0, s.w * RPM) : 0; }
@@ -105,6 +108,7 @@
     }
     var n = Math.max(1, Math.round(dt * 240)), g = grade ? grade(s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2) : [0, 0];
     for (var i = 0; i < n; i++) sub(s, dt / n, g[0], g[1]);
+    s.jolt = s.jolt > 0.01 ? s.jolt * Math.exp(-dt * 6) : 0;
     if (v.moto) { s.foot = Math.abs(s.v) < 0.35; s.footT = s.foot ? s.footT + dt : 0; }
   }
   /* points of the vehicle on the ground */
@@ -125,14 +129,39 @@
   /* ---------- the run: one course, one vehicle, a list of mistakes ---------- */
   function Run(course, s, o) {
     var r = { c: course, s: s, t: 0, faults: [], notes: [], done: false, m: {}, last: {}, say: null, o: o || {} };
-    r.fault = function (id, gap) { if (r.last[id] != null && r.t - r.last[id] < (gap == null ? 1e9 : gap)) { if (gap != null) r.last[id] = r.t; return; } r.last[id] = r.t; r.faults.push({ id: id, t: r.t }); if (r.o.onFault) r.o.onFault(id); };
+    r.fault = function (id, gap) { if (course.as && course.as[id]) id = course.as[id]; if (r.last[id] != null && r.t - r.last[id] < (gap == null ? 1e9 : gap)) { if (gap != null) r.last[id] = r.t; return; } r.last[id] = r.t; r.faults.push({ id: id, t: r.t }); if (r.o.onFault) r.o.onFault(id); };
     r.note = function (id) { if (r.last[id] == null || r.t - r.last[id] > 6) { r.last[id] = r.t; r.notes.push(id); if (r.o.onNote) r.o.onNote(id); } };
     r.voice = function (id) { r.say = id; r.sayT = r.t; if (r.o.onVoice) r.o.onVoice(id); };
+    if (course.cones) r.cones = course.cones.map(function (p) { return { x: p[0], y: p[1], h: 0, k: 0, v: 0, down: 0 }; });
     if (course.begin) course.begin(r);
     return r;
   }
+  /* What stands on the ground is solid. A wall stops the vehicle (a hard blow is an accident), a kerb stops a slow tyre and
+     throws the vehicle up when it is driven over, a cone falls over and slides away. */
+  var HARD = 1.4;
+  function push(s, k, n) { s.ev.push('hit.' + k); s.jolt = Math.max(s.jolt, clamp(n, 0, 1)); }
+  function contact(r, was, dt) {
+    var s = r.s, c = r.c, i, j, q, k, sp = Math.abs(s.v);
+    function stay() { s.x = was[0]; s.y = was[1]; s.h = was[2]; s.v = 0; s.a = 0; }
+    if (c.solid) { var bd = body(s); for (i = 0; i < c.solid.length; i++) if (hits(bd, c.solid[i])) { stay(); if (sp > 0.15) push(s, 'wall', 0.25 + sp / 3); if (sp >= HARD) { r.fault('c.crash'); r.done = true; return; } r.note('note.wall'); break; } }
+    if (c.kerbs) {
+      var now = tyres(s), t0 = r.ty || now, up = r.up || (r.up = [0, 0, 0, 0]);
+      for (j = 0; j < now.length; j++) for (i = 0; i < c.kerbs.length; i++) for (q = c.kerbs[i], k = 1; k < q.length; k++) if (cross(t0[j], now[j], q[k - 1], q[k])) {
+        r.note('note.kerb');
+        if (!up[j] && sp < 1 && s.gas < 0.35) { stay(); if (sp > 0.2) push(s, 'kerb', 0.2 + sp * 0.3); r.ty = t0; return; }
+        s.v = (s.v < 0 ? -1 : 1) * (up[j] ? sp : Math.max(0.25, Math.sqrt(Math.max(0, sp * sp - 0.5)))); up[j] = up[j] ? 0 : 1; push(s, 'kerb', 0.35 + sp * 0.12);
+      }
+      r.ty = now;
+    }
+    if (r.cones) {
+      var ty = tyres(s); for (i = 0; i < r.cones.length; i++) {
+        q = r.cones[i]; if (q.down) { q.k = Math.min(1, q.k + dt * 3.5); q.x += Math.cos(q.h) * q.v * dt; q.y += Math.sin(q.h) * q.v * dt; q.v = Math.max(0, q.v - 5 * dt); continue; }
+        for (j = 0; j < ty.length; j++) if (hyp(ty[j][0] - q.x, ty[j][1] - q.y) < 0.22) { q.down = 1; q.h = Math.atan2(q.y - ty[j][1], q.x - ty[j][0]) * 0.5 + (s.v < 0 ? s.h + PI : s.h) * 0.5; q.v = 0.4 + sp * 0.9; s.v *= 0.92; push(s, 'cone', 0.25 + sp * 0.08); r.fault('mzig.over', 0); break; }
+      }
+    }
+  }
   function tick(r, dt) {
-    var s = r.s, c = r.c, moto = VEH[s.type].moto;
+    var s = r.s, c = r.c, moto = VEH[s.type].moto, was = [s.x, s.y, s.h];
     if (r.done) return;
     s.ev.length = 0; step(s, dt, c.grade); r.t += dt;
     for (var i = 0; i < s.ev.length; i++) {
@@ -141,9 +170,10 @@
     }
     if (s.on) r.m.dead = null; if (Math.abs(s.v) > 0.3 && s.on) r.m.stalled = 0;
     if (!moto && Math.abs(s.v) > 0.5 && !s.belt) r.fault(c.train ? 't.belt' : 'c.belt');
-    if (!moto && !c.train && c.id !== 'gears') { if (kmh(s) > 20.5) { if (!r.m.over) { r.m.over = 1; r.fault('c.speed', 0); } } else if (kmh(s) < 19) r.m.over = 0; }
+    if (!moto && !c.train && !c.streets && c.id !== 'gears') { if (kmh(s) > 20.5) { if (!r.m.over) { r.m.over = 1; r.fault('c.speed', 0); } } else if (kmh(s) < 19) r.m.over = 0; }
     if (c.lines) { var ty = tyres(s); for (i = 0; i < c.lines.length; i++) { var l = c.lines[i]; if (!l.f) continue; for (var j = 0; j < ty.length; j++) if (near(ty[j], l.p, l.d || 0.1)) { if (l.f.slice(0, 5) === 'note.') r.note(l.f); else r.fault(l.f, 2); break; } } }
-    if (c.walls) { var bd = body(s); for (i = 0; i < c.walls.length; i++) if (hits(bd, c.walls[i].p)) r.fault(c.walls[i].f, 2); }
+    contact(r, was, dt); if (r.done) return;
+    if (moto && s.front > 0.75 && Math.abs(s.steer) > 0.3 && Math.abs(s.v) > 1.5) r.note('note.front');
     if (c.foot && s.footT > 1 && r.m.inside) r.fault(c.foot, 2.5);
     if (c.check) c.check(r, dt);
   }
@@ -190,11 +220,12 @@
         } };
     },
     zigzag: function (cat, v, z) {
-      var S = cl(cat, z.step), H = cl(cat, z.half), walls = [], arrows = [], pts = [], i, x0 = -S * 0.9 - v.wb, y = H * 0.5;
-      for (i = 0; i < 4; i++) { var bot = i % 2 === 0; walls.push({ p: [[i * S, bot ? H : -H], [i * S, bot ? 0.15 : -0.15]], f: 'zigzag.line' }); arrows.push([i * S, bot ? -y : y, 0]); }
+      var S = cl(cat, z.step), H = cl(cat, z.half), half = [], arrows = [], pts = [], i, x0 = -S * 0.9 - v.wb, y = H * 0.5;
+      for (i = 0; i < 4; i++) { var bot = i % 2 === 0; half.push({ p: [[i * S, bot ? H : -H], [i * S, bot ? 0.15 : -0.15]], f: 'zigzag.line' }); arrows.push([i * S, bot ? -y : y, 0]); }
       /* the rear axle keeps to the side of the gap until the back is through */
       for (var x = x0; x <= 4 * S + v.wb; x += 0.4) { var u = (x + v.wb * 0.35) / S, a; if (u < -0.6) a = 0; else if (u < 0) a = -(1 - Math.cos((u + 0.6) / 0.6 * PI)) / 2; else if (u < 3) a = -Math.cos(u * PI); else if (u < 3.6) a = (1 + Math.cos((u - 3) / 0.6 * PI)) / 2; else a = 0; pts.push([x, a * y * 1.04]); }
-      return { start: { x: x0, y: 0, h: 0 }, lines: edges(-S * 0.6, 3.6 * S, H, 'zigzag.line'), walls: walls, arrows: arrows, view: [x0 - 2, -H - 2, 3.6 * S + 4, H + 2], labels: [[S / 2, H + 0.9, S + ' m']],
+      return { start: { x: x0, y: 0, h: 0 }, lines: edges(-S * 0.6, 3.6 * S, H, 'zigzag.line').concat(half),      /* painted, as the booklet draws them */
+        arrows: arrows, view: [x0 - 2, -H - 2, 3.6 * S + 4, H + 2], labels: [[S / 2, H + 0.9, S + ' m']],
         path: [{ p: pts, v: cat === 'B' || cat === 'BA' ? 2.2 : 2.4 }],
         check: function (r) { var f = front(r.s)[0]; if (f > 0 && r.m.in == null) r.m.in = r.t; if (r.m.in != null && r.t - r.m.in > z.secs && r.s.x < 3 * S) r.fault('zigzag.late'); if (r.s.x - v.ro > 3 * S + 0.4) r.done = true; } };
     },
@@ -327,7 +358,7 @@
       for (var x = x0; x <= n + 9; x += 0.25) { var u = x / z.step, a = u < 0.3 ? 0 : u < 1 ? (1 - Math.cos((u - 0.3) / 0.7 * PI)) / 2 : u < 4 ? -Math.cos(u * PI) : u < 4.7 ? -(1 + Math.cos((u - 4) / 0.7 * PI)) / 2 : 0; pts.push([x, a * 0.72]); }
       return { start: { x: x0, y: 0, h: 0 }, lines: edges(0, n, w, 'mzig.line'), cones: cones, arrows: arrows, view: [x0 - 2, -w - 2.5, n + 5, w + 2.5], labels: [[n / 2, w + 0.9, n + ' m']], foot: 'mzig.foot',
         path: [{ p: pts, v: 2.2 }],
-        check: function (r) { var t = tyres(r.s), i, j; r.m.inside = t[1][0] > 0 && t[0][0] < n; for (i = 0; i < cones.length; i++) for (j = 0; j < 2; j++) if (hyp(t[j][0] - cones[i][0], t[j][1]) < 0.22) r.fault('mzig.over', 1.5); if (t[0][0] > n + 1) r.done = true; } };
+        check: function (r) { var t = tyres(r.s); r.m.inside = t[1][0] > 0 && t[0][0] < n; if (t[0][0] > n + 1) r.done = true; } };
     },
     narrow: function (cat, v, z) {
       var n = z.length, w = z.width / 2, x0 = -5;
@@ -424,6 +455,8 @@
   function part(id) { var l = EX.moto.concat(EX.car); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
   function course(id, cat) {
     var v = VEH[OF[cat]], c = PART[id] ? PART[id](cat, v, part(id).size) : TRAIN[id](cat, v);
+    if (c.slope) { var w = c.wall = Math.abs(c.bars[0][1]) + 0.35; c.solid = [[[0, -w], [c.slope.end, -w]], [[0, w], [c.slope.end, w]]]; }
+    c.kerbs = (c.lines || []).filter(function (l) { return l.k === 'kerb'; }).map(function (l) { return l.p; }); if (!c.kerbs.length) c.kerbs = null;
     c.id = id; c.cat = cat; if (!PART[id] && id !== 'hill') c.train = 1; return c;
   }
   /* ready: the engine is running and the belt is on; otherwise the learner prepares the vehicle */
@@ -435,8 +468,8 @@
   }
 
   /* ---------- the instructor's demonstration: it drives the same model with the same pedals ---------- */
-  function Pilot(r) {
-    var c = r.c, v = VEH[r.s.type], P = { i: 0, n: 0, wait: 0, tip: '' }, t = 0, sh = 0, prep = 0, rel = 1;
+  function Pilot(r, rolling) {
+    var c = r.c, v = VEH[r.s.type], P = { i: 0, n: 0, wait: 0, tip: '' }, t = 0, sh = 0, prep = 0, rel = rolling ? 0 : 1; if (rolling) P.go = 2;   /* rolling: taken over while the vehicle moves */
     function near_(p, s) { var b = 1e9, bi = P.n; for (var i = P.n; i < Math.min(p.length, P.n + 25); i++) { var e = hyp(p[i][0] - s.x, p[i][1] - s.y); if (e < b) { b = e; bi = i; } } P.n = bi; }
     function k0() { return Math.abs(ratio(r.s)) || 1e-3; }
     P.step = function (dt) {
@@ -505,9 +538,12 @@
       var er2 = vt - sp; s.gas = clamp(er2 * (v.moto ? 0.25 : 0.5) + (up ? 0.42 : 0.03), 0, 0.9); s.brake = er2 < -0.35 ? clamp(-er2 * 0.22, 0, 0.7) : 0; if (s.brake) s.gas = 0;
       P.tip = s.brake > 0.05 ? 'brake' : 'gas';
     };
+    if (v.moto) { var go = P.step; P.step = function (dt) { go(dt); r.s.front = r.s.rear = r.s.brake; }; }   /* the instructor uses both brakes together */
     return P;
   }
 
-  return { VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody,
+  /* a run on a given course with a given vehicle: the yard joins the stages with it */
+  function begin(c, s, o) { return Run(c, s, o); }
+  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody,
     parts: Object.keys(PART), train: Object.keys(TRAIN) };
 });
