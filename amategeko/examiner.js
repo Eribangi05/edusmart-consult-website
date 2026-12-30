@@ -1,0 +1,44 @@
+/* examiner.js: the sound of the driving academy. The simulated examiner speaks from recordings when there are any (data/voice.json lists
+   them, files in assets/voice/<language>/<id>.mp3), otherwise with a voice of the device in the right language. There is no Kinyarwanda
+   voice on most phones: then a chime plays and the instruction is shown; another language's voice never reads Kinyarwanda.
+   Engine, indicator and other sounds are made here, not downloaded. */
+(function () {
+  'use strict';
+  var KEY = 'amg-academy', O = { voice: 0.9, fx: 0.5, text: true, lang: '', easy: false, low: false }, AC = null, eng = null, LIST = null, buf = {}, src = null, said = null, tok = 0;
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.keys(O).forEach(function (k) { if (typeof sv[k] === typeof O[k]) O[k] = sv[k]; }); } catch (e) { }
+  function keep() { try { localStorage.setItem(KEY, JSON.stringify(O)); } catch (e) { } }
+  function ctx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume().catch(function () { }); return AC; }
+  function voices() { try { return window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { return []; } }
+  function pick(l) { var v = voices().filter(function (x) { return x.lang && x.lang.toLowerCase().slice(0, 2) === l; }); return v.sort(function (a, b) { return rank(b) - rank(a); })[0] || null; function rank(x) { return (x.localService ? 2 : 0) + (/natural|enhanced|premium/i.test(x.name) ? 1 : 0); } }
+  function list() { if (!LIST) LIST = fetch('data/voice.json').then(function (r) { return r.json(); }).catch(function () { LIST = null; return {}; }); return LIST; }
+  function beep(f, d, g, type, at) { var a = ctx(); if (!a || !g) return; var o = a.createOscillator(), n = a.createGain(), t = a.currentTime + (at || 0); o.type = type || 'sine'; o.frequency.value = f; n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(g, t + 0.01); n.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(n); n.connect(a.destination); o.start(t); o.stop(t + d + 0.02); }
+  function noise(d, g, f, q, at) { var a = ctx(); if (!a || !g) return; var n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0); for (var i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = a.createBufferSource(), l = a.createBiquadFilter(), v = a.createGain(); s.buffer = b; l.type = 'bandpass'; l.frequency.value = f; l.Q.value = q || 1; v.gain.value = g; s.connect(l); l.connect(v); v.connect(a.destination); s.start(a.currentTime + (at || 0)); }
+  var FX = {
+    tick: function () { noise(0.03, O.fx * 0.5, 2300, 3); }, tock: function () { noise(0.03, O.fx * 0.4, 1500, 3); }, gear: function () { noise(0.07, O.fx * 0.8, 420, 2); noise(0.05, O.fx * 0.6, 900, 3, 0.06); }, grind: function () { noise(0.4, O.fx * 0.9, 1100, 6); },
+    hand: function () { for (var i = 0; i < 4; i++) noise(0.03, O.fx * 0.6, 1700, 4, i * 0.05); }, start: function () { for (var i = 0; i < 5; i++) noise(0.11, O.fx * 0.7, 260, 1.5, i * 0.1); }, stall: function () { beep(70, 0.35, O.fx * 0.4, 'sawtooth'); noise(0.3, O.fx * 0.5, 200, 1); },
+    belt: function () { noise(0.04, O.fx * 0.9, 2600, 5); }, horn: function () { beep(392, 0.45, O.fx * 0.25, 'sawtooth'); beep(494, 0.45, O.fx * 0.25, 'sawtooth'); }, bad: function () { beep(196, 0.3, O.fx * 0.4, 'triangle'); }, good: function () { beep(660, 0.16, O.fx * 0.35); beep(880, 0.3, O.fx * 0.35, 'sine', 0.13); },
+    chime: function () { beep(784, 0.35, O.voice * 0.3); beep(988, 0.5, O.voice * 0.26, 'sine', 0.16); }, alarm: function () { for (var i = 0; i < 3; i++) beep(1050, 0.12, Math.max(O.voice, O.fx) * 0.45, 'square', i * 0.16); }
+  };
+  /* the engine: two tones and a filter that follow the revolutions */
+  function motor(rpm, gas, moto) {
+    if (!O.fx || !rpm) { if (eng) { eng.g.gain.setTargetAtTime(0, AC.currentTime, 0.08); } return; }
+    var a = ctx(); if (!a) return;
+    if (!eng) { eng = { a: a.createOscillator(), b: a.createOscillator(), f: a.createBiquadFilter(), g: a.createGain() }; eng.a.type = 'sawtooth'; eng.b.type = 'square'; eng.f.type = 'lowpass'; eng.g.gain.value = 0; var h = a.createGain(); h.gain.value = 0.35; eng.a.connect(eng.f); eng.b.connect(h); h.connect(eng.f); eng.f.connect(eng.g); eng.g.connect(a.destination); eng.a.start(); eng.b.start(); }
+    var f = rpm / 60 * (moto ? 1.5 : 2) * 1.5, t = a.currentTime; eng.a.frequency.setTargetAtTime(f, t, 0.04); eng.b.frequency.setTargetAtTime(f / 2 + 1.5, t, 0.04); eng.f.frequency.setTargetAtTime(220 + rpm * 0.12 + gas * 500, t, 0.05); eng.g.gain.setTargetAtTime(O.fx * (0.05 + gas * 0.07), t, 0.06);
+  }
+  function hush() { tok++; if (src) { try { src.stop(); } catch (e) { } src = null; } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+  function duck(on) { if (eng && AC) eng.f.Q.value = on ? 0.2 : 1; }
+  /** Speak one instruction. text: its words in the chosen language. Resolves when it is over, with how it was given. */
+  function say(id, text, lang) {
+    hush(); said = [id, text, lang]; var my = tok; if (!O.voice) return Promise.resolve('off');
+    return list().then(function (L) {
+      if (my !== tok) return 'cut'; var file = L[lang] && L[lang][id], a = ctx();
+      if (file && a) return (buf[file] ? Promise.resolve(buf[file]) : fetch('assets/voice/' + file).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (d) { return new Promise(function (y, n) { a.decodeAudioData(d, y, n); }); }).then(function (b) { return buf[file] = b; })).then(function (b) { if (my !== tok) return 'cut'; return new Promise(function (y) { var g = a.createGain(); g.gain.value = O.voice; src = a.createBufferSource(); src.buffer = b; src.connect(g); g.connect(a.destination); src.onended = function () { duck(0); y('recording'); }; duck(1); src.start(); }); }).catch(function () { return device(); });
+      return device();
+      function device() { var v = pick(lang); if (!v) { FX.chime(); return 'text'; } return new Promise(function (y) { var u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.96; u.pitch = 0.9; u.volume = O.voice; var end = function () { duck(0); y('device'); }; u.onend = end; u.onerror = end; setTimeout(end, 14000); duck(1); speechSynthesis.speak(u); }); }
+    });
+  }
+  function has(lang) { return list().then(function (L) { return L[lang] && Object.keys(L[lang]).length ? 'recording' : pick(lang) ? 'device' : 'text'; }); }
+  window.Examiner = { opt: O, set: function (k, v) { O[k] = v; keep(); if (k === 'voice' && !v) hush(); if (k === 'fx' && !v) motor(0); }, say: say, again: function () { if (said) say(said[0], said[1], said[2]); }, stop: hush, fx: function (n) { if (O.fx || n === 'alarm') FX[n](); }, motor: motor, has: has, wake: ctx,
+    quiet: function () { hush(); if (eng) { try { eng.a.stop(); eng.b.stop(); } catch (e) { } eng = null; } if (AC && AC.state === 'running') AC.suspend().catch(function () { }); } };
+})();

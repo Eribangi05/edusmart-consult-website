@@ -7,7 +7,7 @@
 const I18N = {
   rw: {
     home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
-    markings:"Imirongo n'ibimenyetso", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
+    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
     progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
@@ -63,7 +63,7 @@ const I18N = {
   },
   en: {
     home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
-    markings:"Markings & signals", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
+    markings:"Markings & signals", academy:"Driving academy", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
     progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
@@ -119,7 +119,7 @@ const I18N = {
   },
   fr: {
     home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
-    markings:"Marquages et signaux", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
+    markings:"Marquages et signaux", academy:"École de conduite", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
     progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
@@ -590,7 +590,7 @@ function buildLang(){
 }
 
 const NAV_GROUPS = [
-  { items:[['home','🏠'],['play','🧩'],['sim','🛞'],['search','🔎']] },
+  { items:[['home','🏠'],['play','🧩'],['academy','🚙'],['sim','🛞'],['search','🔎']] },
   { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
   { label:'g_exam', items:[['exam','📝']] },
   { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
@@ -626,7 +626,7 @@ function go(key){
   // Strict exam: block navigating away while an exam is in progress - warn, save, end instead.
   if(EX && !EX.done && key!=='exam'){ confirmLeaveExam(); return; }
   if(key!=='legal') LEG=null;
-  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key); if(window.Play) Play.leave(key);
+  document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key); if(window.Play) Play.leave(key); if(window.Academy) Academy.leave(key);
   openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
   VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
@@ -973,6 +973,7 @@ VIEWS.home = function(){
     <header class="home-hi"><div><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></div><button type="button" class="home-s" ${act('go','search')}><span>🔎</span> ${loc({rw:'Shakisha icyapa, itegeko, ijambo…',en:'Search signs, rules, words…',fr:'Chercher un panneau, une règle…'})}</button></header>
     ${assignmentBanner()}
     ${Play.home()}
+    ${driveCard()}
     <h2 class="section-title">${loc({rw:'Itegure ikizamini',en:'Get ready for the exam',fr:'Préparez l\'examen'})}</h2>
     <section class="now now-pic"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div>
       <div class="now-main">
@@ -1071,17 +1072,20 @@ function signOfDayCard(){
 }
 window.answerSOD=function(i){ if(!SOD_STATE||SOD_STATE.pick!=null) return; SOD_STATE.pick=SOD_STATE.opts[i]; bumpDaily(); saveProgress(); go('home'); };
 
+// The way into the driving academy from the home page.
+function driveCard(){ return `<button type="button" class="link drive-card" ${act('go','academy')}><span class="t-ico">🚙</span><span class="link-t"><b>${loc({rw:'Fata isitiyari: itoze ikizamini cy’i Busanza',en:'Take the wheel: practise the Busanza examination',fr:'Prenez le volant : l’examen de Busanza'})}</b><span>${loc({rw:'Imodoka ya manuweri, iya otomatike na moto. Ni wowe utwara, ijwi rikuyobora.',en:'Manual, automatic and motorcycle. You drive, and a voice guides you.',fr:'Manuelle, automatique et moto. Vous conduisez, une voix vous guide.'})}</span></span></button>`; }
 // Teacher assignment banner (#8): a candidate sees the topics their instructor asked them to drill.
 function assignmentBanner(){
   if(isOwner()) return '';
   const a=sess().assignment, cats=(a&&a.cats)||[], ids=(a&&a.sims)||[];
   if(!cats.length&&!ids.length) return '';
   if(ids.length&&!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
-  const name=id=>Play.title(id)||SimView.title(id), sims=ids.filter(name), left=sims.filter(id=>!simDone(sess(),a,id)).length;
+  if(ids.some(x=>/^_d_/.test(x))&&!Academy.ready()) Academy.load(()=>{ const b=document.getElementById('asgBox'); if(b) b.outerHTML=assignmentBanner(); });
+  const name=id=>Play.title(id)||Academy.title(id)||SimView.title(id), sims=ids.filter(name), left=sims.filter(id=>!simDone(sess(),a,id)).length;
   return `<section class="card asg" id="asgBox"><h2>👩‍🏫 ${loc({rw:'Umwarimu yaguhaye umwitozo',en:'Your instructor set you a drill',fr:'Votre enseignant vous a assigné un exercice'})}</h2>
     ${a.note?`<p>“${esc(a.note)}”</p>`:''}
     ${cats.length?`<div class="asg-r"><span><b>${cats.map(c=>catLabel(c)).join(', ')}</b><small>${t('questions')}</small></span><button class="btn accent sm" ${act('drillWeak',cats)}>▶ ${loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`:''}
-    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(name(id))}</b><small>${Play.title(id)?t('play'):loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${Play.title(id)?act('play','intro',id.slice(3)):act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
+    ${sims.map(id=>{ const ok=simDone(sess(),a,id); return `<div class="asg-r${ok?' is-ok':''}"><span><b>${ok?'✓ ':''}${loc(name(id))}</b><small>${Play.title(id)?t('play'):Academy.title(id)?t('academy'):loc({rw:'Umwitozo wo mu muhanda',en:'Simulation',fr:'Simulation'})}${ok?' · '+loc({rw:'warawukoze',en:'done',fr:'terminé'}):''}</small></span><button class="btn ${ok?'ghost':'accent'} sm" ${Play.title(id)?act('play','intro',id.slice(3)):Academy.title(id)?act('academy','given',id):act('sim','open',id,'guided')}>${ok?'↻ '+loc({rw:'Ongera',en:'Again',fr:'Refaire'}):'▶ '+loc({rw:'Tangira',en:'Start',fr:'Commencer'})}</button></div>`; }).join('')}
     ${sims.length&&!left?`<p class="muted">${loc({rw:'Ibikorwa wahawe byose warabirangije.',en:'You have finished everything you were given.',fr:'Vous avez terminé tout ce qui était demandé.'})}</p>`:''}</section>`;
 }
 // Done means: the whole scenario was finished after the teacher gave it.
@@ -1473,6 +1477,7 @@ ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const f
 window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
 VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>Play.act(...a);   // learning activities: play.js (screens) and plays.js (the activities)
+VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>Academy.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
 // Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.
@@ -1513,7 +1518,7 @@ let PX={zoom:100};
 VIEWS.practical = function(){
   const total=32;
   const pages=Array.from({length:total},(_,i)=>i+1);
-  view().innerHTML=`
+  view().innerHTML=`${driveCard()}
     <div class="doc-toolbar">
       <label class="px-go"><span>${loc({rw:'Urupapuro',en:'Page',fr:'Page'})}</span><select id="pxGo">${pages.map(n=>`<option value="${n}">${n} / ${total}</option>`).join('')}</select></label><span class="muted px-src">${loc({rw:"Ikizamini cy'imikorere (RNP / Busanza)",en:'Practical test (RNP / Busanza)',fr:'Examen pratique (RNP / Busanza)'})}</span>
       <div class="row">
@@ -2023,15 +2028,17 @@ window.candidateDetail=function(phone){
     </div>`;}).join('');
   const given=new Set((p.assignment&&p.assignment.sims)||[]);
   const simRows=(list=SimView.data()||[])=>list.map(x=>{ const r=(p.sims||{})[x.id], ok=given.has(x.id)&&simDone(p,p.assignment,x.id);
-    return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} decisions right`,fr:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
+    return `<label class="asg-s"><input type="checkbox" class="asgSim" value="${x.id}" ${given.has(x.id)?'checked':''}/><span><b>${loc(x.title)}</b><small>${ok?'✓ '+loc({rw:'yawukoze',en:'done',fr:'terminé'})+' · ':''}${r?loc({rw:/^_d_/.test(x.id)?`amanota y’imyitozo ${r.last[0]}/${r.last[1]}`:`ibyemezo bikwiye ${r.last[0]}/${r.last[1]}`,en:`${r.last[0]} of ${r.last[1]} ${/^_d_/.test(x.id)?'points (training)':'decisions right'}`,fr:/^_d_/.test(x.id)?`${r.last[0]} points sur ${r.last[1]} (entraînement)`:`${r.last[0]} bonnes décisions sur ${r.last[1]}`}):loc({rw:'ntarawukora',en:'not tried yet',fr:'pas encore essayée'})}</small></span></label>`; }).join('');
   if(!SimView.data()) SimView.load(()=>{ const b=document.getElementById('asgSims'); if(b){ b.innerHTML=simRows(); b.dataset.ready=1; } });
+  if(!Academy.ready()) Academy.load(()=>{ const b=document.getElementById('asgDrive'); if(b){ b.innerHTML=simRows(Academy.list()); b.dataset.ready=1; } });
   modal(`<div style="max-width:520px">
     <h2 style="margin-bottom:2px">${esc(a.name)}</h2><div class="muted" style="font-size:12px">${esc(a.phone)}</div>
     <div style="margin:14px 0"><b style="font-size:13px">${t('history')}</b><div style="margin-top:6px">${trend}</div></div>
     <div><b style="font-size:13px">${loc({rw:'Aho adahagaze neza',en:'Weak topics',fr:'Points faibles'})}</b>
       <div style="margin-top:10px">${weakRows||`<span class="muted">-</span>`}</div></div>
-    <details class="asg-d" ${[...given].some(id=>!Play.title(id))?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
+    <details class="asg-d" ${[...given].some(id=>!/^_/.test(id))?'open':''}><summary>🛞 ${loc({rw:'Tanga umwitozo wo mu muhanda',en:'Assign a simulation',fr:'Assigner une simulation'})}</summary><div id="asgSims" ${SimView.data()?'data-ready="1"':''}>${simRows()}</div></details>
     <details class="asg-d" ${[...given].some(id=>Play.title(id))?'open':''}><summary>🧩 ${loc({rw:'Tanga igikorwa cyo muri "Kina wige"',en:'Assign an activity',fr:'Assigner une activité'})}</summary><div id="asgPlays">${simRows(Play.shown().map(g=>({id:Play.key(g),title:Play.title(Play.key(g))})))}</div></details>
+    <details class="asg-d" ${[...given].some(id=>/^_d_/.test(id))?'open':''}><summary>🚙 ${loc({rw:'Tanga umwitozo wo gutwara',en:'Assign a driving exercise or test',fr:'Assigner un exercice ou un test de conduite'})}</summary><div id="asgDrive" ${Academy.ready()?'data-ready="1"':''}>${simRows(Academy.list())}</div></details>
     <div class="field" style="margin-top:10px"><label>${loc({rw:'Ubutumwa (si ngombwa)',en:'Note (optional)',fr:'Note (facultatif)'})}</label>
       <input id="asgNote" value="${esc((p.assignment&&p.assignment.note)||'')}" placeholder="${loc({rw:'urugero: witoze ibyapa mbere y\'ejo',en:'e.g. focus on signs before Friday',fr:'ex : réviser les panneaux'})}"/></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
@@ -2045,8 +2052,9 @@ window.assignDrill=function(phone){
   const note=(document.getElementById('asgNote').value||'').trim();
   const p=S.progress[phone]||(S.progress[phone]={qstats:{},history:[]});
   const old=p.assignment||{}, box=document.getElementById('asgSims');
-  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]).filter(x=>!Play.title(x));   // the list may not have loaded: keep what was given
+  const sims=box&&box.dataset.ready?[...box.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]).filter(x=>!/^_/.test(x));   // the list may not have loaded: keep what was given
   sims.push(...[...document.querySelectorAll('#asgPlays .asgSim:checked')].map(c=>c.value));
+  const dv=document.getElementById('asgDrive'); sims.push(...(dv&&dv.dataset.ready?[...dv.querySelectorAll('.asgSim:checked')].map(c=>c.value):(old.sims||[]).filter(x=>/^_d_/.test(x))));
   const any=cats.length||sims.length, same=any&&old.date&&String(cats.slice().sort())===String((old.cats||[]).slice().sort())&&String(sims.slice().sort())===String((old.sims||[]).slice().sort());
   if(any) p.assignment={cats,sims,note,date:same?old.date:Date.now(),by:(S.owner&&S.owner.name)||'Teacher'};   // changing only the note keeps what is already done
   else delete p.assignment;
