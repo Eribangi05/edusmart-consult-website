@@ -15,12 +15,12 @@
   function measure(x1, x2, y, s) { return W('M' + x1 + ' ' + y + 'H' + x2 + 'M' + x1 + ' ' + (y - 6) + 'v12M' + x2 + ' ' + (y - 6) + 'v12', '#ffd24a', 2.5) + tag((x1 + x2) / 2, y, s); }
 
   /* ---------- vehicles from the side, 20 px to a metre, standing on y = 0, facing right ---------- */
-  function wheel(x, r) { return C(x, -r, r, '#12161f') + C(x, -r, r * .5, '#aab3c2') + C(x, -r, r * .16, '#12161f'); }
+  function wheel(x, r) { var s = '', i; for (i = 0; i < 5; i++) s += W('M0 0V' + -r * .5, '#5a6373', r * .14, ' transform="rotate(' + i * 72 + ')"'); return C(x, -r, r, '#12161f') + C(x, -r, r * .62, '#c9d0db') + G(x, -r, s) + C(x, -r, r * .14, '#2b3345'); }
   function rider(x, y, c, helmet) { return '<g transform="translate(' + x + ' ' + y + ')">' + W('M0-2 9 6 7 16', '#2b3345', 5) + D('M-6 1c-1-10 1-17 6-20 6 0 7 5 6 10L4 1z', c) + W('M3-15 11-9 17-10', c, 4.2) + C(5, -23.5, 5, '#6b4026') + (helmet ? D('M-1.5-22c-.5-6 3-8.5 7-8.5 4.5 0 7 3.5 6.5 7.5H5.5l-1 3.5z', helmet) + D('M7-26h5l-.4 3.5H7z', '#22304c') : D('M0-24.5c0-4 3-5.5 5.5-5.5s5 2 4.8 4.5z', '#1b100a')) + '</g>'; }
   var SIDE = {
-    car: function (c) { return D('M-41-8c0-5 1-9 5-10l8-1 9-10c1-1 2-1.5 4-1.5H6c2 0 4 .5 5.5 2l10 9.5 15 2.5c4 1 5 4 5 8v2H-41z', c || '#2f62e6') + D('M-24-19l7-7.5c.6-.7 1.3-1 2.3-1H-6V-19zM-3-27.5H5.5c1.5 0 2.500.4 3.5 1.3L16.5-19H-3z', '#22304c') + W('M-4.5-19v12', 'rgba(11,18,32,.3)', 1) + D('M-41-14h4v4h-4z', '#c8323a') + D('M37-14.5h4l.3 4H37z', '#fff6c9') + wheel(-25, 6.7) + wheel(24, 6.7); },
+    car: function (c) { c = c || '#2f62e6'; return D('M-41-7.5l-.6-6c0-4 2-5.500 6-6l5.600-.7 10-8.300c1.500-1.200 2.700-1.600 4.700-1.600H4.500c2 0 3.700 .5 5.200 1.700l10.300 8.400 14.500 2c4.700.8 6.700 3 6.700 6.500l-.3 4z', c) + D('M-41.600-13.500c0-4 2-5.500 6-6l5.600-.7h50l14.500 2c4 .7 6 2.300 6.600 4.700z', '#fff', ' opacity=".17"') + D('M-41-7.500l-.3-3h82.700l-.3 3z', '#0b1220', ' opacity=".35"') + D('M-25.500-20l7.300-6.200c1-.8 1.700-1 3-1h10V-20zM-3.500-27.200H3.800c1.500 0 2.700 .4 3.800 1.300L15-20H-3.500z', '#1d2a42') + D('M-20-20l5.500-7.200h3L-16.500-20zM1-20l3-7.200 2 .3L3.500-20z', '#fff', ' opacity=".25"') + W('M-4.300-20v11.500M-22-19.500l1 5M12-19.500 10-10', 'rgba(11,18,32,.3)', .7) + W('M-9-16.500h3.500M5-16.500h3.500', 'rgba(11,18,32,.45)', 1.1) + D('M14.500-21.500h3.300v2.300h-3.300z', c) + D('M-41.700-16h3.700v4.500h-3.500z', '#c0232d') + D('M35-16.500l5 1.500.9 3.500H36z', '#fff9dc') + C(-25, -7.4, 8.300, '#0f131b') + C(24, -7.4, 8.300, '#0f131b') + wheel(-25, 6.700) + wheel(24, 6.700); },
     taxi: function () { return SIDE.car('#f4b400') + R(-9, -34, 16, 4.5, INK, 1.5) + '<text x="-1" y="-30.5" font-size="4.3" font-weight="800" fill="#ffd24a" text-anchor="middle">TAXI</text>'; },
-    bus: function (c) { return R(-52, -48, 104, 41, c || '#e8edf4', 6) + R(-52, -22, 104, 5, '#2f62e6') + [-46, -29, -12, 5].map(function (x) { return R(x, -42, 14, 14, '#22304c', 2); }).join('') + D('M24-42h25c2 0 3 1 3 3v19H24z', '#22304c') + R(-52, -16, 4, 5, '#c8323a') + R(48, -15, 4, 5, '#fff6c9') + wheel(-32, 8) + wheel(33, 8); },
+    bus: function (c) { return R(-52, -48, 104, 41, c || '#e8edf4', 6) + R(-52, -22, 104, 5, '#2f62e6') + [-46, -29, -12, 5].map(function (x) { return R(x, -42, 14, 14, '#22304c', 2); }).join('') + D('M24-42h25c2 0 3 1 3 3v19H24z', '#22304c') + R(-52, -48, 104, 5, '#fff', 3, ' opacity=".5"') + R(-52, -13, 104, 6, '#0b1220', 0, ' opacity=".25"') + D('M-42-28l7-14h4l-7 14zM-25-28l7-14h3l-7 14zM-8-28l7-14h3l-7 14zM30-20l8-22h5l-8 22z', '#fff', ' opacity=".2"') + W('M-52-24h104', '#8b94a6', .8) + R(-52, -16, 4, 5, '#c8323a') + R(48, -15, 4, 5, '#fff6c9') + wheel(-32, 8) + wheel(33, 8); },
     truck: function (c, o) { o = o || {}; return R(-70, -20, 132, 7, '#2b3345', 2) + (o.bare ? R(-72, -26, 96, 7, '#8b94a6') : R(-72, -58, 96, 39, c || '#c79b4c', 2) + W('M-52-56v35M-32-56v35M-12-56v35M8-56v35', 'rgba(11,18,32,.18)', 1.5)) + D('M28-14v-32c0-3 1-5 4-5h17c3 0 5 1 6.5 4l7 15c1 2 1.5 4 1.5 6v12z', '#f2f4f8') + D('M42-46h7c2 0 3 .6 4 2.5l5.5 12H42z', '#22304c') + R(-72, -18, 4, 5, '#c8323a') + R(60, -18, 4, 5, '#fff6c9') + wheel(-50, 9.5) + wheel(44, 9.5); },
     heavy: function () { return R(-108, -58, 138, 40, '#1c8a5a', 2) + W('M-88-56v36M-65-56v36M-42-56v36M-19-56v36M4-56v36', 'rgba(255,255,255,.25)', 1.5) + R(-106, -18, 160, 5, '#2b3345') + D('M36-14v-34c0-4 2-6 5-6h14c3 0 5 1 6.5 4l6 15c1 2 1.5 4 1.5 6v15z', '#c8323a') + D('M46-48h8c2 0 3 .6 4 2.5l5 11.5H46z', '#22304c') + R(64, -18, 4, 5, '#fff6c9') + R(-108, -18, 4, 5, '#c8323a') + [-94, -74, 24, 50].map(function (x) { return wheel(x, 9.5); }).join(''); },
     moto: function (c, helmet) { return wheel(-14, 6.5) + wheel(14, 6.5) + W('M-14-6.5-3-9 8-9 12-19', '#2b3345', 3) + D('M-15-15h15c4-3 8-3 11 1l-4 6H-4z', '#c8323a') + W('M9-19l5 12', '#8b94a6', 2.5) + W('M8-20h7', INK, 2.5) + R(13, -18, 4, 4, '#fff6c9', 1) + rider(-6, -16, c || '#f0641e', helmet === 0 ? null : helmet || '#ffd24a'); },
@@ -37,19 +37,25 @@
   }
   function street(town, night) { return backdrop(town, night) + R(0, 174, 400, 10, town ? '#c5ccd6' : '#8fae7d') + R(0, 184, 400, 116, night ? '#1c222d' : ROAD) + W('M0 188H400', '#e9edf3', 1.8) + '<path d="M0 262H400" stroke="#fff" stroke-width="4" stroke-dasharray="34 22"/>'; }
 
+  /* ---------- the road from the driver's seat: drive.js draws it, with your own steering wheel and hood ---------- */
+  function live(id) { return '<span class="pl-live" data-live="' + id + '"></span>'; }
+  P.live = function (box) { box.querySelectorAll('[data-live]').forEach(function (e) { var g = P.get(e.dataset.live); e.classList.add('sm-box'); Sim.mount(e, g.scene(), null, null).seek(g.seek || 0); }); };       // the small pictures of the list
+  var ROADV = ['Umuhanda imbere yawe, urebeye ku ntebe y’umushoferi', 'The road ahead, seen from the driver’s seat', 'La route devant vous, vue du siège du conducteur'];
+  function watch(api, sc, v, what) { if (api.view) api.view.stop(); api.stage.classList.add('sm-box'); api.stage.setAttribute('role', 'img'); api.stage.setAttribute('aria-label', L.apply(null, what || ROADV)); api.view = Sim.mount(api.stage, sc, v || null, null); if (!sc.still) api.view.play(null, null); return api.view; }
+  function drive(o, objects, more) { return Object.assign({ T: 600, calm: 1, drive: Object.assign({ cam: [[0, 0], [600, 0]], env: 'city', seed: 4, t0: 1.2, objects: objects }, o) }, more); }
+  /** After the answer: you drive on, or you stay and the others pass. */
+  function then_(api, sc, go, pass) {
+    var d = Object.assign({}, sc.drive, { t0: api.view.t, objects: sc.drive.objects.concat(!go && pass ? [Object.assign({ id: 'pass', m: [[0, pass.x[0], pass.z], [.5, pass.x[0], pass.z], [3.4, pass.x[1], pass.z]] }, pass.a)] : []) }), z = sc.drive.cam[sc.drive.cam.length - 1][1];
+    if (api.view.still) return; if (go) d.cam = [[0, z], [.4, z], [4.4, z + 26]]; else d.cam = [[0, z], [4, z]]; watch(api, Object.assign({}, sc, { T: go ? 4.4 : 600, drive: d }));
+  }
+
   /* ========== 1. the officer ========== */
   function junction(r) {
-    var night = r.pose === 'lamp', s = R(0, 0, 400, 300, night ? '#0b1428' : '#d9e8f6');
-    s += D('M0 128V60h40V34h44v50h34v44zM282 128V80h36V46h42v32h40v50z', night ? '#141f38' : '#bccfe3') + [10, 24, 52, 66, 94, 296, 328, 344, 372].map(function (x, i) { return R(x, 62 + i % 3 * 18, 7, 9, night ? (i % 2 ? '#f6d77a' : '#22304c') : '#e8f1fa'); }).join('');
-    s += R(0, 126, 400, 174, night ? '#152019' : '#a9c69a') + D('M178 126h44L470 300H-70z', night ? '#1c222d' : ROAD) + R(0, 150, 400, 46, night ? '#1c222d' : ROAD) + D('M0 148h172l-3 3H0zM228 148h172v3H231zM0 196h110l-6 4H0zM290 196h110v4H296z', night ? '#39435a' : '#c5ccd6');
-    s += D('M198.5 128h3l.5 9h-4zM197.5 141h5l.5 7h-6z', '#fff') + (r.inside ? '' : D('M202 226h127l12 9H202z', '#fff')) + D('M196.5 214h7l1 9h-9zM195 242h10l1.5 18h-13z', '#fff');
-    s += G(56, 178, SIDE.car('#e07b00'), .82) + '<g transform="translate(352 172) scale(-.82 .82)">' + SIDE.bus() + '</g>';
-    s += '<g class="pl-pass">' + (r.ans === 'stop' ? G(-60, 192, SIDE.car('#1c8a5a'), .95) : '') + '</g>';
-    var L_ = r.light; if (L_) s += R(338, 96, 5, 112, '#5a6780') + R(327, 52, 27, 66, INK, 7) + C(340.5, 65, 8, L_ === 'r' ? '#ff4a4a' : '#4a1d1f') + C(340.5, 85, 8, '#4a3a12') + C(340.5, 105, 8, L_ === 'g' ? '#2fe07d' : '#153a1c');
-    if (night) s += D('M120 300 180 150h40l60 150z', '#fff3b0', ' opacity=".12"') + C(200, 150, 74, '#fff3b0', ' opacity=".1"');
-    var o = Officer.svg(r.pose, { view: r.view, inner: 1, still: r.still }); s += '<g transform="translate(200 210) scale(' + (r.flip ? -.56 : .56) + ' .56) translate(-100 -292)">' + (r.flip && r.view === 'back' ? o.replace(/<text[\s\S]*?<\/text>/, '') : o) + '</g>';
-    return '<g class="pl-cam">' + s + '</g>' + D('M0 300v-13q200-24 400 0v13z', INK) + (r.inside ? tag(200, 288, L('Wageze mu isangano', 'You are inside the junction', 'Vous êtes dans le carrefour')) : '');
+    var o = [{ id: 'o', k: 'cop', pose: r.pose, view: r.view, flip: r.flip && r.view !== 'back' ? 1 : 0, size: 1.42, x: r.inside ? -.2 : .2, z: r.inside ? 7.4 : 8.5, bright: 1 }]; if (stillness()) o[0].hold = 1;
+    if (r.light) o.push({ id: 'l', k: 'light', on: r.light, x: 4.1, z: 7, size: 1.3 });
+    return drive({ f: 400, cross: r.inside ? [6.5, 5] : [8.5, 3.2], stop: r.inside ? null : 4.4, you: r.inside ? L('Uri mu isangano', 'In the junction', 'Dans le carrefour') : '', objects: o }, o, r.pose === 'lamp' ? { wx: 'night' } : null);
   }
+  function stillness() { return matchMedia('(prefers-reduced-motion: reduce)').matches; }
   var A5 = 'ukuboko kuzamuye, gutegeka abagenzi bose guhagarara keretse abageze mu isangano bagomba guhita bahava', B5 = 'ukuboko cyangwa amaboko atambitse ategeka guhagarara abaturuka mu byerekezo bisanganya icyerekezo cyerekanwa', E5 = "Ibitegekwa n'abakozi babifitiye ububasha birusha agaciro ibindi bimenyetso.";
   var UP = ['Ukuboko kuzamuye gutegeka buri wese guhagarara, aho yaba aturuka hose.', 'A raised arm orders everyone to stop, wherever they come from.', 'Le bras levé ordonne à tous de s’arrêter, d’où qu’ils viennent.'], OUT = ['Amaboko atambitse ahagarika abaturuka mu byerekezo bisanganya icyo amaboko yerekana. Wowe ureba mu gituza cyangwa mu mugongo we: urahagarara.', 'Arms held out stop those who come across the line of the arms. You see the officer’s chest or back: you stop.', 'Les bras tendus arrêtent ceux qui arrivent en travers de la ligne des bras. Vous voyez la poitrine ou le dos : arrêtez-vous.'], PAR = ['Amaboko ye arambuye mu cyerekezo cyawe. Ahagarika abandi; wowe urakomeza witonze.', 'The arms point along your own direction. They stop the others; you go on with care.', 'Les bras sont dans votre direction. Ils arrêtent les autres ; vous continuez prudemment.'];
   var COP = [
@@ -64,13 +70,13 @@
   ];
   P.add({
     id: 'cop', ic: '✋', n: 8, cats: ['ibyapa'], items: COP, title: ['Umupolisi aragutegeka iki?', 'What does the officer order?', 'Que vous ordonne l’agent ?'], goal: ['Ureba umupolisi uri mu isangano: urahagarara cyangwa urakomeza?', 'You face an officer in the junction: stop or go?', 'Face à un agent au carrefour : s’arrêter ou avancer ?'],
-    thumb: function () { return svg(junction({ pose: 'arms_side', view: 'front', still: 1, ans: 'go' })); },
+    thumb: function () { return live('cop'); }, scene: function () { var s = junction({ pose: 'arms_side', view: 'front' }); s.drive.objects[0].hold = 1; return s; },
     make: function (n) { return mix(COP).slice(0, n).map(function (c) { return Object.assign({ flip: c.view !== 'back' && Math.random() < .5 }, c); }); },
     draw: function (r, api) {
-      api.stage.innerHTML = svg(junction(r), ' role="img" aria-label="' + esc(L('Umupolisi uri imbere yawe mu isangano', 'A police officer ahead of you in the junction', 'Un agent devant vous au carrefour')) + '"');
+      var sc = junction(r); watch(api, sc, null, ['Umupolisi uri imbere yawe mu isangano, urebeye ku ntebe y’umushoferi', 'A police officer ahead of you in the junction, seen from the driver’s seat', 'Un agent devant vous au carrefour, vu du siège du conducteur']);
       api.ask.innerHTML = '<b class="pl-q">' + (r.inside ? L('Umaze kwinjira mu isangano. Umupolisi azamuye ukuboko. Ukora iki?', 'You are already in the junction. The officer raises an arm. What do you do?', 'Vous êtes déjà dans le carrefour. L’agent lève le bras. Que faites-vous ?') : L('Ni wowe utwaye imodoka. Ukora iki?', 'You are the driver. What do you do?', 'Vous êtes au volant. Que faites-vous ?')) + '</b>';
       var o = [{ k: 'stop', ic: '✋', x: L('Ndahagarara', 'I stop', 'Je m’arrête') }, { k: 'go', ic: '▲', x: L('Ndakomeza nitonze', 'I go on with care', 'J’avance prudemment') }]; o.forEach(function (x) { x.ok = x.k === r.ans; });
-      P.options(api.ask, o, function (k) { api.stage.firstChild.classList.add(r.ans === 'go' ? 'is-go' : 'is-stop'); api.done(o[k].ok, A(r.say), { ref: r.ref, right: r.ans === 'stop' ? o[0].x : o[1].x, label: (r.inside ? L('Umaze kwinjira mu isangano', 'Already in the junction', 'Déjà dans le carrefour') : r.light ? L('Umupolisi n’itara', 'Officer and light', 'Agent et feu') : r.pose === 'lamp' ? L('Itara ritukura nijoro', 'Red light at night', 'Feu rouge la nuit') : L('Ibimenyetso by’umupolisi', 'The officer’s signals', 'Signes de l’agent')) }); });
+      P.options(api.ask, o, function (k) { then_(api, sc, r.ans === 'go', { x: [22, -22], z: 10, a: { k: 'carside', c: 'green' } }); api.done(o[k].ok, A(r.say), { ref: r.ref, right: r.ans === 'stop' ? o[0].x : o[1].x, label: (r.inside ? L('Umaze kwinjira mu isangano', 'Already in the junction', 'Déjà dans le carrefour') : r.light ? L('Umupolisi n’itara', 'Officer and light', 'Agent et feu') : r.pose === 'lamp' ? L('Itara ritukura nijoro', 'Red light at night', 'Feu rouge la nuit') : L('Ibimenyetso by’umupolisi', 'The officer’s signals', 'Signes de l’agent')) }); });
     }
   });
 
@@ -228,26 +234,23 @@
     ['bike', 'low', ['Ni ku manywa, izuba riva. Utwaye moto mu nzira nyabagendwa.', 'Daytime, bright sun. You ride a motorcycle on the road.', 'De jour, plein soleil. Vous roulez à moto sur la voie publique.'], ['Amatara magufi ya moto na velomoteri acanwa igihe cyose, no ku manywa.', 'Motorcycles and mopeds use dipped beam all the time, by day as well.', 'Motos et cyclomoteurs roulent toujours en feux de croisement, même de jour.'], [43, 26, "Amatara magufi y'amapikipiki na velomoteri"]]
   ].map(function (n) { return { sc: n[0], want: n[1], q: n[2], say: n[3], ref: n[4] }; });
   function nightRoad(r, lamp) {
-    var day = r.sc === 'bike', fog = r.sc === 'fog', lit = r.sc === 'town', far = { pos: 0, low: .52, high: 1, fog: .34 }[lamp], X = 196, s = R(0, 0, 400, 300, day ? '#8ec3f0' : fog ? '#6d7784' : '#070d1d') + (day ? C(330, 40, 20, '#ffe27a') : fog ? '' : C(330, 38, 13, '#e8ecf5') + C(325, 35, 12, '#070d1d'));
-    s += D('M0 130q70-34 150-14t120-12 130 16v30H0z', day ? '#8db583' : fog ? '#5f6975' : '#0d1729') + R(0, 128, 400, 172, day ? '#9cbf86' : fog ? '#59645f' : '#0b141d') + D('M190 128h20L390 300H10z', day ? ROAD : fog ? '#454d59' : lit ? '#3a4352' : '#161c27');
-    if (lit) s += [[120, 128, .5], [66, 160, 1], [280, 128, .5], [334, 160, 1]].map(function (l) { var h = 100 * l[2], d = l[0] < 200 ? 1 : -1; return W('M' + l[0] + ' ' + (l[1] + 8) + 'v-' + h + 'h' + 26 * d * l[2], '#5a6780', 3 * l[2] + 1) + C(l[0] + 26 * d * l[2], l[1] + 10 - h, 6 * l[2], '#ffe9a0') + D('M' + (l[0] + 26 * d * l[2]) + ' ' + (l[1] + 12 - h) + 'l-' + 40 * l[2] + ' ' + (h + 20) + 'h' + 84 * l[2] + 'z', '#ffe9a0', ' opacity=".18"'); }).join('');
-    if (far && !day) { var y = 290 - far * 158, w = lamp === 'fog' ? 150 : 40 + (1 - far) * 90; s += D('M120 300Q' + (200 - w) + ' ' + (y + 40) + ' ' + (200 - w * .55) + ' ' + y + 'h' + w * 1.1 + 'Q' + (200 + w) + ' ' + (y + 40) + ' 280 300z', '#fff3b0', ' opacity="' + (fog && lamp === 'high' ? .5 : .3) + '"'); if (fog && lamp === 'high') s += R(0, 90, 400, 120, '#fff', 0, ' opacity=".35"'); }
-    for (var i = 0; i < 5; i++) { var a = 134 + i * i * 9, b = a + 5 + i * 4, seen = day || fog || lit || 300 - far * 165 < a; s += D('M' + (200 - (a - 128) * .016) + ' ' + a + 'h' + (1 + i) + 'l' + i * .4 + ' ' + (b - a) + 'h-' + (1 + i * 1.5) + 'z', '#fff', ' opacity="' + (seen ? .95 : .12) + '"'); }
-    if (r.sc === 'meet') s += (lamp === 'high' ? C(170, 140, 60, '#fff', ' opacity=".25"') : '') + G(168, 152, R(-15, -20, 30, 18, '#22304c', 4) + C(-9, -9, 4, '#fff6c9') + C(9, -9, 4, '#fff6c9') + C(-9, -9, 11, '#fff6c9', ' opacity=".35"') + C(9, -9, 11, '#fff6c9', ' opacity=".35"'));
-    if (r.sc === 'behind') s += G(222, 196, R(-34, -44, 68, 40, '#8b4a1c', 8) + D('M-26-44l8-20h36l8 20z', '#8b4a1c') + R(-20, -60, 40, 16, lamp === 'high' ? '#fffbe0' : '#22304c', 4) + R(-32, -32, 12, 8, '#ff3b3b', 2) + R(20, -32, 12, 8, '#ff3b3b', 2) + R(-28, -5, 13, 9, '#12161f', 2) + R(15, -5, 13, 9, '#12161f', 2));
-    if (r.sc === 'dark') s += G(286, 168, R(-1.5, 0, 3, 24, '#5a6780') + D('M0-18 16 9h-32z', '#fff', ' stroke="#d92121" stroke-width="5"'), 1).replace('<g ', '<g opacity="' + (lamp === 'high' ? 1 : .14) + '" ');
-    if (r.sc === 'park') s = R(0, 0, 400, 300, '#070d1d') + D('M0 150q70-34 150-14t120-12 130 16v40H0z', '#0d1729') + R(0, 170, 400, 130, '#0b141d') + R(0, 206, 400, 62, '#161c27') + '<path d="M0 260H400" stroke="#fff" stroke-width="3" stroke-dasharray="24 18" opacity=".4"/>' + (far ? D('M278 208L' + (290 + far * 110) + ' 176v60L278 220z', '#fff3b0', ' opacity=".45"') : '') + G(210, 228, SIDE.car('#2f62e6'), 1.7) + C(279, 206, 9, '#ffe9a0', ' opacity=".7"') + C(142, 207, 9, '#ff3b3b', ' opacity=".7"');
-    if (fog) s += R(0, 60, 400, 150, '#c5ccd6', 0, ' opacity=".5"');
-    if (r.sc !== 'park') s += day ? D('M120 300c10-26 40-36 80-36s70 10 80 36z', '#22304c') + W('M92 292 150 268M308 292 250 268', INK, 9) + C(200, 286, 20, '#0b1220') + C(200, 286, 15, '#1d2740') + (lamp === 'low' ? T(200, 291, '≣◗', 13).replace(INK, '#2fe07d') : '') : D('M0 300v-13q200-24 400 0v13z', INK);
-    return s;
+    var k = r.sc, high = lamp === 'high', o = { lamp: lamp, env: k === 'town' ? 'city' : 'rural', street: k === 'town' ? 1 : 0, seed: 9 }, list = [], run = [[0, 0], [600, 6000]];
+    if (k === 'meet') list = [{ id: 'c', k: 'car', c: 'grey', front: 1, beam: high ? 'long' : '', x: -1.75, z: 26 }];
+    if (k === 'behind') { list = [{ id: 'c', k: 'car', c: 'orange', m: [[0, 1.75, 17], [600, 1.75, 6017]], dazzled: high ? 1 : 0 }]; o.cam = run; }
+    if (k === 'dark') list = [{ id: 's', k: 'sign', code: 'SIGN_A_1b', x: 4.7, z: 58 }, { id: 'p', k: 'ped', c: 'white', x: 4.3, z: 72, still: 1 }];
+    if (k === 'town') { list = [{ id: 'c', k: 'car', c: 'blue', m: [[0, 1.75, 40], [600, 1.75, 6040]] }]; o.cam = run; }
+    if (k === 'bike') { o.moto = 1; o.cam = run; o.seed = 3; }
+    if (k === 'fog') list = [{ id: 'c', k: 'truck', m: [[0, 1.75, 26], [600, 1.75, 26]], c: 'grey' }];
+    return drive(o, list, { wx: k === 'bike' ? '' : k === 'fog' ? 'fog' : 'night' });
   }
+  function parkedCar(lamp) { var far = { pos: 0, low: .52, high: 1, fog: .34 }[lamp]; return svg(R(0, 0, 400, 300, '#070d1d') + D('M0 150q70-34 150-14t120-12 130 16v40H0z', '#0d1729') + R(0, 170, 400, 130, '#0b141d') + R(0, 206, 400, 62, '#161c27') + '<path d="M0 260H400" stroke="#fff" stroke-width="3" stroke-dasharray="24 18" opacity=".4"/>' + (far ? D('M278 208L' + (290 + far * 110) + ' 176v60L278 220z', '#fff3b0', ' opacity=".45"') : '') + G(210, 228, SIDE.car('#2f62e6'), 1.7) + C(279, 206, 9, '#ffe9a0', ' opacity=".7"') + C(142, 207, 9, '#ff3b3b', ' opacity=".7"')); }
   P.add({
     id: 'night', ic: '🌙', n: 7, cats: ['amatara'], items: NIGHT, title: ['Cana amatara akwiye', 'Choose the right lights', 'Choisissez les bons feux'], goal: ['Gerageza amatara, urebe icyo ahindura mu muhanda, hanyuma uhitemo.', 'Try the lights, see what changes on the road, then decide.', 'Essayez les feux, voyez l’effet sur la route, puis choisissez.'],
-    thumb: function () { return svg(nightRoad({ sc: 'meet' }, 'low')); }, make: function (n) { return mix(NIGHT).slice(0, n); },
+    thumb: function () { return live('night'); }, scene: function () { return nightRoad({ sc: 'behind' }, 'low'); }, make: function (n) { return mix(NIGHT).slice(0, n); },
     draw: function (r, api) {
       var on = r.want === 'pos' ? 'low' : 'pos', ks = Object.keys(STALK), over = false;
       api.ask.innerHTML = '<b class="pl-q">' + A(r.q) + '</b><div class="pl-stalk" role="group" aria-label="' + L('Amatara', 'Lights', 'Feux') + '">' + ks.map(function (k) { return '<button type="button" class="chip" data-k="' + k + '">' + A(STALK[k]) + '</button>'; }).join('') + '</div><button type="button" class="btn wide" id="plOk">✓ ' + L('Aya ni yo akwiye', 'These are the right ones', 'Ce sont les bons') + '</button>';
-      var bs = api.ask.querySelectorAll('.chip'), paint = function () { api.stage.innerHTML = svg(nightRoad(r, on), ' role="img" aria-label="' + esc(A(STALK[on])) + '"'); bs.forEach(function (b) { var y = b.dataset.k === on; b.classList.toggle('active', y); b.setAttribute('aria-pressed', y); }); }; paint();
+      var bs = api.ask.querySelectorAll('.chip'), paint = function () { if (r.sc === 'park') api.stage.innerHTML = parkedCar(on); else { var sc = nightRoad(r, on); sc.drive.t0 = 0; watch(api, sc); } api.stage.setAttribute('role', 'img'); api.stage.setAttribute('aria-label', A(r.q) + ' ' + A(STALK[on])); bs.forEach(function (b) { var y = b.dataset.k === on; b.classList.toggle('active', y); b.setAttribute('aria-pressed', y); }); }; paint();
       bs.forEach(function (b) { b.onclick = function () { if (over) return; on = b.dataset.k; paint(); }; });
       document.getElementById('plOk').onclick = function () { var ok = on === r.want; this.hidden = true; on = r.want; paint(); over = true; api.done(ok, A(r.say), { ref: r.ref, label: A(r.q), right: A(STALK[r.want]) }); };
     }
@@ -358,7 +361,7 @@
   function others(s, list, n) { var fam = list.filter(function (x) { return x !== s && x.family === s.family && brief(x) !== brief(s); }), rest = list.filter(function (x) { return x !== s && x.family !== s.family && brief(x) !== brief(s); }), out = [], seen = {}; mix(fam).concat(mix(rest)).forEach(function (x) { var b = brief(x); if (out.length < n && !seen[b]) { seen[b] = 1; out.push(x); } }); return out; }
   P.add({
     id: 'signs', ic: '🚸', pics: known, n: 8, cats: ['ibyapa'], title: ['Icyapa kiri imbere', 'Sign ahead', 'Panneau en vue'], goal: ['Uratwaye. Menya icyapa kikiri kure, uhitemo icyo kivuga.', 'You are driving. Recognise the sign while it is still far.', 'Vous conduisez. Reconnaissez le panneau de loin.'],
-    thumb: function () { return svg(backdrop(0) + R(0, 174, 400, 126, '#9cbf86') + D('M190 174h20l190 126H0z', ROAD) + D('M199 180h3l1 14h-5zM197 208h6l2 22h-10zM194 250h12l3 40h-18z', '#fff') + R(312, 120, 6, 130, '#8b94a6') + '<image href="assets/signs/images/SIGN_A_1b.png" x="262" y="52" width="106" height="94"/>' + D('M0 300v-13q200-24 400 0v13z', INK)); },
+    thumb: function () { return live('signs'); }, scene: function () { return { T: 7, drive: { cam: [[0, 0], [7, 0]], env: 'rural', seed: 3, objects: [{ id: 's', k: 'sign', x: 4.7, z: 13, code: 'SIGN_A_1b' }] } }; },
     make: function (n) { var l = known(); return mix(l).slice(0, n).map(function (s) { return { s: s, o: mix([s].concat(others(s, l, 3))) }; }); },
     draw: function (r, api) {
       api.stage.classList.add('sm-box'); var town = Math.random() < .5, p = Sim.mount(api.stage, { T: 7, drive: { cam: [[0, 0], [3, 34], [5, 48], [7, 54]], env: town ? 'city' : 'rural', seed: Math.floor(Math.random() * 90), objects: [{ id: 's', k: 'sign', x: 4.7, z: 62, code: r.s.assetId }] } }, null, null); p.play(null, null);
@@ -418,16 +421,11 @@
   }
 
   /* ========== 12. traffic lights ========== */
-  function lamp3(x, y, k, on) { return G(x, y, Lights.head(on.replace('!', ''), { flash: on.indexOf('!') >= 0, small: 1 }), k * .66); }
   function lightRoad(r) {
-    var s = R(0, 0, 400, 300, '#d9e8f6') + D('M0 128V60h40V34h44v50h34v44zM250 128V84h30V52h42v32h78v44z', '#bccfe3') + R(0, 126, 400, 174, '#a9c69a') + D('M178 126h44L470 300H-70z', ROAD) + R(0, 150, 400, 40, ROAD) + D('M0 148h174l-3 3H0zM226 148h174v3H229zM0 190h114l-6 4H0zM286 190h114v4H292z', '#c5ccd6') + D('M198.5 128h3l.5 9h-4zM197.5 141h5l.5 7h-6z', '#fff');
-    var y = r.near ? 268 : 214; s += D('M202 ' + y + 'h' + (y - 100) + 'l12 ' + (r.near ? 14 : 9) + 'H202z', '#fff') + (r.near ? D('M196.500 210h7l2 26h-11z', '#fff') : D('M195 240h10l1.500 20h-13z', '#fff'));
-    if (r.right) s += '<g transform="translate(318 176) scale(-.9 .9)">' + SIDE.car('#e07b00') + '</g>';
-    s += R(305, 60, 6, 176, '#5a6780') + lamp3(308, 78, 1, r.on);
-    if (r.arrow) s += R(332, 90, 34, 34, INK, 8) + W('M341 107h16m-6-6 6 6-6 6', '#2fe07d', 4);
-    if (r.walk) s += R(100, 128, 4, 96, '#5a6780') + G(102, 118, Lights.head('r', { walk: 1, small: 1 }), .5);
-    if (r.go === 'right') s += D('M292 262q44-4 58-30l-12-3 24-18 8 28-10-4q-18 40-66 40z', '#ffd24a', ' stroke="#131b2b" stroke-width="2"'); if (r.go === 'ahead') s += D('M268 268v-40h-11l18-24 18 24h-11v40z', '#ffd24a', ' stroke="#131b2b" stroke-width="2"');
-    return '<g class="pl-cam">' + s + '</g>' + D('M0 300v-13q200-24 400 0v13z', INK);
+    var far = r.on === 'y' && r.ans === 'stop' ? 4 : 0, near = r.near ? -.9 : 0, k = far || near, o = [{ id: 'l', k: 'light', on: r.on, arrow: r.arrow, size: 1.3, x: far ? 4.4 : 4, z: 7.4 + k }];
+    if (r.walk) o.push({ id: 'w', k: 'light', walk: 1, on: 'r', size: 1.1, x: -.9, z: 8.6 }, { id: 'p', k: 'ped', c: 'red', still: 1, x: -1.7, z: 8.8 });
+    if (r.right) o.push({ id: 'c', k: 'carside', c: 'orange', x: 6.6, z: 10.6 }); if (stillness()) o[0].lit = 1;
+    return drive({ f: 400, cross: [9.4 + k, 3.2], stop: r.near ? 3.85 : 5.2 + k, sig: r.go === 'right' ? 'R' : '', seed: 9, you: r.go === 'right' ? L('Iburyo →', 'Right →', 'À droite →') : r.go === 'ahead' ? L('Imbere ↑', 'Ahead ↑', 'Tout droit ↑') : '' }, o);
   }
   var RY = "itara ry'umuhondo: birabujijwe gutambuka umurongo wo guhagarara umwanya muto", ARR = "uturangacyerekezo tuvuga uburenganzira bwo gukomeza urugendo gusa mu byerekezo byerekanwa n'utwo turangacyerekezo";
   var ME = ['Ni wowe utwaye imodoka. Ukora iki?', 'You are the driver. What do you do?', 'Vous êtes au volant. Que faites-vous ?'], NEXT = ['Hagiye gukurikiraho irihe bara?', 'Which colour comes next?', 'Quelle couleur vient ensuite ?'];
@@ -448,32 +446,23 @@
   function dot(c) { return '<svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="' + c + '"/></svg>'; }
   P.add({
     id: 'lights', ic: '🚦', n: 8, cats: ['ibyapa'], items: LIGHTS, title: ['Amatara yo mu muhanda', 'Traffic lights', 'Feux de circulation'], goal: ['Umutuku, umuhondo, icyatsi, akarangacyerekezo: urahagarara cyangwa urakomeza?', 'Red, yellow, green, an arrow: stop or go?', 'Rouge, jaune, vert, une flèche : s’arrêter ou passer ?'],
-    thumb: function () { return svg(lightRoad({ on: 'r', arrow: 1 })); }, make: function (n) { return mix(LIGHTS).slice(0, n); },
+    thumb: function () { return live('lights'); }, scene: function () { return lightRoad({ on: 'r', arrow: 1 }); }, make: function (n) { return mix(LIGHTS).slice(0, n); },
     draw: function (r, api) {
-      api.stage.innerHTML = svg(lightRoad(r), ' role="img" aria-label="' + esc(L('Isangano rifite amatara', 'A junction with traffic lights', 'Un carrefour à feux')) + '"'); api.ask.innerHTML = '<b class="pl-q">' + A(r.q) + '</b>';
+      var sc = lightRoad(r); watch(api, sc, null, ['Isangano rifite amatara, urebeye ku ntebe y’umushoferi', 'A junction with traffic lights, seen from the driver’s seat', 'Un carrefour à feux, vu du siège du conducteur']); api.ask.innerHTML = '<b class="pl-q">' + A(r.q) + '</b>';
       var o = r.next ? mix([{ k: 'r', ic: dot('#e5383b'), x: L('Umutuku', 'Red', 'Rouge') }, { k: 'y', ic: dot('#ffc21a'), x: L('Umuhondo', 'Yellow', 'Jaune') }, { k: 'g', ic: dot('#1fae62'), x: L('Icyatsi', 'Green', 'Vert') }].filter(function (x) { return x.k !== r.on; })) : [{ k: 'stop', ic: '✋', x: L('Ndahagarara', 'I stop', 'Je m’arrête') }, { k: 'go', ic: '▲', x: L('Ndakomeza nitonze', 'I go on with care', 'J’avance prudemment') }];
       o.forEach(function (x) { x.ok = x.k === (r.next || r.ans); });
-      P.options(api.ask, o, function (k) { if (r.next) api.stage.innerHTML = svg(lightRoad({ on: r.next })); else if (r.ans === 'go') api.stage.firstChild.classList.add('is-go'); api.done(o[k].ok, A(r.say), { ref: r.ref, label: A(r.q === ME || r.q === NEXT ? ['Amatara yo mu muhanda', 'Traffic lights', 'Feux de circulation'] : r.q), right: o.find(function (x) { return x.ok; }).x }); });
+      P.options(api.ask, o, function (k) { if (r.next) watch(api, lightRoad({ on: r.next })); else then_(api, sc, r.ans === 'go' && r.go !== 'right', r.ans === 'go' ? null : { x: [r.right ? 6.6 : 22, -22], z: 10.6 + (r.on === 'y' ? 6 : 0), a: { k: 'carside', c: r.right ? 'orange' : 'green' } }); api.done(o[k].ok, A(r.say), { ref: r.ref, label: A(r.q === ME || r.q === NEXT ? ['Amatara yo mu muhanda', 'Traffic lights', 'Feux de circulation'] : r.q), right: o.find(function (x) { return x.ok; }).x }); });
     }
   });
 
   /* ========== 13. what the lines on the road say ========== */
-  /* a line painted along the road, seen from the driver's seat: x at the bottom of the picture and at the horizon */
-  function along(x0, w0, c, dash) { var P_ = function (y) { var f = (y - 118) / 182; return [200 + (x0 - 200) * f, w0 * f]; }, s = '', y = 126, f; while (y < 300) { f = (y - 118) / 182; var len = dash ? Math.max(1.2, dash * f) : 300, e = Math.min(300, y + len), a = P_(y), b = P_(e); s += D('M' + (a[0] - a[1] / 2).toFixed(1) + ' ' + y.toFixed(1) + 'h' + a[1].toFixed(1) + 'L' + (b[0] + b[1] / 2).toFixed(1) + ' ' + e.toFixed(1) + 'h-' + b[1].toFixed(1) + 'z', c); y = e + len * (dash < 20 ? .55 : 1.1); } return s; }
-  function across(y, h, c, from_, to) { var X = function (x, yy) { return 200 + (x - 200) * (yy - 118) / 182; }; return D('M' + X(from_, y) + ' ' + y + 'H' + X(to, y) + 'L' + X(to, y + h) + ' ' + (y + h) + 'H' + X(from_, y + h) + 'z', c); }
   function lineRoad(k) {
-    var W_ = '#fff', s = R(0, 0, 400, 300, '#d9e8f6') + D('M0 122q70-40 150-16t120-12 130 18v20H0z', '#8db583') + R(0, 118, 400, 182, '#a9c69a') + D('M198 118h4L520 300H-120z', ROAD), i;
-    s += along(-110, 9, W_) + (k === 'yellow' ? along(478, 16, '#ffc21a', 44) : along(510, 9, W_));
-    if (k === 'solid') s += along(200, 12, W_); if (k === 'dash' || k === 'cruise') s += along(200, 12, W_, 46); if (k === 'short') s += along(200, 12, W_, 14);
-    if (k === 'mineSolid') s += along(188, 9, W_, 40) + along(214, 9, W_); if (k === 'mineDash') s += along(188, 9, W_) + along(214, 9, W_, 40);
-    if (['stop', 'give', 'zebra', 'bike', 'yellow', 'arrow'].indexOf(k) >= 0) s += along(200, 10, W_, 46);
-    if (k === 'stop') s += R(0, 142, 400, 26, ROAD) + across(204, 15, W_, 206, 505) + G(352, 150, R(-2, 0, 4, 62, '#5a6780') + '<image href="assets/signs/images/SIGN_B_2a.png" x="-24" y="-46" width="48" height="48"/>');
-    if (k === 'give') { s += R(0, 142, 400, 26, ROAD); for (i = 0; i < 6; i++) { var a = 218 + i * 48; s += D('M' + (200 + (a - 200) * .52) + ' 226h18l-10-20z', W_); } }
-    if (k === 'zebra') { s += across(188, 44, ROAD, -110, 510); for (i = 0; i < 10; i++) s += across(190, 40, W_, -96 + i * 62, -66 + i * 62); }
-    if (k === 'bike') { s += across(184, 52, ROAD, -110, 510); for (i = 0; i < 12; i++) s += across(186, 8, W_, -100 + i * 52, -74 + i * 52) + across(222, 11, W_, -100 + i * 52, -74 + i * 52); }
-    if (k === 'arrow') s += D('M276 262l-7-26q-2-10 12-10h12l-1-8 25 13-20 13-1-8h-8q-6 0-5 4l6 22z', W_);
-    if (['solid', 'dash', 'mineSolid', 'mineDash'].indexOf(k) >= 0) s += G(248, 196, '<ellipse cy="2" rx="34" ry="4" fill="#0b1220" opacity=".3"/>' + R(-30, -34, 15, 36, '#12161f', 4) + R(15, -34, 15, 36, '#12161f', 4) + R(-15, -44, 30, 32, '#c8323a', 4) + R(-19, -76, 38, 5, INK, 2) + W('M-16-72v30M16-72v30', INK, 3) + D('M-10-44c0-14 2-19 10-19s10 5 10 19z', '#2f62e6') + C(0, -66, 6, '#4a2c1a') + D('M-7 -6 7-6 0-18z', '#ff8a1f'));
-    return s + D('M0 300v-13q200-24 400 0v13z', INK);
+    var pass = ['solid', 'dash', 'mineSolid', 'mineDash'].indexOf(k) >= 0, run = [[0, 0], [600, 3600]], o = { env: 'rural', seed: 14 }, list = [];
+    if (pass || k === 'cruise' || k === 'short' || k === 'yellow') o.cam = run; else { o.cam = [[0, 0], [3, 12], [600, 12]]; o.cross = [k === 'zebra' || k === 'bike' ? 70 : 27, 3.4]; }
+    if (pass || k === 'short') { o.centre = k; } if (k === 'cruise') o.centre = 'dash'; if (pass) list.push({ id: 't', k: 'tractor', m: [[0, 1.75, 13], [600, 1.75, 3613]] });
+    if (k === 'yellow') { o.edge = 'yellow'; o.env = 'city'; } if (k === 'zebra') { o.zebra = 19; o.env = 'city'; } if (k === 'bike') o.bike = 17; if (k === 'give') o.give = 17.6; if (k === 'arrow') { o.arrow = 16.6; o.stop = 22.4; }
+    if (k === 'stop') { o.stop = 18; list.push({ id: 's', k: 'sign', code: 'SIGN_B_2a', x: 4.5, z: 19.5 }); }
+    return drive(o, list);
   }
   var YES = ['Yego, ndashobora kuwurenga', 'Yes, I may cross it', 'Oui, je peux la franchir'], NO = ['Oya, birabujijwe', 'No, it is forbidden', 'Non, c’est interdit'], OVER = ['Imbere hari imashini igenda buhoro kandi hakurya nta wuza. Warenga umurongo wo hagati ukayinyuraho?', 'A slow tractor is ahead and nobody is coming. May you cross the centre line to overtake it?', 'Un tracteur lent est devant et personne n’arrive. Pouvez-vous franchir la ligne centrale pour le dépasser ?'], WHAT = ['Iki kimenyetso cyo mu muhanda kivuga iki?', 'What does this road marking mean?', 'Que signifie ce marquage ?'], NEARER = 'umuyobozi agomba kwita gusa ku murongo urushijeho kumwegera';
   var MARKS = [
@@ -492,9 +481,9 @@
   ].map(function (m) { return { k: m[0], q: m[1], o: m[2], r: m[3], say: m[4], ref: m[5] }; });
   P.add({
     id: 'lines', ic: '🛣', n: 8, cats: ['imirongo'], items: MARKS, title: ['Imirongo yo mu muhanda', 'Lines on the road', 'Les lignes de la route'], goal: ['Umurongo uri imbere yawe urakwemerera iki?', 'What does the line in front of you allow?', 'Que vous permet la ligne devant vous ?'],
-    thumb: function () { return svg(lineRoad('mineDash')); }, make: function (n) { return mix(MARKS).slice(0, n); },
+    thumb: function () { return live('lines'); }, scene: function () { return lineRoad('mineDash'); }, make: function (n) { return mix(MARKS).slice(0, n); },
     draw: function (r, api) {
-      api.stage.innerHTML = svg(lineRoad(r.k), ' role="img" aria-label="' + esc(L('Umuhanda n’imirongo yawo, urebeye mu modoka', 'The road and its markings from the driver’s seat', 'La route et ses marquages vus du siège du conducteur')) + '"'); api.ask.innerHTML = '<b class="pl-q">' + A(r.q) + '</b>';
+      var sc = lineRoad(r.k); watch(api, sc); if (sc.drive.cam.length > 2 && stillness()) api.view.seek(3); api.ask.innerHTML = '<b class="pl-q">' + A(r.q) + '</b>';
       var o = r.o.map(function (x, i) { return { x: A(x), ok: i === r.r }; }); if (o.length > 2) o = mix(o); else { o[0].ic = '✓'; o[1].ic = '✕'; }
       P.options(api.ask, o, function (k) { api.done(o[k].ok, A(r.say), { ref: r.ref, label: A(r.q), right: A(r.o[r.r]) }); });
     }

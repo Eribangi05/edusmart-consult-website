@@ -383,7 +383,7 @@ test('learning activities: without internet the sign activities use only picture
   const { c, p } = await signedUp({ serviceWorkers: 'allow' }); await go(p, 'play');
   await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); 
   await c.setOffline(true); await p.evaluate(() => Play.act('open', 'pairs')); await p.waitForSelector('.toast, #toast'); assert.equal(await p.evaluate(() => Play.session()), null, 'no round with missing pictures');
-  await p.evaluate(() => Play.act('open', 'lines')); assert.equal(await p.locator('.pl-stage svg').count(), 1, 'drawn activities still work');
+  await p.evaluate(() => Play.act('open', 'lines')); assert.equal(await p.locator('.pl-stage canvas').count(), 1, 'drawn activities still work');
   await c.setOffline(false); await p.evaluate(async () => { for (const s of DB.signs) if (s.assetId) await fetch('assets/signs/images/' + s.assetId + '.png'); });
   await c.setOffline(true); await p.evaluate(() => Play.act('open', 'pairs')); await p.waitForSelector('.pl-mc img'); await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.pl-mc img')].filter((i) => !i.naturalWidth).length), 0); assert.deepEqual(p.problems, []); await c.close();
