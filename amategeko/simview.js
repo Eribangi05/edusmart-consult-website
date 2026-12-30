@@ -83,7 +83,7 @@
   function law(r) {
     return '<section class="card sm-law">' + ['ref', 'ref2'].filter(function (k) { return r[k]; }).map(function (k) { var q = r[k], own = q.doc === 'law_014_2026'; return '<b>⚖️ ' + (own ? L('Ingingo ya ' + q.art + ' y’Itegeko n° 014/2026', 'Article ' + q.art + ', Law 014/2026, original Kinyarwanda', 'Article ' + q.art + ', loi 014/2026, original en kinyarwanda') : L('Ingingo ya ' + q.art + ' y’Iteka rya Perezida n° 85/01 (2002)', 'Article ' + q.art + ', Presidential Decree 85/01 (2002), original Kinyarwanda', 'Article ' + q.art + ', arrêté présidentiel 85/01 (2002), original en kinyarwanda')) + '</b><blockquote lang="rw">' + esc(q.quote) + '</blockquote><button type="button" class="btn sm ghost" ' + act('openLaw', q.doc, q.page) + '>' + L('Soma mu itegeko', 'Read in the document', 'Lire dans le document') + ' (' + t('page').toLowerCase() + ' ' + q.page + ')</button>'; }).join('') + '<p class="muted">' + status(r) + '</p></section>';
   }
-  function verdict(ok, text, more) { return '<div class="explain ' + (ok ? 'is-ok' : 'is-bad') + '"><b>' + (ok ? '✅ ' + t('correct') : '❌ ' + t('wrong')) + '.</b> ' + text + (more || '') + '</div>'; }
+  function verdict(ok, text, more) { return '<div class="explain ' + (ok ? 'is-ok' : 'is-bad') + '"><b>' + (ok ? '✅ ' + t('correct') : '❌ ' + t('wrong')).replace(/[.!]*$/, '.') + '</b> ' + text + (more || '') + '</div>'; }
   function right(r) { return r.ask.type === 'order' ? r.ask.o.map(function (o) { return loc(o.x); }).join(' → ') : loc(r.ask.o.find(function (o) { return o.ok; }).x); }
   function why(r, a) { if (r.ask.type === 'order') return loc(r.ask.why); var o = r.ask.o[a.p]; return loc(o.y) + (a.ok ? '' : ' <span class="sm-right"><b>' + L('Igikwiye', 'The right choice', 'Le bon choix') + ':</b> ' + right(r) + '. ' + loc(r.ask.o.find(function (x) { return x.ok; }).y) + '</span>'); }
   function caption(r, at, bad) { var c = ''; (r.say || []).forEach(function (x) { if (at >= x[0]) c = loc(x[1]); }); return bad ? loc(r.bad.say) : c; }
@@ -95,7 +95,7 @@
   }
   function dots(list, i) { return '<div class="sm-dots" role="img" aria-label="' + (i + 1) + ' ' + t('of') + ' ' + list.length + '">' + list.map(function (_, n) { return '<i class="' + (n === i ? 'on' : n < i ? 'was' + (SV.mode === 'guided' && SV.ans[n] && points(n)[0] < points(n)[1] ? ' no' : '') : '') + '"></i>'; }).join('') + '<span>' + (i + 1) + '/' + list.length + '</span></div>'; }
   /** The top of every scene and activity: what it is, what it teaches and how far one is. */
-  function strip(ic, title, sub, i, n) { return '<div class="np-top"><span class="np-ic" aria-hidden="true">' + ic + '</span><div class="np-t"><h1>' + title + '</h1><small>' + sub + '</small></div><span class="np-n" aria-hidden="true"><b>' + (i + 1) + '</b>/' + n + '</span></div>'; }
+  function strip(ic, title, sub, i, n) { return '<div class="np-top"><span class="np-ic" aria-hidden="true">' + ic + '</span><div class="np-t"><h1>' + title + '</h1><small>' + sub + '</small></div><span class="np-n" aria-hidden="true"><b>' + (i + 1) + '</b>/' + n + '</span>' + Play.sound.panel() + '</div>'; }
   function frame(list, i, side, bar) {
     var r = list[i].r, one = SV.key[0] !== '_';
     view().innerHTML = '<div class="sm">' + head(true) + '<div class="sm-cols"><div class="sm-stage">' + strip('🛞', loc(SV.title), one ? loc(list[i].s.goal) : loc(list[i].s.title), i, list.length) + dots(list, i) + '<div class="sm-box" id="smBox" role="img" aria-label="' + esc(loc(r.see)) + '"></div><p id="smNow" aria-live="polite"></p><div class="sm-bar">' + bar + '</div></div><div class="sm-side">' + '<p class="sm-see">' + loc(r.see) + '</p>' + side + '</div></div></div>';
@@ -159,7 +159,7 @@
     function reveal(now) {
       a = SV.ans[i]; if ($('smHint')) { $('smHint').remove(); $('smHintT').remove(); } if ($('smClear')) $('smClear').remove();
       opts().forEach(function (b) { var k = +b.dataset.k; b.disabled = true; b.classList.remove('sel'); if (ord) { b.querySelector('.k').textContent = a.p.indexOf(k) + 1; b.classList.add(a.p[k] === k ? 'correct' : 'wrong'); } else if (q.o[k].ok) b.classList.add('correct'); else if (a.p === k) b.classList.add('wrong'); });
-      $('smFb').innerHTML = verdict(a.ok, why(r, a), ord && !a.ok ? ' <span class="sm-right"><b>' + L('Urutonde rukwiye', 'The right order', 'Le bon ordre') + ':</b> ' + right(r) + '</span>' : '');
+      if (!a.heard) { a.heard = 1; Play.sound.ring(a.ok); } $('smFb').innerHTML = verdict(a.ok, why(r, a), ord && !a.ok ? ' <span class="sm-right"><b>' + L('Urutonde rukwiye', 'The right order', 'Le bon ordre') + ':</b> ' + right(r) + '</span>' : '');
       $('smGo').innerHTML = (r.bad && !r.lab ? '<div class="sm-ways">' + button('smWrong', '⚠ ' + L('Reba icyashoboraga kuba', 'See what could happen', 'Voir ce qui pourrait arriver'), 'ghost sm') + button('smRight', '✓ ' + L('Reba uko bikorwa neza', 'See the right way', 'Voir la bonne façon'), 'ghost sm') + '</div>' : '') + nextBtn(i, SV.list.length); next(i + 1 >= SV.list.length); $('smLaw').innerHTML = law(r);
       if (r.lab) { labStage(r, ord ? null : q.o[a.p].kmh, true, now); return; }
       if ($('smWrong')) { $('smWrong').onclick = wrong; $('smRight').onclick = good; }

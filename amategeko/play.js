@@ -138,6 +138,23 @@
     $('plS').oninput = function () { F.q = this.value; $('plList').innerHTML = lists(); };
   }
 
+  /* ---------- sound: a short tone for right and wrong, and the question read aloud. The volume and the mute are those of the driving academy ---------- */
+  var sound = {
+    panel: function () {
+      var o = window.Examiner && Examiner.opt; if (!o) return ''; var lg = o.lang || S.lang;
+      return '<details class="pl-snd"><summary aria-label="' + L('Ijwi', 'Sound', 'Son') + '">' + (o.mute ? '🔇' : '🔊') + '</summary><div><button type="button" class="btn wide" data-snd-read>▶ ' + L('Soma mu ijwi', 'Read aloud', 'Lire à voix haute') + '</button><label class="ac-sw"><input type="checkbox" data-snd="mute"' + (o.mute ? ' checked' : '') + '> ' + L('Nta jwi na rimwe', 'Mute everything', 'Couper le son') + '</label>' + [['fx', ['Amajwi y’ibisubizo', 'Answer sounds', 'Sons des réponses']], ['voice', ['Ijwi risoma', 'Reading voice', 'Voix de lecture']]].map(function (q) { return '<label class="ac-rg"><span>' + A(q[1]) + '</span><input type="range" min="0" max="1" step="0.1" value="' + o[q[0]] + '" data-snd="' + q[0] + '"></label>'; }).join('') +
+        '<p class="muted" id="sndNote" role="status">' + (lg === 'rw' ? L('Ibibazo byose biranditse. Telefone nyinshi nta jwi ry’Ikinyarwanda zigira.', 'Every question is written. Most phones have no Kinyarwanda voice.', 'Toutes les questions sont écrites. La plupart des téléphones n’ont pas de voix kinyarwanda.') : '') + '</p></div></details>';
+    },
+    ring: function (ok) { if (window.Examiner) { Examiner.wake(); Examiner.fx(ok ? 'good' : 'bad'); } },
+    read: function () {
+      var fb = $('plFb') || $('smFb'), ask = $('plAsk') || $('smAsk') || $('smNow'), box = fb && fb.innerText.trim() ? fb : ask, note = $('sndNote'); if (!box) return;
+      var x = box.cloneNode(true); x.querySelectorAll('.k, [aria-hidden=true], .sm-ping').forEach(function (e) { e.remove(); }); var words = [].map.call(x.querySelectorAll('b, p, .opt, .explain, blockquote'), function (e) { return e.querySelector('p, .opt, .explain, blockquote') || e.parentNode.closest('.explain, p, .opt') ? '' : e.textContent.trim(); }).filter(Boolean).join('. ') || x.textContent.trim();
+      Examiner.has(S.lang).then(function (h) { if (h !== 'device') { if (note) note.textContent = L('Iki gikoresho nta jwi ry’uru rurimi gifite. Soma ikibazo cyanditse.', 'This device has no voice in this language. Please read the written question.', 'Cet appareil n’a pas de voix dans cette langue. Lisez la question écrite.'); return; } Examiner.wake(); Examiner.say('', words, S.lang); });
+    }
+  };
+  document.addEventListener('click', function (e) { var c = e.target.closest; if (!c) return; if (e.target.closest('[data-snd-read]')) return sound.read(); var d = document.querySelector('.pl-snd[open]'); if (d && !d.contains(e.target)) d.open = false; });
+  document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.snd; if (!k) return; Examiner.set(k, k === 'mute' ? e.target.checked : +e.target.value); if (k === 'fx') sound.ring(true); if (k === 'mute') { var s = e.target.closest('.pl-snd').querySelector('summary'); s.textContent = e.target.checked ? '🔇' : '🔊'; } });
+
   /* ---------- a round ---------- */
   function dots() { return '<div class="sm-dots" role="img" aria-label="' + (PL.i + 1) + ' ' + t('of') + ' ' + PL.list.length + '">' + PL.list.map(function (_, n) { return '<i class="' + (n === PL.i ? 'on' : n < PL.i ? 'was' + (PL.ans[n] && !PL.ans[n].ok ? ' no' : '') : '') + '"></i>'; }).join('') + '<span>' + (PL.i + 1) + '/' + PL.list.length + '</span></div>'; }
   function law(ref) { return ref ? SimView.kit.law({ status: 'legal', ref: { doc: ref[3] || 'po_85_01_2002', art: ref[0], page: ref[1], quote: ref[2] } }) : ''; }
@@ -148,7 +165,7 @@
       stage: $('plStage'), ask: $('plAsk'), L: L, A: A, answered: false,
       /** ok: right or not; html: why; o: {ref:[article, page, quote], label: what the round was about, extra: html under the law, right: the right answer} */
       done: function (ok, html, o) {
-        if (api.answered) return; api.answered = true; o = o || {}; PL.ans[n] = { ok: !!ok, html: html, label: o.label || '', right: o.right || '', ref: o.ref };
+        if (api.answered) return; api.answered = true; sound.ring(ok); o = o || {}; PL.ans[n] = { ok: !!ok, html: html, label: o.label || '', right: o.right || '', ref: o.ref };
         $('plFb').innerHTML = SimView.kit.verdict(ok, html, !ok && o.right ? '<span class="sm-right"><b>' + L('Igikwiye', 'The right answer', 'La bonne réponse') + ':</b> ' + o.right + '</span>' : '');
         $('plGo').innerHTML = '<button type="button" class="btn wide" id="plNext">' + (last ? L('Reba ibisubizo', 'See the result', 'Voir le bilan') : L('Komeza', 'Continue', 'Continuer')) + ' →</button>'; $('plLaw').innerHTML = law(o.ref) + (o.extra || '');
         var on = function () { clearTimeout(wait); if (!PL) return; if (last) return finish(); PL.i++; show(); view().scrollTop = 0; }; $('plNext').onclick = on; $('plNext').focus({ preventScroll: true });
@@ -190,6 +207,6 @@
   };
   window.Play = {
     add: function (g) { GAMES.push(g); }, list: GAMES, get: get, mix: mix, options: options, show: show, home: home, topic: topic, act: function (n, id) { if (EX && !EX.done) return; DO[n](id); if (n !== 'filter' && n !== 'cat') view().scrollTop = 0; },
-    leave: function (k) { clearTimeout(wait); if (k !== 'play' && k !== 'legal') { hold(); PL = null; } }, session: function () { return PL; }, key: key, title: function (k) { var g = GAMES.find(function (x) { return key(x) === k; }); return g ? { rw: g.title[0], en: g.title[1], fr: g.title[2] } : null; }, shown: shown, pic: pic
+    leave: function (k) { clearTimeout(wait); if (window.Examiner && k !== 'academy') Examiner.stop(); if (k !== 'play' && k !== 'legal') { hold(); PL = null; } }, session: function () { return PL; }, key: key, title: function (k) { var g = GAMES.find(function (x) { return key(x) === k; }); return g ? { rw: g.title[0], en: g.title[1], fr: g.title[2] } : null; }, shown: shown, pic: pic, sound: sound
   };
 })();

@@ -14,9 +14,9 @@ srv.listen(0, '127.0.0.1', async () => {
   await p.goto(`http://127.0.0.1:${srv.address().port}/amategeko/`); await p.waitForFunction(() => typeof S !== 'undefined' && document.getElementById('gate'));
   await p.evaluate(async () => { S.onboarded = true; S.lang = 'en'; await accRegister('0788000001', 'Test', '1234'); S.currentPhone = '0788000001'; await persist(); enterApp(); await new Promise((r) => SimView.load(r)); });
   await p.addStyleTag({ content: '#plStage,#smBox{width:640px!important;height:400px!important;aspect-ratio:auto!important;border-radius:0!important;position:fixed!important;left:0;top:0;z-index:99999}.p3-pic{width:640px!important;height:400px!important;border-radius:0!important;position:fixed!important;left:0;top:0;z-index:99999}.s3-cams,.s3-look,.dg-me,.dg-tag,.s3-label,.sm-zones,.sm-tick,.pl-tag{display:none!important}#side,.sidebar,nav,.topbar,.p3-note{display:none!important}#plStage .pl-law,#plStage p{font-size:27px!important;line-height:1.6}' });
-  const shot = async (sel, file) => {
+  const shot = async (sel, file, square) => {
     await p.evaluate(() => new Promise((f) => { if (!window.Scene3D || !Scene3D.on()) return f(); Scene3D.engine().g.ready(f); setTimeout(f, 9000); })); await p.waitForTimeout(500);
-    const png = await (await p.$(sel)).screenshot({ type: 'png', clip: undefined }), url = await p.evaluate(async (s) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const k = document.createElement('canvas'); k.width = 640; k.height = 400; k.getContext('2d').drawImage(i, 0, 0, 640, 400); return k.toDataURL('image/webp', .8); }, png.toString('base64'));
+    const png = await (await p.$(sel)).screenshot({ type: 'png', clip: undefined }), url = await p.evaluate(async ([s, sq]) => { const i = new Image(); i.src = 'data:image/png;base64,' + s; await i.decode(); const k = document.createElement('canvas'); k.width = sq ? 320 : 640; k.height = sq ? 320 : 400; if (sq) k.getContext('2d').drawImage(i, 120, 0, 400, 400, 0, 0, 320, 320); else k.getContext('2d').drawImage(i, 0, 0, 640, 400); return k.toDataURL('image/webp', .8); }, [png.toString('base64'), !!square]);
     fs.writeFileSync(path.join(OUT, file + '.webp'), Buffer.from(url.split(',')[1], 'base64'));
   };
   for (const id of Object.keys(GAME).filter(want)) {
@@ -26,6 +26,10 @@ srv.listen(0, '127.0.0.1', async () => {
   for (const s of Object.keys(SIM).filter((k) => want('sim-' + k))) {
     const [i, at, cam] = SIM[s]; await p.evaluate(([s, i, at, cam]) => { const r = SimView.data().find((x) => x.id === s).rounds[i]; if (r.drive) delete r.drive.you; Play.act('close'); document.getElementById('view').innerHTML = '<div class="sm-stage"><div class="sm-box" id="smBox"></div></div>'; const q = window.PIC = Sim.mount(document.getElementById('smBox'), r, null, null); if (cam) { const b = document.querySelector('[data-cam="' + cam + '"]'); if (b) b.click(); } q.seek(r.ask ? Math.min(r.ask.at, at) : at); }, [s, i, at, cam]);
     await shot('#smBox', 'sim-' + s); await p.evaluate(() => PIC.stop());
+  }
+  if (want('officer')) for (const [pose, view] of [['stop_all', 'front'], ['arms_side', 'front'], ['arms_side', 'back'], ['side_arms', 'side']]) {       // the signals that look alike
+    await p.evaluate(([pose, view]) => { Play.act('close'); document.getElementById('view').innerHTML = '<div class="sm-stage"><div class="sm-box" id="smBox"></div></div>'; const s = Play.get('cop').scene(); Object.assign(s.drive.objects[0], { pose, view, flip: view === 'side' ? 1 : 0 }); s.view3 = 'cop'; window.PIC = Sim.mount(document.getElementById('smBox'), s, null, null); for (let i = 0; i < 12; i++) PIC.redraw(); }, [pose, view]);
+    await shot('#smBox', `officer-${pose}-${view}`, true); await p.evaluate(() => PIC.stop());
   }
   if (want('academy')) {                                   // the driving academy: the test car on the practice ground, from behind
     await p.addStyleTag({ content: '#acad{position:fixed!important;inset:0!important;width:1400px;height:900px;z-index:99998}' }); await p.evaluate(() => new Promise((r) => Academy.load(r))); await p.evaluate(() => { Academy.act('cat', 'B'); Academy.act('drive', 'zigzag', 'free'); }); await p.waitForSelector('#acad canvas');

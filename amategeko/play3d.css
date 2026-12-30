@@ -95,3 +95,12 @@
 }
 @media (max-width: 560px) { .sm-card .pl-cat { display: none; } .sm-card .sm-pic.pl-pic { flex: 0 0 128px; min-height: 132px; } .pl-wide { grid-template-columns: 1fr; } .pl-wide > .pl-pic { aspect-ratio: 16 / 9; min-height: 0; } }
 .pl-sect .sm-card .pl-cat { display: none; }
+
+/* ---------- sound, and the tools of the officer's signals ---------- */
+.np-top { position: relative; } .pl-snd > summary { list-style: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; background: var(--np-3); border: 1px solid var(--np-line); color: #fff; cursor: pointer; } .pl-snd > summary::-webkit-details-marker { display: none; } .pl-snd > summary:focus-visible { outline: 3px solid var(--np-gold); }
+.pl-snd > div { position: absolute; right: 0; top: 52px; z-index: 6; width: min(310px, 100%); padding: 14px; display: grid; gap: 12px; border-radius: 14px; background: var(--np-2); border: 1px solid var(--np-line); box-shadow: 0 14px 34px rgba(5, 12, 28, .5); color: #fff; } .pl-snd label { display: flex; align-items: center; gap: 10px; min-height: 44px; } .pl-snd .ac-rg span { flex: 1; } .pl-snd input[type="range"] { width: 130px; min-height: 44px; } .pl-snd input[type="checkbox"] { width: 22px; height: 22px; } .pl-snd p { margin: 0; font-size: 13.5px; }
+.pl-tools { display: flex; gap: 8px; padding: 10px 2px 2px; } .pl-tools .btn { min-height: 44px; } .pl-tools .on { background: var(--np-gold) !important; color: #131b2b !important; }
+.pl-alike { margin-top: 12px; } .pl-alike summary { min-height: 44px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .pl-alike > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .pl-alike figure { margin: 0; border-radius: 10px; overflow: hidden; background: var(--np-3); border: 2px solid transparent; } .pl-alike .is-me { border-color: var(--np-gold); } .pl-alike .pl-img { height: auto; aspect-ratio: 1; } .pl-alike figcaption { padding: 8px 10px; font-size: 13.5px; line-height: 1.35; } .pl-alike figcaption b { display: block; color: var(--np-gold); }
+
+@media (max-width: 860px) { .sm.pl { display: flex; flex-wrap: wrap; gap: 8px; } .sm.pl > .sm-h { flex: 0 1 auto; margin: 0; } .sm.pl > .sm-h:has(details[open]) { flex: 1 1 100%; } .sm.pl > .sm-cols { flex: 1 1 100%; min-width: 0; max-width: none; } }
+@media (max-width: 420px) { .np-ic { display: none; } }
