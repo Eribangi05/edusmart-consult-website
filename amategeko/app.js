@@ -590,6 +590,31 @@ function buildLang(){
   });
 }
 
+// The menu hides itself. Computers and tablets: a narrow strip of icons that opens over the page when the mouse, the keyboard or the ☰ button asks for it
+// and closes again; the ☰ button with a mouse keeps it open for good (remembered on this device). Every screen: reading downwards hides the bars, going up brings them back.
+const AutoMenu=(()=>{
+  const KEY='amg_menu', body=document.body, side=document.querySelector('.sidebar'), btn=document.getElementById('navBtn'), page=document.getElementById('view'), top=document.querySelector('.topbar'), low=document.getElementById('tabs');
+  let keep=false, timer=0, last=0, quiet=0; try{ keep=localStorage.getItem(KEY)==='open'; }catch(e){}
+  const isOpen=()=>body.classList.contains('nav-open');
+  function open(on){ clearTimeout(timer); body.classList.toggle('nav-open',!!on&&!keep); words(); }
+  function words(){ const s=keep||isOpen(), x=keep?loc({rw:'Hisha menyu',en:'Hide the menu by itself',fr:'Masquer le menu automatiquement'}):loc({rw:'Fungura menyu',en:'Open the menu',fr:'Ouvrir le menu'}); btn.title=x; btn.setAttribute('aria-label',x); btn.setAttribute('aria-expanded',s); btn.setAttribute('aria-controls','nav'); }
+  function pin(on){ keep=on; try{ localStorage.setItem(KEY,on?'open':'auto'); }catch(e){} body.classList.toggle('nav-auto',!on); open(false); }
+  function bars(on){ if(on===!body.classList.contains('bars-off')) return; quiet=Date.now()+320; if(!on){ top.style.setProperty('--h',top.offsetHeight+'px'); low.style.setProperty('--h',low.offsetHeight+'px'); } body.classList.toggle('bars-off',!on); }
+  side.addEventListener('pointerenter',e=>{ if(e.pointerType==='touch'||!matchMedia('(any-hover: hover)').matches) return; clearTimeout(timer); timer=setTimeout(()=>open(true),140); });
+  side.addEventListener('pointerleave',e=>{ if(e.pointerType==='touch') return; clearTimeout(timer); timer=setTimeout(()=>{ if(!side.contains(document.activeElement)||!document.activeElement.matches(':focus-visible')) open(false); },260); });
+  side.addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) open(true); });
+  side.addEventListener('focusout',e=>{ if(!side.contains(e.relatedTarget)&&!side.matches(':hover')) open(false); });
+  let kind=''; btn.addEventListener('pointerdown',e=>{ kind=e.pointerType; });
+  btn.addEventListener('click',()=>{ if(keep) pin(false); else if(kind==='mouse') pin(true); else open(!isOpen()); kind=''; });
+  document.addEventListener('pointerdown',e=>{ if(isOpen()&&!side.contains(e.target)&&!btn.contains(e.target)) open(false); },true);
+  page.addEventListener('scroll',()=>{
+    const y=page.scrollTop, d=y-last; if(Date.now()<quiet){ last=y; return; }
+    if(y<12) bars(true); else if(d<-6) bars(true); else if(d>6&&y>90&&page.scrollHeight-page.clientHeight-y>150) bars(false); if(Math.abs(d)>6) last=y;
+  },{passive:true});
+  [top,low].forEach(x=>x.addEventListener('focusin',()=>bars(true)));
+  body.classList.toggle('nav-auto',!keep);
+  return { words, close:()=>open(false), bars };
+})();
 const NAV_GROUPS = [
   { items:[['home','🏠'],['play','🧩'],['academy','🚙'],['sim','🛞'],['search','🔎']] },
   { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
@@ -606,7 +631,7 @@ function buildNav(){
   if(isOwner()) groups.splice(1, 0, OWNER_GROUP);   // Management group right after Home for owners
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
-    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
+    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`; if(cls==='navitem') b.title=t(key);
     b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play') Play.leave(); go(key); }; return b;
   };
   groups.forEach(g=>{
@@ -614,6 +639,7 @@ function buildNav(){
     g.items.forEach(([key,ico])=>nav.appendChild(item(key,ico,'navitem')));
   });
   // phones: the five places people go most, always under the thumb; everything else is in the full menu
+  AutoMenu.words();
   const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
   [['home','🏠'],['play','🧩'],['practice','🎯'],['exam','📝']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='play') b.lastChild.textContent=loc({rw:'Kina wige',en:'Play',fr:'Jouer'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
   const more=document.createElement('button'); more.type='button'; more.id='tabMore'; more.className='tab'+(tabs.querySelector('.active')?'':' active'); more.setAttribute('aria-expanded','false');
@@ -629,7 +655,7 @@ function go(key){
   if(EX && !EX.done && key!=='exam'){ confirmLeaveExam(); return; }
   if(key!=='legal') LEG=null;
   document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key); if(window.Play) Play.leave(key); if(window.Academy) Academy.leave(key);
-  openMenu(false); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
+  openMenu(false); AutoMenu.close(); AutoMenu.bars(true); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
   if(window.People) People.opened(key);
   VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
@@ -2327,7 +2353,7 @@ document.addEventListener('keydown',e=>{
   const modalOpen=document.getElementById('modalRoot').classList.contains('open');
   if(ASK){ if(e.key==='Escape') closeAsk(false); return; }
   if((e.key==='Enter'||e.key===' ')&&e.target.getAttribute&&e.target.getAttribute('role')==='button'&&e.target.tagName!=='BUTTON'){ e.preventDefault(); e.target.click(); return; }
-  if(e.key==='Escape'){ if(modalOpen) closeModal(); else { openMenu(false); readerFull(false); } return; }
+  if(e.key==='Escape'){ if(modalOpen) closeModal(); else { openMenu(false); AutoMenu.close(); readerFull(false); } return; }
   const tag=(e.target.tagName||'').toLowerCase();
   if(tag==='input'||tag==='textarea'||tag==='select'||modalOpen) return;
   const click=id=>{ const el=document.getElementById(id); if(el && !el.disabled){ el.click(); return true; } return false; };

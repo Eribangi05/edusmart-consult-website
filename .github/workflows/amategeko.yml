@@ -20,3 +20,4 @@ jobs:
       - run: node --test tests/amategeko/engine.test.js
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node --test tests/amategeko/browser.test.js
+      - run: node --test tests/amategeko/menu.test.js
