@@ -56,7 +56,7 @@
 
   /* ---------- what is saved: on this device only, one set of profiles for each account, and what was learned about each controller ---------- */
   var ACC = 'x', DB = null, mem = null;
-  var TUNE = { steer: { sens: 1, dead: -1, lin: 1, smooth: 0, deg: 0 }, pedal: { dead: 0.03, top: 0.02, lin: 1 }, key: { steer: 1, gas: 1 } };
+  var TUNE = { steer: { sens: 1, dead: -1, lin: 1, smooth: 0, deg: 0 }, pedal: { dead: 0.03, top: 0.02, lin: 1 }, key: { steer: 1, gas: 1 }, gear: 'auto' };
   function copy(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function db() { if (DB) return DB; try { DB = JSON.parse(localStorage.getItem(KEY)); } catch (e) { DB = mem; } if (!DB || typeof DB !== 'object' || !DB.acc || !DB.dev) DB = { v: 1, dev: {}, acc: {} }; return DB; }
   function save() { mem = DB; try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; } catch (e) { return false; } }
@@ -101,13 +101,13 @@
   function read(dt) {
     var o = { steer: null, gas: 0, brake: 0, clutch: null, front: 0, rear: 0, hold: {}, press: [], lever: undefined, deg: 0, any: false }, tn = cur().tune;
     all().forEach(function (d) {
-      if (d.need) return; var m = d.map, x;
+      if (d.need) return; var m = d.map, x, stays = tn.gear === 'hold' || tn.gear !== 'press' && d.kind !== 'pad';   // a real lever stays in its gear; a button is pressed once
       if (m.steer) { x = turn(d, m.steer); if (d.kind === 'wheel' && d.alive[m.steer.a] && d.on.steer === undefined) d.on.steer = true; if (d.pos.steer !== undefined && Math.abs(x - d.pos.steer) > 0.03 || d.pos.steer === undefined && Math.abs(x) > 0.12) { d.on.steer = true; d.pos.steer = x; if (Math.abs(x) > 0.3) d.seen.steer = 1; } if (d.pos.steer === undefined) d.pos.steer = x;
         if (d.on.steer) { x = steerOf(d, x); var k = tn.steer.smooth ? Math.min(1, (dt || 0.016) / (tn.steer.smooth * 0.25)) : 1; d.sm = d.sm === undefined ? x : d.sm + (x - d.sm) * k; o.steer = d.sm; o.deg = d.kind === 'wheel' ? tn.steer.deg : 0; d.used = true; } }
       ['gas', 'brake', 'front', 'rear'].forEach(function (f) { if (!m[f]) return; x = val(d, m[f]); if (f === 'gas') { if (x < 0.1) d.arm.gas = true; else if (!d.arm.gas) return; } x = shape(x, tn.pedal.dead, tn.pedal.top, tn.pedal.lin); if (x > 0.25) d.seen[f] = 1; if (x > 0) d.used = true; o[f] = Math.max(o[f], x); });
       if (m.clutch) { x = val(d, m.clutch); if (m.clutch.b != null) { if (x > 0.5) { o.hold.clutch = 1; d.seen.clutch = 1; d.used = true; } } else { if (Math.abs(x - (d.pos.clutch || 0)) > 0.03) { d.pos.clutch = x; d.on.clutch = true; if (x > 0.25) d.seen.clutch = 1; } if (d.on.clutch) { o.clutch = Math.max(o.clutch || 0, shape(x, tn.pedal.dead, tn.pedal.top, tn.pedal.lin)); d.used = true; } } }
-      Object.keys(m).forEach(function (f) { if (AX.indexOf(f) >= 0) return; var on = val(d, m[f]) > 0.5; if (on) { d.seen[f] = 1; d.used = true; if (HOLD[f]) o.hold[f] = 1; } if (on && !d.was[f] && !HOLD[f] && GEARS.indexOf(f) < 0) o.press.push(f); d.was[f] = on; });
-      if (GEARS.some(function (g) { return m[g] && has(d, m[g]); })) { var g = 0; GEARS.forEach(function (q) { if (d.was[q]) g = q === 'gR' ? 'R' : +q.slice(1); }); if (g !== d.lv) { d.lv = g; d.lt = 0; } else d.lt = (d.lt || 0) + (dt || 0.016); if (d.lev === undefined || g || d.lt > 0.12) d.lev = g; o.lever = d.lev; }
+      Object.keys(m).forEach(function (f) { if (AX.indexOf(f) >= 0) return; var on = val(d, m[f]) > 0.5; if (on) { d.seen[f] = 1; d.used = true; if (HOLD[f]) o.hold[f] = 1; } if (on && !d.was[f] && !HOLD[f] && (!stays || GEARS.indexOf(f) < 0)) o.press.push(f); d.was[f] = on; });
+      if (stays && GEARS.some(function (g) { return m[g] && has(d, m[g]); })) { var g = 0; GEARS.forEach(function (q) { if (d.was[q]) g = q === 'gR' ? 'R' : +q.slice(1); }); if (g !== d.lv) { d.lv = g; d.lt = 0; } else d.lt = (d.lt || 0) + (dt || 0.016); if (d.lev === undefined || g || d.lt > 0.12) d.lev = g; o.lever = d.lev; }
       if (d.used) o.any = true;
     });
     return o;
@@ -143,7 +143,7 @@
     };
     return L;
   }
-  function same(a, b) { return !!a && !!b && (a.b != null ? a.b === b.b : a.h != null ? a.h === b.h && a.d === b.d : a.a != null && a.a === b.a && a.s === b.s); }
+  function same(a, b) { return !!a && !!b && (a.b != null ? a.b === b.b : a.h != null ? a.h === b.h && a.d === b.d : a.a != null && a.a === b.a && a.s === b.s && (a.l != null || b.l != null || a.f === b.f)); }   // one axis may be two pedals, one each way
   function meet(a, b) { return FN[a].split('').some(function (c) { return FN[b].indexOf(c) >= 0; }); }
 
   var C = {

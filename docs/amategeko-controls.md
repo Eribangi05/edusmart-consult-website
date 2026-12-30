@@ -63,3 +63,10 @@ On the test computer: about 0.01 ms per picture for two devices, and 0 to 1 pict
 ## 13. Still needed
 - A real PXN V9, a controller and another wheel, in Chrome or Edge on a computer.
 - A native reader for the Kinyarwanda texts.
+
+## Setting everything by hand
+
+- **Buttons** page: every action has a list (each button, arrow and axis of the device, or none) and "Press to choose". Pedals and steering also have their end positions and "Reverse". It works before the guided setup too; "Save and use" then puts the device in use. A button that already has a job is only moved after a question.
+- **Gearbox** page: a lever that stays in gear (taking it out gives neutral), buttons pressed once (the gear stays), or the app decides. Gears 1 to 8, R, N, P, D, next and previous can each be set. The gear being held lights up.
+- While a drive is open the menu, top bar and bottom tabs are not shown at all.
+- Checked with simulated devices only, not yet with a real PXN V9.
