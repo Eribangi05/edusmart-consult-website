@@ -388,3 +388,11 @@ test('learning activities: without internet the sign activities use only picture
   await c.setOffline(true); await p.evaluate(() => Play.act('open', 'pairs')); await p.waitForSelector('.pl-mc img'); await p.waitForTimeout(300);
   assert.equal(await p.evaluate(() => [...document.querySelectorAll('.pl-mc img')].filter((i) => !i.naturalWidth).length), 0); assert.deepEqual(p.problems, []); await c.close();
 });
+
+test('traffic lights: every light card shows the right lamps, its article and nothing cut off', async () => {
+  const { c, p } = await signedUp(); await go(p, 'markings'); await p.locator('#mkTabs .chip').nth(1).click();
+  assert.equal(await p.locator('.mk-light').count(), 10); assert.ok(await fits(p));
+  const cards = await p.evaluate(() => [...document.querySelectorAll('.mk-card')].map((k) => { const v = k.querySelector('.mk-light').getBoundingClientRect(), h = k.querySelector('.mk-light rect[rx="16"]').getBoundingClientRect(); return { inside: h.top >= v.top && h.bottom <= v.bottom + 1, lit: [...k.querySelectorAll('circle[fill$="h)"]')].map((x) => x.getAttribute('fill').slice(-3, -2)).join(''), src: k.querySelector('.mk-src').textContent }; }));
+  assert.deepEqual(cards.map((x) => x.lit), ['r', 'y', 'g', 'ry', 'g', 'g', 'g', 'y', 'r', 'g']); assert.ok(cards.every((x) => x.inside));
+  assert.deepEqual(cards.map((x) => (/Article (\d+)/.exec(x.src) || [])[1] || ''), ['104', '104', '104', '', '104', '104', '104', '107', '104', '104']); assert.deepEqual(p.problems, []); await c.close();
+});

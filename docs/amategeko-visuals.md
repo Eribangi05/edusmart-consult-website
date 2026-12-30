@@ -45,3 +45,7 @@ When a diagram is approved, record the name and date here and change `review` in
 ## Adding a diagram
 
 Copy a scene in `diagrams.js`: one rule, an article and a page, a question, and one text per step in three languages. `node --test tests/amategeko/engine.test.js` checks that the quoted words are on that page. Add a few at a time and have each batch reviewed.
+
+## Traffic lights and officer (30 December 2026)
+
+`amategeko/lights.js` draws every traffic light: `Lights.svg(kind)` for a card, `Lights.head(on, options)` for the signal alone (used in the activities). `amategeko/officer.js` draws the officer. Each card names its article. "Red and amber together" is marked "Not described in Decree 85/01": Article 105 lists the order green, yellow, red, green. These drawings still need a reviewer.

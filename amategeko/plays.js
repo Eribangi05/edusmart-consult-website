@@ -418,18 +418,17 @@
   }
 
   /* ========== 12. traffic lights ========== */
-  function lamp3(x, y, k, on) { var c = function (dy, key, col, off) { var lit = on.indexOf(key) >= 0; return C(0, dy, 15, lit ? col : off) + (lit ? '<g' + (on.indexOf('!') >= 0 ? ' class="pl-flash"' : '') + '>' + C(0, dy, 15, col) + C(0, dy, 24, col, ' opacity=".28"') + '</g>' : ''); }; return G(x, y, R(-24, -58, 48, 116, INK, 12) + c(-36, 'r', '#ff4a4a', '#4a1d1f') + c(0, 'y', '#ffc21a', '#4a3a12') + c(36, 'g', '#2fe07d', '#153a1c'), k); }
+  function lamp3(x, y, k, on) { return G(x, y, Lights.head(on.replace('!', ''), { flash: on.indexOf('!') >= 0, small: 1 }), k * .66); }
   function lightRoad(r) {
     var s = R(0, 0, 400, 300, '#d9e8f6') + D('M0 128V60h40V34h44v50h34v44zM250 128V84h30V52h42v32h78v44z', '#bccfe3') + R(0, 126, 400, 174, '#a9c69a') + D('M178 126h44L470 300H-70z', ROAD) + R(0, 150, 400, 40, ROAD) + D('M0 148h174l-3 3H0zM226 148h174v3H229zM0 190h114l-6 4H0zM286 190h114v4H292z', '#c5ccd6') + D('M198.5 128h3l.5 9h-4zM197.5 141h5l.5 7h-6z', '#fff');
     var y = r.near ? 268 : 214; s += D('M202 ' + y + 'h' + (y - 100) + 'l12 ' + (r.near ? 14 : 9) + 'H202z', '#fff') + (r.near ? D('M196.500 210h7l2 26h-11z', '#fff') : D('M195 240h10l1.500 20h-13z', '#fff'));
     if (r.right) s += '<g transform="translate(318 176) scale(-.9 .9)">' + SIDE.car('#e07b00') + '</g>';
     s += R(305, 60, 6, 176, '#5a6780') + lamp3(308, 78, 1, r.on);
     if (r.arrow) s += R(332, 90, 34, 34, INK, 8) + W('M341 107h16m-6-6 6 6-6 6', '#2fe07d', 4);
-    if (r.walk) s += R(100, 128, 4, 96, '#5a6780') + R(86, 92, 32, 60, INK, 7) + G(102, 107, walker('#ff4a4a'), .8) + G(102, 137, walker('#153a1c'), .8);
+    if (r.walk) s += R(100, 128, 4, 96, '#5a6780') + G(102, 118, Lights.head('r', { walk: 1, small: 1 }), .5);
     if (r.go === 'right') s += D('M292 262q44-4 58-30l-12-3 24-18 8 28-10-4q-18 40-66 40z', '#ffd24a', ' stroke="#131b2b" stroke-width="2"'); if (r.go === 'ahead') s += D('M268 268v-40h-11l18-24 18 24h-11v40z', '#ffd24a', ' stroke="#131b2b" stroke-width="2"');
     return '<g class="pl-cam">' + s + '</g>' + D('M0 300v-13q200-24 400 0v13z', INK);
   }
-  function walker(c) { return C(0, -11, 3.6, c) + W('M0-6v8m0 0-4 9m4-9 4 9M-5-1l5-4 5 4', c, 3); }
   var RY = "itara ry'umuhondo: birabujijwe gutambuka umurongo wo guhagarara umwanya muto", ARR = "uturangacyerekezo tuvuga uburenganzira bwo gukomeza urugendo gusa mu byerekezo byerekanwa n'utwo turangacyerekezo";
   var ME = ['Ni wowe utwaye imodoka. Ukora iki?', 'You are the driver. What do you do?', 'Vous êtes au volant. Que faites-vous ?'], NEXT = ['Hagiye gukurikiraho irihe bara?', 'Which colour comes next?', 'Quelle couleur vient ensuite ?'];
   var LIGHTS = [

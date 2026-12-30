@@ -260,9 +260,6 @@ const MARKINGS = [
 
 // SVG art per marking kind (viewBox 0 0 120 80). Road bg for imirongo; housing for lights; figure for police.
 const ROAD = '<rect width="120" height="80" fill="#41474e"/>';
-const LIGHT = c=>`<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/>`+
-  `<circle cx="60" cy="20" r="10" fill="${c[0]}"/><circle cx="60" cy="40" r="10" fill="${c[1]}"/><circle cx="60" cy="60" r="10" fill="${c[2]}"/>`;
-const DIM={r:'#4a1d1f',a:'#4a3a12',g:'#153a1c'}, ON={r:'#e5484d',a:'#ffb020',g:'#1db954'};
 const MK_SVG = {
   solid_white: ROAD+'<rect x="57" y="8" width="6" height="64" fill="#fff"/>',
   broken_white: ROAD+'<rect x="57" y="8" width="6" height="16" fill="#fff"/><rect x="57" y="32" width="6" height="16" fill="#fff"/><rect x="57" y="56" width="6" height="16" fill="#fff"/>',
@@ -277,21 +274,16 @@ const MK_SVG = {
   diagonal_hatch: ROAD+'<rect x="40" y="8" width="40" height="64" fill="none" stroke="#fff" stroke-width="3"/>'+[0,1,2,3,4].map(i=>`<line x1="40" y1="${12+i*14}" x2="80" y2="${8+i*14-6}" stroke="#fff" stroke-width="2"/>`).join(''),
   bus_lane: ROAD+'<rect x="57" y="8" width="6" height="12" fill="#fff"/><rect x="57" y="60" width="6" height="12" fill="#fff"/><text x="60" y="46" font-size="20" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial">BUS</text>',
   cycle_lane: ROAD+'<g stroke="#fff" stroke-width="3" fill="none"><circle cx="44" cy="50" r="10"/><circle cx="78" cy="50" r="10"/><path d="M44 50 L58 50 L66 34 M52 50 L66 34 L78 50"/></g><rect x="62" y="30" width="10" height="4" fill="#fff"/>',
-  light_red: LIGHT([ON.r,DIM.a,DIM.g]),
-  light_amber: LIGHT([DIM.r,ON.a,DIM.g]),
-  light_green: LIGHT([DIM.r,DIM.a,ON.g]),
-  light_red_amber: LIGHT([ON.r,ON.a,DIM.g]),
-  light_amber_flash: LIGHT([DIM.r,ON.a,DIM.g])+'<line x1="80" y1="40" x2="92" y2="40" stroke="#ffb020" stroke-width="3"/><line x1="80" y1="32" x2="90" y2="26" stroke="#ffb020" stroke-width="3"/><line x1="80" y1="48" x2="90" y2="54" stroke="#ffb020" stroke-width="3"/>',
-  light_arrow_left: LIGHT([DIM.r,DIM.a,'#15181c']).replace('cy="60" r="10" fill="#15181c"','cy="60" r="10" fill="#15181c"')+'<polygon points="52,60 68,52 68,68" fill="#1db954"/>',
-  light_arrow_right: LIGHT([DIM.r,DIM.a,'#15181c'])+'<polygon points="68,60 52,52 52,68" fill="#1db954"/>',
-  light_arrow_straight: LIGHT([DIM.r,DIM.a,'#15181c'])+'<polygon points="60,50 70,62 63,62 63,70 57,70 57,62 50,62" fill="#1db954"/>',
-  light_ped_stop: '<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/><circle cx="60" cy="22" r="6" fill="#e5484d"/><rect x="56" y="30" width="8" height="20" rx="3" fill="#e5484d"/><rect x="52" y="34" width="16" height="6" rx="3" fill="#e5484d"/><rect x="55" y="48" width="4" height="16" fill="#e5484d"/><rect x="61" y="48" width="4" height="16" fill="#e5484d"/>',
-  light_ped_go: '<rect x="44" y="4" width="32" height="72" rx="7" fill="#15181c"/><circle cx="58" cy="20" r="6" fill="#1db954"/><rect x="55" y="28" width="8" height="18" rx="3" fill="#1db954" transform="rotate(8 59 37)"/><rect x="52" y="30" width="14" height="5" rx="2" fill="#1db954" transform="rotate(20 59 32)"/><rect x="54" y="44" width="5" height="18" fill="#1db954" transform="rotate(18 56 53)"/><rect x="60" y="44" width="5" height="18" fill="#1db954" transform="rotate(-14 62 53)"/>',
 };
 // the police signals are drawn by officer.js: a jointed figure that makes the gesture
 const COP_POSE={police_stop_all:'stop_all',police_arms_side:'arms_side',police_stop_front:'stop_front',police_beckon:'beckon',police_slow:'slow'};
 const COP_BACK='<rect x="-60" y="-70" width="320" height="380" fill="#d9e8f6"/><path d="M-60 190V96h34V70h40v60h26v-24h30v84zM170 190v-70h26V84h44v36h20v70z" fill="#bccfe3"/><path d="M-60 188h320v122H-60z" fill="#8fae7d"/><path d="M-60 212h320v98H-60z" fill="#59616f"/><path d="M-60 216h320" stroke="#e9edf3" stroke-width="3"/><path d="M-50 262h44M206 262h44" stroke="#fff" stroke-width="5"/>';
-function mkArt(k){ return COP_POSE[k]?`<svg class="mk-cop" viewBox="-54 -62 308 368" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COP_BACK}${Officer.svg(COP_POSE[k],{inner:1})}</svg>`:`<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[k]||''}</svg>`; }
+// where a signal comes from: the article, or a note that the decree does not describe it
+function mkSource(k){
+  const n=/police_(stop_all|arms_side)/.test(k)?5:k==='light_amber_flash'?107:/^light_/.test(k)&&k!=='light_red_amber'?104:0; if(!COP_POSE[k]&&!Lights.kinds[k]) return '';
+  return `<small class="mk-src">${n?loc({rw:`Ingingo ya ${n} y’Iteka 85/01`,en:`Article ${n}, Decree 85/01`,fr:`Article ${n}, arrêté 85/01`}):k==='light_red_amber'?loc({rw:'Ntibivugwa mu Iteka 85/01',en:'Not described in Decree 85/01',fr:'Absent de l’arrêté 85/01'}):loc({rw:'Ikoreshwa mu muhanda; ntikiri mu Iteka 85/01',en:'Common practice; not described in Decree 85/01',fr:'Usage courant ; absent de l’arrêté 85/01'})}</small>`;
+}
+function mkArt(k){ return Lights.kinds[k]?Lights.svg(k):COP_POSE[k]?`<svg class="mk-cop" viewBox="-54 -62 308 368" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${COP_BACK}${Officer.svg(COP_POSE[k],{inner:1})}</svg>`:`<svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${MK_SVG[k]||''}</svg>`; }
 function mkName(m){ return m.name[S.lang]||m.name.rw; }
 function mkMeaning(m){ return m.meaning[S.lang]||m.meaning.rw; }
 
@@ -1459,7 +1451,7 @@ VIEWS.markings = function(){
   const draw=(g)=>{ document.getElementById('mkGrid').innerHTML=MARKINGS.filter(m=>m.group===g).map(m=>`
     <button type="button" class="mk-card" ${act('speak',mkName(m)+'. '+mkMeaning(m))}>
       ${mkArt(m.kind)}
-      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span>${COP_POSE[m.kind]?`<small class="mk-src">${/stop_all|arms_side/.test(m.kind)?loc({rw:'Ingingo ya 5 y’Iteka 85/01',en:'Article 5, Decree 85/01',fr:'Article 5, arrêté 85/01'}):loc({rw:'Ikoreshwa mu muhanda; ntikiri mu Iteka 85/01',en:'Common practice; not described in Decree 85/01',fr:'Usage courant ; absent de l’arrêté 85/01'})}</small>`:''}</span></button>`).join(''); };
+      <span class="mk-t"><span class="mk-v">🔊</span><b>${mkName(m)}</b><span>${mkMeaning(m)}</span>${mkSource(m.kind)}</span></button>`).join(''); };
   view().querySelectorAll('#mkTabs .chip').forEach(c=>c.onclick=()=>{ view().querySelectorAll('#mkTabs .chip').forEach(x=>x.classList.remove('active')); c.classList.add('active'); draw(c.dataset.k); });
   draw('imirongo');
 };

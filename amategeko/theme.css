@@ -499,3 +499,4 @@ label:has(>.asgChk){min-height:44px}
 @keyframes pl-flash { from { opacity: 1; } to { opacity: 0; } }
 @media (max-width: 560px) { .pl-balloons.n4 .pl-balloon { font-size: 13px; padding: 3px; } }
 @media (prefers-reduced-motion: reduce) { .pl-balloon, .pl-flash { animation: none; } }
+.mk-card > svg.mk-light { height: auto; aspect-ratio: 260 / 270; max-height: 330px; background: #24345a; }
