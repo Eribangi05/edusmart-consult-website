@@ -13,6 +13,7 @@
 
   function make(M, o) {
     var rnd = o.rnd || Math.random, list = [], ids = 0, held = {}, posts = {}, clock = 0, me = null, core = M.edges.filter(function (e) { return !e.out && !e.ring && e.paved && e.L > 24 && e.c < 6; }), T = { list: list, n: o.n || 0 };
+    var zeb = {}; (o.zebras || []).forEach(function (z) { (zeb[z.e.n] = zeb[z.e.n] || []).push(z); });
     (o.posts || []).forEach(function (P) { posts[P.node] = P; });
     function real(n) { return n.real || (n.real = n.e.filter(function (e) { return !e.out; })); }
     function trim(n, e) { var l = real(n); if (l.length < 3) return Math.min(0.8, e.L * 0.2); if (e.ring) return Math.min(2, e.L * 0.25); var w = 0; l.forEach(function (q) { if (q !== e) w = Math.max(w, q.w); }); return Math.min(e.L * 0.38, w / 2 + 2.4); }
@@ -21,7 +22,7 @@
 
     /* ---------- the way ahead: points with the length along them, how fast they may be taken, and the junctions on it ---------- */
     function put(a, x, y, v) { var p = a.p, q = p[p.length - 1], l = q ? hyp(x - q.x, y - q.y) : 0; if (q && l < 0.05) return; p.push({ x: x, y: y, d: q ? q.d + l : 0, v: v }); }
-    function lane(a, e, k, from) { var n0 = M.nodes[k > 0 ? e.a : e.b], n1 = M.nodes[k > 0 ? e.b : e.a], t0 = from != null ? from : trim(n0, e), t1 = e.L - trim(n1, e), z, d = side(e, k, a), v = top(e, a); for (z = t0; ; z = Math.min(z + 3, t1)) { var q = M.on(e, k > 0 ? z : e.L - z, d); put(a, q.x, q.y, v); if (z >= t1) break; } a.last = { e: e, k: k, end: a.p[a.p.length - 1].d }; }
+    function lane(a, e, k, from) { var n0 = M.nodes[k > 0 ? e.a : e.b], n1 = M.nodes[k > 0 ? e.b : e.a], t0 = from != null ? from : trim(n0, e), t1 = e.L - trim(n1, e), z, d = side(e, k, a), v = top(e, a), d0 = a.p.length ? a.p[a.p.length - 1].d : 0; (zeb[e.n] || []).forEach(function (q) { a.zb.push({ z: q, at: d0 + (k > 0 ? q.s : e.L - q.s) - t0 }); }); for (z = t0; ; z = Math.min(z + 3, t1)) { var q = M.on(e, k > 0 ? z : e.L - z, d); put(a, q.x, q.y, v); if (z >= t1) break; } a.last = { e: e, k: k, end: a.p[a.p.length - 1].d }; }
     function pick(a) {
       var e = a.last.e, k = a.last.k, i = k > 0 ? e.b : e.a, n = M.nodes[i], h = heading(e, k, 1), sum = 0, big = a.k === 'bus' || a.k === 'coaster', l = real(n).filter(function (q) { return q !== e && (!q.ow || q.a === i) && q.a !== q.b; }).map(function (q) { var kk = q.a === i ? 1 : -1, t = norm(heading(q, kk, 0) - h), w = 1 / (1 + q.c * (big ? 1.4 : 0.45)); if (Math.abs(t) < 0.5) w *= 2; if (Math.abs(t) > 2.5) w *= 0.02; if (!q.paved) w *= 0.1; if (e.ring) w *= q.ring ? 1.1 : 1; sum += w; return { e: q, k: kk, t: t, w: w }; });
       if (!l.length) return { e: e, k: -k, t: PI, i: i, back: 1 }; var r = rnd() * sum, q = l[0]; for (var j = 0; j < l.length; j++) { r -= l[j].w; if (r <= 0) { q = l[j]; break; } } q.i = i; return q;
@@ -47,7 +48,7 @@
         var e = core[Math.floor(rnd() * core.length)], mid = M.on(e, e.L / 2), z = rnd(), kind; if (hyp(mid.x - me.mx, mid.y - me.my) > FAR + e.L / 2 || rnd() > [1, 1, 1, 0.8, 0.45, 0.3][e.c]) continue;
         var k = e.ow || rnd() < 0.5 ? 1 : -1, t0 = trim(M.nodes[k > 0 ? e.a : e.b], e) + 2, s = t0 + rnd() * Math.max(0, e.L - t0 - trim(M.nodes[k > 0 ? e.b : e.a], e) - 8), q = M.on(e, k > 0 ? s : e.L - s, M.lane(e, k)), d = hyp(q.x - me.mx, q.y - me.my), ahead = (q.x - me.mx) * me.c + (q.y - me.my) * me.s; if (d > FAR || d < (from || (ahead > 0 ? NEAR + 45 : NEAR))) continue; if (near2(q.x, q.y, 15)) continue;
         kind = z < 0.45 ? 'moto' : z < 0.84 ? 'car' : e.c <= 3 ? (z < 0.94 ? 'coaster' : 'bus') : 'car'; if (kind === 'bus' && e.w < 6.4) kind = 'coaster';
-        var a = { id: ++ids, k: kind, veh: V.VEH[kind], c: COLS[Math.floor(rnd() * COLS.length)], o: 0, or: 0, pass: 0, brisk: 0.86 + rnd() * 0.22, p: [], ev: [], j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null }; if (kind === 'moto') a.model = rnd() < 0.6 ? 'moto-red' : 'moto-gold';
+        var a = { id: ++ids, k: kind, veh: V.VEH[kind], c: COLS[Math.floor(rnd() * COLS.length)], o: 0, or: 0, pass: 0, brisk: 0.86 + rnd() * 0.22, p: [], ev: [], zb: [], j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null }; if (kind === 'moto') a.model = rnd() < 0.6 ? 'moto-red' : 'moto-gold';
         lane(a, e, k, s); if (a.p.length < 2) continue; a.v = top(e, a) * 0.6; grow(a); stand(a); list.push(a); return a;
       } return null;
     }
@@ -90,9 +91,18 @@
       /* round a learner who stands still: only when the other side is free far enough, and never at a junction */
       if (a.pass) { if (!mine || (mine.mx - cx) * a.b.c + (mine.my - cy) * a.b.s < -(a.veh.L / 2 + 3.2) || mine.v > 2.5 && Math.abs(a.o) < 0.4) a.pass = 0; else want = Math.min(want, 4.5); }
       if (l.length || mine) { var S = scan(a.pass, look); if (S.who === 'me' && !a.pass && mine.v < 0.3 && a.wait > 2.2 && !(a.ev[0] && !a.ev[0].go && a.ev[0].stop - front < 14 && a.ev[0].stop > front) && !cars(a, 80)) { [-3, -3.4].some(function (o) { if (scan(o, 20).gap < 1e8) return false; a.pass = o; S = scan(o, look); return true; }); if (a.pass) want = Math.min(want, 4.5); } gap = S.gap; lv = S.lv; who = S.who; }
+      /* ways that run together: where both will be in the next seconds; who is behind lets the other go first */
+      if (v > 0.3) for (i = 0; i < l.length; i += 2) {
+        q = l[i + 1]; if (q.v < 0.3 || q.pass || a.pass || Math.cos(q.h - a.h) < -0.2) continue; var fx = (q.b.mx - cx) * a.b.c + (q.b.my - cy) * a.b.s, bx = (cx - q.b.mx) * q.b.c + (cy - q.b.my) * q.b.s; if (fx < bx || fx === bx && a.id < q.id) continue;
+        for (var s1 = 0.4; s1 < 2.9; s1 += 0.5) { var m1 = ghost(a, a.d + v * s1), m2 = ghost(q, q.d + q.v * s1); if (hyp(m1.mx - m2.mx, m1.my - m2.my) < 9 && touch(m1, m2, 0.3)) { var g1 = Math.max(0.6, v * s1 - 1); if (g1 < gap) { gap = g1; lv = q.v * 0.6; who = q; } break; } }
+      }
       /* the next junction */
       while (a.ev.length && a.d - a.veh.ro > a.ev[0].out + 0.5) { var g = a.ev.shift(); if (held[g.i]) held[g.i] = held[g.i].filter(function (h) { return h.a !== a; }); a.on = g.to; a.in_ = g.i; a.j0 = g.out; }
       var line = 1e9; a.sig = null; for (i = 0; i < a.ev.length && i < 2; i++) { var ev = a.ev[i], dist = ev.stop - front; if (ev.go || dist > 6 + v * v / 3 + v * 0.6) continue; if (dist < -1.5 && !ev.go || may(a, ev, dist)) { ev.go = 1; (held[ev.i] = held[ev.i] || []).push({ a: a, ev: ev }); } else { line = Math.max(0.01, dist); break; } }
+      /* a zebra crossing with people on it or waiting: stop before it, when there is still room to stop */
+      a.zyield = null; while (a.zb.length && a.zb[0].at + 1.8 < a.d - a.veh.ro) a.zb.shift(); for (i = 0; i < a.zb.length && i < 2; i++) { var zb = a.zb[i], zd = zb.at - 2.4 - front; if (zd > 7 + v * v / 3 || zd < -1.2 || !(zb.z.cross || zb.z.want && a.wait < 12) || v * v / (2 * Math.max(0.3, zd)) > 3.4) continue; a.zyield = zb.z; line = Math.min(line, Math.max(0.01, zd)); break; }
+      /* the officer has changed the signal and there is still room to stop */
+      var e1 = a.ev[0]; if (e1 && e1.go && e1.P && e1.leg && e1.stop - front > 0.4 + v * v / 5 && o.signal(e1.P, clock).g !== e1.leg.g) { e1.go = 0; held[e1.i] = held[e1.i].filter(function (h) { return h.a !== a; }); line = Math.min(line, e1.stop - front); }
       var acc = a.k === 'moto' ? 2.2 : a.k === 'car' ? 1.7 : 1.1, br = 2.4, r = v / Math.max(0.5, Math.min(want, 13)), f = acc * (1 - r * r * r * r); if (v > want + 0.3) f = Math.max(-4, -(v - want) * 2);
       if (gap < 1e8) { var s0 = who === 'me' && !a.pass && me.v < 0.5 ? 5 : 1.8, sx = s0 + Math.max(0, v * 1.15 + v * (v - lv) / (2 * Math.sqrt(acc * br))); f = Math.min(f, gap < 1.3 && lv < 0.5 ? -6 : acc * (1 - r * r * r * r - sx * sx / (gap * gap))); }
       if (line < 1e8) { var need = v * v / (2 * Math.max(0.15, line - 0.35)); f = Math.min(f, line < 0.7 ? (v > 0.05 ? -5 : 0) : need > 1.1 ? -need : line < 2.2 ? 0.5 - v : f); if (line < 0.7 && v < 0.05) f = -1; }
@@ -103,6 +113,9 @@
     }
     /* somebody who comes the other way within r metres */
     function cars(a, r) { return list.some(function (q) { if (q === a) return false; var dx = q.b.mx - a.b.mx, dy = q.b.my - a.b.my, al = dx * a.b.c + dy * a.b.s, la = -dx * a.b.s + dy * a.b.c; return al > 0 && al < r && la > -7 && la < 1 && Math.cos(q.b.h - a.b.h) < -0.3; }); }
+    /* where a body will be when its rear axle has come to d on its way */
+    function ghost(a, d) { var r = at(a, d, 1), f = at(a, d + a.veh.wb, 1); return body({}, a.veh, r.x, r.y, Math.atan2(f.y - r.y, f.x - r.x), a.v); }
+    function touch(p, q, m) { for (var z = 0; z <= p.l; z += 0.7) if (toBody(p.ax + p.c * z, p.ay + p.s * z, q) < p.hw + m) return true; return toBody(p.ax + p.c * p.l, p.ay + p.s * p.l, q) < p.hw + m; }
     function box(a) { var v = a.veh, w = v.W / 2, B = a.box || (a.box = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]), c = a.b.c, s = a.b.s; [[v.L - v.ro, w], [v.L - v.ro, -w], [-v.ro, -w], [-v.ro, w], [v.L - v.ro, w]].forEach(function (q, i) { B[i][0] = a.x + q[0] * c - q[1] * s; B[i][1] = a.y + q[0] * s + q[1] * c; }); return B; }
 
     /* ---------- */
