@@ -145,7 +145,7 @@ def wiper(a, b, n, c=None, L=.5, mat='black'):
 
 ISL = dict(side=(0, -1.17, 2, .15, 408, 0, 0, 0), top=(0, -1.17, 1, 0., 280, 4, 565, 0), rear=(1, 0., 2, .16, 322, 1405, 565, 0), front=(1, 0., 2, .16, 322, 1728, 565, 0))
 LV = dict(x0=.02, x1=2.31, z0=.235, z1=1.03, sc=640, sv=520)          # part of the doors that carries the lettering
-FONT = '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'; SERIF = '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'
+FONT = '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'; WIDE = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'; SERIF = '/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf'
 BROWN = (70, 50, 38); VIOLET = (52, 44, 128)
 
 def word(txt, font, size, col, squeeze=1., track=0, bold=0.):
@@ -159,23 +159,23 @@ def fitword(txt, font, col, w, h, track=0, bold=0.):
     from PIL import Image
     im = word(txt, font, 200, col, 1., track, bold); return im.resize((int(w), int(h)), Image.LANCZOS)
 
-def disc(n, num='8', col=VIOLET):
+def disc(n, num='12', col=VIOLET):
     from PIL import Image, ImageDraw
-    k = 4; im = Image.new('RGBA', (n * k, n * k), (255, 255, 255, 0)); ImageDraw.Draw(im).ellipse([2, 2, n * k - 3, n * k - 3], fill=col + (255,)); im = im.resize((n, n), Image.LANCZOS); t = word(num, FONT, int(n * .74), (255, 255, 255)); im.alpha_composite(t, ((n - t.width) // 2, (n - t.height) // 2)); return im
+    k = 4; im = Image.new('RGBA', (n * k, n * k), (255, 255, 255, 0)); ImageDraw.Draw(im).ellipse([2, 2, n * k - 3, n * k - 3], fill=col + (255,)); im = im.resize((n, n), Image.LANCZOS); t = word(num, WIDE, int(n * .66), (255, 255, 255)); im.alpha_composite(t, ((n - t.width) // 2, (n - t.height) // 2)); return im
 
 def livery_picture(ao):
     """2048 x 1024: left doors, right doors (own mirror-true lettering), number for the bumper, roof sign face. Occlusion of the body is multiplied in."""
     from PIL import Image
     W, H = 2048, 1024; sc = LV['sc']; sv = LV['sv']; w, h = int((LV['x1'] - LV['x0']) * sc), int((LV['z1'] - LV['z0']) * sv); im = Image.new('RGBA', (W, H), (255, 255, 255, 255))
     X = lambda x, left: int(((LV['x1'] - x) if left else (x - LV['x0'])) * sc); Z = lambda z: int((LV['z1'] - z) * sv)
-    a, b = .490, .682; hh = int((b - a) * sv)
+    a, b = .500, .735; hh = int((b - a) * sv)
     for left, oy in ((True, 0), (False, 414)):
         L = Image.new('RGBA', (w, h), (255, 255, 255, 255))
-        for t, x0, x1 in ((('DRIVING', 2.075, 1.165), ('TEST', 1.075, .560)) if left else (('DRIVING', .455, 1.065), ('TEST', 1.175, 1.60))):
+        for t, x0, x1 in ((('DRIVING', 2.030, 1.165), ('TEST', 1.075, .590)) if left else (('DRIVING', .455, 1.065), ('TEST', 1.175, 1.60))):
             p, q = X(x0, left), X(x1, left)
             if not left: p, q = X({'DRIVING': .425, 'TEST': 1.175}[t], left), X({'DRIVING': 1.075, 'TEST': 1.69}[t], left)
             g = fitword(t, FONT, BROWN, q - p, hh, 14, .030); L.alpha_composite(g, (p, Z(b)))
-        n, nv = int(.250 * sc), int(.250 * sv); d = disc(n * 2).resize((n, nv), Image.LANCZOS); L.alpha_composite(d, (X(1.70, left) - n // 2, Z(.815) - nv // 2))
+        n, nv = int(.222 * sc), int(.222 * sv); d = disc(n * 2).resize((n, nv), Image.LANCZOS); L.alpha_composite(d, (X(1.66, left) - n // 2, Z(.842) - nv // 2))
         im.paste(L, (0, oy))
         # occlusion from the body picture
         k = ISL['side'][4]; H0 = ao.height; box_ = ((LV['x0'] + 1.17) * k, H0 - (LV['z1'] - .15) * k, (LV['x1'] + 1.17) * k, H0 - (LV['z0'] - .15) * k); s = ao.convert('L').resize((w, h), Image.BICUBIC, box=box_)

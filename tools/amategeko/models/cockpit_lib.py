@@ -315,6 +315,7 @@ MATS = {  # colour, roughness, grain kind, grain strength, metallic, specular
     'nail':    (S(150, 100, 82), .28, '', 0, 0, .5),
     'nailtip': (S(196, 172, 156), .3, '', 0, 0, .5),
     'glove':   (S(34, 35, 38), .55, 'leather', .8, 0, .4),
+    'blue_':   (S(24, 62, 158), .22, '', 0, 0, .5),
     'red_':    (S(150, 18, 20), .22, '', 0, 0, .5),
     'yellow':  (S(230, 180, 40), .4, '', 0, 0, .4),
     'sleeve':  (S(24, 34, 62), .9, 'cloth', 1.0, 0, .15),

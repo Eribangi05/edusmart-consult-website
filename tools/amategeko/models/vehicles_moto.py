@@ -1,10 +1,13 @@
-"""125 cc commuter motorcycle with rider. Wheelbase 1.35, length 2.05."""
+"""Light trail motorcycle with rider, after the training motorcycles seen on the ground in Busanza (blue, high front mudguard, wire wheels, a number on the tank, no maker's name). Wheelbase 1.35, length 2.05."""
 from vehicles_lib import *
 from vehicles_car import face_to, face_dir, flipg, Sub, Patch
 MATS['alloyb'] = dict(kind='lit', color=(.035, .036, .038), rough=.35)
 MATS['engine'] = dict(kind='lit', color=(.33, .34, .345), rough=.5, metal=.5)
 
-MATS['paint2'] = dict(MATS['paint2'], color=(.45, .012, .015))
+MATS['paint2'] = dict(MATS['paint2'], color=(.010, .055, .36))
+MATS['gaiter'] = dict(kind='lit', color=(.012, .012, .013), rough=.9)
+MATS['disc4'] = dict(kind='lit', color=(.095, .055, .28), rough=.4)
+RF = .335                                                        # the front wheel is larger than the rear one
 AX = unit(V3(-.436, 0, .90)); PIV = V3(1.022, 0, .86)          # steering axis
 R = .305
 def ellip(c, r, rot=None, seg=16):
@@ -18,15 +21,15 @@ def folds(s=.004, f=1.):
     def fn(A): x, y, z = A.T * f; return s * (np.sin(38 * z + 14 * x + 9 * np.sin(11 * y + 5 * z)) * .6 + np.sin(61 * x - 33 * z + 7 * np.sin(17 * y)) * .4)
     return fn
 
-def wheel(r, w, rim, drum=.075, spokes=5):
-    o = [tyre(r, w, rim, 30)]; h = w / 2
-    o.append(lathe([(rim + .006, h * .72), (rim - .004, h * .74), (rim - .014, h * .45), (rim - .016, 0), (rim - .014, -h * .45), (rim - .004, -h * .74), (rim + .006, -h * .72)], (0, 0, 0), (0, 1, 0), 34, 'alloyb', 30))
-    g = o[-1]; o[-1] = face_to(g, (0, 0, 0))
+def wheel(r, w, rim, drum=.075, spokes=32):
+    o = [tyre(r - .006, w, rim, 30)]; h = w / 2
+    n = 34 if r > .32 else 30                                    # blocks of the trail tyre
+    for k in range(n):
+        for y, l in (((-.42, .30), (.42, .30)) if k % 2 else ((0, .36), (-.86, .22), (.86, .22))):
+            o.append(box((0, h * y, r - .004 - .012 * (abs(y) > .8)), (.030, w * l * .62, .018), 0, 0, 'tyre').rot('y', 360 * k / n))
+    o.append(face_to(lathe([(rim + .006, h * .60), (rim - .004, h * .62), (rim - .012, h * .30), (rim - .014, 0), (rim - .012, -h * .30), (rim - .004, -h * .62), (rim + .006, -h * .60)], (0, 0, 0), (0, 1, 0), 34, 'alloy', 30), (0, 0, 0)))
     for k in range(spokes):
-        for s in (-1, 1):
-            q = []
-            for t in np.linspace(0, 1, 3): rr = .045 + t * (rim - .058); off = s * (.008 + .024 * t); q.append([(rr, y, off + z) for y, z in ((.018 - .004 * t, .0065), (.018 - .004 * t, -.0065), (-.018 + .004 * t, -.0065), (-.018 + .004 * t, .0065))])
-            o.append(loft(q, 'alloyb', caps=False, angle=30).rot('y', 72 * k + 10))
+        sd = 1 if k % 2 else -1; t = 1 if k % 4 < 2 else -1; a0 = rad(360 * k / spokes); a1 = a0 + t * .42; o.append(tube([(.042 * math.cos(a1), sd * .036, .042 * math.sin(a1)), ((rim - .010) * math.cos(a0), sd * .004, (rim - .010) * math.sin(a0))], .0019, 3, 'steel', caps=False))
     o.append(orient(lathe([(0, .055), (.018, .055), (.022, .050), (drum * .8, .046), (drum, .036), (drum, -.036), (drum * .8, -.046), (.022, -.050), (0, -.055)], (0, 0, 0), (0, 1, 0), 18, 'engine', 30))); return o
 
 def fender(c, r, w, a0, a1, mat, n=14, drop=.03):
@@ -59,14 +62,17 @@ def moto():
     st = []; bd = []; rd = []; hn = []
     # =============== steering group
     on = lambda x, h: PIV + AX * h + V3(.90, 0, .436) * x    # x ahead of the axis, h along it
-    axle = V3(1.35, 0, R)
+    axle = V3(1.35, 0, RF)
     for s in (1, -1):
         y = .088 * s; top = on(.045, .17); st.append(cyl(top + V3(0, y, 0), axle + (top - axle) * .52 + V3(0, y, 0), .0165, seg=12, mat='chrome'))
-        a = axle + (top - axle) * .56; st.append(cyl(a + V3(0, y, 0), axle - unit(top - axle) * .02 + V3(0, y, 0), .0225, .021, 12, 'engine', .004)); st.append(cyl(a + V3(0, y, 0) + unit(top - axle) * .02, a + V3(0, y, 0) - unit(top - axle) * .012, .026, seg=12, mat='rubber'))
+        a = axle + (top - axle) * .56; st.append(cyl(a + V3(0, y, 0), axle - unit(top - axle) * .02 + V3(0, y, 0), .0225, .021, 12, 'engine', .004)); u = unit(top - axle); st.append(orient(lathe([(.027 if k % 2 else .034, -.02 + k * .0155) for k in range(15)], a + V3(0, y, 0), u, 12, 'gaiter', 20)))
     st.append(cyl(axle - V3(0, .105, 0), axle + V3(0, .105, 0), .010, seg=8, mat='steel')); st.append(cyl(on(0, -.10), on(0, .12), .026, seg=12, mat='black'))
     M = np.stack([V3(.90, 0, .436), V3(0, 1, 0), AX], 1)
     for h, t in ((-.045, .036), (.13, .024)): st.append(box((0, 0, 0), (.095, .235, t), .012, 1, 'black').xf(M, on(.026, h)))
-    st.append(fender((1.35, 0, R), R + .028, .118, 18, 152, 'paint2', 11)); st += both(tube([(1.35, .078, R + .10), (1.35 - .02, .064, R + .26), (1.33, .052, R + .333)], .006, 6, 'steel'))
+    # high mudguard under the lower bridge, pointed forward
+    fg = []
+    for q in np.linspace(0, 1, 9): x = 1.06 + .66 * q; z = .760 + .035 * math.sin(q * 2.2) - .085 * q * q; w = (.060 + .022 * math.sin(min(1, q * 1.4) * math.pi)) * (1 - .55 * max(0, q - .75) * 4 * .8); fg.append([V3(x, y * w, z + h) for y, h in ((-1, -.030), (-.96, -.006), (-.55, .008), (0, .014), (.55, .008), (.96, -.006), (1, -.030), (.93, -.032), (.5, .003), (0, .009), (-.5, .003), (-.93, -.032))])
+    st.append(loft(fg, 'paint2', angle=45)); st.append(box((1.13, 0, .765), (.10, .10, .03), .008, 1, 'black'))
     # head lamp with chrome ring and clear glass
     hc = V3(1.165, 0, .955); hd = unit(V3(1, 0, -.06)); hl = [(0, -.125), (.030, -.120), (.062, -.085), (.082, -.030), (.086, .008), (.084, .014)]
     st.append(orient(lathe(hl[:-1] + [(.080, .010), (.07, -.012), (0, -.016)], hc, hd, 18, 'paint2', 50))); st.append(face_dir(lathe([(.086, .006), (.090, .012), (.088, .022), (.079, .024), (.077, .016)], hc, hd, 18, 'chrome', 60), hd))
@@ -132,7 +138,12 @@ def moto():
         for k in range(m): l = (k + 1) % m; F.append((i * m + k, i * m + l, (i + 1) * m + l, (i + 1) * m + k))
     F += [tuple(range(m))[::-1], tuple((len(rs) - 1) * m + k for k in range(m))]; bd.append(blob(V, F, 2, 'paint2', fit=True))
     bd += [orient(lathe([(0, .016), (.022, .015), (.030, .010), (.032, 0), (.032, -.02)], (.775, 0, .982), (.0, 0, 1), 18, 'chrome', 40)), cyl((.775, 0, .990), (.775, 0, 1.0), .008, seg=8, mat='black')]
-    bd += both(tube([(.475, .108, .835), (.60, .136, .855), (.72, .1545, .862), (.84, .1545, .872), (.905, .138, .872)], [.007, .014, .017, .014, .006], 4, 'strip', sect=[(.25, 1), (.25, -1), (-.25, -1), (-.25, 1)], up=(0, 0, 1)))
+    # a number on a square, on both sides of the tank (training number, not a plate)
+    NM = V3(.735, .1555, .868); nn = unit(V3(.02, 1, .20)); K4 = 1.15
+    for sg in (1, -1):
+        q = V3(NM[0], NM[1] * sg, NM[2]); no = V3(nn[0], nn[1] * sg, nn[2]); ri = unit(np.cross(V3(0, 0, 1), no)); up = np.cross(no, ri); bd.append(plate(rpoly([(-.056, -.050), (.050, -.054), (.056, .046), (-.050, .050)], .012, 3) * K4, (q + no * .003, ri, up), .012, 'disc4'))
+        four = [[(-.030, -.016), (.030, -.016), (.030, -.004), (-.030, -.004)], [(.006, -.034), (.019, -.034), (.019, .034), (.006, .034)], [(-.030, -.006), (-.017, -.006), (.012, .034), (-.004, .034)]]
+        for k, P4 in enumerate(four): bd.append(plate(np.array(P4, float) * K4, (q + no * (.0042 + k * .0002), ri, up), .001, 'white'))
     # seat, side covers, tail
     def sect(x, w, zb, zt): return [(x, 0, zt), (x, w * .7, zt - .004), (x, w, zt - .028), (x, w * .96, zb + .008), (x, w * .7, zb)]
     def closed(rs, mat, lv=2):
@@ -143,15 +154,15 @@ def moto():
         F += [tuple(range(m))[::-1], tuple((len(rs) - 1) * m + k for k in range(m))]; return blob(np.array(V), F, lv, mat, fit=True)
     bd.append(closed([sect(-.375, .070, .795, .845), sect(-.35, .098, .785, .868), sect(-.18, .122, .765, .862), sect(-.02, .130, .75, .832), sect(.15, .128, .74, .800), sect(.34, .100, .745, .802), sect(.455, .066, .765, .826), sect(.475, .050, .775, .820)], 'black', 1))
     bd += both(tube(spline([(-.36, .098, .795), (-.18, .124, .772), (0, .132, .756), (.2, .124, .748), (.36, .098, .756)], 3), .0035, 4, 'steel'))
-    side_ = rpoly([(.40, .735), (.10, .725), (.02, .66), (.12, .55), (.30, .52), (.385, .60)], .03, 3); bd += both(plate(side_[:, :] * [-1, 1], ((0, .128, 0), (-1, 0, 0), (0, 0, 1)), .02, 'paint2', .010))
+    side_ = rpoly([(.40, .735), (.10, .725), (.02, .66), (.12, .55), (.30, .52), (.385, .60)], .03, 3); bd += both(plate(side_[:, :] * [-1, 1], ((0, .128, 0), (-1, 0, 0), (0, 0, 1)), .02, 'black', .010), plate(rpoly([(-.36, .665), (-.10, .655), (-.06, .69), (-.38, .705)], .01, 2), ((0, .1295, 0), (-1, 0, 0), (0, 0, 1)), .003, 'paint2'))
     tl = [(.06, .735), (-.18, .745), (-.40, .80), (-.44, .845), (-.38, .86), (-.18, .80), (.02, .765)]; bd += both(plate(rpoly([(-x, z) for x, z in tl], .02, 3), ((0, .115, 0), (-1, 0, 0), (0, 0, 1)), .02, 'paint2', .007)); bd.append(pad((-.385, 0, .800), (.12, .21, .080), .03, 'paint2'))
-    bd += both(tube(spline([(-.10, .145, .79), (-.24, .150, .865), (-.40, .115, .905), (-.445, .0, .91)], 4), .0095, 6, 'chrome'), cyl((-.16, .145, .822), (-.16, .10, .78), .008, seg=6, mat='chrome'))
-    bd.append(fender((0, 0, R), R + .045, .135, 62, 178, 'black', 10)); bd += [box((-.362, 0, .72), (.04, .11, .16), .01, 1, 'black').rot('y', 12, (-.372, 0, .72)), box((-.345, 0, .37), (.010, .13, .17), .003, 1, 'rubber').rot('y', -4, (-.345, 0, .37))]
+    bd += both(tube(spline([(.02, .140, .70), (-.14, .148, .845), (-.22, .150, .885), (-.42, .140, .900), (-.50, .10, .905), (-.515, .0, .905)], 4), .0085, 6, 'alloy'), tube([(-.24, .150, .885), (-.24, .0, .885)], .006, 5, 'alloy'), tube([(-.34, .146, .893), (-.34, .0, .893)], .006, 5, 'alloy'), tube([(-.44, .135, .900), (-.44, .0, .900)], .006, 5, 'alloy'), tube([(-.42, .140, .900), (-.36, .10, .79)], .0065, 5, 'alloy'))
+    bd.append(fender((0, 0, R), R + .062, .125, 62, 176, 'paint2', 10)); bd += [box((-.362, 0, .72), (.04, .11, .16), .01, 1, 'black').rot('y', 12, (-.372, 0, .72)), box((-.345, 0, .37), (.010, .13, .17), .003, 1, 'rubber').rot('y', -4, (-.345, 0, .37))]
     bd += [box((-.440, 0, .790), (.05, .12, .065), .015, 1, 'black'), box((-.464, 0, .790), (.022, .105, .052), .010, 2, 'tail')]
     bd += [plate(rpoly([(-.095, -.065), (.095, -.065), (.095, .065), (-.095, .065)], .01, 2), ((-.405, 0, .645), (0, -1, 0), unit(V3(.22, 0, 1))), .004, 'plate_r'), box((-.392, 0, .645), (.014, .20, .14), .004, 1, 'black').rot('y', 12, (-.392, 0, .645))]
     bd += both(ind((-.40, .150, .742), 0))
     # chain guard, pegs, pedals, stand
-    bd += [tube([(.50, .118, .40), (.25, .122, .385), (.0, .125, .365), (-.06, .125, .345)], .024, sect=[(-.35, -1), (.35, -1), (.35, 1), (-.35, 1)], mat='chrome', up=(0, 0, 1)), tube([(.50, .112, .30), (.0, .112, .245)], .006, 4, 'steel'), cyl((0, .10, R), (0, .118, R), .062, seg=18, mat='steel')]
+    bd += [tube([(.50, .118, .40), (.25, .122, .385), (.0, .125, .365), (-.06, .125, .345)], .024, sect=[(-.35, -1), (.35, -1), (.35, 1), (-.35, 1)], mat='alloy', up=(0, 0, 1)), tube([(.50, .112, .30), (.0, .112, .245)], .006, 4, 'steel'), cyl((0, .10, R), (0, .128, R), .098, .090, 22, 'alloy', .004)]
     bd += both(cyl((.335, .10, .30), (.335, .165, .295), .009, seg=8, mat='steel'), cyl((.335, .165, .295), (.335, .255, .295), .0145, seg=10, mat='rubber', bevel=.003), cyl((.02, .12, .36), (.02, .20, .37), .010, seg=8, mat='rubber'))
     bd += [tube([(.42, .155, .285), (.56, .17, .275)], .007, 6, 'steel'), cyl((.57, .15, .278), (.57, .205, .278), .009, seg=8, mat='rubber'), tube([(.335, -.155, .28), (.47, -.20, .265), (.565, -.205, .285)], .008, 6, 'steel'), box((.575, -.21, .29), (.05, .05, .012), .004, 1, 'steel'), tube([(.40, .13, .24), (.22, .22, .185), (.10, .24, .175)], .009, 6, 'black')]
     # =============== rider
@@ -166,7 +177,7 @@ def moto():
         for y in (.085, .120): sb.cut((0, s * y, 0), (0, 1, 0))
         sb.retag(lambda c, s=s: (c[:, 1] * s > .085) & (c[:, 1] * s < .120) & (c[:, 2] > 1.17), 'strip')
     sb.cut((0, 0, 1.385), (0, 0, 1)); sb.retag(lambda c: c[:, 2] > 1.385, 'jacket'); sb.cut((0, 0, .885), (0, 0, 1)); sb.retag(lambda c: c[:, 2] < .885, 'jacket')
-    rd += [sb.geo('paint', 'vest'), sb.geo('strip'), sb.geo('jacket')]
+    rd += [sb.geo('paint', 'jacket'), sb.geo('strip'), sb.geo('jacket')]
     rd += both(organic(limb([(.185, .172, 1.325), (.30, .265, 1.235), el], [.057, .052, .048]), .011, 3, 250, 'jacket', folds(.004)))
     leg = limb([(.075, .085, .905), (.30, .170, .885), (.535, .205, .800)], [.098, .088, .064]) + limb([(.535, .205, .800), (.455, .215, .60), (.335, .220, .375)], [.063, .060, .046])
     rd += both(organic(leg, .012, 4, 500, 'jeans', folds(.004, 1.1)))
@@ -180,8 +191,8 @@ def moto():
     rd += [sb.geo('paint', 'helmet'), sb.geo('visor')]; rd += both(cyl(hc + V3(.02, .112, .004), hc + V3(.02, .132, .004), .022, seg=12, mat='black', bevel=.004)); rd.append(tube([hc + V3(.1 * math.cos(a) * 1.1, .098 * math.sin(a), -.128) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)], .012, 6, 'black', closed=True))
     rd += [box((.192, 0, 1.40), (.13, .12, .07), .03, 1, 'jacket')]
     rd = [g.on('rider') for g in flat(rd)]
-    wf = [g.move(1.35, 0, R).on('wheel_f') for g in wheel(R, .080, .232)]; wr = [g.move(0, 0, R).on('wheel_r') for g in wheel(R, .100, .228, .085)]
-    piv = dict(steer=PIV, moto_hands=PIV, moto_face=PIV, mirror_left=PIV, mirror_right=PIV, wheel_f=(1.35, 0, R), wheel_r=(0, 0, R)); return flat(bd) + st + hn + rd + wf + wr, piv
+    wf = [g.move(1.35, 0, RF).on('wheel_f') for g in wheel(RF, .078, .268)]; wr = [g.move(0, 0, R).on('wheel_r') for g in wheel(R, .104, .225, .085)]
+    piv = dict(steer=PIV, moto_hands=PIV, moto_face=PIV, mirror_left=PIV, mirror_right=PIV, wheel_f=(1.35, 0, RF), wheel_r=(0, 0, R)); return flat(bd) + st + hn + rd + wf + wr, piv
 
 if __name__ == '__main__':
     import pickle

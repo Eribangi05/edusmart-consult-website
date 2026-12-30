@@ -38,7 +38,7 @@ MATS = {
     'plate_r':dict(kind='lit', color=(.78, .52, .03), rough=.45),
     'vest':   dict(kind='lit', color=(.55, .80, .03), rough=.8),
     'strip':  dict(kind='lit', color=(.70, .72, .74), rough=.35),
-    'jeans':  dict(kind='lit', color=(.055, .105, .21), rough=.95),
+    'jeans':  dict(kind='lit', color=(.018, .019, .024), rough=.95),
     'jacket': dict(kind='lit', color=(.030, .036, .055), rough=.85),
     'glove':  dict(kind='lit', color=(.030, .030, .033), rough=.7),
     'helmet': dict(kind='lit', color=(.72, .73, .74), rough=.18),
