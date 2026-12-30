@@ -1605,7 +1605,7 @@ function lessonArt(cat){
   if(a&&window.Diagrams) return `<div class="la la-dg" data-dg="${a}"></div>`;
   return `<div class="la la-ico">${catIcon(cat,72)}</div>`;
 }
-function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(sc.id==='beam'?0:1); }); view().querySelectorAll('[data-simpic]').forEach(b=>SimView.thumb(b,b.dataset.simpic)); }
+function drawArt(){ view().querySelectorAll('[data-dg]').forEach(b=>{ const sc=Diagrams.get(b.dataset.dg); if(sc) Diagrams.mount(b,sc,()=>{}).go(sc.id==='beam'?0:1); }); view().querySelectorAll('[data-simpic]').forEach(b=>SimView.pic(b,b.dataset.simpic)); }
 function topicStats(cat){ const qs=DB.questions.filter(q=>q.category===cat); return { n:qs.length, known:qs.filter(q=>(S.qstats[q.id]||{}).box>=2).length, seen:qs.filter(q=>(S.qstats[q.id]||{}).seen>0).length }; }
 VIEWS.lessons = function(){
   // only topics that have questions in the bank (mirrors Android)

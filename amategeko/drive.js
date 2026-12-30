@@ -270,5 +270,5 @@
     function ring(h, c) { g.strokeStyle = c; g.lineWidth = 3; g.strokeRect(h.x - 6, h.y - 6, h.w + 12, h.h + 12); }
     return { hits: function () { return hits; }, zones: null, draw: draw, stop: function () { dead = true; }, canvas: cv, number: function (list) { list.forEach(function (h, i) { ring(h, '#f4b400'); g.fillStyle = '#f4b400'; g.beginPath(); g.arc(h.x - 4, h.y - 4, 9, 0, 7); g.fill(); g.fillStyle = '#131b2b'; g.font = '700 12px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(i + 1, h.x - 4, h.y); }); } };
   }
-  window.Drive = { view: driveView, tone: tone, cockpit: car };
+  window.Drive = { light: function (on, o, again) { var im = head(on, o || {}); return ready(im, again) ? im : null; }, view: driveView, tone: tone, cockpit: car };
 })();

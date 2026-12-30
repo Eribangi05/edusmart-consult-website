@@ -152,7 +152,7 @@
   /* ---------- the player ---------- */
   /** Shows a round in box. v: null for the right way, or the round's `bad` part. on(t, playing) is told about every frame. */
   function mount(box, sc, v, on) {
-    var view = sc.drive ? Drive.view(box, sc, v, curve) : topView(box, sc, v), end = (v && v.T) || sc.T || 1, t = 0, raf = 0, stopAt = end, rate = 1, done = null, playing = false;
+    var view = sc.drive ? (window.Scene3D && !sc.flat && Scene3D.on() ? Scene3D.drive : Drive.view)(box, sc, v, curve) : (window.Scene3D && !sc.flat && !sc.officer && Scene3D.on() ? Scene3D.top : topView)(box, sc, v, { route: route, curve: curve, BEND: BEND }), end = (v && v.T) || sc.T || 1, t = 0, raf = 0, stopAt = end, rate = 1, done = null, playing = false;
     var still = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     function show() { view.draw(t, t >= end - .001); if (on) on(t, playing); }
     function halt() { cancelAnimationFrame(raf); playing = false; }

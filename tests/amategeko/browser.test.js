@@ -277,10 +277,10 @@ test('simulator: every situation of every scenario runs right, wrong and in each
   assert.deepEqual(p.problems, []); await c.close();
 });
 test('simulator: hazards are found by tapping, by the button and listed when missed', async () => {
-  const { c, p } = await simHome(); await sim(p, 'open', 'hazards', 'guided'); await p.click('#smPlay'); await p.waitForTimeout(5600);
-  const at = await p.evaluate(() => SimView.probe('pc')); assert.ok(at, 'the car is in view'); const b = await p.locator('#smBox').boundingBox(); await p.mouse.click(b.x + at[0] / 400 * b.width, b.y + at[1] / 300 * b.height); await p.waitForSelector('.sm-ping.is-ok');
-  await p.waitForTimeout(3000); await p.click('#smSee'); await p.locator('#smPick .chip', { hasText: 'Ball' }).click(); assert.match(await p.innerText('#smFb'), /child may run/); assert.match(await p.innerText('#smNow'), /2/);
-  await p.waitForSelector('#smNext', { timeout: 20000 }); assert.equal(await p.locator('.sm-hz .ok').count(), 2); assert.equal(await p.locator('.sm-hz .no').count(), 2); assert.deepEqual(p.problems, []); await c.close();
+  const { c, p } = await simHome(); await sim(p, 'open', 'hazards', 'guided'); const reach = (t) => p.waitForFunction((x) => SimView.probe('t') >= x, t, { timeout: 60000, polling: 100 }); await p.click('#smPlay'); await reach(4.7);   // the time of the scene, not of the clock: a slow computer draws it slower
+  const b = await p.locator('#smBox').boundingBox(); for (let i = 0; i < 12 && !(await p.locator('.sm-ping.is-ok').count()); i++) { const at = await p.evaluate(() => SimView.probe('pc')); assert.ok(at, 'the car is in view'); await p.mouse.click(b.x + at[0] / 400 * b.width, b.y + at[1] / 300 * b.height); await p.waitForTimeout(60); } await p.waitForSelector('.sm-ping.is-ok');
+  await reach(8.2); await p.click('#smSee'); await p.locator('#smPick .chip', { hasText: 'Ball' }).click(); assert.match(await p.innerText('#smFb'), /child may run/); assert.match(await p.innerText('#smNow'), /2/);
+  await p.waitForSelector('#smNext', { timeout: 60000 }); assert.equal(await p.locator('.sm-hz .ok').count(), 2); assert.equal(await p.locator('.sm-hz .no').count(), 2); assert.deepEqual(p.problems, []); await c.close();
 });
 test('simulator: brake laboratory, assessment, challenge, and never during an exam', async () => {
   const { c, p } = await simHome({ reducedMotion: 'reduce' }); await sim(p, 'open', 'distance', 'guided'); await option(p, 1); await p.waitForSelector('#smLab input');
@@ -353,8 +353,9 @@ async function answerRound(p) {      // does whatever the round asks for, withou
 
 for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity plays to the end and quotes the decree correctly, ' + lang, async () => {
   const { c, p } = await signedUp({ reducedMotion: 'reduce' }); await p.evaluate((l) => { S.lang = l; buildNav(); }, lang); await go(p, 'play');
-  // the number activity needs more questions than the sample has, so it is not listed here
-  assert.equal(await p.locator('.sm-card').count(), await p.evaluate(() => Play.list.filter((g) => !g.claims || g.claims().length > 2).length)); assert.ok(await p.locator('.sm-card').count() >= 17); assert.ok(await fits(p));
+  // every activity and every simulation is in one section; the number activity needs more questions than the sample has, so it is not listed here
+  await p.waitForFunction(() => SimView.data()); let cards = 0; for (const k of ['sim', 'signs', 'rules', 'games', 'hazard']) { await p.evaluate((x) => Play.act('cat', x), k); cards += await p.locator('#plList .sm-card').count(); assert.ok(await fits(p), k); }
+  assert.equal(cards, await p.evaluate(() => Play.shown().length + SimView.data().length)); assert.ok(cards >= 34); await p.evaluate(() => Play.act('cat', 'all'));
   for (const id of await p.evaluate(() => Play.list.filter((g) => !g.claims || g.claims().length > 2).map((g) => g.id))) {
     await p.evaluate((i) => { const g = Play.get(i); g.quick = false; if (g.items && i !== 'sort' && !g.whole) { g.whole = true; g.make = () => g.items; } Play.act('open', i); }, id);      // every item, not a sample of them
     const n = await p.evaluate(() => Play.session().list.length); assert.ok(n >= 3, id + ' has rounds');
@@ -372,9 +373,9 @@ for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity
 test('learning activities: touch targets, dragging, keyboard and leaving', async () => {
   const { c, p } = await signedUp();
   await p.evaluate(() => { const g = Play.get('ruler'); g.make = () => [g.items[0], g.items[0]]; Play.act('open', 'ruler'); });
-  const val = () => p.inputValue('input[type=range]'), was = await val(), b = await p.locator('.pl-stage').boundingBox();
+  const val = () => p.inputValue('#plAsk input[type=range]'), was = await val(), b = await p.locator('.pl-stage').boundingBox();
   await p.mouse.move(b.x + b.width * .4, b.y + b.height * .57); await p.mouse.down(); await p.mouse.move(b.x + b.width * .7, b.y + b.height * .57, { steps: 4 }); await p.mouse.up(); assert.notEqual(await val(), was, 'the drawing can be dragged');
-  const mid = await val(); await p.focus('input[type=range]'); await p.keyboard.press('ArrowLeft'); assert.notEqual(await val(), mid, 'the arrow keys work');
+  const mid = await val(); await p.focus('#plAsk input[type=range]'); await p.keyboard.press('ArrowLeft'); assert.notEqual(await val(), mid, 'the arrow keys work');
   for (const id of ['cop', 'dial', 'lamps', 'night', 'pairs', 'ruler', 'lights', 'lines', 'numbers']) { await p.evaluate((i) => Play.act('open', i), id); const small = await p.evaluate(() => [...document.querySelectorAll('.pl-spot, .pl-balloon, .pl .opt, .pl-stalk .chip, .pl-mc, .pl .btn, .pl-row input')].map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 40)).map(([n, r]) => n + ' ' + r.width + 'x' + r.height)); assert.deepEqual(small, [], id); }
   await go(p, 'home'); await go(p, 'play'); assert.equal(await p.locator('.sm-hero').count(), 1, 'leaving closes the round'); assert.deepEqual(p.problems, []); await c.close();
 });
@@ -397,10 +398,33 @@ test('traffic lights: every light card shows the right lamps, its article and no
   assert.deepEqual(cards.map((x) => (/Article (\d+)/.exec(x.src) || [])[1] || ''), ['104', '104', '104', '', '104', '104', '104', '107', '104', '104']); assert.deepEqual(p.problems, []); await c.close();
 });
 
+test('activities: pictures, recommendations with a reason, taking up a round again, sound', async () => {
+  const { c, p } = await signedUp(); await go(p, 'play'); await p.waitForFunction(() => SimView.data()); await p.waitForSelector('.pl-rec .sm-card');
+  const names = await p.evaluate(() => { Play.act('cat', 'all'); return Play.shown().map((g) => g.id).concat(SimView.data().map((s) => 'sim-' + s.id), 'academy', 'officer-stop_all-front', 'officer-arms_side-front', 'officer-arms_side-back', 'officer-side_arms-side'); });
+  for (const n of names) assert.ok(fs.existsSync(path.join(__dirname, '..', '..', 'amategeko/assets/play', n + '.webp')), 'picture of ' + n);
+  // a weak topic comes first, with its reason; a teacher's task goes before it
+  const hero = () => p.innerText('.pl-hero .sm-next'); await p.evaluate(() => { const q = DB.questions.filter((x) => x.category === 'amatara').slice(0, 3); q.forEach((x) => { S.qstats[x.id] = { seen: 4, correct: 1, wrong: 3 }; }); go('home'); go('play'); });
+  assert.match(await hero(), /You often miss questions about/); await p.evaluate(() => { sess().assignment = { cats: [], sims: ['roundabout'], date: 1 }; go('home'); go('play'); }); assert.match(await hero(), /Roundabouts[\s\S]*teacher/);
+  // half-done rounds wait for the learner
+  await p.evaluate(() => { const g = Play.get('lines'); g.make = () => g.items.slice(0, 4); Play.act('open', 'lines'); }); await p.click('.pl-opts .opt'); await p.click('#plNext'); await p.click('.pl-opts .opt'); await p.evaluate(() => go('home')); await go(p, 'play');
+  assert.match(await p.innerText('.pl-on'), /round 3 of 4/); await p.click('.pl-on .link'); assert.deepEqual(await p.evaluate(() => [Play.session().i, Play.session().ans.filter(Boolean).length]), [2, 2]);
+  await p.evaluate(() => { SimView.act('open', 'position'); }); await p.waitForSelector('#smAsk .opt:not([disabled])', { timeout: 15000 }); await p.click('#smAsk .opt'); await p.evaluate(() => go('play')); assert.match(await p.innerText('.pl-on'), /decision 2 of 3/);
+  // sound: the mute counts for the answers
+  await p.evaluate(() => { window.RANG = []; const f = Examiner.fx; Examiner.fx = (n) => RANG.push([n, Examiner.opt.mute]); Play.act('open', 'lines'); }); await p.click('.pl-snd summary'); await p.check('.pl-snd [data-snd=mute]'); assert.equal(await p.evaluate(() => Examiner.opt.mute), true); await p.uncheck('.pl-snd [data-snd=mute]'); await p.click('.pl-q'); assert.equal(await p.locator('.pl-snd[open]').count(), 0); await p.click('.pl-opts .opt'); assert.equal(await p.evaluate(() => RANG.length), 1);
+  assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
+});
+
+test('activities: the officer can be seen again, slowly, and beside similar signals', async () => {
+  const { c, p } = await signedUp(); await p.evaluate(() => { const g = Play.get('cop'); g.make = () => [g.items[3], g.items[0]]; Play.act('open', 'cop'); }); if (!await p.evaluate(() => Scene3D.on())) { await c.close(); return; }
+  assert.equal(await p.locator('.pl-alike').count(), 0, 'no meanings before the answer'); await p.evaluate(() => { window.ACT = []; const g = Scene3D.engine().g, f = g.act; g.act = (k, n) => { ACT.push(k); f(k, n); }; }); await p.click('.pl-tools [data-t=again]'); await p.waitForFunction(() => ACT.join().includes('lower,arms_side'), null, { timeout: 20000 });
+  await p.click('.pl-tools [data-t=slow]'); assert.equal(await p.getAttribute('.pl-tools [data-t=slow]', 'aria-pressed'), 'true'); await p.click('.pl-opts .opt'); await p.click('.pl-alike summary'); assert.equal(await p.locator('.pl-alike figure').count(), 4); assert.equal(await p.locator('.pl-alike .is-me').count(), 1);
+  await p.evaluate(() => { ACT.length = 0; }); await p.click('.pl-tools [data-t=again]'); await p.waitForFunction(() => ACT.join().includes('lower,arms_side'), null, { timeout: 20000 }); assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
+});
+
 test('activities: introduction, search, filters, redo, and a teacher gives one', async () => {
   const { c, p } = await signedUp(); await go(p, 'home'); assert.equal(await p.locator('.pl-home .sm-card').count(), 6); assert.match(await p.innerText('#tabs'), /Play/); await go(p, 'play');
-  await p.fill('#plS', 'horn'); const few = await p.locator('.sm-card').count(); await p.fill('#plS', 'zzzz'); assert.equal(await p.locator('.sm-card').count(), 0); await p.fill('#plS', ''); assert.ok(few < await p.locator('.sm-card').count());
-  await p.click('[data-args*=l3]'); assert.ok(await p.locator('.sm-card').count() >= 3); await p.click('.pl-f [data-args*=all]');
+  await p.fill('#plS', 'horn'); const list = p.locator('#plList .sm-card'), few = await list.count(); await p.fill('#plS', 'zzzz'); assert.equal(await list.count(), 0); await p.fill('#plS', ''); assert.ok(few < await list.count());
+  await p.click('[data-args*=l3]'); assert.ok(await list.count() >= 3); await p.click('.pl-f [data-args*=all]');
   await p.evaluate(() => Play.act('intro', 'road')); assert.equal(await p.locator('.pl-steps li').count(), 3); assert.equal(await p.evaluate(() => Play.session()), null); await p.click('#plStart');
   const n = await p.evaluate(() => Play.session().list.length); for (let i = 0; i < n; i++) { await p.evaluate((k) => { const o = [...document.querySelectorAll('.pl-opts .opt')], r = Play.session().list[Play.session().i], ok = o.findIndex((b) => b.innerText.includes(r.o[r.go][1])); o[k < 2 ? (ok + 1) % 3 : ok].click(); }, i); await p.click('#plNext'); }
   const saved = () => p.evaluate(() => JSON.stringify(sess().sims._p_road)), was = await saved(); assert.deepEqual(JSON.parse(was).last, [n - 2, n]);
