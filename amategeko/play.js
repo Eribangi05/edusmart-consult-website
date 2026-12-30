@@ -76,11 +76,11 @@
   }
 
   /* ---------- a round ---------- */
-  function dots() { return '<div class="sm-dots" role="img" aria-label="' + (PL.i + 1) + ' ' + t('of') + ' ' + PL.list.length + '">' + PL.list.map(function (_, n) { return '<i class="' + (n === PL.i ? 'on' : n < PL.i ? 'was' : '') + '"></i>'; }).join('') + '<span>' + (PL.i + 1) + '/' + PL.list.length + '</span></div>'; }
+  function dots() { return '<div class="sm-dots" role="img" aria-label="' + (PL.i + 1) + ' ' + t('of') + ' ' + PL.list.length + '">' + PL.list.map(function (_, n) { return '<i class="' + (n === PL.i ? 'on' : n < PL.i ? 'was' + (PL.ans[n] && !PL.ans[n].ok ? ' no' : '') : '') + '"></i>'; }).join('') + '<span>' + (PL.i + 1) + '/' + PL.list.length + '</span></div>'; }
   function law(ref) { return ref ? SimView.kit.law({ status: 'legal', ref: { doc: ref[3] || 'po_85_01_2002', art: ref[0], page: ref[1], quote: ref[2] } }) : ''; }
   function round() {
     var g = PL.g, r = PL.list[PL.i], n = PL.i, last = n + 1 >= PL.list.length;
-    view().innerHTML = '<div class="sm pl"><button type="button" class="btn ghost sm" ' + act('play', 'close') + '>← ' + t('back') + '</button><div class="sm-h"><h1>' + A(g.title) + '</h1><details class="pl-help"><summary class="btn sm ghost">? ' + L('Uko bikorwa', 'How to play', 'Mode d’emploi') + '</summary>' + steps(g) + '</details></div><div class="sm-cols"><div class="sm-stage">' + dots() + '<div class="pl-stage" id="plStage"></div></div><div class="sm-side"><section class="card pl-ask" id="plAsk"></section><div id="plFb" class="sm-fb" aria-live="polite"></div><div id="plGo"></div><div id="plLaw"></div></div></div></div>';
+    view().innerHTML = '<div class="sm pl"><button type="button" class="btn ghost sm" ' + act('play', 'close') + '>← ' + t('back') + '</button><div class="sm-h"><details class="pl-help"><summary class="btn sm ghost">? ' + L('Uko bikorwa', 'How to play', 'Mode d’emploi') + '</summary>' + steps(g) + '</details></div><div class="sm-cols"><div class="sm-stage">' + SimView.kit.strip(g.ic, A(g.title), A(g.goal), PL.i, PL.list.length) + dots() + '<div class="pl-stage" id="plStage"></div></div><div class="sm-side"><section class="card pl-ask" id="plAsk"></section><div id="plFb" class="sm-fb" aria-live="polite"></div><div id="plGo"></div><div id="plLaw"></div></div></div></div>';
     var api = {
       stage: $('plStage'), ask: $('plAsk'), L: L, A: A, answered: false,
       /** ok: right or not; html: why; o: {ref:[article, page, quote], label: what the round was about, extra: html under the law, right: the right answer} */

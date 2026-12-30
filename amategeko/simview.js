@@ -86,15 +86,17 @@
   function why(r, a) { if (r.ask.type === 'order') return loc(r.ask.why); var o = r.ask.o[a.p]; return loc(o.y) + (a.ok ? '' : ' <span class="sm-right"><b>' + L('Igikwiye', 'The right choice', 'Le bon choix') + ':</b> ' + right(r) + '. ' + loc(r.ask.o.find(function (x) { return x.ok; }).y) + '</span>'); }
   function caption(r, at, bad) { var c = ''; (r.say || []).forEach(function (x) { if (at >= x[0]) c = loc(x[1]); }); return bad ? loc(r.bad.say) : c; }
   function button(id, html, cls) { return '<button type="button" class="btn ' + (cls || 'ghost') + '" id="' + id + '">' + html + '</button>'; }
-  function head() {
+  function head(bare) {
     var one = SV.key[0] !== '_', s = SV.list[0].s, can = one && s.rounds.some(function (r) { return r.bad; });
-    return '<button type="button" class="btn ghost sm" ' + act('sim', SV.look != null ? 'result' : 'close') + '>← ' + (SV.look != null ? L('Ibisubizo', 'Result', 'Bilan') : t('back')) + '</button><div class="sm-h"><h1>' + loc(SV.title) + '</h1>' + (one ? '<p class="muted">' + loc(s.goal) + '</p>' : '') + '</div>' +
-      (one && SV.look == null ? '<div class="sm-modes" role="group" aria-label="' + L('Uburyo', 'Mode', 'Mode') + '">' + Object.keys(MODES).filter(function (k) { return k !== 'compare' || can; }).map(function (k) { return '<button type="button" class="chip' + (SV.mode === k ? ' active' : '') + '" aria-pressed="' + (SV.mode === k) + '" ' + act('sim', 'open', s.id, k) + '>' + A(MODES[k]) + '</button>'; }).join('') + '</div><p class="muted sm-help">' + A(HELP[SV.mode]) + '</p>' : '');
+    return '<div class="np-row"><button type="button" class="btn ghost sm" ' + act('sim', SV.look != null ? 'result' : 'close') + '>← ' + (SV.look != null ? L('Ibisubizo', 'Result', 'Bilan') : t('back')) + '</button>' + (bare ? '' : '<div class="sm-h"><h1>' + loc(SV.title) + '</h1>' + (one ? '<p class="muted">' + loc(s.goal) + '</p>' : '') + '</div>') +
+      (one && SV.look == null ? '<div class="sm-modes" role="group" aria-label="' + L('Uburyo', 'Mode', 'Mode') + '">' + Object.keys(MODES).filter(function (k) { return k !== 'compare' || can; }).map(function (k) { return '<button type="button" class="chip' + (SV.mode === k ? ' active' : '') + '" aria-pressed="' + (SV.mode === k) + '" ' + act('sim', 'open', s.id, k) + '>' + A(MODES[k]) + '</button>'; }).join('') + '</div></div><p class="muted sm-help">' + A(HELP[SV.mode]) + '</p>' : '</div>');
   }
-  function dots(list, i) { return '<div class="sm-dots" role="img" aria-label="' + (i + 1) + ' ' + t('of') + ' ' + list.length + '">' + list.map(function (_, n) { return '<i class="' + (n === i ? 'on' : n < i ? 'was' : '') + '"></i>'; }).join('') + '<span>' + (i + 1) + '/' + list.length + '</span></div>'; }
+  function dots(list, i) { return '<div class="sm-dots" role="img" aria-label="' + (i + 1) + ' ' + t('of') + ' ' + list.length + '">' + list.map(function (_, n) { return '<i class="' + (n === i ? 'on' : n < i ? 'was' + (SV.mode === 'guided' && SV.ans[n] && points(n)[0] < points(n)[1] ? ' no' : '') : '') + '"></i>'; }).join('') + '<span>' + (i + 1) + '/' + list.length + '</span></div>'; }
+  /** The top of every scene and activity: what it is, what it teaches and how far one is. */
+  function strip(ic, title, sub, i, n) { return '<div class="np-top"><span class="np-ic" aria-hidden="true">' + ic + '</span><div class="np-t"><h1>' + title + '</h1><small>' + sub + '</small></div><span class="np-n" aria-hidden="true"><b>' + (i + 1) + '</b>/' + n + '</span></div>'; }
   function frame(list, i, side, bar) {
-    var r = list[i].r;
-    view().innerHTML = '<div class="sm">' + head() + '<div class="sm-cols"><div class="sm-stage">' + dots(list, i) + '<div class="sm-box" id="smBox" role="img" aria-label="' + esc(loc(r.see)) + '"></div><p id="smNow" aria-live="polite"></p><div class="sm-bar">' + bar + '</div></div><div class="sm-side">' + (SV.key[0] === '_' ? '<p class="sm-from">' + loc(list[i].s.title) + '</p>' : '') + '<p class="sm-see">' + loc(r.see) + '</p>' + side + '</div></div></div>';
+    var r = list[i].r, one = SV.key[0] !== '_';
+    view().innerHTML = '<div class="sm">' + head(true) + '<div class="sm-cols"><div class="sm-stage">' + strip('🛞', loc(SV.title), one ? loc(list[i].s.goal) : loc(list[i].s.title), i, list.length) + dots(list, i) + '<div class="sm-box" id="smBox" role="img" aria-label="' + esc(loc(r.see)) + '"></div><p id="smNow" aria-live="polite"></p><div class="sm-bar">' + bar + '</div></div><div class="sm-side">' + '<p class="sm-see">' + loc(r.see) + '</p>' + side + '</div></div></div>';
   }
   function controls(p, from, limit) {
     var play = $('smPlay'), slow = $('smSlow'), again = $('smAgain');
@@ -274,7 +276,7 @@
   window.SimView = {
     data: function () { return DATA && DATA.sims; }, load: function (then) { load().then(then).catch(function () { }); },        // for the plan, search and progress
     thumb: function (box, id) { load().then(function () { var s = get(id); if (s && document.body.contains(box)) thumb(box, s); }).catch(function () { }); }, title: function (id) { var s = DATA && get(id); return s ? s.title : null; },       // a still picture of a scenario, for the lessons
-    kit: { law: law, verdict: verdict },       // shared with the learning activities (play.js)
+    kit: { law: law, verdict: verdict, strip: strip },       // shared with the learning activities (play.js)
     show: show, act: function (name) { if (EX && !EX.done || !DATA && name !== 'open') return; DO[name].apply(null, [].slice.call(arguments, 1)); view().scrollTop = 0; },
     probe: function (id) { var h = P[0] && P[0].view.hits && P[0].view.hits().find(function (q) { return q.id === id; }); return h ? [h.x + h.w / 2, h.y + h.h / 2] : null; },       // where an object is now (for the tests)
     leave: function (key) { halt(); if (key !== 'sim' && key !== 'legal') SV = null; }
