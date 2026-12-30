@@ -104,3 +104,4 @@
 
 @media (max-width: 860px) { .sm.pl { display: flex; flex-wrap: wrap; gap: 8px; } .sm.pl > .sm-h { flex: 0 1 auto; margin: 0; } .sm.pl > .sm-h:has(details[open]) { flex: 1 1 100%; } .sm.pl > .sm-cols { flex: 1 1 100%; min-width: 0; max-width: none; } }
 @media (max-width: 420px) { .np-ic { display: none; } }
+@media (max-width: 860px) { .pl .sm-cols:has(#plNext) > .sm-stage { position: static; } }
