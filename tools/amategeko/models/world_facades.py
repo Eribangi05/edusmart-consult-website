@@ -2,7 +2,7 @@
 (3.1 m) high, modelled here in true size and rendered straight on with Cycles. All invented in the manner of Kigali; no photo, no brand.
     python world_facades.py render [first last]     cells of KIT into $WORLD_TMP/facades (can be split over several runs)
     python world_facades.py sheet                   puts them together: facades.webp (colour) and facades-mask.webp
-The colour holds paint x shade, the plain wall is near white and takes the colour of the house. Mask: red = takes that colour, green = glass.
+The colour holds paint x shade, the plain wall is near white and takes the colour of the house. Mask: red = takes that colour, green = glass, blue = doors and shutters, grey here, painted in the simulator.
 Order of the cells: KIT below, 8 in a row, 256 px each with 8 px of the neighbouring bay all round, so small copies do not bleed. The last row holds 8 sign boards."""
 import bpy, math, os, random, sys, numpy as np
 from mathutils import Vector
@@ -13,7 +13,7 @@ def reset():
     L = bpy.data.lights.new('s', 'SUN'); L.energy = 2.6; L.angle = .32; L.color = (1, .97, .92); o = bpy.data.objects.new('s', L); o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((-.42, -.95, 1.05)).to_track_quat('Z', 'Y'); sc.collection.objects.link(o)
     sc.render.engine = 'CYCLES'; sc.render.threads_mode = 'FIXED'; sc.render.threads = 2; sc.cycles.max_bounces = 4; sc.cycles.transparent_max_bounces = 12; sc.view_settings.view_transform = 'Raw'; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '16'; return sc
 def mat(name, col, kind='plain', cls=0, em=0, k=1.):
-    """cls: 0 keeps its colour, 1 wall that takes the colour of the house, 2 glass (seen through)"""
+    """cls: 0 keeps its colour, 1 wall that takes the colour of the house, 2 glass (seen through), 3 paint of doors and shutters"""
     if name in MATS: return MATS[name][0]
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); Nd, L = t.nodes.new, t.links.new; o = Nd('ShaderNodeOutputMaterial'); MATS[name] = (m, cls)
     if cls == 2:
@@ -36,7 +36,7 @@ def mat(name, col, kind='plain', cls=0, em=0, k=1.):
     if q is not None: L(q, b.inputs[0])
     return m
 M = lambda n: mat(n, *{'wall': ((.80, .80, .79), 'wall', 1), 'trim': ((.84, .84, .82), 'wall', 1), 'white': ((.78, .78, .75), 'wall'), 'conc': ((.40, .385, .355), 'dirt'), 'slab': ((.50, .48, .44), 'dirt'), 'dark': ((.05, .05, .055),), 'room': ((.42, .37, .30), 'plain', 0, .05), 'roomd': ((.16, .16, .16), 'plain', 0, .10), 'floor': ((.30, .27, .24), 'dirt'),
-    'steel': ((.36, .37, .38), 'metal'), 'alu': ((.56, .58, .60), 'metal'), 'blackfr': ((.055, .058, .065), 'metal'), 'brownfr': ((.13, .065, .035), 'metal'), 'bar': ((.10, .10, .11), 'metal'), 'barw': ((.62, .62, .60), 'metal'), 'wood': ((.20, .095, .042), 'metal'), 'doorg': ((.06, .135, .09), 'metal'), 'doorb': ((.055, .105, .19), 'metal'), 'doorr': ((.22, .045, .03), 'metal'), 'doorgr': ((.27, .285, .30), 'metal'), 'shut': ((.42, .44, .45), 'metal'), 'shutb': ((.085, .16, .26), 'metal'), 'shutr': ((.24, .085, .06), 'metal'),
+    'steel': ((.36, .37, .38), 'metal'), 'alu': ((.56, .58, .60), 'metal'), 'blackfr': ((.055, .058, .065), 'metal'), 'brownfr': ((.13, .065, .035), 'metal'), 'bar': ((.10, .10, .11), 'metal'), 'barw': ((.62, .62, .60), 'metal'), 'wood': ((.20, .095, .042), 'metal'), 'doorw': ((.46, .46, .45), 'metal', 3), 'doorg': ((.46, .46, .45), 'metal', 3), 'doorb': ((.46, .46, .45), 'metal', 3), 'doorr': ((.46, .46, .45), 'metal', 3), 'doorgr': ((.46, .46, .45), 'metal', 3), 'shut': ((.46, .46, .45), 'metal', 3), 'shutb': ((.46, .46, .45), 'metal', 3), 'shutr': ((.46, .46, .45), 'metal', 3),
     'glass': ((.55, .62, .62), 'plain', 2, 0, .82), 'glassb': ((.24, .44, .50), 'plain', 2, 0, .62), 'glassd': ((.22, .27, .29), 'plain', 2, 0, .70), 'span': ((.10, .22, .26), 'plain', 2, 0, 0.), 'cur1': ((.70, .64, .52),), 'cur2': ((.42, .15, .11),), 'cur3': ((.62, .66, .70),), 'cur4': ((.20, .30, .24),), 'blind': ((.68, .67, .62),),
     'brick': ((.36, .125, .062), 'brick'), 'brick2': ((.31, .12, .07), 'brick'), 'stone': ((.33, .27, .21), 'stone'), 'tile': ((.52, .49, .44), 'tiles'), 'tiled': ((.17, .15, .14), 'tiles'), 'block': ((.36, .34, .31), 'block'), 'net': ((.028, .20, .105), 'net'), 'bamboo': ((.36, .27, .13), 'metal'), 'red': ((.30, .07, .055),), 'yellow': ((.48, .34, .10),), 'blue': ((.08, .13, .24),), 'green': ((.09, .19, .10),), 'orange': ((.40, .19, .08),), 'paper': ((.72, .70, .64),), 'dirt': ((.30, .19, .12), 'dirt'), 'lampw': ((1, .95, .8), 'plain', 0, 1.2), 'grey': ((.24, .25, .27), 'wall'), 'pil': ((.52, .52, .51), 'wall', 1)}[n])
 class Bay:
@@ -129,7 +129,7 @@ def h3(b):
 def h4(b): b.wall(vents(b, 1.3, 2.4, 1.9, 2.6), d=.12); b.poly([(0, .2, 0), (W, .2, 0), (W, .2, H), (0, .2, H)], 'dark'); eave(b)
 def h5(b): h = (.8, .95, 2.4, 2.3); b.wall([h]).room(m='roomd'); win(b, *h, 2, 'brownfr', cur='cur4', half=1, open=(0,), bars='bar'); b.sill(h[0], h[2], h[1]); eave(b)
 def h6(b):
-    d, h = (1.75, 0, 2.70, 2.3), (.4, 1.0, 1.35, 2.3); b.wall([d, h], d=.16).room(); b.door(d[0], .02, d[2], 2.26, .08, 'wood'); win(b, *h, 2, 'brownfr', cur='cur1', bars='bar', half=1); b.sill(h[0], h[2], h[1]); b.box((1.53, -.10, 1.95), (1.63, 0, 2.1), 'lampw'); eave(b)
+    d, h = (1.75, 0, 2.70, 2.3), (.4, 1.0, 1.35, 2.3); b.wall([d, h], d=.16).room(); b.door(d[0], .02, d[2], 2.26, .08, 'doorw'); win(b, *h, 2, 'brownfr', cur='cur1', bars='bar', half=1); b.sill(h[0], h[2], h[1]); b.box((1.53, -.10, 1.95), (1.63, 0, 2.1), 'lampw'); eave(b)
 def h7(b): d = (.35, 0, 2.85, 2.4); b.wall([d], d=.14); b.ribs(d[0], 0, d[2], d[3], .1, 'doorgr', .10, True); [b.box((x, .05, 0), (x + .05, .1, 2.4), 'doorgr') for x in (.35, 1.55, 1.60, 2.80)]; [b.box((.35, .04, z), (2.85, .07, z + .05), 'doorgr') for z in (.12, 1.2, 2.3)]; b.poly([(.35, .2, 0), (2.85, .2, 0), (2.85, .2, 2.4), (.35, .2, 2.4)], 'dark'); eave(b)
 def shop(b, z=2.62): b.box((0, -.05, 0), (.16, .25, H), 'wall'); b.box((W - .16, -.05, 0), (W, .25, H), 'wall'); b.wall([(.16, 0, W - .16, z)], d=.25); b.box((.16, -.03, z), (W - .16, .02, z + .10), 'trim'); return (.16, W - .16, z)
 def shutter(b, m, up=0):
@@ -196,7 +196,7 @@ def lint(b, h): b.box((h[0] - .18, -.02, h[3]), (h[2] + .18, .02, h[3] + .20), '
 def b0(b): h = (.75, .93, 2.45, 2.32); b.wall([h], 'brick', .2).room(); win(b, *h, 3, 'blackfr', 'glass', cur='cur1', half=1); lint(b, h); b.box((0, -.03, 2.85), (W, .02, H), 'conc')
 def b1(b): hs = [(.5, .93, 1.4, 2.32), (1.8, .93, 2.7, 2.32)]; b.wall(hs, 'brick', .2).room(m='roomd'); win(b, *hs[0], 2, 'blackfr', 'glassd', cur='blind', half=.4); win(b, *hs[1], 2, 'blackfr', 'glassd', open=(1,)); [lint(b, h) for h in hs]; b.box((0, -.03, 2.85), (W, .02, H), 'conc')
 def b2(b): b.wall((), 'brick'); b.box((-.2, -.11, 0), (.2, 0, 2.85), 'brick'); b.box((W - .2, -.11, 0), (W + .2, 0, 2.85), 'brick'); b.box((0, -.03, 2.85), (W, .02, H), 'conc')
-def b3(b): h = (.95, 0, 2.25, 2.35); b.wall([h], 'brick', .25).room(); b.door(h[0], .02, h[2], 2.1, .15, 'wood', 2, True); b.pane(h[0], 2.1, h[2], 2.35, .15, 'wood'); b.box((h[0] - .18, -.02, h[3]), (h[2] + .18, .02, h[3] + .20), 'conc'); b.box((0, -.03, 2.85), (W, .02, H), 'conc')
+def b3(b): h = (.95, 0, 2.25, 2.35); b.wall([h], 'brick', .25).room(); b.door(h[0], .02, h[2], 2.1, .15, 'doorw', 2, True); b.pane(h[0], 2.1, h[2], 2.35, .15, 'wood'); b.box((h[0] - .18, -.02, h[3]), (h[2] + .18, .02, h[3] + .20), 'conc'); b.box((0, -.03, 2.85), (W, .02, H), 'conc')
 def b4(b): h = (.7, 1.0, 2.5, 2.32); b.wall([h], 'brick', .2).room(); win(b, *h, 3, 'brownfr', cur='cur2', bars='bar', half=1); lint(b, h); b.box((0, -.03, 2.85), (W, .02, H), 'conc'); b.box((0, -.05, 0), (W, 0, .42), 'stone')
 def shed(b, holes=()): b.wall(holes, d=.14); b.box((-.15, -.10, 0), (.15, 0, H), 'wall'); b.box((W - .15, -.10, 0), (W + .15, 0, H), 'wall'); b.poly([(0, .6, 0), (W, .6, 0), (W, .6, H), (0, .6, H)], 'dark')
 def d0(b): shed(b, vents(b, .5, 2.05, 2.7, 2.65))
@@ -230,7 +230,7 @@ def shoot(sc, name, rx, ry, w, x, z, spp, asp=1):
     def go(tag, n): sc.cycles.samples = n; sc.render.filepath = os.path.join(DIR, f'{name}{tag}.exr'); bpy.ops.render.render(write_still=True)
     sc.cycles.use_denoising = True; go('', spp); sc.cycles.use_denoising = False
     for m, cls in MATS.values():
-        t = m.node_tree; o = next(q for q in t.nodes if q.type == 'OUTPUT_MATERIAL'); e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = ((1, 0, 0, 1) if cls == 1 else (0, 1, 0, 1) if cls == 2 else (0, 0, 0, 1)); t.links.new(e.outputs[0], o.inputs[0])
+        t = m.node_tree; o = next(q for q in t.nodes if q.type == 'OUTPUT_MATERIAL'); e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = ((1, 0, 0, 1) if cls == 1 else (0, 1, 0, 1) if cls == 2 else (0, 0, 1, 1) if cls == 3 else (0, 0, 0, 1)); t.links.new(e.outputs[0], o.inputs[0])
     [bpy.data.objects.remove(q) for q in list(bpy.data.objects) if q.type == 'LIGHT']; go('m', 8)
 def render(i0, i1):
     for i in range(i0, i1):

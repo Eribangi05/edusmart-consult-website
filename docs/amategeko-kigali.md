@@ -10,7 +10,7 @@ Area: Kimihurura, KCC, Gishushu and Kisimenti, 3.0 x 1.8 km. Origin longitude 30
 | Road widths, lane lines, kerbs, footpaths, medians | From the road class and photographs of Kigali | Estimate |
 | Speed limit shown on a street | The open map, only where it gives one | From the open map: the sign in the real street decides |
 | Zebra crossings, signs, lamps, trees, borders, walls, gates | Placed by rule in the manner of the photographs | Invented for training |
-| Height, colour and windows of houses | Chosen by rule where the map says nothing | Invented for training |
+| Height, colour and windows of houses | Chosen by rule where the map says nothing (see Ordinary buildings) | Invented for training |
 | Kigali Convention Centre, Radisson, Kigali Heights, Parliament, Simba | Place from the map; simple shapes, no logos | Approximation |
 | Direction round a roundabout | Counter-clockwise where the map lacks it | Follows the rule of the road |
 
@@ -35,6 +35,24 @@ Not there yet: slowing down, turning signals for one car, checking papers, talki
 `traffic.js`: cars, minibuses, buses and moto-taxis, 0, 7, 14 or 24 at a time within about 200 m of the learner. How many there are, their kinds and their way are invented. They follow the lanes of the map, slow for bends, keep their distance, give way (smaller road to larger road, entry to roundabout, one at a time where ways cross), obey the officers, and pass a learner who stands still when the other side is free. The moto-taxis have a red or yellow vest and helmet and no company name.
 
 Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (a few pairs in 37 simulated minutes of busy traffic). No people on foot yet.
+
+## Ordinary buildings
+`houses.js` draws every building that is not a landmark; the pieces of wall come from `assets/world/facades.webp`, modelled and rendered in Blender.
+
+| Part | Source | Label |
+|---|---|---|
+| Place and outline of a building | Overture Maps (ODbL) | From the open map |
+| Number of floors | The map where it gives one; else a rule by size and road. Along main roads some low, large buildings get one or two floors more | Mostly invented |
+| Kind (house, shops, flats, offices, shed, building site), windows, doors, balconies, roofs, colours | Chosen by rule from the style of the file, size, floors and nearness to a road, in the manner of photographs of Kigali. The same place always gets the same building | Invented |
+| Sign boards | IDUKA, RESITORA, FARUMASI, KOGOSHA or no word. No names of real businesses | Invented |
+| Paved places before shops, water tanks, aerials, air conditioners, water heaters | By rule | Invented |
+
+A real building therefore stands where it should but does not look like itself. What sticks out of a wall (balcony, awning, steps, posts) cannot be hit; the outline for collisions is still that of the map. Balconies and awnings are at most 1.25 m deep, only on the side of the nearest road, and only where the ground before them is free.
+
+The cells of the picture are 3.2 x 3.1 m (one bay, one storey), 240 pixels with 8 pixels of the neighbouring bay all round. `KIT` in `houses.js` says which cell is used where; its numbers are the order of `KIT` in the script. `facades-mask.webp`: red takes the wall colour, green is glass (reflection, and light at night), blue is paint of doors and shutters. While the pictures are missing the walls show the simpler computed windows.
+
+To make the pictures again (about 20 minutes on two processor threads; it can be split):
+`python tools/amategeko/models/world_facades.py render 0 28`, `... render 28 56`, `... sheet`, then `stamp.py`. Needs Python with bpy 4.5, numpy, Pillow; photographs were looked at, none is used in a picture.
 
 ## Making it again
 `tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`; `tools/amategeko/models/world_plants.py` (Blender) draws `plants.webp`. Then `stamp.py`. The world files are fetched when the drive is first opened, then kept on the device.
