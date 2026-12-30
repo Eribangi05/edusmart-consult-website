@@ -13,7 +13,7 @@ test('pages in three languages: no stray text, no sideways scrolling, the discla
 });
 test('automatic car by keyboard: D only with the brake, gas moves it, the wheel turns it, four views', async () => {
   const { c, p } = await signedUp(); await ready(p); await drive(p, 'BA', 'bends');
-  await p.keyboard.press('d'); assert.equal((await st(p)).gear, 'P', 'D without the brake'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('d'); await p.keyboard.up('ArrowDown'); assert.equal((await st(p)).gear, 'D');
+  await p.keyboard.press('1'); assert.equal((await st(p)).gear, 'P', 'D without the brake'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('1'); await p.keyboard.up('ArrowDown'); assert.equal((await st(p)).gear, 'D');
   const a = await st(p); await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => Academy.probe().r.s.v > 1.2); await p.keyboard.up('ArrowUp'); assert.ok((await st(p)).x > a.x);
   await p.keyboard.down('ArrowRight'); await p.waitForFunction(() => Academy.probe().r.s.steer > 0.05); await p.keyboard.up('ArrowRight');
   const cams = new Set(); for (let i = 0; i < 4; i++) { cams.add(await p.evaluate(() => Academy.probe().g.cam)); await p.keyboard.press('v'); await p.waitForTimeout(60); } assert.equal(cams.size, 4); assert.deepEqual(p.problems, []); await c.close();
@@ -57,7 +57,7 @@ test('examination at 100: training advice alone is still a pass with 100%', asyn
   const r = await examWith(['t.seat'], 'zigzag'); assert.match(r.t, /You passed the practice examination/); assert.deepEqual(r.last, [100, 100]);
 });
 test('without WebGL the ground is drawn from above and the car still drives', async () => {
-  const { c, p } = await signedUp(); await ready(p); await p.evaluate(() => { Ground3D.off = true; }); await drive(p, 'BA', 'bends'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('d'); await p.keyboard.up('ArrowDown'); await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => Academy.probe().r.s.v > 1); await p.keyboard.up('ArrowUp');
+  const { c, p } = await signedUp(); await ready(p); await p.evaluate(() => { Ground3D.off = true; }); await drive(p, 'BA', 'bends'); await p.keyboard.down('ArrowDown'); await p.waitForTimeout(250); await p.keyboard.press('1'); await p.keyboard.up('ArrowDown'); await p.keyboard.down('ArrowUp'); await p.waitForFunction(() => Academy.probe().r.s.v > 1); await p.keyboard.up('ArrowUp');
   assert.ok(await p.evaluate(() => { const k = document.querySelector('#acad canvas'), d = k.getContext('2d').getImageData(0, 0, k.width, k.height).data, s = new Set(); for (let i = 0; i < d.length; i += 97 * 4) s.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); return s.size > 2; }), 'an empty picture'); assert.deepEqual(p.problems, []); await c.close();
 });
 test('a teacher gives a driving test; the learner opens it from home; it is found by search', async () => {
