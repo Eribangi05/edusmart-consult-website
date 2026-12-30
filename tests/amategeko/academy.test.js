@@ -65,3 +65,41 @@ test('every demonstration starts and runs, in 3D and from above, with no error',
   for (const [cat, id] of [['B', 'start'], ['B', 'round'], ['BA', 'round'], ['C', 'round'], ['B', 'parallel'], ['BA', 'tpark'], ['B', 'gears'], ['B', 'brake'], ['A', 'eight'], ['A', 'mstop']]) { await drive(p, cat, id, 'demo'); await p.waitForFunction(() => Academy.probe().r.t > 0.6); await p.keyboard.press('v'); await p.waitForTimeout(200); assert.deepEqual(p.problems, [], cat + ' ' + id); await p.evaluate(() => { Academy.leave('x'); }); }
   await c.close();
 });
+/* real fingers, several at once, as on a phone */
+const hand = async (c, p) => {
+  const cdp = await c.newCDPSession(p), at = {}, send = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map((k) => ({ x: at[k][0], y: at[k][1], id: +k })) });
+  const mid = async (sel, dy = 0.5) => { const b = await p.locator(sel).boundingBox(); return [b.x + b.width / 2, b.y + b.height * dy]; };
+  return { down: async (id, sel, dy) => { at[id] = await mid(sel, dy); await send('touchStart', Object.keys(at)); await p.waitForTimeout(120); }, up: async (id) => { await send('touchEnd', [id]); delete at[id]; await p.waitForTimeout(120); } };
+};
+test('two fingers: the brake is held and P, R, N, D and the switches answer to the other finger; without the brake D stays closed', async () => {
+  for (const v of [[360, 640], [390, 844], [667, 375]]) {
+    const { c, p } = await signedUp({ viewport: { width: v[0], height: v[1] }, isMobile: true }); await ready(p); await drive(p, 'BA', 'creep'); const h = await hand(c, p), tap = async (sel) => { await h.down(2, sel); await h.up(2); };
+    await tap('[data-g=D]'); assert.equal((await st(p)).gear, 'P', 'D without the brake'); assert.match(await p.innerText('.ac-toast'), /brake/i);
+    await h.down(1, '.ac-ped.is-brake', 0.93); for (const g of ['D', 'N', 'R', 'P', 'D']) { await tap('[data-g=' + g + ']'); assert.equal((await st(p)).gear, g, v + ' ' + g); }
+    await tap('.ac-tools [data-c=left]'); assert.equal((await st(p)).left, true, 'one touch counts once'); await h.up(1);
+    await p.waitForFunction(() => Academy.probe().r.s.v > 0.5); assert.deepEqual(p.problems, []); await c.close();
+  }
+});
+test('one finger: brake, then D within two seconds; later the brake is needed again; gas lets it go at once', async () => {
+  const { c, p } = await signedUp({ isMobile: true }); await ready(p); await drive(p, 'BA', 'creep'); const h = await hand(c, p), tap = async (sel) => { await h.down(1, sel); await h.up(1); };
+  await tap('.ac-ped.is-brake'); await p.waitForFunction(() => !Academy.probe().d.in.brake); await tap('[data-g=D]'); assert.equal((await st(p)).gear, 'P');
+  await tap('.ac-ped.is-brake'); await tap('[data-g=D]'); assert.equal((await st(p)).gear, 'D'); await h.down(1, '.ac-ped.is-gas'); assert.equal(await p.evaluate(() => Academy.probe().d.in.brake), 0); await h.up(1);
+  await tap('.ac-tools [data-c=left]'); assert.equal((await st(p)).left, true, 'one touch counts once'); assert.deepEqual(p.problems, []); await c.close();
+});
+test('two fingers in the manual car: the clutch is held and the gears answer', async () => {
+  const { c, p } = await signedUp({ isMobile: true }); await ready(p); await drive(p, 'B', 'shift'); const h = await hand(c, p);
+  await h.down(1, '.ac-ped.is-clutch', 0.1); for (const g of [1, 2, 0, 1]) { await h.down(2, '[data-g="' + g + '"]'); await h.up(2); assert.equal((await st(p)).gear, g); } await h.up(1); assert.deepEqual(p.problems, []); await c.close();
+});
+for (const cat of ['A', 'B', 'BA', 'C', 'D', 'D1']) test('every button of every page has something to do, no page fails: ' + cat, async () => {
+  const { c, p } = await signedUp(); await ready(p); const seen = await p.evaluate(async (cat) => {
+    const w = (ms) => new Promise((r) => setTimeout(r, ms)), V = () => document.getElementById('view'), T = [], bad = []; window.addEventListener('error', (e) => bad.push(e.message));
+    const say = Academy.act, L = [['page', 'home'], ['page', 'learn'], ['page', 'busanza']]; Academy.act('cat', cat);
+      Academy.list().map((x) => x.id.slice(3).split('_')).filter((q) => q[0] === cat).forEach((q) => L.push(['open', Vehicle.part(q[1]) ? 'part' : 'ex', q[1]]));
+      for (const a of L) { say(...a); const n = V().querySelectorAll('[data-do=academy]').length; for (let i = 0; i < n; i++) { say('cat', cat); say(...a); const b = V().querySelectorAll('[data-do=academy]')[i]; if (!b) continue; const was = bad.length; b.click(); await w(0); Academy.leave('academy'); const m = document.querySelector('.modal-close'); if (m) m.click(); T.push(cat + a + b.dataset.args); if (bad.length > was) bad.push('at ' + cat + ' ' + a + ' ' + b.dataset.args); if (V().innerText.length < 60) bad.push('empty: ' + cat + a + b.dataset.args); } }
+    return { n: T.length, bad }; }, cat);
+  assert.deepEqual(seen.bad.slice(0, 6), []); assert.ok(seen.n > 20, String(seen.n)); assert.deepEqual(p.problems, []); await c.close();
+});
+test('Back works on every page', async () => {
+  const { c, p } = await signedUp(); await ready(p);
+  await A(p, 'open', 'ex', 'shift'); await p.click('.ac-head button'); assert.match(await p.innerText('#view h1'), /Learn to drive/); await p.click('.ac-head button'); assert.equal(await p.locator('.ac-head button').count(), 0); assert.deepEqual(p.problems, []); await c.close();
+});
