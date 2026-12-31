@@ -2268,7 +2268,7 @@ VIEWS.settings = function(){
     <div class="muted" style="margin-top:10px;font-size:13px">Jean Paul Ingabire · Kigali<br>
       <a href="tel:+250786880880" style="color:var(--blue-500)">+250 786 880 880</a> ·
       <a href="mailto:eribangi@gmail.com" style="color:var(--blue-500)">eribangi@gmail.com</a></div>
-    <p class="muted" style="font-size:11px;margin-top:10px">Icons: Lucide (ISC). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
+    <p class="muted" style="font-size:11px;margin-top:10px">Icons: Lucide (ISC). Kinyarwanda voices: Kinya-Flex-TTS by C4IR Rwanda and KiNLP (CC BY 4.0). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
   </div>
   <div class="card">
     <b>📖 ${loc({rw:'Ubufasha',en:'Help',fr:'Aide'})}</b>

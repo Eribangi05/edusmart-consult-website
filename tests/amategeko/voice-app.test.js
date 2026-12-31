@@ -13,7 +13,7 @@ const how = (p, o) => p.evaluate((x) => Voice.say(x), o);
 
 test('Kinyarwanda pages are not read by an English voice: the learner is told to read', async () => {
   const { c, p } = await app(); await p.evaluate(() => { S.lang = 'rw'; }); await go(p, 'lessons'); await p.evaluate(() => openLesson(0)); await p.click('.ls-h .btn');
-  await p.waitForSelector('#voiceBar.is-none'); assert.deepEqual(await said(p), []); assert.match(await p.innerText('#voiceBar .vb-t'), /Ikinyarwanda/); assert.deepEqual(p.problems, []); await c.close();
+  await p.waitForSelector('#voiceBar.is-none'); assert.deepEqual(await said(p), []); assert.match(await p.innerText('#voiceBar .vb-t'), /Hitamo ijwi.*usome umwandiko/); assert.deepEqual(p.problems, []); await c.close();
 });
 test('English and French are read with a voice of that language, sentence by sentence', async () => {
   const { c, p } = await app(); await go(p, 'lessons'); await p.evaluate(() => openLesson(0)); await p.click('.ls-h .btn'); await p.waitForFunction(() => SAID.length > 2); const s = await said(p); assert.ok(s.every((x) => /^en/.test(x.l))); assert.ok(s.every((x) => x.t.length <= 200)); assert.ok(await p.isVisible('#voiceBar'));
@@ -32,7 +32,7 @@ test('settings: samples, a voice for each language, speed, volume, kept after a 
   await p.click('.vo-v[data-row]:has-text("Daniel") label'); await p.click('[data-vl=fr]'); await p.click('.vo-v[data-row]:has-text("Thomas") label'); await p.evaluate(() => { for (const [k, v] of [['rate', '1.2'], ['vol', '0.5']]) { const e = document.querySelector(`[data-vs=${k}]`); e.value = v; e.dispatchEvent(new Event('input', { bubbles: true })); } });
   assert.equal(await p.innerText('#vo-rate'), '1.20×'); const P = await p.evaluate(() => Voice.prefs()); assert.match(P.by.en.v, /Daniel/); assert.match(P.by.fr.v, /Thomas/);
   await p.evaluate(() => { SAID = []; return Voice.say({ text: 'Hello.', lang: 'en' }); }); const s = (await said(p))[0]; assert.equal(s.v, 'Daniel'); assert.ok(Math.abs(s.r - 1.152) < 0.001); assert.equal(s.vol, 0.5);
-  await p.click('[data-vl=rw]'); assert.match(await p.innerText('.vo-note'), /never lets a voice of another language/); await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && window.Voice); assert.equal(await p.evaluate(() => Voice.prefs().rate), 1.2);
+  await p.click('[data-vl=rw]'); assert.match(await p.innerText('.vo-note'), /checked by a Kinyarwanda speaker yet/); await p.reload(); await p.waitForFunction(() => typeof S !== 'undefined' && window.Voice); assert.equal(await p.evaluate(() => Voice.prefs().rate), 1.2);
   await p.evaluate(() => Voice.reset()); assert.deepEqual(await p.evaluate(() => [Voice.prefs().rate, Voice.prefs().by]), [1, {}]); await c.close();
 });
 test('the page fits phones and computers in three languages', async () => {
@@ -61,4 +61,15 @@ test('a natural Kinyarwanda voice of the server: used by itself only when a spea
 test('the server fails: before the first word another way is found, in the middle it waits and never changes the voice', async () => {
   let x = await withServer(true, (r, a, h) => r.fulfill({ status: 503, json: { ok: false }, headers: h })); assert.equal(await how(x.p, { text: 'Tangira.', lang: 'rw' }), 'text'); await x.c.close();
   x = await withServer(true, (r, a, h) => a.length > 1 ? r.abort() : r.fulfill({ body: wav(), contentType: 'audio/wav', headers: h })); await x.p.evaluate(() => { S.lang = 'rw'; VoiceView.read('Interuro ya mbere.\n\nInteruro ya kabiri.'); }); await x.p.waitForFunction(() => Voice.now() && Voice.now().lost); assert.deepEqual(await said(x.p), []); assert.equal(await x.p.isVisible('[data-vb=play]'), true); await x.c.close();
+});
+
+test('a Kinyarwanda voice made beforehand reads a lesson once chosen, sentence by sentence, and never half a text', async () => {
+  const { c, p } = await app([]); await p.evaluate(() => { S.lang = 'rw'; return Voice.load(); }); await go(p, 'voice'); await p.waitForSelector('.vo-v[data-row="rec:c4ir-3"]');
+  assert.match(await p.innerText('.vo-v[data-row="rec:c4ir-3"]'), /Umugabo[\s\S]*ntararigenzura/); assert.match(await p.innerText('#vo'), /KiNLP[\s\S]*CC BY 4\.0/); assert.equal(await p.evaluate(() => Voice.chosen('rw')), null, 'not chosen by itself');
+  const seen = []; p.on('request', (r) => { if (/assets\/voice\//.test(r.url())) seen.push(r.url().split('/voice/')[1]); });
+  await p.check('input[value="rec:c4ir-3"]'); await go(p, 'lessons'); await p.evaluate(() => openLesson(0)); await p.click('.ls-h .btn'); await p.waitForFunction(() => Voice.now() && Voice.now().i >= 1, null, { timeout: 15000 });
+  assert.ok(seen.length >= 2); assert.ok(seen.every((x) => /^c4ir-3\/[0-9a-f]{16}\.mp3$/.test(x))); assert.equal(await p.evaluate(() => Voice.now().voice.id), 'rec:c4ir-3'); await p.evaluate(() => Voice.stop());
+  const n = seen.length; await p.evaluate(() => VoiceView.read('Kwambara umukandara w\'umutekano ni itegeko ku bari imbere n\'inyuma. Iyi nteruro nta jwi igira hano.')); assert.equal(seen.length, n, 'nothing is played when one sentence is missing');
+  assert.match(await p.innerText('#voiceBar .vb-t'), /Soma umwandiko/); assert.equal(await p.evaluate(() => Voice.has('rw', 'examiner')), 'recording');
+  const ex = p.waitForRequest(/c4ir-3\/hello\.mp3/); p.evaluate(() => { Examiner.say('hello', 'Murakaza neza', 'rw'); }); await ex; assert.deepEqual(p.problems, []); await c.close();
 });
