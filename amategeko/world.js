@@ -10,7 +10,7 @@
   var IM = typeof module === 'object' ? require('./impact.js') : window.Impact;
   var SP = typeof module === 'object' ? require('./shops.js') : window.Shops;
   var YD = typeof module === 'object' ? require('./yards.js') : window.Yards;
-  var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
+  var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali2.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
   /* the speed cameras: places invented for training, chosen by rule (cameras.js) */

@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var PI = Math.PI, K = Ground3D.kit, hex = K.hex, SUN = K.SUN, TREE = { 3: 3, 10: 0, 11: 1, 12: 2, 13: 3 };
-  /* only when flora.webp cannot be had: royal palm, young palm, pine, conifer, wide tree and bush as the nearest kind of trees.webp */
+  /* only when flora2.webp cannot be had: royal palm, young palm, pine, conifer, wide tree and bush as the nearest kind of trees.webp */
   var PLANT = { 4: 1, 7: 1, 14: 2, 15: 2, 16: 0, 17: 3 };
   var ASPH = hex('#5b5c5e'), SLAB = hex('#a39c90'), WHITE = hex('#f1f0ea'), REDP = hex('#b5342c'), GR = hex('#77803f'), BRICK = hex('#a68a76'), EARTH = hex('#9a6a48'), CONC = hex('#b4b0a6'), STEEL = hex('#c3c7cb'), POLE = hex('#eceff1'), DARK = hex('#5d6266'), BLUE = hex('#2c5d9c'), HEAD = hex('#f2f3ee'), PILLAR = hex('#b46a4a'), STONE = hex('#a8947a'), GATE = [hex('#7c2f2a'), hex('#2f4b6e'), hex('#3b4a3a')];
   /* houses: [wall, roof, roof material (22 tiles, 23 iron, 0 flat), windows 0 small .. 1 wide] */

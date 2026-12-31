@@ -1,7 +1,7 @@
-"""Trees, palms, shrubs, borders and stains of the road for the driving world: one picture (assets/world/flora.webp, 2048 x 2048), light meshes for the
-trees near the camera (flora.bin) and the table of both in amategeko/flora.js. First: python world_flora_leaves.py (twigs with real leaves, rendered in Cycles).
+"""Trees, palms, shrubs, borders and stains of the road for the driving world: one picture (assets/world/flora2.webp, 2048 x 2048), light meshes for the
+trees near the camera (flora2.bin) and the table of both in amategeko/flora.js. First: python world_flora_leaves.py (twigs with real leaves, rendered in Cycles).
 Then: python world_flora.py trees [names]  builds each tree from trunk, limbs and twigs and renders its standing picture, its shade and its crown from above;
-      python world_flora.py sheet          puts everything on the sheet and writes flora.bin and the table;
+      python world_flora.py sheet          puts everything on the sheet and writes flora2.bin and the table;
       python world_flora.py old            the smaller sheet trees.webp of the training ground and the lesson scenes, from the same trees.
 The standing picture and the near mesh are the same model, so the change between them is hardly seen."""
 import sys, json, glob
@@ -184,7 +184,7 @@ def sheet():
     for g in GROUP:
         R, H = json.load(open(f'{TMP}/extra_{g}.json')); x, y, w, h = SHADE[g]; a = np.asarray(Image.open(f'{TMP}/shade_{g}.png').convert('RGBA'))[..., 3]; im.paste(Image.fromarray(np.dstack([np.zeros((h, w, 3), 'uint8') + 20, a])), (x, y)); x, y, w, h = TOP[g]; im.paste(bleed(Image.open(f'{TMP}/top_{g}.png').convert('RGBA')), (x, y)); T['shade'][g] = dict(at=list(SHADE[g]), R=R, H=H); T['top'][g] = dict(at=list(TOP[g]))
     for k, a in marks().items(): x, y, w, h = MARK[k]; im.paste(Image.fromarray(np.dstack([np.zeros((h, w, 3), 'uint8') + 20, (np.clip(a, 0, 1) * 255).astype('uint8')])), (x, y))
-    im.save(TMP + '/flora.png'); save('flora.webp', im, 50, alpha_quality=45); open(OUT + '/flora.bin', 'wb').write(out); print('flora.bin', len(out) // 1024, 'KB')
+    im.save(TMP + '/flora2.png'); save('flora2.webp', im, 50, alpha_quality=45); open(OUT + '/flora2.bin', 'wb').write(out); print('flora2.bin', len(out) // 1024, 'KB')
     p = os.path.join(ROOT, 'amategeko/flora.js'); s = open(p, newline='').read(); a = s.index('  var T = {'); b = s.index('\n', a); open(p, 'w', newline='').write(s[:a] + '  var T = ' + json.dumps(T, separators=(',', ':')) + ';' + s[b:])
 def old():
     """trees.webp as the training ground and the lessons know it: four plants of 512 (6.61, 3.69, 8.79 and 2.1 m), two crowns from above, hedge, long grass."""

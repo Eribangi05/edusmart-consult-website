@@ -74,7 +74,7 @@ Eight places have a model of their own: `landmarks.js` (where, how high, what mu
 | Kigali Heights (`heights`) | Outline, ground; two blocks, the higher one on the boulevard (published, see third round) | Seven and six floors, the whole facade, shops and terrace: we had no photograph |
 | Parliament (`parliament`) | Outline, ground; white since 2019 and lit by night, a memorial on the roof (see third round) | Number of floors in each block, the whole facade, roof, entrance, fence, flags: no photograph could be opened |
 
-No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
+No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali2.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
 
 ## Landmarks, second round
 Rebuilt after photographs sent by the owner (looked at, never used as a picture): the dome of the Convention Centre (one band of air cushions that winds up nearly nine times, dark blue rails, white struts, dark flat roof, pale stone wall on the north side) and the hotel (narrow fins, mostly pale, over all floors).
@@ -138,7 +138,7 @@ To make the pictures again (about 20 minutes on two processor threads; it can be
 `python tools/amategeko/models/world_facades.py render 0 28`, `... render 28 56`, `... sheet`, then `stamp.py`. Needs Python with bpy 4.5, numpy, Pillow; photographs were looked at, none is used in a picture.
 
 ## Making it again
-`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`. Then `stamp.py`. The plants: see Plants, ground and road surface. The world files are fetched when the drive is first opened, then kept on the device.
+`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali2.json` and `kigali2.bin`. Then `stamp.py`. The plants: see Plants, ground and road surface. The world files are fetched when the drive is first opened, then kept on the device.
 
 ## Not tested yet
 Speed on a real phone. The checks ran in a browser without a graphics card.
@@ -156,7 +156,7 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 
 ## Plants, ground and road surface
 
-`flora.js` chooses and draws every plant of the driving world. `kigali.bin` only gives places; the kind follows from the place, always the same for the same place, so collisions do not change.
+`flora.js` chooses and draws every plant of the driving world. `kigali2.bin` only gives places; the kind follows from the place, always the same for the same place, so collisions do not change.
 
 | Part | Source | Label |
 |---|---|---|
@@ -164,9 +164,9 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 | Which kind: palms, day lilies, cypress and clipped shrubs in middle strips; jacaranda, grevillea, ficus, acacia beside streets; mango, banana, bougainvillea in gardens; eucalyptus and grevillea in open land; Norfolk pine rare | `MIX`, `STREET`, `ROW` in `flora.js`, in the manner of photographs of Kigali. Botany is approximate | Invented |
 | Worn wheel ways, repaired places, cracks, oil, bare earth beside paths | By rule | Invented |
 
-A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
+A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora2.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora2.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
 
-To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora.webp`, `flora.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
+To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora2.webp`, `flora2.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
 
 Street corners (`tools/amategeko/world/corners.py`): the roads, their places and their widths are the same as before. Kerbs now go round the corner in a curve, footpaths follow them, islands have rounded ends, and the kerb is lowered at the marked crossings. The radius of each corner is our estimate from the kind of road, not a measurement.
 

@@ -1,7 +1,7 @@
 /* the driving world of Kigali: heights, roads, and a car that really drives on them */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
 const core = M.edges.filter(e => !e.out), hy = Math.hypot;
 test('every tile can be read to its end', () => { let n = 0; for (let i = 0; i < M.count; i++) { const t = M.tile(i); n += t.b.length; t.s.forEach(q => q.i.forEach(k => assert.ok(k < q.nv))); t.b.forEach(q => assert.ok(q.p.length > 2 && q.f > 0)); } assert.ok(n > 6000); });
 test('from any road one can reach any other, one-way roads respected', () => {

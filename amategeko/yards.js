@@ -20,7 +20,7 @@
   var U = 240 / 2048, V = 240 / 1024, CELL = { stone: 20, block: 21, reed: 22, hedge: 23, slide: 24, steel: 25, wood: 26, sheet: 27 };
   /* simple devices have only facades.webp: cut stone and the steel gate lie there too; [left, top, height of a cell] */
   function place(o, c) { if (o.yard) { var g = uv(c); return [g[0], g[1], V]; } var k = c === CELL.stone ? 54 : 50; return [(k % 8 * 256 + 8) / 2048, ((k >> 3) * 256 + 8) / 2048, V / 2]; }
-  var SHU = 1300 / 2048, SHV = 1580 / 2048;     /* a full place of flora.webp, for the shade on the ground */
+  var SHU = 1300 / 2048, SHV = 1580 / 2048;     /* a full place of flora2.webp, for the shade on the ground */
   function uv(c) { return [(c % 8 * 256 + 8) / 2048, ((c >> 3) * 256 + 8) / 1024]; }
 
   /* ---------- words ---------- */

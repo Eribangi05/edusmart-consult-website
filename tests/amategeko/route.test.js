@@ -1,7 +1,7 @@
 /* route.js: the way from any place to any other on the real road graph, what is said on it, and a car that really drives it */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), R = require(A + '/route.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
 const hy = Math.hypot, spots = W.SPOTS.map(q => Object.assign({ id: q.id }, (({ x, y, h }) => ({ x, y, h }))(W.spot(q.id)))), all = R.PLACES.concat(spots), core = M.edges.filter(e => !e.out && e.L > 40);
 const first = l => l.k > 0 ? l.e.a : l.e.b, last = l => l.k > 0 ? l.e.b : l.e.a;
 /* a way that may be driven: one-way roads their way, no closed road, every piece joined to the next, no turning on the spot where another way is open */

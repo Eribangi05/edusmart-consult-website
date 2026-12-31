@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), Y = require(A + '/yards.js'), FL = require(A + '/fleet.js'), WK = require(A + '/walkers.js');
 V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json')));
-const b = fs.readFileSync(A + '/assets/world/kigali.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
 const size = d => fs.statSync(path.join(A, 'assets', d)).size, sum = l => l.reduce((n, f) => n + size(f), 0);
 test('gates, poles, parked cars and stalls stand beside the road, never on it', () => {
   const kinds = {}, bad = []; let n = 0;

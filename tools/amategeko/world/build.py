@@ -1,5 +1,5 @@
 """Turn the map data of fetch.py into the driving world of the app.  python build.py <folder> <out: amategeko/data/world>
-Writes kigali.json (roads as a graph, names, places, where everything comes from) and kigali.bin (one row of 16-bit numbers: heights,
+Writes kigali2.json (roads as a graph, names, places, where everything comes from) and kigali2.bin (one row of 16-bit numbers: heights,
 then the tiles: surfaces, edges, buildings, standing things). Read by amategeko/world.js.
 REAL (from the map): where the roads run, how they join, one-way, names, paved or not, limits, crossings, outlines of buildings, heights to about 30 m.
 ESTIMATED here: widths, lanes, kerbs, footpaths, lines, floors, lamps, trees, give-way signs. Never present these as measured."""
@@ -367,7 +367,7 @@ for ty in range(2 * YM // T):
         th = tt[(tx, ty)]; buf.append(len(th))
         for kd, x, y, a, b in th: buf += [kd, u((x - ox) * 100), u((y - oy) * 100), u((a if kd in (1, 2, 5, 6, 8) else a) % (2 * math.pi) * 10000), u(b)]
         tiles.append([start, len(buf) - start])
-print(dict(stat), 'things', len(things)); arr = np.array(buf, dtype='<u2'); arr.tofile(f'{OUT}/kigali.bin'); print('bin MB', round(arr.nbytes / 1e6, 2))
+print(dict(stat), 'things', len(things)); arr = np.array(buf, dtype='<u2'); arr.tofile(f'{OUT}/kigali2.bin'); print('bin MB', round(arr.nbytes / 1e6, 2))
 ids = {n: i for i, n in enumerate(deg)}; names = sorted({e['name'] for e in edges})
 pl = [(r['names']['primary'], loc(wkb.loads(r['geometry'])).centroid) for r in pq.read_table(f'{SRC}/building.parquet', columns=['names', 'geometry']).to_pylist() if (r['names'] or {}).get('primary') in MARK]
 J = dict(v=1, id='kigali', data='Overture Maps 2026-12-16.0', dem='Copernicus DEM GLO-30', origin=[LON0, LAT0], k=[round(KX, 1), KY], half=[XM, YM], tile=T, z0=Z0,
@@ -375,4 +375,4 @@ J = dict(v=1, id='kigali', data='Overture Maps 2026-12-16.0', dem='Copernicus DE
     nodes=[[round(npos[n][0], 1), round(npos[n][1], 1)] for n in deg],
     edges=[[ids[e['a']], ids[e['b']], rank[e['c']], round(e['w'], 1), e['ow'], int(e['paved']), names.index(e['name']), e['lim'], e['out'] + 2 * e['ring'], [round(v, 1) for p in e['l'].simplify(.1).coords for v in p]] for e in edges],
     zebra=zeb, give=signs, wall=[[round(v, 1) for v in w] for w in wall], places=[[n, round(p.x), round(p.y)] for n, p in pl] + [['Kisimenti', round(KIS.x), round(KIS.y)]])
-s = json.dumps(J, ensure_ascii=False, separators=(',', ':')); open(f'{OUT}/kigali.json', 'w').write(s); print('json KB', len(s) // 1024, J['places'], 'barriers', len(bars), 'zebras', len(zeb))
+s = json.dumps(J, ensure_ascii=False, separators=(',', ':')); open(f'{OUT}/kigali2.json', 'w').write(s); print('json KB', len(s) // 1024, J['places'], 'barriers', len(bars), 'zebras', len(zeb))

@@ -544,9 +544,9 @@
   var OTHER = [0.20, 0.235, 0.27];                                      /* paint of the other car on the roundabout; ours keep the colour of their model */
   var FACADES = { facades: 4, 'facades-mask': 4 };                      /* 4 edge, sharpened at a slant: the walls of houses.js */
   var GROUND = { soil: 1, asphalt: 1 }, PLANTS = { flora: 3, soil: 1, asphalt: 1 }, TEX = { concrete: 1, macro: 1, grass: 1, sky: 2, hills: 2, trees: 3, env: 0 };   /* 0 edge, 1 repeats, 2 repeats sideways only, 3 with transparent parts */
-  /* the driving world has its plants from flora.webp (flora.js); trees.webp is for the other scenes, or when flora.webp cannot be had */
+  /* the driving world has its plants from flora2.webp (flora.js); trees.webp is for the other scenes, or when flora2.webp cannot be had */
   function florist() { return !!window.Flora && !Flora.off; }
-  function pics_(c) { var l = Object.keys(TEX).concat(Object.keys(GROUND)); if (c.world && florist()) { l = l.filter(function (k) { return k !== 'trees'; }); l.push('flora'); Flora.fetch(BASE + 'world/flora.bin', settled); } return l; }
+  function pics_(c) { var l = Object.keys(TEX).concat(Object.keys(GROUND)); if (c.world && florist()) { l = l.filter(function (k) { return k !== 'trees'; }); l.push('flora2'); Flora.fetch(BASE + 'world/flora2.bin', settled); } return l; }
   FACADES.yards = FACADES['yards-mask'] = FACADES.shops = FACADES['shops-mask'] = 4;                          /* newer houses, fences and gates: houses.js, yards.js */
   /* turns of the steering wheel: 1.5 each way in a car, 2 in the big ones; the handlebar turns as far as the front wheel */
   function wheelAngle(s) { var v = V().VEH[s.type] || V().VEH.car; return v.moto ? s.steer * v.max * PI / 180 : s.steer * 2 * PI * (v.wb > 3.8 ? 1.3 : 1.1); }
@@ -1039,7 +1039,7 @@
       if (t = world('concrete')) { var g2_ = world('asphalt'); if (g2_) bind(4, g2_); bind(0, t); use('TAR UPN' + (g2_ ? ' ASPH' : '') + sw); } else use(ms); dr('tar'); dr('own'); dr('halt'); if (tl) dt_('tar', tl, nr); if (t = world('grass')) { var g3_ = world('soil'), so_ = g3_ ? ' SOIL' : ''; if (g3_) bind(4, g3_); bind(0, t); use('GREEN UPN' + (course.set ? ' LUSH' : '') + so_ + sw); } else { use(ms); } dr('green'); if (tl) { dt_('green', tl, nr); dr('land'); if (world('grass')) use('GREEN UPN LUSH' + so_ + sw); dt_('med', tl, nr); }
       if (t = world('sky')) { gl.depthMask(false); bind(0, t); u = use(S.wx && S.wx.dusk ? 'SKY DUSK' : 'SKY'); if (S.wx) gl.uniform4fv(u.tint, S.wx.sky); dr('dome'); gl.depthMask(true); if (t = world('hills')) { gl.enable(gl.BLEND); gl.depthMask(false); bind(0, t); u = use('SKY HILL'); if (S.wx) gl.uniform4fv(u.tint, S.wx.hills); dr('band'); gl.disable(gl.BLEND); gl.depthMask(true); } if (tl && inside !== 2) city_(V0.eye); }
       if (t = tl && florist() ? null : world('trees')) { bind(0, t); if (V0.msaa) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.enable(gl.BLEND); use('CARD'); dr('cards'); if (V0.steep) { dr('crowns'); if (tl) dt_('crowns', tl, nr); } else { use('CARD TREE'); dr('trees'); if (tl) dt_('trees', tl, nr); } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); }
-      if (tl && florist() && (t2 = world('flora'))) { t = t2; bind(0, t); if (V0.msaa) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.enable(gl.BLEND); garden(tl, nr, V0, inside, o); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); }
+      if (tl && florist() && (t2 = world('flora2'))) { t = t2; bind(0, t); if (V0.msaa) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.enable(gl.BLEND); garden(tl, nr, V0, inside, o); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); }
       /* what lies on the ground or can be seen through */
       gl.enable(gl.BLEND); gl.depthMask(false); if (t) { bind(0, t); use('CROWNSHADE'); dr('shade'); if (tl) dt_('shade', tl, 200); } use('MARK'); dr('marks');
       if (!SM_ && SHOW) { u = use('BLOB'); gl.uniform4f(u.tint, 0.03, 0.04, 0.06, 0.5); dr('blobs'); } under(s, o, inside);
@@ -1063,7 +1063,7 @@
       use('FLORA'); gl.uniform4f(cur.fl, F ? F.r : -9, (o.time || 0) % 1000, CALM || L ? 0 : 1, F ? F.L[2] : 0); dt_('trees', tl, nr); if (F && F.n) { attr(F.b); gl.uniformMatrix4fv(cur.u.M, false, ID); if (F.top) { gl.drawArrays(gl.TRIANGLES, 0, F.top); dc++; } if (F.n > F.g0) { gl.drawArrays(gl.TRIANGLES, F.g0, F.n - F.g0); dc++; } } use('CARD'); dt_('border', tl, 260);
     }
     function gardener(eye, dt) {
-      if (!TOWN || !florist()) return; if (pic('world/flora.webp').st === -1) { Flora.off = true; var W = TOWN.W; town(null); town(W); grow(eye, 1); TOWN.on = 1; return; }
+      if (!TOWN || !florist()) return; if (pic('world/flora2.webp').st === -1) { Flora.off = true; var W = TOWN.W; town(null); town(W); grow(eye, 1); TOWN.on = 1; return; }
       if (!Flora.bin) return; if (!FN || FN.gen !== X.gen) { FN = Flora.start(gl, Flora.bin); FN.gen = X.gen; } FN.step(TOWN.W, eye, Object.keys(TOWN.t).filter(function (n) { return TOWN.t[n].d < 90; }), S.level, dt, S.now);
     }
     var INN = { glass: false, inside: true }, NORIDER = { glass: false, skip: function (b) { return b.part.name === 'rider'; } }, OUTS = { glass: false }, BARE = { glass: false, get coat() { return OUTS.coat; }, skip: function (b) { return /^(livery|roofsign)$/.test(b.part.name); } }, GLS = { glass: true };

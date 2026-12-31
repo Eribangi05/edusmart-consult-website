@@ -1,7 +1,7 @@
 /* who orders a junction of the Kigali drive: the officers and the traffic lights */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), OR = require(A + '/order.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
 const hy = Math.hypot, lcg = n => () => (n = n * 16807 % 2147483647) / 2147483647, L = OR.lights(M), Z = JSON.parse(fs.readFileSync(A + '/data/academy.json', 'utf8'));
 /* a place on a leg, z metres before the junction, in the right lane, looking at it */
 const on = (l, z) => { const a = M.on(l.e, l.k > 0 ? l.e.L - z : z, l.k * Math.abs(M.lane(l.e, l.k))); return { x: a.x, y: a.y, h: a.h + (l.k < 0 ? Math.PI : 0) }; };
