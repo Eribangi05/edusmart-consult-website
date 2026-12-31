@@ -33,9 +33,11 @@ Not there yet: slowing down, turning signals for one car, checking papers, talki
 
 
 ## The other traffic
-`traffic.js`: cars, minibuses, buses and moto-taxis, 0, 7, 14 or 24 at a time within about 200 m of the learner. How many there are, their kinds and their way are invented. They follow the lanes of the map, slow for bends, keep their distance, give way (smaller road to larger road, entry to roundabout, one at a time where ways cross), obey the officers, and pass a learner who stands still when the other side is free. The moto-taxis have a red or yellow vest and helmet and no company name.
+`traffic.js`: cars, off-road cars, pickups, people carriers, small lorries, minibuses, buses and moto-taxis, 0, 7, 14 or 24 at a time within about 200 m of the learner. How many there are, their kinds and their way are invented. They follow the lanes of the map, slow for bends, keep their distance, give way (smaller road to larger road, entry to roundabout, one at a time where ways cross), obey the officers, and pass a learner who stands still when the other side is free. The moto-taxis have a coloured vest and helmet, half of them a passenger with a helmet, and no company name.
 
-Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (about one pair in 30 simulated minutes of busy traffic). No people on foot yet.
+`fleet.js` says which kinds there are, how often, their size, colour and file, and which form is drawn at which distance (`form`: lod0 near, lod1, lod2 far). Files `assets/models/traffic-*.glb` with one shade picture `traffic-ao.webp`, together about 1.5 MB. Own shapes without a maker's name; the mix is invented. The driver's side, sizes and lamps are approximate. While a file is missing the older simple form is drawn. Again, in `tools/amategeko/models` with `CARS_WORK=<folder>`: `python vehicles_traffic.py KIND` for suv, wagon, pickup, carrier, hatch, lorry (bakes), `python vehicles_traffic.py atlas`, then `python vehicles_far.py KIND` for the same six and for car, coaster, bus, moto; then `stamp.py`.
+
+Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (about one pair in 30 simulated minutes of busy traffic).
 
 ## Landmarks
 Eight places have a model of their own: `landmarks.js` (where, how high, what must give way), `ground3d.js` (`marks_`, `marked`), files `assets/world/lm-*`. They are fetched within about 700 m; a simpler form is drawn beyond about 150 m from the edge. Until a model is there, or when it cannot be had, the simple house stands in its place. Collision still uses the outline of the map; the only solid thing added is the fountain.
@@ -94,7 +96,10 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 
 ## People on foot
 
-`walkers.js` moves them; the figures are `assets/world/people.glb` (`world_people.py`). They walk along the footpaths and cross only at the 16 zebra crossings that the open map has here. How many there are and where they go is invented. Traffic stops for people who cross or wait. The learner is told when somebody is at the crossing, when they waited well, and when they drove on; nothing is marked and no fine is shown. Nobody is ever run over: the vehicle is stopped and the person steps back.
+`walkers.js` moves them; the figures are ten looks (young, office, elder, street cleaner, kitenge, blouse, headscarf, umbrella, schoolboy, schoolgirl), drawn by `figures3d.js` from `assets/world/walkers.bin` and `walkers.webp` (`world_walkers.py`, about 890 KB); without them the older ones of `people.glb` (`world_people.py`) are used. The faces and clothes are invented. They walk along the footpaths and cross only at the 16 zebra crossings that the open map has here. How many there are and where they go is invented. Traffic stops for people who cross or wait. The learner is told when somebody is at the crossing, when they waited well, and when they drove on; nothing is marked and no fine is shown. Nobody is ever run over: the vehicle is stopped and the person steps back.
+
+## Beside the road
+`yards.js`: gates, boundary walls, driveways, poles with cables, drains, parked cars, stalls, benches, bus shelters, guard rails and boards with words. **All of it is invented by rule**, in the manner of Kigali; only roads, outlines and hills come from the map. The names on the boards are made up; should a real shop have such a name, it is chance. The same place always gets the same things, and nothing stands on a road (`tests/amategeko/street.test.js` checks the whole map). Models `assets/world/street.bin` (`world_street.py`, then `world_parked.py` for the parked cars), pieces of wall `yards.webp` (`world_yards.py`), boards drawn as text. Without the files poles are plain and walls bare.
 
 ## Number plates
 
