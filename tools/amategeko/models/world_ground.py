@@ -41,16 +41,25 @@ def macro(n=1024):
     save('macro.webp', a, 58)
 
 def grass(n=1024):
-    im = np.zeros((n, n, 3)); base = fbm(n, n, 1.6, 21, 2, 60); g0 = np.array([.23, .29, .10]); g1 = np.array([.37, .44, .16]); im[:] = g0 * .55
-    pil = Image.fromarray((im * 255).astype('uint8')); d = ImageDraw.Draw(pil)
-    for i in range(62000):                                                                          # blades, darker ones first
-        t = i / 62000; x, y = R.random(2) * n; a = R.normal(-1.57, .75) + (R.random() < .3) * R.random() * 6; l = R.uniform(8, 22); b = base[int(y) % n, int(x) % n]
-        c = g0 * (1 - b) + g1 * b; c = c * (.5 + .8 * t + R.normal(0, .12)); dry = R.random() < .10 + .25 * (b > .62); c = np.array([.60, .54, .30]) * (.55 + .5 * t) if dry else c; c = tuple(int(v * 255) for v in np.clip(c, 0, 1))
-        x2, y2 = x + np.cos(a) * l, y + np.sin(a) * l
-        for ox in (-n, 0, n):
-            for oy in (-n, 0, n):
-                if -30 < x + ox < n + 30 and -30 < y + oy < n + 30: d.line([x + ox, y + oy, x2 + ox, y2 + oy], fill=c, width=1 + (l > 15))
-    a = np.asarray(pil) / 255.; a = blur(a, .55); save('grass.webp', a, 55)
+    """Mown grass, 2.4 m of it: short blades that lie every way, a few dry ones, clover; even enough that the repeat is not seen."""
+    base = fbm(n, n, 1.2, 21, 5, 90); pil = Image.new('RGB', (n, n), (34, 44, 14)); d = ImageDraw.Draw(pil); N = 92000; g0, g1 = np.array([.24, .335, .085]), np.array([.40, .50, .155])
+    for i in range(N):
+        t = i / N; x, y = R.random(2) * n; a = R.random() * 6.283; l = R.uniform(5, 15); b = base[int(y) % n, int(x) % n]; k = R.random(); c = g0 * (1 - b) + g1 * b
+        if k < .07: c = np.array([.56, .50, .27])
+        elif k < .10: c = np.array([.30, .47, .16]); l *= .5
+        c = tuple(int(v * 255) for v in np.clip(c * (.50 + .75 * t + R.normal(0, .10)), 0, 1)); x2, y2 = x + np.cos(a) * l, y + np.sin(a) * l
+        for ox in ((-n, 0, n) if x < 20 or x > n - 20 else (0,)):
+            for oy in ((-n, 0, n) if y < 20 or y > n - 20 else (0,)): d.line([x + ox, y + oy, x2 + ox, y2 + oy], fill=c, width=1 + (k > .97 or l > 13))
+    save('grass.webp', blur(np.asarray(pil) / 255., .5), 50)
+
+def soil(n=512):
+    """Red-brown earth of Rwanda, 2.2 m: crumbs, small stones, dry grass."""
+    a = .52 + (fbm(n, n, 1.5, 71, 2, 200) - .5) * .55 + (fbm(n, n, .3, 72, 40) - .5) * .20; H, V = stones(n, 900, 1.2, 4.2, 73); a += (H * .28 - .10 * (blur(H, 1.5) > .02)) * (V > .35); t = fbm(n, n, 1.8, 74, 1, 20)[..., None]; c = a[..., None] * (np.array([1.16, .70, .44]) * t + np.array([1.06, .76, .54]) * (1 - t)); g = (H > .1) & (V > .8); c[g] = c[g] * .4 + np.array([.55, .50, .44]) * (.5 + .4 * H[g])[:, None]
+    pil = Image.fromarray((np.clip(c, 0, 1) * 255).astype('uint8')); d = ImageDraw.Draw(pil); [d.line([x, y, x + np.cos(a) * l, y + np.sin(a) * l], fill=(int(168 * q), int(146 * q), int(92 * q))) for x, y, a, l, q in zip(R.random(420) * n, R.random(420) * n, R.random(420) * 6.3, R.uniform(4, 14, 420), R.uniform(.6, 1.1, 420))]; save('soil.webp', blur(np.asarray(pil) / 255., .45), 52)
+
+def asphalt(n=512):
+    """Worn asphalt, 1.6 m: grey chippings bound in black, some polished pale, fine cracks. 0.5 = the mean."""
+    H, V = stones(n, 15000, 1.6, 4.4, 81); a = .36 + H ** .5 * (.10 + .30 * V) + .22 * (V > .93) * H + (fbm(n, n, 1.4, 82, 2, 60) - .5) * .22 - .10 * (H < .05); a = blur(a, .55); a = a / a.mean() * .5; save('asphalt.webp', np.dstack([a * 1.01, a, a * .985]), 45)
 
 def sky(w=2048, h=512):
     """The upper half of the sky: across = round the compass, up = height from the horizon (0) to overhead (1), v = (height/90)^0.6"""
@@ -74,4 +83,4 @@ def env(n=256):
     c = S[np.clip(((1 - (el / 90) ** .6) * S.shape[0]).astype(int), 0, S.shape[0] - 1), (az * S.shape[1]).astype(int) % S.shape[1]]
     h = H[np.clip(((14 - el) / 18 * H.shape[0]).astype(int), 0, H.shape[0] - 1), (az * H.shape[1]).astype(int) % H.shape[1]]; a = h[..., 3:] * (el < 14)[..., None]
     save('env.webp', c * (1 - a) + h[..., :3] * a, 80)
-for f in (sys.argv[1:] or ['concrete', 'macro', 'grass', 'sky', 'env']): globals()[f]()
+for f in (sys.argv[1:] or ['concrete', 'macro', 'grass', 'soil', 'asphalt', 'sky', 'env']): globals()[f]()

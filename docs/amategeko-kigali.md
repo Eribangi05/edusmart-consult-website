@@ -70,7 +70,7 @@ To make the pictures again (about 20 minutes on two processor threads; it can be
 `python tools/amategeko/models/world_facades.py render 0 28`, `... render 28 56`, `... sheet`, then `stamp.py`. Needs Python with bpy 4.5, numpy, Pillow; photographs were looked at, none is used in a picture.
 
 ## Making it again
-`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`; `tools/amategeko/models/world_plants.py` (Blender) draws `plants.webp`. Then `stamp.py`. The world files are fetched when the drive is first opened, then kept on the device.
+`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`. Then `stamp.py`. The plants: see Plants, ground and road surface. The world files are fetched when the drive is first opened, then kept on the device.
 
 ## Not tested yet
 Speed on a real phone. The checks ran in a browser without a graphics card.
@@ -82,3 +82,17 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 ## Number plates
 
 `models/plates.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. The digits are always 000, a placeholder, so no plate can be that of a real vehicle. The two-line plate of motorcycles is an approximation.
+
+## Plants, ground and road surface
+
+`flora.js` chooses and draws every plant of the driving world. `kigali.bin` only gives places; the kind follows from the place, always the same for the same place, so collisions do not change.
+
+| Part | Source | Label |
+|---|---|---|
+| Where a tree, palm or shrub stands | Rule of `build.py` | Invented |
+| Which kind: palms, day lilies, cypress and clipped shrubs in middle strips; jacaranda, grevillea, ficus, acacia beside streets; mango, banana, bougainvillea in gardens; eucalyptus and grevillea in open land; Norfolk pine rare | `MIX`, `STREET`, `ROW` in `flora.js`, in the manner of photographs of Kigali. Botany is approximate | Invented |
+| Worn wheel ways, repaired places, cracks, oil, bare earth beside paths | By rule | Invented |
+
+A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
+
+To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora.webp`, `flora.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
