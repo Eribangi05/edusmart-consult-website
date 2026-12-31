@@ -373,7 +373,7 @@
     paint(true);
   }
   function gear(g) { if (!D || D.mode === 'demo' || D.rep) return; if (D.tour) return tour(0, D.v.auto ? 'gearA' : 'gear'); if (D.ctl) return ctrlHit('gear'); var s = D.r.s; if (g !== 'P' && g !== 'R' && g !== 'N' && g !== 'D') g = +g; if (g === 'N' && !D.v.auto) g = 0; V.shift(s, g); events(); if (D.v.auto === undefined && s.easy) D.in.clutch = s.clutch; paint(true); }
-  function events() { var s = D.r.s; s.ev.forEach(function (e) { if (e.slice(0, 4) === 'hit.') { if (D.mode !== 'demo' || e !== 'hit.kerb') E.fx('bump', e.slice(4)); } else if (e === 'gear') E.fx('gear'); else if (e === 'grind') { E.fx('grind'); D.r.fault('t.grind', 2); toast_(A(T.ev.grind), 'is-bad'); } else if (T.ev[e]) { toast_(A(T.ev[e]), 'is-bad'); if (e === 'stall') E.fx('stall'); else E.fx('bad'); } }); s.ev.length = 0; }
+  function events() { var s = D.r.s; if (D.r.blow) { E.fx('whistle', D.r.blow); D.r.blow = null; } s.ev.forEach(function (e) { if (e.slice(0, 4) === 'hit.') { if (D.mode !== 'demo' || e !== 'hit.kerb') E.fx('bump', e.slice(4)); } else if (e === 'gear') E.fx('gear'); else if (e === 'grind') { E.fx('grind'); D.r.fault('t.grind', 2); toast_(A(T.ev.grind), 'is-bad'); } else if (T.ev[e]) { toast_(A(T.ev[e]), 'is-bad'); if (e === 'stall') E.fx('stall'); else E.fx('bad'); } }); s.ev.length = 0; }
   function onFault(id) { if (!D) return; var f = fault(id); D.hot = 1.1; D.r.at = D.r.at || []; if (D.mode === 'demo' || D.mode === 'exam') return; if (!/stall|grind/.test(id)) { toast_(f.t, f.k === 'fail' ? 'is-bad' : 'is-mid'); E.fx('bad'); } }
   /* a speed camera (cameras.js): what comes, then what was measured. Each time past a camera is kept in the progress as one right or wrong, never as a fine */
   function camNote(id) {
@@ -382,7 +382,7 @@
   }
   function camCard() { return CMR ? CMR.card(A, function (k) { return act('academy', 'cam', k); }, U.cam, camBest()) : ''; }
   function camBest() { var x = rec(U.cat + '_free-cam'); return x ? '<p class="ac-camn"><b>' + x.ok + ' / ' + x.all + '</b> ' + L('inshuro wanyuze kuri kamera wubahirije umuvuduko', 'times past a camera within the limit', 'passages devant un radar en respectant la limite') + '</p>' : ''; }
-  function onNote(id) { if (!D || D.mode === 'exam' || D.mode === 'demo') return; if (/^note.cam_/.test(id)) return camNote(id); if (/^note.(cop_(go|stop|all)|zeb_see)$/.test(id)) { $('.ac-say p').textContent = A(T.train[id]); $('.ac-say').classList.add('is-on'); fold(); return; } toast_(A(T.train[id]), 'is-mid'); }
+  function onNote(id) { if (!D || D.mode === 'exam' || D.mode === 'demo') return; if (/^note.cam_/.test(id)) return camNote(id); if (/^note.(cop_(go|stop|all)|light_(red|amber|green)|zeb_see)$/.test(id)) { $('.ac-say p').textContent = A(T.train[id]); $('.ac-say').classList.add('is-on'); fold(); return; } toast_(A(T.train[id]), 'is-mid'); }
   function onVoice(id) { if (!D) return; if (id === 'stop') { E.fx('alarm'); D.el.classList.add('is-alarm'); setTimeout(function () { if (D) D.el.classList.remove('is-alarm'); }, 1200); tell('stop'); } else if (id === 'parked' || id.slice(0, 3) === 'rd.') tell(id); else if (id === 'ok' && D.mode === 'guide') { E.fx('good'); toast_(L('Byiza. Haguruka.', 'Good. Move off.', 'Bien. Repartez.'), 'is-ok'); } }
   function wire() {
     var el = D.el, off = D.off = [], on = function (t, e, f, o) { t.addEventListener(e, f, o); off.push(function () { t.removeEventListener(e, f, o); }); };

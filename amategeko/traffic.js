@@ -11,10 +11,11 @@
   function toBody(x, y, b) { var t = (x - b.ax) * b.c + (y - b.ay) * b.s; t = t < 0 ? 0 : t > b.l ? b.l : t; return hyp(x - b.ax - b.c * t, y - b.ay - b.s * t) - b.hw; }
   function body(o, v, x, y, h, sp) { var hw = v.W / 2; o.c = Math.cos(h); o.s = Math.sin(h); o.ax = x - o.c * (v.ro - hw); o.ay = y - o.s * (v.ro - hw); o.l = v.L - 2 * hw; o.hw = hw; o.x = x; o.y = y; o.h = h; o.v = sp; o.mx = x + o.c * v.wb / 2; o.my = y + o.s * v.wb / 2; return o; }
 
+  var FOOT = { id: -1, v: 0, foot: 1, wait: 0 };
   function make(M, o) {
     var rnd = o.rnd || Math.random, list = [], ids = 0, held = {}, posts = {}, clock = 0, me = null, core = M.edges.filter(function (e) { return !e.out && !e.ring && e.paved && e.L > 24 && e.c < 6; }), T = { list: list, n: o.n || 0 };
     var zeb = {}; (o.zebras || []).forEach(function (z) { (zeb[z.e.n] = zeb[z.e.n] || []).push(z); });
-    (o.posts || []).forEach(function (P) { posts[P.node] = P; });
+    (o.posts || []).forEach(function (P) { (P.nodes || [P.node]).forEach(function (n) { posts[n] = P; }); });
     function real(n) { return n.real || (n.real = n.e.filter(function (e) { return !e.out; })); }
     function trim(n, e) { var l = real(n); if (l.length < 3) return Math.min(0.8, e.L * 0.2); if (e.ring) return Math.min(2, e.L * 0.25); var w = 0; l.forEach(function (q) { if (q !== e) w = Math.max(w, q.w); }); return Math.min(e.L * 0.38, w / 2 + 2.4); }
     function side(e, k, a) { var d = M.lane(e, k); return d + (a.k === 'moto' ? 0.55 * k : 0); }
@@ -34,7 +35,7 @@
         if (Math.abs(t) > 0.12) v = Math.max(2.2, Math.min(v, Math.sqrt(2.3 * Math.max(3, len / Math.abs(t))))); 
         var ev = real(n).length > 2 ? { i: q.i, from: e, k: a.last.k, to: q.e, at: A.d, h: h1, t: t, ring: n.ring != null ? n.ring : (n.ring = real(n).some(function (x) { return x.ring; })), P: posts[q.i] } : null;
         for (var i = 1; i <= m; i++) { var u = i / m, w = 1 - u, b1 = 3 * w * w * u, b2 = 3 * w * u * u, c0 = w * w * w, c3 = u * u * u; put(a, A.x * c0 + (A.x + Math.cos(h1) * g) * b1 + (P.x - Math.cos(h2) * g) * b2 + P.x * c3, A.y * c0 + (A.y + Math.sin(h1) * g) * b1 + (P.y - Math.sin(h2) * g) * b2 + P.y * c3, v); }
-        if (ev) { ev.out = a.p[a.p.length - 1].d; ev.stop = ev.at - (ev.P ? Math.max(0, ev.P.line + 0.6 - hyp(A.x - ev.P.x, A.y - ev.P.y)) : 0.4); if (ev.P) ev.leg = ev.P.legs.filter(function (x) { return x.e === e; })[0]; a.ev.push(ev); } lane(a, q.e, q.k);
+        if (ev) { ev.out = a.p[a.p.length - 1].d; if (ev.P) ev.leg = ev.P.legs.filter(function (x) { return x.e === e && (x.node == null || x.node === q.i); })[0]; ev.stop = ev.at - (!ev.P || ev.P.lights && !ev.leg ? 0.4 : ev.P.lights ? Math.max(0.4, ev.leg.line + 0.7 - hyp(A.x - n.p[0], A.y - n.p[1])) : Math.max(0, ev.P.line + 0.6 - hyp(A.x - ev.P.x, A.y - ev.P.y))); a.ev.push(ev); } lane(a, q.e, q.k);
       }
       if (a.j > 50) { a.p.splice(0, a.j - 4); a.j = 4; }
     }
@@ -61,14 +62,14 @@
     function comes(b, n, t) { var dx = n.p[0] - b.mx, dy = n.p[1] - b.my, d = hyp(dx, dy), al = dx * b.c + dy * b.s; return b.v > 0.6 && al > 0 && al > d * 0.75 && d / b.v < t; }
     function may(a, ev, dist) {
       var n = M.nodes[ev.i], l = held[ev.i] = held[ev.i] || [], i, q;
-      if (ev.P && ev.leg) { var z = o.signal(ev.P, clock); a.sig = z.g === ev.leg.g ? 'go' : 'stop'; if (z.g !== ev.leg.g || z.t < 0.7) return false; if (z.left != null && z.left < 1.2 + dist / Math.max(3, a.v)) return false; }
+      if (ev.P && ev.leg) { var z = o.signal(ev.P, clock); a.sig = z.g === null ? null : z.g === ev.leg.g ? 'go' : 'stop'; if (z.g !== null && (z.g !== ev.leg.g || z.t < 0.7)) return false; if (z.left != null && z.left < 1.2 + dist / Math.max(3, a.v)) return false; }
       if (ev.ring && !ev.from.ring) { for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && onRing(q) && toNode(q.b, n, a.wait > 12 ? 9 : 15)) return false; } if (me && me.ring && toNode(me, n, 15)) return false; for (i = 0; i < l.length; i++) if (l[i].a !== a && clash(l[i].ev, ev) && !(a.wait > 12 && l[i].a.wait > 9)) return false; return true; }
       if (ev.ring) { for (i = 0; i < l.length; i++) if (l[i].a !== a && !l[i].ev.from.ring && clash(l[i].ev, ev) && a.wait < 5) return false; return true; }
       /* room behind the junction, or nobody can cross; and when all have stopped for long, the first who tries may go */
       if (a.wait < 14) for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && q.v < 0.6 && q.on === ev.to && q.d - q.veh.ro < (q.j0 || 0) + a.veh.L + 1.5 && q.in_ === ev.i) return false; }
       for (i = 0; i < l.length; i++) if (l[i].a !== a && clash(l[i].ev, ev) && !(a.wait > 12 && l[i].a.wait > 9)) return false;
       if (!ev.P) for (i = 0; i < list.length; i++) { q = list[i]; var qe = q.ev[0]; if (q !== a && qe && qe.i === ev.i && qe.from.c < ev.from.c && clash(qe, ev) && comes(q.b, n, 3.2)) return false; }
-      if (me && me.e !== ev.from) { var d = hyp(me.mx - n.p[0], me.my - n.p[1]); if (d < 6.5 && (me.v > 0.4 || a.wait < 3) || comes(me, n, 3.4) && d < 30) return false; }
+      if (me && me.e !== ev.from) { var d = hyp(me.mx - n.p[0], me.my - n.p[1]); if (d < 6.5 && (me.v > 0.4 || a.wait < 3) || comes(me, n, 4.6) && d < 45) return false; }
       return true;
     }
     function onRing(q) { var e = q.ev[0]; return e && e.from.ring || q.on && q.on.ring; }
@@ -79,6 +80,8 @@
       var v = a.v, nose = a.veh.L - a.veh.ro, front = a.d + nose, look = 9 + v * 2.6, want = 99, i, j = a.j, p = a.p, gap = 1e9, lv = 0, who = null, l = [], q;
       while (j < p.length && p[j].d < a.d - 1) j++; for (i = j; i < p.length && p[i].d < front + 32; i++) { var d0 = Math.max(0, p[i].d - a.d - a.veh.wb * 0.6), w = Math.sqrt(p[i].v * p[i].v + 2 * 1.5 * d0); if (w < want) want = w; }
       var cx = a.b.mx, cy = a.b.my, R = look + 12; for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && hyp(q.b.mx - cx, q.b.my - cy) < R && !(a.skip === q.id && clock < a.skipt)) l.push(q.b, q); }
+      /* people on the road are as solid as cars */
+      if (T.people) T.people.forEach(function (q) { var dx = q.x - cx, dy = q.y - cy, al = dx * a.b.c + dy * a.b.s; if (al > 0 && al < R && Math.abs(dy * a.b.c - dx * a.b.s) < 9) l.push({ ax: q.x, ay: q.y, l: 0, hw: 0.24, c: 1, s: 0, mx: q.x, my: q.y, v: q.v || 0, h: q.h }, FOOT); });
       var mine = me && hyp(me.mx - cx, me.my - cy) < R + 6 ? me : null, hw = a.veh.W / 2;
       /* what is in the way on the path, or on the path moved aside by up to `to` metres */
       function scan(to, look) {
@@ -102,7 +105,7 @@
       /* a zebra crossing with people on it or waiting: stop before it, when there is still room to stop */
       a.zyield = null; while (a.zb.length && a.zb[0].at + 1.8 < a.d - a.veh.ro) a.zb.shift(); for (i = 0; i < a.zb.length && i < 2; i++) { var zb = a.zb[i], zd = zb.at - 2.4 - front; if (zd > 7 + v * v / 3 || zd < -1.2 || !(zb.z.cross || zb.z.want && a.wait < 12) || v * v / (2 * Math.max(0.3, zd)) > 3.4) continue; a.zyield = zb.z; line = Math.min(line, Math.max(0.01, zd)); break; }
       /* the officer has changed the signal and there is still room to stop */
-      var e1 = a.ev[0]; if (e1 && e1.go && e1.P && e1.leg && e1.stop - front > 0.4 + v * v / 5 && o.signal(e1.P, clock).g !== e1.leg.g) { e1.go = 0; held[e1.i] = held[e1.i].filter(function (h) { return h.a !== a; }); line = Math.min(line, e1.stop - front); }
+      var e1 = a.ev[0]; if (e1 && e1.go && e1.P && e1.leg && e1.stop - front > 0.4 + v * v / 5 && o.signal(e1.P, clock).g !== e1.leg.g && o.signal(e1.P, clock).g !== null) { e1.go = 0; held[e1.i] = held[e1.i].filter(function (h) { return h.a !== a; }); line = Math.min(line, e1.stop - front); }
       var acc = a.k === 'moto' ? 2.2 : a.k === 'car' ? 1.7 : 1.1, br = 2.4, r = v / Math.max(0.5, Math.min(want, 13)), f = acc * (1 - r * r * r * r); if (v > want + 0.3) f = Math.max(-4, -(v - want) * 2);
       if (gap < 1e8) { var s0 = who === 'me' && !a.pass && me.v < 0.5 ? 5 : 1.8, sx = s0 + Math.max(0, v * 1.15 + v * (v - lv) / (2 * Math.sqrt(acc * br))); f = Math.min(f, gap < 1.3 && lv < 0.5 ? -6 : acc * (1 - r * r * r * r - sx * sx / (gap * gap))); }
       if (line < 1e8) { var need = v * v / (2 * Math.max(0.15, line - 0.35)); f = Math.min(f, line < 0.7 ? (v > 0.05 ? -5 : 0) : need > 1.1 ? -need : line < 2.2 ? 0.5 - v : f); if (line < 0.7 && v < 0.05) f = -1; }
