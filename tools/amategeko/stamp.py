@@ -35,7 +35,7 @@ def main():
     build = digest(CODE + DATA + ICONS, (plain + sw_plain).replace("\r\n", "\n").encode())
     out = {
         "index.html": re.sub(r"\?v=\w*", "?v=" + build, html),
-        "sw.js": re.sub(r"var FILES = \[.*?\];", lambda m: "var FILES = " + json.dumps(["./", "index.html"] + [f + "?v=" + build if f.endswith((".js", ".css")) else f for f in CODE] + DATA + ICONS) + ";",
+        "sw.js": re.sub(r"var FILES = \[.*?\];", lambda m: "var FILES = " + json.dumps(["./", "index.html"] + [f + "?v=" + build if f.endswith((".js", ".css")) else f for f in CODE] + [f + "?v=" + build for f in DATA] + ICONS) + ";",
                         re.sub(r"var VERSION = .*?;", "var VERSION = '%s', ASSETS = '%s';" % (build, acache), sw)),
         "assets.json": json.dumps({"cache": acache, "files": [a for a in assets if "/." not in a and not a.endswith((".idx.json.bak", "LICENSE", "README.txt")) and not a.startswith("assets/voice/")]}, separators=(",", ":")),
     }

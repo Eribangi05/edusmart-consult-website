@@ -8,6 +8,9 @@
   window.AMG_PLATFORM = 'web';
   var SCRIPT = document.currentScript && document.currentScript.src;
   var BASE = SCRIPT ? new URL('.', SCRIPT).href : './';
+  /* the texts carry the same build id as the scripts, so that new scripts never meet the texts of an older version still kept on the device */
+  var BUILD = (/[?&]v=(\w+)/.exec(SCRIPT || '') || [])[1];
+  window.AMG_DATA = function (n) { return BASE + 'data/' + n + '.json' + (BUILD ? '?v=' + BUILD : ''); };
   var NAMES = ['questions', 'signs', 'glossary', 'lessons', 'gazette'];
 
   // ---- storage that never throws (private windows and blocked storage fall back to memory)
@@ -40,7 +43,7 @@
     ls('amg_full', JSON.stringify({ version: j.version, bundle: j.bundle, label: j.label, expires: j.expires_at }));
   }
 
-  function getJSON(name) { return fetch(BASE + 'data/' + name + '.json').then(function (r) { if (!r.ok) throw new Error(name); return r.json(); }); }
+  function getJSON(name) { return fetch(window.AMG_DATA(name)).then(function (r) { if (!r.ok) throw new Error(name); return r.json(); }); }
 
   // ---- free access: the saved copy opens at once and is checked quietly; the first time we wait a few seconds, then start with what the site has
   function useOpen(o) { state.data = o.bundle; state.mode = 'full'; }
@@ -145,6 +148,12 @@
   // ---- works without internet after the first visit (sw.js keeps the app files; pictures and documents are kept once opened, or all at once from Settings)
   var canOffline = 'serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname));
   if (canOffline) window.addEventListener('load', function () { navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE, updateViaCache: 'none' }).catch(function () {}); });
+  /* the first visit after an update still runs beside the files of the old version. As soon as the new version is kept on the device the page
+     opens once more by itself, but only when nothing has been pressed yet: never in the middle of a drive or a test */
+  if (canOffline && navigator.serviceWorker.controller) (function () {
+    var used = false, done = false; ['pointerdown', 'keydown', 'wheel', 'touchstart', 'gamepadconnected'].forEach(function (k) { window.addEventListener(k, function () { used = true; }, { capture: true, passive: true }); });
+    navigator.serviceWorker.addEventListener('controllerchange', function () { if (used || done) return; done = true; location.reload(); });
+  })();
   window.Offline = {
     available: canOffline && 'caches' in window,
     // saves every picture and document; tell(done, total) reports progress; resolves with the number that failed

@@ -109,7 +109,7 @@
   /** Loads what the voices need: once. The recordings and words are in the app; the server is asked once a session, by itself, without waiting. */
   function load() {
     if (ready) return ready; var get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
-    ready = Promise.all([get('data/voice.json'), get('data/voice-words.json')]).then(function (r) {
+    var at = function (n) { return window.AMG_DATA ? window.AMG_DATA(n) : 'data/' + n + '.json'; }; ready = Promise.all([get(at('voice')), get(at('voice-words'))]).then(function (r) {
       LANGS.forEach(function (l) { files[l] = r[0][l] || {}; }); if (r[1].rw) WORDS = r[1];
       var sets = {}; Object.keys(r[0].sets || {}).forEach(function (k) { sets[k] = {}; r[0].sets[k].split(' ').forEach(function (h) { sets[k][h] = 1; }); });
       people = (r[0].voices || []).filter(function (v) { return v && v.id && LANGS.indexOf(v.lang) >= 0; }).map(function (v) { return { id: 'rec:' + v.id, kind: 'rec', name: String(v.name || v.id), lang: v.lang, tag: v.tag || v.lang, gender: v.gender || '', styles: [], style: v.style || '', pitch: true, offline: true, checked: !!v.checked, made: v.made || 'person', good: v.made === 'computer' ? 1 : 2, files: v.files || {}, dir: v.id + '/', set: sets[v.set] || null }; });

@@ -62,7 +62,7 @@
 
   function show() {
     U.lang = U.lang || S.lang; view().innerHTML = '<div class="vo" id="vo"></div>'; page(); V.server();
-    Promise.all([V.load(), LINES || fetch('data/academy.json').then(function (r) { return r.json(); }).then(function (d) { LINES = d; }).catch(function () { })]).then(function () { if ($('#vo')) page(); });
+    Promise.all([V.load(), LINES || fetch(window.AMG_DATA('academy')).then(function (r) { return r.json(); }).then(function (d) { LINES = d; }).catch(function () { })]).then(function () { if ($('#vo')) page(); });
   }
   function page() {
     var box = $('#vo'); if (!box) return; var P = V.prefs(), l = U.lang, list = V.list(l), own = P.by[l] || {}, now = V.chosen(l), ex = P.ex[l] || {}, E = window.Examiner && Examiner.opt, sex = list.some(function (v) { return v.gender === 'f'; }) && list.some(function (v) { return v.gender === 'm'; });

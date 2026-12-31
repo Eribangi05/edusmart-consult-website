@@ -276,7 +276,7 @@
 
   /* ---------- the way in ---------- */
   var WAIT = null;
-  function load() { return WAIT || (WAIT = fetch('data/sims.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { DATA = d; }).catch(function (e) { WAIT = null; throw e; })); }
+  function load() { return WAIT || (WAIT = fetch(window.AMG_DATA('sims')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { DATA = d; }).catch(function (e) { WAIT = null; throw e; })); }
   function show() {
     halt();
     if (!DATA) {
