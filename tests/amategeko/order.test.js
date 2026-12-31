@@ -6,9 +6,9 @@ const hy = Math.hypot, lcg = n => () => (n = n * 16807 % 2147483647) / 214748364
 /* a place on a leg, z metres before the junction, in the right lane, looking at it */
 const on = (l, z) => { const a = M.on(l.e, l.k > 0 ? l.e.L - z : z, l.k * Math.abs(M.lane(l.e, l.k))); return { x: a.x, y: a.y, h: a.h + (l.k < 0 ? Math.PI : 0) }; };
 const nose = (P, s) => hy(P.x - s.x, P.y - s.y) - 3.2;
-/* a drive with one other car that stands at the junction and wants to cross (or nobody) */
+/* a drive with one other car that stands at the junction and wants to cross (or nobody). With this row of random numbers the officer first lets the other one go */
 function stage(P, leg, z, other) {
-  const r = W.run('free-pol', 'BA', { ready: true, easy: true, traffic: 1, rand: lcg(5), at: on(leg, z) }), T = r.c.traf; T.list.length = 0; T.step = () => { }; r.c.walk.list.length = 0; r.c.walk.step = () => { };
+  const r = W.run('free-pol', 'BA', { ready: true, easy: true, traffic: 1, rand: lcg(1), at: on(leg, z) }), T = r.c.traf; T.list.length = 0; T.step = () => { }; r.c.walk.list.length = 0; r.c.walk.step = () => { };
   if (other) { const q = on(other, P.line + 4), c = Math.cos(q.h), s = Math.sin(q.h); T.list.push({ id: 1, k: 'car', h: q.h, x: q.x, y: q.y, v: 0, veh: V.VEH[V.OF.BA], far: 99, ev: [{ P, leg: other }], b: { mx: q.x, my: q.y, ax: q.x - c, ay: q.y - s, c, s, l: 2, hw: 0.9, h: q.h, v: 0 } }); }
   r.s.hand = 0; r.s.gear = 'D'; return r;
 }

@@ -6,14 +6,15 @@ const NOW = /var VERSION = '(\w+)'/.exec(fs.readFileSync(path.join(ROOT, 'amateg
 let srv, U, browser, old = true, slow = 0;
 /* an older version made from this one: another build id, texts without the short notes and kept without a build id */
 function was(p, b) {
-  if (/amategeko\/(index\.html|sw\.js)$/.test(p)) return b.toString().split(NOW).join('0123456789').replace(/(data\/[\w-]+\.json)\?v=\w+/g, '$1');
+  if (/amategeko\/(index\.html|sw\.js)$/.test(p)) return b.toString().split(NOW).join('0123456789').replace(/(data\/[\w-]+\.json)\?v=\w+/g, '$1').replace(/amg-assets-\w+/g, 'amg-assets-old');
+  if (/plates-own\.webp$/.test(p)) return Buffer.from('old');
   if (/data\/academy\.json$/.test(p)) { const j = JSON.parse(b); delete j.short; return JSON.stringify(j); }
   return b;
 }
 test.before(async () => {
   srv = http.createServer((q, r) => {
     let p = path.join(ROOT, decodeURIComponent(q.url.split('?')[0])); if (p.endsWith('/')) p += 'index.html';
-    fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } const x = old ? was(p, b) : b; setTimeout(() => { r.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); r.end(x); }, !old && p.endsWith('sw.js') ? slow : 0); });
+    fs.readFile(p, (e, b) => { if (e) { r.writeHead(404); return r.end(); } const x = old ? was(p, b) : b; setTimeout(() => { r.writeHead(200, { 'Content-Type': TYPES[p.split('.').pop()] || 'application/octet-stream', 'Cache-Control': p.endsWith('.webp') ? 'max-age=604800' : 'no-cache' }); r.end(x); }, !old && p.endsWith('sw.js') ? slow : 0); });
   });
   await new Promise((ok) => srv.listen(0, '127.0.0.1', ok)); U = `http://127.0.0.1:${srv.address().port}/amategeko/`; browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : {});
 });
@@ -38,4 +39,11 @@ test('after an update an untouched page opens again by itself, once', async () =
 test('a page in use is left alone', async () => {
   slow = 1500; const { c, p } = await visited(); let n = 0; p.on('framenavigated', () => n++);
   try { await p.reload(); await p.mouse.click(5, 5); await p.waitForTimeout(9000); assert.equal(n, 1); assert.ok((await p.evaluate(() => caches.keys())).some((k) => k.includes(NOW))); } finally { slow = 0; await c.close(); }
+});
+test('pictures come new with the new version, although the browser may keep the old ones for a week', async () => {
+  const { c, p } = await visited(), get = () => p.evaluate(async () => (await (await fetch('assets/models/plates-own.webp')).arrayBuffer()).byteLength);
+  try {
+    old = true; assert.equal(await get(), 3); old = false; await p.reload(); for (let i = 0; i < 100; i++) { if (await p.evaluate(async (v) => { const k = await caches.keys(); return k.includes('amg-core-' + v) && !k.some((x) => /0123456789|assets-old/.test(x)); }, NOW).catch(() => false)) break; await new Promise((ok) => setTimeout(ok, 150)); }
+    await p.waitForTimeout(400); assert.ok(await get() > 1000);
+  } finally { old = true; await c.close(); }
 });

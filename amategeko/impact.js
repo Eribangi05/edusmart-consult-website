@@ -6,7 +6,7 @@
      Impact.push(A, B, t, limit)       changes vx, vy, w of both; gives back how fast they met */
 (function (f) { if (typeof module === 'object') module.exports = f(); else window.Impact = f(); })(function () {
   'use strict';
-  var MASS = { moto: 285, hatch: 1080, car: 1250, wagon: 1550, carrier: 1500, suv: 1750, pickup: 1950, lorry: 4600, coaster: 5400, bus: 11500 }, SPRING = 0.12, GRIP = 0.35;
+  var MASS = { bike: 95, moto: 285, hatch: 1080, car: 1250, wagon: 1550, carrier: 1500, suv: 1750, pickup: 1950, lorry: 4600, coaster: 5400, bus: 11500 }, SPRING = 0.12, GRIP = 0.35;
   function of(t, v, m) { var M = MASS[t] || m || 1300; return { m: M, I: M * (v.L * v.L + v.W * v.W) / 12, hl: v.L / 2, hw: v.W / 2, mid: v.L / 2 - v.ro }; }
   function corners(b) { var c = Math.cos(b.h), s = Math.sin(b.h); return [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(function (q) { return [b.x + c * b.hl * q[0] - s * b.hw * q[1], b.y + s * b.hl * q[0] + c * b.hw * q[1]]; }); }
   function within(p, b) { var c = Math.cos(b.h), s = Math.sin(b.h), x = p[0] - b.x, y = p[1] - b.y; return Math.abs(x * c + y * s) <= b.hl + 0.001 && Math.abs(-x * s + y * c) <= b.hw + 0.001; }

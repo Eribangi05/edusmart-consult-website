@@ -15,7 +15,8 @@
     lorry: { k: 'coaster', L: 5.90, W: 2.00, wb: 3.30, ro: 1.45, model: 'traffic-lorry', w: 9 },
     coaster: { k: 'coaster', L: 7.00, W: 2.05, wb: 3.95, ro: 1.80, model: 'coaster', far: 'traffic-far-coaster', w: 0, few: 1 },
     bus: { k: 'bus', L: 9.60, W: 2.45, wb: 5.10, ro: 2.60, model: 'bus', far: 'traffic-far-bus', w: 0 },
-    moto: { k: 'moto', L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, model: 'traffic-moto', w: 0, few: 1 }
+    moto: { k: 'moto', L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, model: 'traffic-moto', w: 0, few: 1 },
+    bike: { k: 'cycle', L: 1.84, W: 0.62, wb: 1.10, ro: 0.37, model: 'traffic-bike', w: 0, few: 1 }
   };
   /* paint as light (0 to 1, linear) and its share; the big ones keep their own white */
   var COATS = { white: [0.80, 0.81, 0.81, 30], silver: [0.45, 0.465, 0.48, 20], grey: [0.135, 0.145, 0.155, 14], black: [0.012, 0.013, 0.015, 11], blue: [0.014, 0.038, 0.115, 9], red: [0.135, 0.010, 0.012, 6], beige: [0.42, 0.355, 0.255, 6], green: [0.022, 0.060, 0.040, 4] };
@@ -23,6 +24,17 @@
   var VESTS = { red: [0.50, 0.022, 0.018, 45], gold: [0.72, 0.38, 0.02, 40], lime: [0.36, 0.62, 0.05, 15] };
   /* paint of the motorcycles */
   var TANKS = [[0.30, 0.012, 0.014], [0.010, 0.011, 0.013], [0.012, 0.045, 0.24], [0.012, 0.012, 0.014]];
+  /* bicycles: shirt and helmet, frame */
+  var SHIRTS = [[0.10, 0.20, 0.42], [0.62, 0.62, 0.58], [0.42, 0.030, 0.028], [0.62, 0.36, 0.03], [0.05, 0.20, 0.09], [0.20, 0.21, 0.23]], FRAMES = [[0.012, 0.014, 0.018], [0.02, 0.045, 0.12], [0.20, 0.012, 0.014], [0.018, 0.075, 0.045]];
+  /* a bicycle; only a few are on the road at a time (traffic.js), some carry jerrycans or a sack */
+  function bike(rnd) { return { t: 'bike', model: TYPES.bike.model, dust: 0.2 + 0.6 * rnd(), c: Math.floor(rnd() * SHIRTS.length), pas: rnd() < 0.4 }; }
+  /* the legs of the rider, seen from the side; metres from the rear axle on the ground, forward and up (tools/amategeko/models/vehicles_bike.py).
+     ph: how far the crank has turned; foot 0..1: the foot of the kerb side is put on the road. Angles are from hanging straight down, forward is plus */
+  var LEG = { hip: [0.205, 0.975], bb: [0.445, 0.290], crank: 0.170, thigh: 0.435, shin: 0.430, ankle: [-0.105, 0.098], down: [0.330, 0.112], z: 0.088, foot: 0.128, pedal: 0.072 };
+  function legs(ph, right, foot) {
+    var q = LEG, d = right ? -1 : 1, px = q.bb[0] + q.crank * Math.cos(ph) * d, py = q.bb[1] - q.crank * Math.sin(ph) * d, u = right ? foot : 0, x = (px + q.ankle[0]) * (1 - u) + q.down[0] * u, y = (py + q.ankle[1]) * (1 - u) + q.down[1] * u, dx = x - q.hip[0], dy = y - q.hip[1], D = Math.min(q.thigh + q.shin - 0.003, Math.sqrt(dx * dx + dy * dy));
+    var a = Math.atan2(dx, -dy), b = Math.acos((q.thigh * q.thigh + D * D - q.shin * q.shin) / (2 * q.thigh * D)), t = a + b, kx = q.hip[0] + Math.sin(t) * q.thigh, ky = q.hip[1] - Math.cos(t) * q.thigh, s = Math.atan2(x - kx, ky - y); return { pedal: [px, py], knee: [kx, ky], ankle: [kx + Math.sin(s) * q.shin, ky - Math.cos(s) * q.shin], thigh: t, shin: s };
+  }
   function draw(l, z) { var s = 0, k; for (k in l) s += +(l[k].w != null ? l[k].w : l[k][3]); z *= s; for (k in l) { z -= +(l[k].w != null ? l[k].w : l[k][3]); if (z < 0) return k; } return k; }
   /* the next vehicle for a road of class c (1 large .. 5 small) and width w. few: a weak device, which holds at most five full models */
   function pick(rnd, c, w, few) {
@@ -34,6 +46,9 @@
   var MID = { high: 130, balanced: 90, low: 62, least: 42 };
   function form(d, level) { return d < (MID[level] || 62) ? 1 : 2; }
   function files(few) { var l = []; Object.keys(TYPES).forEach(function (k) { var t = TYPES[k]; if (few && !t.few) return; l.push([t.model]); if (t.far) l.push([t.far]); }); return l; }
+  /* number plates: the sheet models/plates-own.webp has ten rows, every sign is taken from one of them (world_plates.py). id 0 is the learner, 1 to 199 the traffic, 200 to 999 parked cars */
+  var CUT = [0, 145, 214, 278, 334, 401, 508].map(function (x) { return x / 508; });
+  function number(id) { var n = (147 + id * 271) % 1000; return [0, (id * 3) % 10, n / 100 | 0, (n / 10 | 0) % 10, n % 10, (id * 7) % 10]; }
   function weak(level) { return level === 'low' || level === 'least'; }
-  return { TYPES: TYPES, COATS: COATS, VESTS: VESTS, TANKS: TANKS, pick: pick, form: form, files: files, weak: weak, few: false };
+  return { TYPES: TYPES, COATS: COATS, VESTS: VESTS, TANKS: TANKS, SHIRTS: SHIRTS, FRAMES: FRAMES, bike: bike, LEG: LEG, legs: legs, pick: pick, form: form, files: files, weak: weak, few: false, CUT: CUT, number: number };
 });

@@ -18,7 +18,7 @@ jobs:
       - run: python3 tools/amategeko/stamp.py --check
       - run: python3 tools/amategeko/check_content.py
       - run: node --test tests/amategeko/engine.test.js
-      - run: node --test tests/amategeko/vehicle.test.js tests/amategeko/yard.test.js tests/amategeko/busanza.test.js tests/amategeko/road.test.js tests/amategeko/world.test.js tests/amategeko/cabin.test.js tests/amategeko/rain.test.js tests/amategeko/notes.test.js tests/amategeko/street.test.js tests/amategeko/tilt.test.js tests/amategeko/impact.test.js
+      - run: node --test tests/amategeko/vehicle.test.js tests/amategeko/yard.test.js tests/amategeko/busanza.test.js tests/amategeko/road.test.js tests/amategeko/world.test.js tests/amategeko/cabin.test.js tests/amategeko/rain.test.js tests/amategeko/notes.test.js tests/amategeko/street.test.js tests/amategeko/tilt.test.js tests/amategeko/impact.test.js tests/amategeko/bicycle.test.js
       - run: node --test tests/amategeko/voice.test.js
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node --test tests/amategeko/controls.test.js tests/amategeko/controls-app.test.js

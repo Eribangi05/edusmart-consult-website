@@ -15,9 +15,9 @@ test('no gate reaches over a road, on the whole map', () => {
 });
 test('the same place always gets the same things', () => { const a = JSON.stringify(Y.plan(M, 40).l.map(q => [q.k, q.x, q.y])); M.yards = null; assert.equal(JSON.stringify(Y.plan(M, 40).l.map(q => [q.k, q.x, q.y])), a); });
 test('boards have words, and no two the same', () => { assert.ok(Y.SHOPS.length >= 20); assert.equal(new Set(Y.SIGNS.map(s => s[0])).size, Y.SIGNS.length); Y.SIGNS.forEach(s => assert.ok(s[0].length <= 26 && /^#/.test(s[2]) && /^#/.test(s[3]), s[0])); });
-test('every kind of vehicle has its file, and all of them stay below 1.6 MB', () => {
-  const K = Object.keys(FL.TYPES); ['suv', 'hatch', 'wagon', 'pickup', 'carrier', 'lorry', 'moto', 'coaster', 'bus'].forEach(k => assert.ok(K.includes(k), k));
-  K.forEach(k => { const m = FL.TYPES[k].model; assert.ok(fs.existsSync(A + '/assets/models/' + m + '.glb'), m); }); assert.ok(sum(fs.readdirSync(A + '/assets/models').filter(f => /^traffic-/.test(f)).map(f => 'models/' + f)) < 1.6e6);
+test('every kind of vehicle has its file, and all of them stay below 1.9 MB', () => {
+  const K = Object.keys(FL.TYPES); ['suv', 'hatch', 'wagon', 'pickup', 'carrier', 'lorry', 'moto', 'bike', 'coaster', 'bus'].forEach(k => assert.ok(K.includes(k), k));
+  K.forEach(k => { const m = FL.TYPES[k].model; assert.ok(fs.existsSync(A + '/assets/models/' + m + '.glb'), m); }); assert.ok(sum(fs.readdirSync(A + '/assets/models').filter(f => /^traffic-/.test(f)).map(f => 'models/' + f)) < 1.9e6);
   const u = fs.readFileSync(A + '/assets/models/traffic-moto.glb'), J = JSON.parse(u.subarray(20, 20 + u.readUInt32LE(12))); [0, 1, 2].forEach(i => { const p = J.nodes.find(q => q.name === 'pas' + i); assert.ok(p && p.extras.axis, 'the passenger can be left out'); });
 });
 test('ten looks, all of them seen in a crowd, always the same for the same person', () => {

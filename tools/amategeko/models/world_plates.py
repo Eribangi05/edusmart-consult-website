@@ -1,13 +1,14 @@
-"""Number plates for the vehicles, one sheet: assets/models/plates.webp (1024 x 1024).
+"""Number plates for the vehicles, one sheet: assets/models/plates-own.webp (1024 x 1024).
 Layout as published for Rwanda: black on white in front, black on yellow behind, R + two letters, three digits, one letter, 520 x 110 mm.
 Ten rows. Every sign has its own fixed place, so ground3d.js can take each sign from another row and give every vehicle a number of its own.
 Only the series RAV to RAZ and RV to RZ occur. They are ahead of what is issued (lists of the revenue authority of 2026 reach RAI and RJ), so no picture shows the plate of a
-real vehicle. No emblem, no security mark. Motorcycles (two lines) are an approximation. Run: python world_plates.py"""
+real vehicle. No emblem, no security mark. Motorcycles (two lines) are an approximation. When the layout changes, give the file a new name too:
+a phone may still keep the old picture, and signs cut from it would be broken. Run: python world_plates.py"""
 import os, random
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageChops
-OUT = os.path.join(os.path.dirname(__file__), '../../../amategeko/assets/models/plates.webp')
+OUT = os.path.join(os.path.dirname(__file__), '../../../amategeko/assets/models/plates-own.webp')
 FONT = os.environ.get('PLATE_FONT', '/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf'); K = 4; random.seed(4)
-THIRD, LAST = 'VWXYZVWXYZ', 'ACDFHKLMPT'
+THIRD, LAST = 'VWXYZVWXYZ', 'ACDFBHKLMP'
 def word(txt, w, h):
     f = ImageFont.truetype(FONT, h * 2); a = f.getbbox(txt); im = Image.new('L', (a[2] - a[0], a[3] - a[1])); ImageDraw.Draw(im).text((-a[0], -a[1]), txt, 255, font=f); return im.resize((w, h), Image.LANCZOS)
 DIRT = {}      # the same on every row, or the parts would not fit together

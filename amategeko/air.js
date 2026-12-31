@@ -18,9 +18,9 @@
     if (kind !== 'night' && kind !== 'fog') return null; var o = [], night = kind === 'night', H = W.H;
     if (night) lamps(W, s).forEach(function (l) { var q = l.q, c = Math.cos(q.a), n = Math.sin(q.a), y = H(q.x, q.y); (q.k === 1 ? [-1, 1] : [-1]).forEach(function (k) { var r = k * 2.2, x = q.x - n * r, z = q.y + c * r; o.push({ p: [x, y + 9.05, z], r: 1.15, a: 0.85, c: [1, 0.80, 0.5] }); var g = H(x, z); o.push({ p: [x, g + 0.14, z], r: 8.5, w: 8.5, flat: 1, f: [1, 0, 0], a: 0.26, c: [1, 0.78, 0.46] }); }); });
     (npcs || []).forEach(function (n) {
-      if (n.k === 'ped' || n.go === false || !n.lit && n.v == null) return; var q = window.Vehicle.VEH[n.k]; if (!q || n.x == null) return; var dx = n.x - s.x, dy = n.y - s.y; if (dx * dx + dy * dy > 12000) return; n.lit = true; if (n.parked) return;
+      if (n.k === 'ped' || n.go === false || !n.lit && n.v == null) return; var q = window.Vehicle.VEH[n.k] || n.t && n.veh, small = n.k === 'cycle' ? 0.45 : 1; if (!q || n.x == null) return; var dx = n.x - s.x, dy = n.y - s.y; if (dx * dx + dy * dy > 12000) return; n.lit = true; if (n.parked) return;
       var c = Math.cos(n.h), i = Math.sin(n.h), vv = n.veh || q, f = vv.wb + (vv.fo != null ? vv.fo : vv.L - vv.wb - vv.ro), y = H(n.x, n.y), P = function (a, h, b) { return [n.x + c * a - i * b, y + h, n.y + i * a + c * b]; };
-      (n.k === 'moto' ? [0] : [-vv.W * 0.36, vv.W * 0.36]).forEach(function (b) { o.push({ p: P(f + 0.05, 0.78, b), r: 0.7, a: 0.85 }, { p: P(-vv.ro - 0.05, 0.85, b), r: n.brake ? 0.5 : 0.28, a: 0.7, c: [1, 0.1, 0.06] }); }); if (night) o.push({ p: P(f + 6, 0.12, 0), r: 7, w: 3, flat: 1, f: [c, 0, i], a: 0.34 });
+      (n.k === 'moto' || small < 1 ? [0] : [-vv.W * 0.36, vv.W * 0.36]).forEach(function (b) { o.push({ p: P(f + 0.05, 0.78, b), r: 0.7 * small, a: 0.85 }, { p: P(-vv.ro - 0.05, 0.85, b), r: n.brake && small === 1 ? 0.5 : 0.28 * (small + 0.2) / 1.2, a: 0.7, c: [1, 0.1, 0.06] }); }); if (night && small === 1) o.push({ p: P(f + 6, 0.12, 0), r: 7, w: 3, flat: 1, f: [c, 0, i], a: 0.34 });
     });
     return o;
   }
