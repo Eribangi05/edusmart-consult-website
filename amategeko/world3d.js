@@ -73,8 +73,8 @@
       var s = 0, m = q.k === 1 ? 20 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
-    t.b.forEach(function (q) { if (q.m) house(window.Landmarks && Landmarks.of(q) ? o.lm : o.bld, q); });
-    t.b.forEach(function (q) { if (!q.m) Houses.draw(o, q, W, t, level); });          /* ordinary buildings: houses.js */
+    t.b.forEach(function (q) { var lm = window.Landmarks && Landmarks.of(q); if (q.m || lm) house(lm ? o.lm : o.bld, q); });
+    t.b.forEach(function (q) { if (!q.m && !(window.Landmarks && Landmarks.of(q))) Houses.draw(o, q, W, t, level); });          /* ordinary buildings: houses.js */
     var trees = []; t.th.forEach(function (q) {
       var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o.props, o.plates, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); if (FL) return; var k = PLANT[q.k]; if (k == null) k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
       var z = K.KIND[k][4] * q.b / 100 * 0.5; shadow(o, q, H, z, k === 3 ? 0 : z * 1.1, k % 2, y);

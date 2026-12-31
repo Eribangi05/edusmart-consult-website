@@ -38,11 +38,11 @@ Not there yet: slowing down, turning signals for one car, checking papers, talki
 Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (about one pair in 30 simulated minutes of busy traffic). No people on foot yet.
 
 ## Landmarks
-Six places have a model of their own: `landmarks.js` (where, how high, what must give way), `ground3d.js` (`marks_`, `marked`), files `assets/world/lm-*`. They are fetched within about 700 m; a simpler form is drawn beyond about 150 m from the edge. Until a model is there, or when it cannot be had, the simple house stands in its place. Collision still uses the outline of the map; the only solid thing added is the fountain.
+Eight places have a model of their own: `landmarks.js` (where, how high, what must give way), `ground3d.js` (`marks_`, `marked`), files `assets/world/lm-*`. They are fetched within about 700 m; a simpler form is drawn beyond about 150 m from the edge. Until a model is there, or when it cannot be had, the simple house stands in its place. Collision still uses the outline of the map; the only solid thing added is the fountain.
 
 | Landmark | From the map or a published figure | Approximation, made by us |
 |---|---|---|
-| Kigali Convention Centre (`kcc`) | Outline of the hall and circle of the dome, ground; dome about 40 m high and a self supporting steel lattice with spiral geometry (published by the engineers Knippers Helbig) | Shell drawn about 54 m wide so that it fits the 63 m circle of the map (the engineers give 45 m for the span of the hall); order and shade of the coloured bands, the hall, its fins, stone and roof |
+| Kigali Convention Centre (`kcc`) | Outline of the hall and circle of the dome, ground; dome about 40 m high and a self supporting steel lattice with spiral geometry (published by the engineers Knippers Helbig) | Shell drawn about 60 m wide so that it fits the 63 m circle of the map (the engineers give 45 m for the span of the hall); number of turns, shade and night colours after a photograph, the hall, its fins, stone and roof |
 | Radisson Blu (`radisson`) | Outline, ground | Number of floors, blades and colours after a photograph; court, roof, canopies (place and size) |
 | KCC roundabout (`garden`) | Centre and size from the ring road | Six paths, circular path, hedges, beds, fountain after a photograph; the photograph is older than today's garden |
 | Kigali Business Centre, map name Kigali Alliance Business Centre (`kbc`) | Outline, ground | Wave roof, columns and galleries after a photograph. That the photograph shows this building is our reading, not confirmed |
@@ -50,6 +50,23 @@ Six places have a model of their own: `landmarks.js` (where, how high, what must
 | Parliament (`parliament`) | Outline, ground, 5 floors | The whole facade, roof and entrance: we had no photograph |
 
 No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
+
+## Landmarks, second round
+Rebuilt after photographs sent by the owner (looked at, never used as a picture): the dome of the Convention Centre (one band of air cushions that winds up nearly nine times, dark blue rails, white struts, dark flat roof, pale stone wall on the north side) and the hotel (narrow fins, mostly pale, over all floors).
+
+| New | From the map or a published source | Approximation, made by us |
+|---|---|---|
+| Amahoro Stadium (`stadium`) | Place and outline (Overture Maps / OpenStreetMap, 187 x 250 m), running track beside it | Height, facade, roof, seats, terrace |
+| BK Arena (`arena`) | Place and outline (about 138 x 112 m) | Height, lattice pattern, glass; that the entrance looks towards the stadium is a guess |
+| Hill of the city centre (`city`) | Rough height of the ridge (Copernicus GLO-30), about 3 km west of the edge | Every building; the slim glass tower after a photograph, its exact place is not claimed |
+
+The stadium and the arena lie outside the area that can be driven (it ends at x 1500). They stand on the coarse far ground, without roads. `see` in `landmarks.js` says from how far they are drawn. The hill is drawn by `city_` in `ground3d.js` smaller and nearer in the same proportion, in one draw call.
+
+Night: each corner of a landmark carries a small number in the fourth part of its colour (`glow` in `world_landmarks_lib.py`, `shine` in `ground3d.js`): lit rooms, the colours of the dome, light behind the holes of a facade. It is used only when `S.wx.dark` is set, so a day costs nothing. The driving world itself has no night yet; whoever adds one only has to set `S.wx`.
+
+`Landmarks.PLACES` and `Landmarks.near(x, y)` are the data for finding places: names, one sentence each in three languages, point and reach. Sources stand in the comment above the list. The Kinyarwanda sentences should be read by a native speaker.
+
+Making them again: as above, with `stadium`, `arena` and `city` as further names. `python world_landmarks_atlas.py draw` draws the flat squares anew and keeps the window bays as they are.
 
 ## Ordinary buildings
 `houses.js` draws every building that is not a landmark; the pieces of wall come from `assets/world/facades.webp`, modelled and rendered in Blender.
