@@ -23,3 +23,18 @@ test('every kind of vehicle has its file, and all of them stay below 1.9 MB', ()
 test('ten looks, all of them seen in a crowd, always the same for the same person', () => {
   const s = new Set(); for (let i = 1; i < 200; i++) ['man', 'woman', 'child'].forEach(w => { const l = WK.look(i, w); assert.equal(l, WK.look(i, w)); s.add(l); }); assert.equal(s.size, 10); assert.ok(sum(['world/walkers.bin', 'world/walkers.webp']) < 900 * 1024);
 });
+/* the ordinary houses, drawn without a screen */
+const draws = (level, each) => {
+  const src = fs.readFileSync(A + '/world3d.js', 'utf8'), ears = new Function(src.slice(src.indexOf('function ears'), src.indexOf('function convex')) + 'return ears;')(), old = global.window; global.window = { World3D: { ears }, Yards: Y }; delete require.cache[require.resolve(A + '/houses.js')]; const H = require(A + '/houses.js');
+  try { for (let i = 0; i < M.count; i++) { const t = M.tile(i); if (!t.b.length) continue; Y.plan(M, i); const o = {}; ['bld', 'props', 'trim', 'shade', ...(level === 'high' ? ['yard', 'signs'] : [])].forEach(k => { o[k] = H.fast(null); }); t.b.forEach(q => { if (!q.m) H.draw(o, q, M, t, level); }); each(o, t); Object.values(o).forEach(b => b.out()); } } finally { global.window = old; }
+};
+test('houses: many looks, neighbours differ, and nothing of them stands on a road', () => {
+  const looks = {}, bad = new Set(); let n = 0, same = 0, pairs = 0, small = 0;
+  draws('high', (o, t) => {
+    ['bld', 'trim'].forEach(k => { const b = o[k]; n += b.n; if (k === 'trim') small += b.n; for (let i = 0; i < b.n; i += 3) { const x = b.f[i * 7], y = b.f[i * 7 + 1], z = b.f[i * 7 + 2]; assert.ok(x === x && y === y && z === z, 'a corner without a place'); if (i % 9 || y > M.H(x, z) + 2.2) continue; const e = M.nearest(x, z); if (e && e.off < e.e.w / 2 - 0.1) bad.add(Math.round(x / 8) * 8 + ',' + Math.round(z / 8) * 8); } });
+    const l = t.b.filter(q => q.fx && q.fx.off < 45); l.forEach(q => { looks[q.fx.kx] = (looks[q.fx.kx] || 0) + 1; }); l.forEach((q, i) => { let bd = 1e9, near = null; l.forEach(p => { const d = p === q || p.fx.row ? 1e9 : Math.hypot(p.fx.cx - q.fx.cx, p.fx.cy - q.fx.cy); if (d < bd) { bd = d; near = p; } }); if (near && !q.fx.row) { pairs++; if (near.fx.kx === q.fx.kx && near.fx.f2 === q.fx.f2) same++; } });
+  });
+  ['house', 'old', 'tile', 'villa', 'arcade', 'modern', 'flat', 'fins', 'gable', 'shop'].forEach(k => assert.ok(looks[k] > 30, k + ' ' + looks[k])); assert.ok(same / pairs < 0.5, 'alike ' + (same / pairs).toFixed(2));
+  assert.ok(n < 9.6e6, 'corners ' + n); assert.ok(small > n * 0.3, 'small parts lie in a layer of their own'); assert.deepEqual([...bad], []);
+});
+test('houses: slow devices get simpler ones', () => { const c = {}; ['high', 'least'].forEach(l => { c[l] = 0; draws(l, o => { c[l] += o.bld.n + o.trim.n; }); }); assert.ok(c.least < c.high * 0.45, JSON.stringify(c)); });

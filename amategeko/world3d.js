@@ -1,6 +1,6 @@
 /* world3d.js: turns one tile of the driving world (world.js) into meshes for ground3d.js. A tile is 200 m; ground3d asks for the
    near ones, one a picture, and forgets the far ones. Every layer is one buffer:
-     tar asphalt, slabs, paint · green ground · med planted islands · props kerbs, paving, lamps, palms · bld houses · board signs · trees, shade, crowns
+     tar asphalt, slabs, paint · green ground · med planted islands · props kerbs, paving, lamps, palms · trim small parts of houses, seen from near only · bld houses · board signs · trees, shade, crowns
    Own shapes and colours in the manner of Kigali; no logos, no copied buildings. */
 (function () {
   'use strict';
@@ -70,7 +70,7 @@
   function along(e, x, z) { var bd = 1e9, o = null; for (var i = 1; i < e.p.length; i++) { var a = e.p[i - 1], b = e.p[i], dx = b[0] - a[0], dz = b[1] - a[1], n = dx * dx + dz * dz; if (!n) continue; var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / n)), px = x - a[0] - dx * t, pz = z - a[1] - dz * t, d = px * px + pz * pz; if (d < bd) { bd = d; var r = Math.sqrt(n); o = [e.s[i - 1] + ((x - a[0]) * dx + (z - a[1]) * dz) / r, ((z - a[1]) * dx - (x - a[0]) * dz) / r]; } } o[1] -= (o[1] > 0 ? 1 : -1) * e.w / 2; return o; }
   function paved(e) { return e.paved && e.c < 7; }
   function tile(W, n, level) {
-    var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
+    var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
     if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
     var LW = crossings(W).filter(function (q) { return Math.abs(q.x - t.ox) < 116 && Math.abs(q.z - t.oy) < 116; });
@@ -98,5 +98,5 @@
   }
   /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
   function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs'], ears: ears };
+  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs'], ears: ears };
 })();
