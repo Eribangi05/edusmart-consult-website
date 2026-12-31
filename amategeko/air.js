@@ -4,7 +4,7 @@
   'use strict';
   var KIND = [['day', ['Ku manywa', 'Day', 'Jour']], ['rain', ['Imvura', 'Rain', 'Pluie']], ['fog', ['Igihu', 'Fog', 'Brouillard']], ['dusk', ['Umugoroba', 'Evening', 'Soir']], ['night', ['Nijoro', 'Night', 'Nuit']]], OLD = {}, LAMPS = [], AT = null;
   /* a quarter of an hour after sunset: blue light from the sky, a warm edge in the west, no shadows, lamps and shops on. Night: a town, so never quite black */
-  var DUSK = { amb: [0.40, 0.43, 0.60], sun: [0.06, 0.05, 0.05], fogc: [0.40, 0.375, 0.44], haze: [30, 0.0030, 0.8, 0], sky: [1, 1, 1, 0], hills: [0.30, 0.31, 0.44, 0.34], cab: [0.55, 0.55, 0.62], cabsun: [0.05, 0.05, 0.05], face: 2, dusk: 1 }, NIGHT = { amb: [0.085, 0.105, 0.165], fogc: [0.060, 0.066, 0.098], haze: [30, 0.0045, 0.7, 0] };
+  var DUSK = { amb: [0.66, 0.66, 0.80], sun: [0.10, 0.07, 0.06], fogc: [0.43, 0.44, 0.53], haze: [30, 0.0030, 0.8, 0], sky: [1, 1, 1, 0], hills: [0.30, 0.31, 0.44, 0.34], cab: [0.55, 0.55, 0.62], cabsun: [0.05, 0.05, 0.05], face: 2, dusk: 1 }, NIGHT = { amb: [0.085, 0.105, 0.165], fogc: [0.060, 0.066, 0.098], haze: [30, 0.0045, 0.7, 0] };
   /* what the picture needs now. s: the vehicle, v: its measures, C: the switches (cabin.js), on: headlamps, H: height of the ground */
   function light(kind, s, v, C, on, H) {
     if (!kind || kind === 'day' || !window.Scene3D) return null; var w = OLD[kind] || (OLD[kind] = kind === 'dusk' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), DUSK) : kind === 'night' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), NIGHT) : Scene3D.weather({ wx: kind }, {})), c = Math.cos(s.h), n = Math.sin(s.h), f = v.wb + v.fo, x = s.x + c * f, y = s.y + n * f, fog = C && C.fog && s.on !== false;
