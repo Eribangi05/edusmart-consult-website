@@ -80,10 +80,11 @@
   /* the roundabout: who is in it goes first; right signal before leaving; the planned exit */
   function ring(M, r, v, x, y, l, e, side, st) {
     var o = M.o, R = M.run, s = r.s; if (o.r0 == null) return; var W = o.W, into = l[o.r0], n = W.nodes[into.k > 0 ? into.e.a : into.e.b].p, d = hyp(n[0] - x, n[1] - y), nose = v.L - v.ro - v.wb / 2;
-    if (!R.in && !e.ring && d < 90 && d > 14) { M.lane[0] += st; if (side > 0) M.lane[1] += st; }
+    if (!R.in && !e.ring && d < 90 && d > 30) { M.lane[0] += st; if (side > 0) M.lane[1] += st; }
+    if (!R.in && d < 30 && M.lane[0] > 20) end(M, 'lane', M.lane[1] > M.lane[0] * 0.7 ? 'ok' : 'no');
     if (!R.in) {
       var near = d < 30 ? round(r, W, n) : null; if (near && d < 14 && Math.abs(s.v) < 0.4) R.wait = 1;
-      if (d < nose + 0.8 && l[o.r0 - 1] && l[o.r0 - 1].e === e || e.ring) { R.in = 1; R.x = 0; if (M.lane[0] > 20) end(M, 'lane', M.lane[1] > M.lane[0] * 0.7 ? 'ok' : 'no'); else end(M, 'lane', 'no'); if (near && Math.abs(s.v) > 0.6) { end(M, 'ring', 'no'); note(M, 'mis.ring'); } else end(M, 'ring', 'ok'); }
+      if (d < nose + 0.8 && l[o.r0 - 1] && l[o.r0 - 1].e === e || e.ring) { R.in = 1; R.x = 0; end(M, 'lane', 'no'); if (near && Math.abs(s.v) > 0.6) { end(M, 'ring', 'no'); note(M, 'mis.ring'); } else end(M, 'ring', 'ok'); }
       return;
     }
     if (e.ring) { R.on = 1; return; }
@@ -121,7 +122,7 @@
   }
 
   /* ---------- stopped by an officer, after a serious mistake close to him. Training only: he raises an arm (Decree 85/01, Art. 5: everybody stops) and the learner parks at the edge ---------- */
-  var REACH = 60, GONE = 280;
+  var REACH = 60, GONE = 220;
   function hail(r, id) {
     var s = r.s, c = Math.cos(s.h), n = Math.sin(s.h), best = null, bz = 1e9; if (r.c.cops) r.c.cops.forEach(function (o) { var dx = o.x - s.x, dy = o.y - s.y, d = hyp(dx, dy), z = d - 25 * (dx * c + dy * n) / (d || 1) + (o.P.now && o.P.men && o.P.men[0] === o && !o.P.lights ? 12 : 0); if (d < REACH && z < bz) { bz = z; best = o; } }); if (!best) return null;     /* one who stands ahead and at the edge is seen best */
     var H = { o: best, id: id, st: 'hail', odo: s.odo, t: r.t, h: best.h, told: 0, ev: [] }; r.blow = { k: 'stop', vol: 1 }; r.c.hail = H; r.c.after = function (r, dt) { step(H, r, dt); }; return H;
