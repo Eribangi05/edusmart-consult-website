@@ -61,17 +61,28 @@
   }
   /* surface kinds of the file: [layer, lift, material, colour] */
   var KIND = { 0: ['tar', 0, 6, ASPH], 1: ['props', 0, 26, EARTH], 2: ['props', 0.13, 24, BRICK], 3: ['tar', 0.13, 4, SLAB], 4: ['med', 0.14, 5, GR], 5: ['green', 0.1, 5, GR], 6: ['med', 0.1, 5, GR], 7: ['tar', 0.018, 7, WHITE], 9: ['tar', 0.012, 7, REDP] };
+  /* where a zebra crossing meets the kerb the stones and the paving lie low: 0 as usual .. 1 low (corners.py has cut the paving there) */
+  function crossings(W) { return W.lows || (W.lows = (W.J.zebra || []).map(function (z) { var e = W.edges[z[0]], p = W.on(e, z[1], 0); return { x: p.x, z: p.y, c: Math.cos(p.h), s: Math.sin(p.h), w: e.w / 2 }; })); }
+  function low(l, x, z) { var k = 0; for (var i = 0; i < l.length; i++) { var q = l[i], a = Math.abs((x - q.x) * q.c + (z - q.z) * q.s), b = Math.abs((z - q.z) * q.c - (x - q.x) * q.s) - q.w; if (a < 2.6 && b < 1.35 && b > -1) k = Math.max(k, Math.min(1, (2.6 - a) / 0.9) * Math.min(1, 1 - (b - 0.35))); } return k; }
+  /* a kerb line with a point wherever the stones begin to go down */
+  function dips(p, l) { var o = [p[0]]; for (var i = 1; i < p.length; i++) { var a = p[i - 1], b = p[i], t = []; l.forEach(function (q) { var u = (a[0] - q.x) * q.c + (a[1] - q.z) * q.s, v = (b[0] - q.x) * q.c + (b[1] - q.z) * q.s; if (Math.abs(v - u) > 0.05) [-2.6, -1.7, 1.7, 2.6].forEach(function (m) { var k = (m - u) / (v - u); if (k > 0.02 && k < 0.98) t.push(k); }); }); t.sort(function (x, y) { return x - y; }).forEach(function (k) { o.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }); o.push(b); } return o; }
+  /* metres along a road and beside its kerb: the paving follows the path. The nearest stretch counts */
+  function along(e, x, z) { var bd = 1e9, o = null; for (var i = 1; i < e.p.length; i++) { var a = e.p[i - 1], b = e.p[i], dx = b[0] - a[0], dz = b[1] - a[1], n = dx * dx + dz * dz; if (!n) continue; var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / n)), px = x - a[0] - dx * t, pz = z - a[1] - dz * t, d = px * px + pz * pz; if (d < bd) { bd = d; var r = Math.sqrt(n); o = [e.s[i - 1] + ((x - a[0]) * dx + (z - a[1]) * dz) / r, ((z - a[1]) * dx - (x - a[0]) * dz) / r]; } } o[1] -= (o[1] > 0 ? 1 : -1) * e.w / 2; return o; }
+  function paved(e) { return e.paved && e.c < 7; }
   function tile(W, n, level) {
     var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
     if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
+    var LW = crossings(W).filter(function (q) { return Math.abs(q.x - t.ox) < 116 && Math.abs(q.z - t.oy) < 116; });
     t.s.forEach(function (q) {
-      var k = KIND[q.k], b = o[k[0]], P = [], N = [], i; for (i = 0; i < q.nv; i++) { var x = q.v[i * 2] / 100 + t.ox, z = q.v[i * 2 + 1] / 100 + t.oy, g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1], z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
-      for (i = 0; i < q.i.length; i++) { var e = q.i[i], p = P[e]; b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], k[3]); }
+      var k = KIND[q.k], b = o[k[0]], P = [], N = [], i, foot = q.k === 2 || q.k === 3, dip = LW.length && (foot || q.k === 4), E, v; for (i = 0; i < q.nv; i++) { var x = q.v[i * 2] / 100 + t.ox, z = q.v[i * 2 + 1] / 100 + t.oy, g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1] - (dip ? 0.105 * low(LW, x, z) : 0), z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
+      for (i = 0; i < q.i.length; i++) { var e = q.i[i], p = P[e];
+        if (foot) { if (i % 3 === 0) { var p1 = P[q.i[i + 1]], p2 = P[q.i[i + 2]]; v = W.nearest((p[0] + p1[0] + p2[0]) / 3, (p[2] + p1[2] + p2[2]) / 3, null, paved); E = v && v.e; } if (E) { v = along(E, p[0], p[2]); b.v(p[0], p[1], p[2], N[e], k[2], v[0] * (q.k === 3 ? 2.6 : 1), v[1] * (q.k === 3 ? 2.6 : 1), k[3]); continue; } }
+        b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], k[3]); }
     });
     t.l.forEach(function (q) {                                 /* the road lies on the left of the line: the stone stands on the right */
-      if (q.k >= 4 && q.k <= 6) return FL ? Flora.border(o.border, q, H) : null; if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H, W);
-      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
+      if (q.k >= 4 && q.k <= 6) return FL ? Flora.border(o.border, q, H, level) : null; if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H, W);
+      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = LW.length ? dips(q.p, LW) : q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], u = len(a, p) || 1, v = len(p, b) || 1, x = i && i < l.length - 1 ? (p[0] - a[0]) / u + (b[0] - p[0]) / v : b[0] - a[0], y = i && i < l.length - 1 ? (p[1] - a[1]) / u + (b[1] - p[1]) / v : b[1] - a[1], d = Math.sqrt(x * x + y * y) || 1, m = i && i < l.length - 1 ? Math.min(1.6, 2 / d) : 1; return [y / d * m, -x / d * m]; }), D = l.map(function (p) { return LW.length && w ? 1 - 0.8 * low(LW, p[0], p[1]) : 1; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + (y > 0 ? y * D[i] : y), p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
     t.b.forEach(function (q) { var lm = window.Landmarks && Landmarks.of(q); if (q.m || lm) house(lm ? o.lm : o.bld, q); });

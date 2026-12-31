@@ -39,16 +39,17 @@ def frond(r, L, cols, n=64, wide=.2, el=.35, stiff=.1, thick=.03, rows=2):
     t = np.linspace(0, 1, n + 1); C = np.c_[t * L, np.zeros(n + 1), np.zeros(n + 1)]; Q = []; w = thick * (1 - .85 * t); Q = [[C[i] - [0, 0, w[i]], C[i + 1] - [0, 0, w[i + 1]], C[i + 1] + [0, 0, w[i + 1]], C[i] + [0, 0, w[i]]] for i in range(n)]; put(Q, np.tile((.20, .25, .08), (n, 1)))
     for k in (-1, 1):
         for j in range(rows): i = np.arange(4, n + 1); b = wide * L * (np.sin(np.minimum(1, t[i] * .93 + .12) * math.pi) ** .55 + .1) * r.uniform(.8, 1.05, len(i)); p = C[i] - [L / n, 0, 0] * r.random((len(i), 1)); D = np.c_[np.full(len(i), .55) + r.normal(0, stiff, len(i)) + t[i] ** 3, r.normal(0, .16, len(i)) - .1 * j, k * np.ones(len(i))]; leaf(p, D, b, .034 * L / 3 + .012, two(*cols, len(i), r), r, np.cross(D, [0, 1, 0]), fold=.12)
-def banana(r, cols, tear=26):
-    """A banana leaf, torn along the side veins."""
+def banana(r, cols, tear=44):
+    """A banana leaf, torn along the side veins into ribbons that hang apart, brown at the rim."""
     L, W = 2.0, .25; n = 90; t = np.linspace(0, 1, n + 1); h = W * np.sin(np.minimum(1, t * .92 + .10) * math.pi) ** .45
     put([[(t[i] * L, -.01, -.018), (t[i + 1] * L, -.01, -.018), (t[i + 1] * L, -.01, .018), (t[i] * L, -.01, .018)] for i in range(n)], np.tile((.36, .42, .14), (n, 1)))
     for k in (-1, 1):
-        cut = np.zeros(n + 1); [cut.__setitem__(c, r.uniform(.2, .75)) for c in r.integers(5, n, tear)]; Q, C = [], []; v = 0
+        cut = np.zeros(n + 1); [cut.__setitem__(c, r.uniform(.006, .034)) for c in r.integers(4, n, tear)]; Q, C = [], []; v = 0; sh, dry = 1, False
         for i in range(n):
-            if cut[i]: v = r.normal(0, .05)
-            a, b = t[i] * L, t[i + 1] * L - (.012 if cut[i + 1] else 0); s = .10; q = r.uniform(.90, 1.1); c = np.array(cols[0]) * (1 - i / n) + np.array(cols[1]) * i / n
-            Q += [[(a, 0, 0), (b, 0, 0), (b + s * .5, v, k * h[i + 1] * .55), (a + s * .5, v, k * h[i] * .55)], [(a + s * .5, v, k * h[i] * .55), (b + s * .5, v, k * h[i + 1] * .55), (b + s, v * 2.4, k * h[i + 1]), (a + s, v * 2.4, k * h[i])]]; C += [c * q, c * q * 1.12]
+            if cut[i]: v = r.normal(0, .05); sh = r.uniform(.80, 1.04); dry = r.random() < .22
+            a, b = t[i] * L, t[i + 1] * L - cut[i + 1]; s = .10; q = r.uniform(.90, 1.1); c = np.array(cols[0]) * (1 - i / n) + np.array(cols[1]) * i / n
+            h_ = h * sh
+            Q += [[(a, 0, 0), (b, 0, 0), (b + s * .5, v, k * h_[i + 1] * .55), (a + s * .5, v, k * h_[i] * .55)], [(a + s * .5, v, k * h_[i] * .55), (b + s * .5, v, k * h_[i + 1] * .55), (b + s, v * 2.4, k * h_[i + 1]), (a + s, v * 2.4, k * h_[i])]]; C += [c * q, np.array((.36, .27, .09)) * q if dry else c * q * 1.12]
         put(Q, C)
 def norfolk(r, cols):
     """A branch of the Norfolk pine: ropes of short needles on both sides of the stem."""
@@ -69,8 +70,8 @@ def clump(kind, w, h):
         for j in range(k): e = p + (H * np.cos(el)[:, None] + np.array([0, 0, 1]) * np.sin(el)[:, None]) * (L / k)[:, None]; f = lambda x: (Sd * (w * math.sin(min(1, x * .75 + .25) * math.pi) ** .6)); q = np.stack([p - f(j / k), p + f(j / k), e + f((j + 1) / k), e - f((j + 1) / k)], 1); [Q.append(q + [o, 0, 0]) for o in (-4, 0, 4)]; [Cc.append(C * (.55 + .5 * (j + 1) / k)) for o in range(3)]; p = e; el = el - bend / k * (1 + j * .5)
         put(np.concatenate(Q), np.concatenate(Cc))
     if kind == 'hedge':
-        put([[(-6, .16, 0), (6, .16, 0), (6, .16, .40 * big), (-6, .16, .40 * big)]], [(.012, .030, .008)]); n = int(12000 * big); P = np.c_[r.uniform(-2, 2, n), r.uniform(-.12, .12, n), r.uniform(0, 1, n) ** .9 * .46 * big]; P[:, 2] *= 1 + .03 * np.sin(P[:, 0] * 11) + .02 * np.sin(P[:, 0] * math.pi * 7); triple(P, r.normal(0, .8, (n, 3)) + [0, -.7, .5], r.uniform(.035, .06, n), .028 * np.ones(n), two((.035, .085, .016), (.12, .21, .035), n, r, .3), fold=.2)
-        m = 260; P = np.c_[r.uniform(-2, 2, m), r.uniform(-.1, 0, m), r.uniform(.43, .47, m) * big]; triple(P, r.normal(0, .4, (m, 3)) + [0, 0, 1], r.uniform(.04, .07, m), .024 * np.ones(m), two((.16, .24, .04), (.24, .32, .07), m, r), fold=.2)
+        put([[(-6, .16, 0), (6, .16, 0), (6, .16, .40 * big), (-6, .16, .40 * big)]], [(.012, .030, .008)]); n = int(12000 * big); P = np.c_[r.uniform(-2, 2, n), r.uniform(-.12, .12, n), r.uniform(0, 1, n) ** .9 * .46 * big]; P[:, 2] *= 1 + .03 * np.sin(P[:, 0] * 11) + .02 * np.sin(P[:, 0] * math.pi * 7); triple(P, r.normal(0, .8, (n, 3)) + [0, -.7, .5], r.uniform(.045, .078, n), r.uniform(.028, .042, n), two((.05, .115, .02), (.19, .31, .055), n, r, .35) * (.82 + .30 * np.sin(P[:, 0] * math.pi * 1.5 + 2 * P[:, 2])[:, None] ** 2), fold=.2)
+        m = 420; P = np.c_[r.uniform(-2, 2, m), r.uniform(-.1, 0, m), r.uniform(.40, .455, m) * big]; triple(P, r.normal(0, .4, (m, 3)) + [0, 0, 1], r.uniform(.04, .07, m), .024 * np.ones(m), two((.20, .30, .05), (.34, .44, .10), m, r), fold=.2)
     elif kind == 'tuft':
         n = 5200; x = r.uniform(-2, 2, n); q = .5 + .5 * np.sin(x * math.pi * 1.5) * np.sin(x * math.pi * 4 + 1); C = two((.10, .17, .035), (.24, .31, .08), n, r); d = r.random(n) < .16; C[d] = two((.38, .31, .13), (.52, .43, .22), d.sum(), r); blade(np.c_[x, r.uniform(-.15, .15, n), np.zeros(n)], (r.uniform(.10, .22, n) + .16 * q * r.random(n)) * big, .0045, C, r.uniform(0, .5, n), .8)
     elif kind == 'strap':
@@ -89,7 +90,7 @@ G = dict(
     light=lambda r: broad(r, ((.070, .150, .025), (.17, .27, .055)), .115, .55, 78, 10),
     feather=lambda r: pinnate(r, ((.055, .135, .022), (.13, .23, .045))),
     flame=lambda r: (pinnate(r, ((.05, .12, .02), (.11, .20, .04)), 7), blossom(r, ((.62, .035, .010), (.85, .12, .02)), 13, .055)),
-    jaca=lambda r: (pinnate(r, ((.075, .16, .03), (.15, .25, .06)), 5, 13, .5), blossom(r, ((.22, .16, .52), (.40, .30, .72)), 17, .042)),
+    jaca=lambda r: (pinnate(r, ((.075, .16, .03), (.15, .25, .06)), 5, 13, .5), blossom(r, ((.27, .12, .50), (.50, .29, .76)), 40, .046, 1.15, 1.0, .30, 30, .062)),
     grev=lambda r: fern(r, ((.055, .105, .035), (.15, .20, .085))),
     euca=lambda r: hang(r, ((.075, .125, .060), (.17, .21, .11))),
     boug=lambda r: (broad(r, ((.05, .12, .022), (.12, .20, .04)), .075, .6, 90, 12, .1), blossom(r, ((.50, .018, .16), (.78, .07, .32)), 46, .042, 1.1, 1.05, .25, 34, .06)),

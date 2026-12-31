@@ -89,6 +89,7 @@ def banana(seed, n=3):
     t = Tree(seed); r = t.r
     for j in range(n):
         a = j * 2.2 + seed; H = r.uniform(1.4, 2.1) if j else 2.2; b = np.array([math.cos(a), math.sin(a), 0]) * (.45 if j else .1); e = b + [r.normal(0, .12), r.normal(0, .1), H]; t.tube([b - [0, 0, .1], (b + e) / 2, e], np.array([.13, .10, .07]), 0, 'stem', 6, 0, .1); m = 8 if not j else 6
+        for q in range(2): z = a + 1.1 + q * 2.6; t.frond(e - [0, 0, .16 + .1 * q], z, -.75, r.uniform(.95, 1.25), 'banana', .34, .75, 2, -.75, .3, .42)              # old leaves hang down the stem
         [t.frond(e - [0, 0, .06], i * 2.2 + a, [1.45, 1.2, .95, .75, .5, .2, 1.3, -.2][i], r.uniform(1.5, 1.95) * (.8 + H * .1), 'banana', .62, [.6, 1.0, 1.35, 1.6, 1.6, 1.5, 1.2, .9][i], 5, [.5, .3, .15, .05, -.1, -.3, .3, -.4][i], .6, [1.15, 1.1, 1.05, 1, .95, .8, 1.05, .65][i]) for i in range(m)]
     return t, 4.0
 def ficus(seed):
@@ -100,12 +101,12 @@ def mango(seed):
     for i in range(10): a = i * 2.39996 + 1; q = [1.9, 1.7, 1.95, 1.2, 1.75, .6, 1.6, 1.0, 1.85, .2][i]; t.puff((q * math.cos(a), q * math.sin(a), [2.5, 3.0, 2.7, 3.7, 2.4, 4.3, 3.4, 3.9, 2.9, 3.2][i]), (1.25, 1.25, 1.0), 'mango', 24, 1.28, .35)
     t.fill((-.02, .03, 1.4), limb=.11); t.soften(floor=.26); return t, 5.7
 def acacia(seed, k='feather'):
-    t = Tree(seed); r = t.r; t.tube([(0, 0, -.1), (0, 0, .2), (.08, 0, .8), (.02, .04, 1.35)], np.array([.26, .17, .15, .14]), 0, 'brown', 6); h = .3 if k == 'flame' else 0
-    for i in range(13): a = i * 2.39996 + seed; q = 2.95 * math.sqrt((i + .4) / 13); t.puff((q * math.cos(a), q * math.sin(a) * .95, 3.95 + h - .085 * q * q + r.normal(0, .14)), (1.18, 1.18, .50 + h * .5), k if k == 'feather' or i % 3 else 'feather', 17, 1.22, .25, 1.05)
-    t.fill((.02, .04, 1.25), limb=.075, twigs=2, lift=-.45); t.soften(up=.5, ball=.4, floor=.40); return t, 5.4
+    t = Tree(seed); r = t.r; t.tube([(0, 0, -.1), (0, 0, .2), (.10, 0, .9), (.02, .04, 1.65)], np.array([.26, .17, .15, .14]), 0, 'brown', 6); h = .3 if k == 'flame' else 0; n = 13 if h else 15; f = 1 if h else .85       # the acacia is an umbrella: broad, thin, flat; the flamboyant rounder
+    for i in range(n): a = i * 2.39996 + seed; q = (2.45 if h else 2.75) * math.sqrt((i + .4) / n); t.puff((q * math.cos(a), q * math.sin(a) * .95, 4.45 + h - (.085 if h else .045) * q * q + r.normal(0, .10)), (1.1 * f, 1.1 * f, .36 + h * .8), k if k == 'feather' or i % 3 else 'feather', 17 if h else 14, 1.12 if h else .92, .25, 1.05)
+    t.fill((.02, .04, 1.55), limb=.075, twigs=2, lift=-.45); t.soften(up=.5, ball=.4, floor=.40); return t, 6.0
 def jaca(seed):
     t = Tree(seed); r = t.r; t.tube([(0, 0, -.1), (0, 0, .25), (.10, 0, 1.2), (-.02, .05, 2.0)], np.array([.25, .16, .14, .13]), 0, 'brown', 6)
-    for i in range(12): a = i * 2.39996; q = [1.9, 1.7, 2.0, 1.2, 1.8, .7, 1.75, 1.2, 1.9, .3, 1.5, 1.0][i]; t.puff((q * math.cos(a), q * math.sin(a), [3.3, 3.9, 3.6, 4.7, 3.2, 5.3, 4.2, 4.0, 4.4, 5.6, 5.0, 3.6][i]), (1.0, 1.0, .72), 'feather' if i % 4 == 1 else 'jaca', 15, 1.12, .2)
+    for i in range(12): a = i * 2.39996; q = [1.9, 1.7, 2.0, 1.2, 1.8, .7, 1.75, 1.2, 1.9, .3, 1.5, 1.0][i]; t.puff((q * math.cos(a), q * math.sin(a), [3.3, 3.9, 3.6, 4.7, 3.2, 5.3, 4.2, 4.0, 4.4, 5.6, 5.0, 3.6][i]), (1.0, 1.0, .72), 'feather' if i % 6 == 1 else 'jaca', 15, 1.12, .2)
     t.fill((-.02, .05, 1.9), limb=.075, twigs=3, lift=-.1); t.soften(floor=.42); return t, 6.6
 def feather(seed):                                             # the wide tree with hanging feathered leaves, as beside the roundabout
     t = Tree(seed); r = t.r; t.tube([(0, 0, -.1), (0, 0, .3), (-.08, 0, 1.3), (0, .05, 2.2)], np.array([.30, .20, .17, .15]), 0, 'brown', 6)

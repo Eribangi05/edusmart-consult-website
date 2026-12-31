@@ -307,6 +307,9 @@ wall = []
 for i, s in bars: e = edges[i]; a, b = side(e['l'], s, -e['w'] / 2 - .4), side(e['l'], s, e['w'] / 2 + .4); wall.append([a[0], a[1], b[0], b[1]])
 
 # ---------------------------------------------------------------- write the tiles
+from corners import smooth                                  # round corners, round noses, footpaths round the bend; everything placed above stays where it is
+D, R, U, F1, F2, MED, main, strips = smooth(edges, npos, deg, D, R, U, F1, F2, MED, main, zeb, things, strips, walls, B, AREA, FOOT, CLS)
+VERGE = VERGE.difference(unary_union([D, MED, F1, F2])); GND = AREA.difference(unary_union([D, MED, F1, F2, VERGE]))
 KG = {0: (R, 10), 1: (U, 10), 2: (F1, 10), 3: (F2, 10), 4: (MED, 10), 5: (GND, 20), 6: (VERGE, 20), 7: (paint.get(7), 0), 9: (paint.get(9), 0)}
 u = lambda v: int(round(v)) & 0xffff
 def sf(l, bb): return shapely.intersection(l, box(*bb))
