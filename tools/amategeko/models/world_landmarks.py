@@ -288,98 +288,6 @@ def heights():
     return m
 
 # ------------------------------------------------------------------------------------------------ the house of the two chambers: white piers on a stone base
-def parliament():
-    q = M.house(-137, -270); m = start('parliament', -137, -270, 144.0); p = m.L(q['p']); assert area(p) > 0; B = along(p, 3.9, True, list(range(1, len(p)))); N = len(B); G = q['z2'] - m.base + .25; FL, NF = 3.7, 5; T = G + NF * FL; GL = (1, 1, 1); W = (.80, .785, .74); BR = (.27, .155, .095); IN = lambda d: inset(B, d); i1, o1, c1 = IN(.85), IN(-.35), IN(.3); plinth(m, B, G); n8 = [min(range(N), key=lambda i: math.dist(B[i], c)) for c in p]; m.rough = .1
-    f = p.index(m.L(q['p'])[10])                                                    # the entrance: the side towards the loop of the drive
-    fa, fb = n8[f], n8[(f + 1) % len(p)]; me = (fa + (fb if fb > fa else fb + N)) // 2; ent = {(me + o) % N for o in (-2, -1, 0, 1, 2)}
-    for i in range(N):
-        j = (i + 1) % N; a, b, n = B[i], B[j], nrm(B[i], B[j]); l = math.dist(a, b); t = (-n[1], n[0])
-        for k in range(NF):
-            y = G + k * FL; hall = i in ent and k < 3
-            m.wall(i1[i], i1[j], y + (.0 if k == 0 or hall else 1.0), y + FL - (.0 if hall else .4), ('lobby' if hall else 'office' if (i + 2 * k) % 3 else 'office2'), GL, n, kind='lit', fit=(1, 1), lod='nf')
-            if k and not hall: m.wall(IN(.6)[i], IN(.6)[j], y - .4, y + 1.0, 'plaster', BR if k < NF - 1 else (.34, .20, .13), n, lod='nf', scale=1.2); m.quad((IN(.6)[i][0], y + 1.0, IN(.6)[i][1]), (IN(.6)[j][0], y + 1, IN(.6)[j][1]), (i1[j][0], y + 1, i1[j][1]), (i1[i][0], y + 1, i1[i][1]), 'plain', OFF, out=(0, 1, 0), fit=(1, 1), lod='n')
-        w = .27; f0, f1, r0, r1 = shift(shift(a, t, -w), n, .25), shift(shift(a, t, w), n, .25), shift(shift(a, t, -w), n, -.85), shift(shift(a, t, w), n, -.85)      # one pier: front and two sides
-        for u0, u1, nn in ((f0, f1, n), (r0, f0, (-t[0], -t[1])), (f1, r1, t)): m.wall(u0, u1, G - .1, T, 'cream', W, nn, lod='nf' if nn is n else 'n', scale=1.2)
-        m.wall(o1[i], o1[j], T, T + 1.25, 'cream', W, n, lod='nf', scale=1.2); m.quad((o1[i][0], T, o1[i][1]), (o1[j][0], T, o1[j][1]), (i1[j][0], T, i1[j][1]), (i1[i][0], T, i1[i][1]), 'plain', W, out=(0, -1, 0), fit=(1, 1), lod='n'); z = IN(.1); m.wall(z[i], z[j], T + .4, T + 1.25, 'plaster', OFF, (-n[0], -n[1]), lod='n', scale=1.5)
-    m.flat(IN(.1), T + .4, 'gravel', ROOF, lod='nf', g=9)
-    # the high middle part with the chambers, a lift tower and machines
-    c = np.mean(p, 0); d = np.array(p[(f + 1) % len(p)]) - np.array(p[f]); d = d / np.linalg.norm(d); r = np.array((-d[1], d[0])); C = lambda x, y: tuple(c + d * x + r * y)
-    for x0, x1, y0, y1, h in ((-30, 30, -13, 13, 5.4), (38, 47, -8, 8, 3.6), (-52, -44, -7, 7, 3.6)):
-        e = turnwise([C(x0, y0), C(x1, y0), C(x1, y1), C(x0, y1)])
-        if not all(inside(p, *k) for k in e): e = turnwise([C(x0 * .8, y0 * .6), C(x1 * .8, y0 * .6), C(x1 * .8, y1 * .6), C(x0 * .8, y1 * .6)])
-        E = along(e, 4.2, True, [1, 2, 3]); big = h > 5
-        for i in range(len(E)):
-            a, b = E[i], E[(i + 1) % len(E)]; n = nrm(a, b); m.wall(a, b, T + .4, T + .4 + h, 'cream', W, n, lod='nf')
-            if big: a1, b1 = [shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, .06) for t in (.1, .9)]; m.wall(a1, b1, T + 3.4, T + 5.0, 'louvre', (.20, .19, .18), n, fit=(1, 1), lod='nf')
-        o = inset(E, -.7); m.flat(o, T + .9 + h, 'membrane', ROOF, lod='nf', scale=1.5); m.flat(o, T + .4 + h, 'plain', W, up=-1, lod='n', scale=2); [m.wall(o[i], o[(i + 1) % len(o)], T + .4 + h, T + .9 + h, 'plain', W, nrm(o[i], o[(i + 1) % len(o)]), lod='nf', scale=2) for i in range(len(o))]
-    for x, y in ((-38, 8), (34, -9), (-36, -9)): plant(m, *C(x, y), T + .4, 5, 2.6, 1.9, tuple(d))
-    # entrance: a flat roof on four tall posts, wide steps
-    a, b = B[(me - 2) % N], B[(me + 3) % N]; n = nrm(a, b); e = turnwise([shift(a, n, .5), shift(a, n, 6.5), shift(b, n, 6.5), shift(b, n, .5)]); y = G + 2 * FL + 2.2; m.flat(e, y + .7, 'membrane', W, lod='nf'); m.flat(e, y, 'soffit', W, up=-1, lod='nf', scale=2); [m.wall(e[i], e[(i + 1) % 4], y, y + .7, 'cream', W, nrm(e[i], e[(i + 1) % 4]), lod='nf', scale=2) for i in range(4)]
-    for k in range(4): t = .06 + .88 * k / 3; c_ = shift((a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), n, 5.7); m.post(*c_, m.H(*c_) - .3, y, .9, 'cream', W, (-n[1], n[0]), lod='nf')
-    a, b = shift(a, n, 6.4), shift(b, n, 6.4); e = turnwise([a, b, shift(b, n, -6.4), shift(a, n, -6.4)]); m.flat(e, G, 'paving', PAVE, lod='nf'); steps(m, a, b, n, G); z = nrm(b, shift(b, n, -6.4)); 
-    for u, v in ((a, shift(a, n, -6.4)), (b, shift(b, n, -6.4))): w_ = nrm(u, v); w_ = w_ if np.dot(w_, np.array(u) - np.mean((a, b), 0)) > 0 else (-w_[0], -w_[1]); m.wall(u, v, min(m.H(*u), m.H(*v)) - .5, G, 'stone', STONE, w_, lod='nf')
-    return m
-
-# ------------------------------------------------------------------------------------------------ the national stadium and the arena beside it
-# outlines of the open map (Overture / OpenStreetMap), corners from the middle; they lie outside the area that can be driven, on the far ground
-STADIUM = [(50.2, -106.0), (21.8, -121.6), (-7.7, -125.1), (-30.5, -120.8), (-55.0, -107.9), (-71.1, -94.2), (-83.7, -73.5), (-91.2, -46.5), (-91.6, -12.1), (-89.0, 25.0), (-82.9, 54.8), (-70.3, 83.3), (-52.2, 104.8), (-29.4, 119.7), (-.2, 125.2), (28.1, 122.0), (58.8, 108.0), (76.2, 89.2), (90.3, 64.2), (95.5, 36.0), (89.8, -23.9), (83.6, -55.5), (71.0, -85.6)]
-ARENA = [(67.6, 19.3), (69.0, 7.0), (64.5, -10.1), (54.0, -25.6), (40.2, -37.9), (26.1, -46.7), (7.7, -52.3), (-14.0, -55.6), (-35.6, -54.1), (-48.6, -48.5), (-59.5, -39.8), (-67.2, -26.6), (-68.7, -12.5), (-66.5, 2.1), (-59.1, 15.9), (-50.1, 27.4), (-37.2, 38.8), (-20.4, 47.4), (-.1, 54.3), (20.8, 55.8), (35.3, 53.5), (51.1, 45.5), (60.8, 35.1)]
-def oval(P, n):                                                                     # n points round a smooth form of the outline
-    P = turnwise(P); q = np.array(smooth(P, set()));                                # round off what the hand of the mapper left
-    for _ in range(14): q = (np.roll(q, 1, 0) + q * 2 + np.roll(q, -1, 0)) / 4
-    q = [tuple(p) for p in q]; o = along(q, sum(math.dist(q[i], q[i - 1]) for i in range(len(q))) / n); return o[:n] if len(o) >= n else o
-def band_(m, A, ya, B, yb, tile, col, **o):                                          # a band between two rings of the same count
-    n = len(A)
-    for i in range(n): j = (i + 1) % n; w = nrm(A[i], A[j]); m.quad((A[i][0], ya, A[i][1]), (A[j][0], ya, A[j][1]), (B[j][0], yb, B[j][1]), (B[i][0], yb, B[i][1]), tile(i) if callable(tile) else tile, col, out=o.get('up') or (w[0], .2, w[1]), fit=(1, 1), **{k: v for k, v in o.items() if k != 'up'})
-def stadium():
-    X, Z = 1605, 26; m = start('stadium', X, Z, 160.0); SAND = (.50, .375, .215); FAB = (.74, .63, .46); m.far = 2.2; m.thin = .8; m.home = .8
-    for lod, n in (('n', 72), ('f', 40)):
-        P = oval(STADIUM, n); n = len(P); I = lambda d: inset(P, d) if d < 20 else [tuple(np.array(P[i]) * k) for i, k in enumerate([1 - d / np.linalg.norm(p) for p in P])]
-        G, E, TP = 1.8, 7.6, 31.5; far = lod == 'f'
-        # terrace round it with a wall down into the slope, columns, dark hall behind them
-        T = inset(P, -11); band_(m, T, -9, T, G, 'stone', (.54, .44, .31), lod=lod); band_(m, T, G, I(9), G, 'paving', (.56, .51, .43), up=(0, 1, 0), lod=lod); band_(m, I(8), G, I(8), E, 'lobby', (.9, .9, .9), kind='lit', lod=lod)
-        if not far:
-            for i in range(n): p = I(2.4)[i]; w = nrm(P[i - 1], P[(i + 1) % n]); m.post(*p, G, E + .3, .9, 'plain', (.52, .46, .36), t=(-w[1], w[0]), scale=5)
-            band_(m, I(1.2), E, I(8), E, 'soffit', (.42, .37, .29), up=(0, -1, 0), lod='n')
-        band_(m, I(1.2), E, I(.2), (E + TP) / 2, 'perfo', SAND, lod=lod, glow=7); band_(m, I(.2), (E + TP) / 2, I(-.6), TP, 'perfo', SAND, lod=lod, glow=7); band_(m, I(1.15), E - .35, I(1.15), E, 'plain', (.40, .33, .23), lod='n') if not far else None
-        # roof of cloth: every bay is a fold with a crest between two valleys, rounded at the outer edge, falling a little to the opening
-        w = []
-        S_ = [(-.6, TP, 0), (.2, TP + 1.9, .5), (4, TP + 3.7, .9), (24, TP + 4.6, 1.0), (43, TP + 3.0, .7)] if not far else [(-.6, TP, 0), (4, TP + 3.6, .5), (43, TP + 3.2, .5)]
-        R_ = [I(d) for d, _, _ in S_]; mid = lambda a, b: ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-        for i in range(n):
-            j = (i + 1) % n
-            for k in range(len(S_) - 1):
-                (d0, h0, c0), (d1, h1, c1) = S_[k], S_[k + 1]; a, b, c, d = R_[k][i], R_[k][j], R_[k + 1][j], R_[k + 1][i]; V = lambda p, y: (p[0], y, p[1])
-                if far: m.quad(V(a, h0), V(b, h0), V(c, h1), V(d, h1), 'fabric', FAB, out=(0, 1, 0), fit=(1, 1), lod='f'); continue
-                e, f = mid(a, b), mid(c, d); m.quad(V(a, h0), V(e, h0 + c0), V(f, h1 + c1), V(d, h1), 'fabric', FAB, out=(0, 1, 0), fit=(1, 1), uv=[(0, 1), (.5, 1), (.5, 0), (0, 0)]); m.quad(V(e, h0 + c0), V(b, h0), V(c, h1), V(f, h1 + c1), 'fabric', FAB, out=(0, 1, 0), fit=(1, 1), uv=[(.5, 1), (1, 1), (1, 0), (.5, 0)])
-        O = R_[-1]; W = I(44); m2 = lambda t: tuple(np.array(P[t[0]]) * t[1])
-        band_(m, O, S_[-1][1] - 2.2, O, S_[-1][1] + .1, 'plain', (.44, .39, .30), lod=lod)
-        if True:                                                                    # inside: two tiers of seats, the track and the field
-            Q = [tuple(np.array(p) * .97) for p in I(50)]; band_(m, I(16), 27, Q, 5, 'louvre', (.13, .15, .19), up=(0, 1, 0), lod=lod); m.flat(turnwise([(-47, -88), (47, -88), (47, 88), (-47, 88)]), 4.0, 'plain', (.36, .13, .08), scale=60, lod=lod, g=200); m.quad((-34, 4.2, 57), (34, 4.2, 57), (34, 4.2, -57), (-34, 4.2, -57), 'pitch', (.14, .20, .06), out=(0, 1, 0), fit=(1, 1), uv=[(.2, .78), (.8, .78), (.8, .22), (.2, .22)], lod=lod)
-    # the training track beside it, on a bank of its own
-    c = turnwise([(136, -65), (233, -65), (233, 106), (136, 106)]); y = .9; m.quad((c[0][0], y, c[0][1]), (c[1][0], y, c[1][1]), (c[2][0], y, c[2][1]), (c[3][0], y, c[3][1]), 'pitch', (.26, .20, .11), out=(0, 1, 0), fit=(1, 1), lod='nf'); [m.wall(c[i], c[(i + 1) % 4], -9, y, 'grass', (.20, .19, .085), nrm(c[i], c[(i + 1) % 4]), lod='nf', fit=(6, 1)) for i in range(4)]
-    return m
-def arena():
-    X, Z = 1738, -179; m = start('arena', X, Z, 160.0); CR, BR = (.62, .55, .43), (.235, .165, .115); m.thin = .8; m.home = .85; m.far = 1.8; G, D = 1.4, 7.6
-    for lod, n in (('n', 64), ('f', 36)):
-        P = oval(ARENA, n); n = len(P); far = lod == 'f'; S = lambda k: [(p[0] * k, p[1] * k) for p in P]; I = lambda d: inset(P, d); door = [i for i in range(n) if math.atan2(P[i][1], P[i][0]) > 2.35 or math.atan2(P[i][1], P[i][0]) < -2.9]   # the entrance: towards the stadium, our reading
-        T = inset(P, -7); band_(m, T, -9, T, G, 'stone', (.56, .47, .34), lod=lod); band_(m, T, G, I(9), G, 'paving', (.60, .56, .49), up=(0, 1, 0), lod=lod)
-        # ground floor behind columns, glass at the entrance; over it the open terrace with a railing
-        J = I(6)
-        for i in range(n):
-            j = (i + 1) % n; w = nrm(P[i], P[j]); k = i in door
-            m.wall(J[i], J[j], G, D - .9, 'shop' if k and i % 3 == 1 else 'lobby' if k or i % 4 == 2 else 'cream', (1, 1, 1) if k or i % 4 == 2 else (.60, .47, .28), w, kind='lit' if k or i % 4 == 2 else 'baked', fit=(1, 1), lod=lod, glow=1 if k or i % 4 == 2 else 0)
-            if not far and i % 2 == 0: w = nrm(P[i - 1], P[(i + 1) % n]); m.post(*I(1.2)[i], G, D - .9, .95, 'plain', CR, n=8, scale=5)
-        band_(m, P, D - 1.0, P, D + .25, 'plain', CR, lod=lod); band_(m, P, D + .1, S(.80), D + .1, 'terrace', (.52, .47, .39), up=(0, 1, 0), lod=lod)
-        if not far: band_(m, P, D - .95, J, D - .95, 'soffit', (.60, .54, .42), up=(0, -1, 0), lod='n', glow=1); band_(m, I(.3), D + .2, I(.3), D + 1.25, 'plain', (.30, .42, .44), kind='glass', lod='n')
-        # the hall: a ring of glass, over it the brown lattice that leans outwards, a flat light roof
-        band_(m, S(.835), D, S(.845), 14.6, 'ribbon' if far else 'office2', (.95, 1, 1.05), kind='lit', lod=lod, glow=1); lat = lambda i: 'lattice0' if i % 4 < 2 else 'lattice1'; A, B = S(.875), S(.925)
-        for i in range(n):
-            j = (i + 1) % n; w = nrm(A[i], A[j]); q = i // 2 % 5 in (1, 3); h = i % 2 / 2
-            m.quad((A[i][0], 13.9, A[i][1]), (A[j][0], 13.9, A[j][1]), (B[j][0], 24.2, B[j][1]), (B[i][0], 24.2, B[i][1]), 'lattice0' if q else 'lattice1', BR, out=(w[0], 0, w[1]), fit=(1, 1), uv=[(h, 1), (h + .5, 1), (h + .5, 0), (h, 0)], lod=lod, glow=7)
-        if not far: band_(m, S(.845), 14.2, A, 13.9, 'plain', (.16, .13, .11), up=(0, -1, 0), lod='n')
-        band_(m, S(.927), 24.1, S(.935), 24.9, 'plain', (.12, .10, .09), lod=lod); band_(m, S(.935), 24.9, S(.60), 26.2, 'fabric', (.70, .62, .49), up=(0, 1, 0), lod=lod); C = S(.60); m.flat(turnwise(C), 26.2, 'fabric', (.70, .62, .49), lod=lod, g=30 if far else 24)
-    return m
 
 # ------------------------------------------------------------------------------------------------ the hill of the city centre, seen from far away
 def city():
@@ -406,6 +314,6 @@ def city():
     m.box((x + 9, y, z - 19), (x + 15, y + 14 + h + 10, z - 13), 'plain', (.72, .72, .71), 'd', lod='nf', scale=60, fit=(1, 1)); m.post(x, z + 4, y + h, y + 14 + h + 34, 1.6, 'plain', (.5, .5, .5), n=3, scale=60, lod='nf')
     house(-10, 60, 34, 60, 34, col=(.62, .66, .68)); house(30, -190, 30, 70, 26, col=(.70, .69, .66)); return m
 
-NAMES = dict(kcc=kcc, radisson=radisson, garden=garden, kbc=kbc, heights=heights, parliament=parliament, stadium=stadium, arena=arena, city=city)
+NAMES = dict(kcc=kcc, radisson=radisson, garden=garden, kbc=kbc, heights=heights, city=city)       # parliament, stadium, arena: world_landmarks2.py
 if __name__ == '__main__':
-    n = sys.argv[1]; m = NAMES[n](); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H, 190, 9) if n in ('stadium', 'arena') else m.light(m.H); m.write()
+    n = sys.argv[1]; m = NAMES[n]() if n in NAMES else getattr(__import__('world_landmarks2'), n)(); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H, 190, 9) if n in ('stadium', 'arena') else m.light(m.H); m.write()

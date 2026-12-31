@@ -738,7 +738,7 @@
       if (!TOWN || !window.Landmarks) return; var m = VIEW.VP, kx = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), ky = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]); Object.keys(LMS).forEach(function (id) {
         var q = LMS[id], g = q.g, L = q.L, P; if (!g || q.d > Math.max(max, how === 1 && S.level !== 'least' ? L.see || 0 : 0) || !(P = g.m.parts).lm_near) return; LMO.shine = !!(S.wx && S.wx.dark);
         if (how) { var y = L.y + 12, w = m[3] * L.x + m[7] * y + m[11] * L.z + m[15]; if (w < -L.r || Math.abs(m[0] * L.x + m[4] * y + m[8] * L.z + m[12]) > w + L.r * (kx + 1) || Math.abs(m[1] * L.x + m[5] * y + m[9] * L.z + m[13]) > w + L.r * (ky + 1)) return; }
-        var near = q.d < (how === 2 ? 60 : 150); if (how === 3 && !near) return; P.lm_near.on = near; if (P.lm_far) P.lm_far.on = !near; [P.lm_both, P.lm_near, P.lm_far].forEach(function (p) { if (p) set3(p.M, L.x, L.y, L.z); }); dm(g, how === 0 ? FLATD : how === 3 ? GLS : LMO);
+        var near = q.d < (how === 2 ? 60 : L.near || 150); if (how === 3 && !near) return; P.lm_near.on = near; if (P.lm_far) P.lm_far.on = !near; [P.lm_both, P.lm_near, P.lm_far].forEach(function (p) { if (p) set3(p.M, L.x, L.y, L.z); }); dm(g, how === 0 ? FLATD : how === 3 ? GLS : LMO);
       });
     }
     /* the hill of the city centre in the west: beyond the far ground and the reach of the picture, so it is drawn smaller and nearer in the same proportion: it covers the same piece of the picture */
