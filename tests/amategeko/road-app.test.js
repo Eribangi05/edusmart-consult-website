@@ -30,3 +30,10 @@ test('teachers can give every category and the road; twelve attempts are kept, o
   const m = await p.evaluate(() => { const at = (t) => [t, 8, 10, 60, 0], one = { n: 9, t: 9, last: [8, 10], best: [10, 10], miss: ['r8'], h: [1, 2, 3, 4, 5, 6, 7, 8, 9].map(at) }, two = { n: 9, t: 14, last: [9, 10], best: [9, 10], miss: [], h: [6, 7, 8, 9, 10, 11, 12, 13, 14].map(at) }; return Engine.mergeProgress({ sims: { _d_B_slope: one } }, { sims: { _d_B_slope: two, _d_B_start: { n: 1, t: 1, last: [5, 10], best: [5, 10] } } }, true).sims; });
   assert.deepEqual(m._d_B_slope.h.map((x) => x[0]), [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]); assert.deepEqual(m._d_B_slope.best, [10, 10]); assert.deepEqual(m._d_B_start.last, [5, 10]); assert.deepEqual(p.problems, []); await c.close();
 });
+test('while watching, the card with pause and speed lies at the bottom, clear of the switches and the gears', async () => {
+  for (const [w, h] of [[1366, 768], [1024, 768], [844, 390]]) {
+    const { c, p } = await open({ viewport: { width: w, height: h } }); await A(p, 'cat', 'B'); await A(p, 'drive', 'roadrural', 'demo'); await p.waitForSelector('.ac-pl button'); await p.waitForTimeout(900);
+    const q = await p.evaluate(() => { const r = (k) => { const e = document.querySelector(k).getBoundingClientRect(); return [e.left, e.top, e.right, e.bottom, getComputedStyle(document.querySelector(k)).visibility]; }; return { pl: r('.ac-pl'), t: r('.ac-tools'), g: r('.ac-gate'), h: innerHeight }; });
+    assert.ok(q.h - q.pl[3] < 20, w + ': at the bottom ' + q.pl); assert.ok(q.pl[0] >= q.t[2] || q.t[4] === 'hidden', w + ': beside the switches'); assert.ok(q.pl[2] <= q.g[0], w + ': beside the gears'); assert.deepEqual(p.problems, []); await c.close();
+  }
+});

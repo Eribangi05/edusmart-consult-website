@@ -42,7 +42,7 @@ const rolling = (id, cat, o) => { const r = V.run(id, cat, { ready: true }); Obj
 const go_ = (r, secs, f) => { const seen = []; for (let i = 0; i < secs * 60 && !r.done; i++) { if (f) f(r.s, i); V.tick(r, 1 / 60); seen.push(...r.s.ev); } return seen; };
 test('the walls of the slope stop the vehicle: a touch is told, a hard blow is an accident', () => {
   for (const cat of ['B', 'BA', 'C', 'D1']) {
-    const hard = rolling('slope', cat, { x: 3, v: 4, clutch: 1, gear: 0 }), w = hard.c.wall; go_(hard, 6, (s) => { s.steerT = s.steer = 1; if (s.v) s.v = 4; }); assert.ok(hard.done && hard.faults.some((f) => f.id === 'c.crash'), cat + ' crash'); assert.ok(V.body(hard.s).every((p) => p[0] < 0 || Math.abs(p[1]) <= w), cat + ' stays inside');
+    const hard = rolling('slope', cat, { x: 3, v: 4, clutch: 1, gear: 0 }), w = hard.c.wall; go_(hard, 6, (s) => { s.steerT = s.steer = 1; if (s.v) s.v = 4; }); assert.ok(hard.done && hard.faults.some((f) => f.id === 'c.crash'), cat + ' crash'); assert.ok(V.shape(hard.s).every((p) => p[0] < 0 || Math.abs(p[1]) <= w), cat + ' stays inside');
     const soft = rolling('slope', cat, { x: 3, v: 0.8, clutch: 1, gear: 0 }); const ev = go_(soft, 6, (s) => { s.steerT = s.steer = 1; s.v = s.v ? 0.8 : 0; if (soft.notes.length) s.brake = 1; }); assert.ok(ev.includes('hit.wall') && soft.notes.includes('note.wall') && !soft.faults.some((f) => f.id === 'c.crash'), cat + ' touch'); assert.equal(soft.s.v, 0);
   }
 });

@@ -59,7 +59,7 @@
     o.forEach(function (q, i) {
       q.i = i; q.kind = kinds[i]; var line = q.kind === 'hand' ? 32 : 13, p = at(M, q.e, q.k, q.t - line), c = Math.cos(q.h), s = Math.sin(q.h), r = q.kind === 'sophia' ? 0.6 : 0.5; q.line = line; q.lx = p.x; q.ly = p.y; q.lh = p.h; q.zone = q.t - line - q.ts;
       q.box = q.kind === 'hand' ? [[[q.x - 0.22, q.y - 0.22], [q.x + 0.22, q.y + 0.22]], [[q.x - 0.22, q.y + 0.22], [q.x + 0.22, q.y - 0.22]]] : [[[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]].map(function (z) { return [q.x + c * r * z[0] - s * r * z[1], q.y + s * r * z[0] + c * r * z[1]]; })];
-      q.box.push([[q.sx - 0.07, q.sy - 0.07], [q.sx + 0.07, q.sy + 0.07]], [[q.sx - 0.07, q.sy + 0.07], [q.sx + 0.07, q.sy - 0.07]]); q.e.cam = q.lim;
+      q.box.push([[q.sx - 0.07, q.sy - 0.07], [q.sx + 0.07, q.sy + 0.07]], [[q.sx - 0.07, q.sy + 0.07], [q.sx + 0.07, q.sy - 0.07]]); q.box.forEach(function (l, i) { l.k = q.kind === 'hand' && i < 2 ? 'man' : 'post'; }); q.e.cam = q.lim;
     }); M.camwait = 0; return M.cams = o;
   }
   function solid(M, x, y, R) { var o = []; (M.cams || []).forEach(function (q) { if (hyp(q.x - x, q.y - y) < R + 3 || hyp(q.sx - x, q.sy - y) < R + 2) o = o.concat(q.box); }); return o; }

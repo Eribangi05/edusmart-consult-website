@@ -120,6 +120,8 @@
   function at(s, f, r) { return [s.x + Math.cos(s.h) * f - Math.sin(s.h) * r, s.y + Math.sin(s.h) * f + Math.cos(s.h) * r]; }
   function tyres(s) { var v = VEH[s.type]; if (v.moto) return [at(s, 0, 0), at(s, v.wb, 0)]; var w = v.W / 2 - 0.12; return [at(s, 0, -w), at(s, 0, w), at(s, v.wb, -w), at(s, v.wb, w)]; }
   function body(s) { var v = VEH[s.type], w = v.W / 2; return [at(s, -v.ro, -w), at(s, v.wb + v.fo, -w), at(s, v.wb + v.fo, w), at(s, -v.ro, w)]; }
+  /* the same with rounded ends, for what it can knock against: bumpers are narrower than doors, a front wheel narrower than handlebars (as Impact.outline) */
+  function shape(s) { var v = VEH[s.type], w = v.W / 2, b = v.L / 2, u = v.moto ? b * 0.55 : Math.min(0.55, b * 0.2), e = w * (v.moto ? 0.3 : 0.72), f = v.wb + v.fo, r = -v.ro; return [at(s, r, -e), at(s, r + u, -w), at(s, f - u, -w), at(s, f, -e), at(s, f, e), at(s, f - u, w), at(s, r + u, w), at(s, r, e)]; }
   function front(s) { var v = VEH[s.type]; return at(s, v.wb, 0); }
 
   /* ---------- geometry ---------- */
@@ -144,11 +146,14 @@
   /* What stands on the ground is solid. A wall stops the vehicle (a hard blow is an accident), a kerb stops a slow tyre and
      throws the vehicle up when it is driven over, a cone falls over and slides away. */
   var HARD = 1.4;
+  var NOTE = { post: 'note.post', car: 'note.park', man: 'note.ped_close' };        /* what was touched, by name */
   function push(s, k, n) { s.ev.push('hit.' + k); s.jolt = Math.max(s.jolt, clamp(n, 0, 1)); }
   function contact(r, was, dt) {
     var s = r.s, c = r.c, i, j, q, k, sp = Math.abs(s.v);
     function stay() { s.x = was[0]; s.y = was[1]; s.h = was[2]; s.v = 0; s.a = 0; }
-    if (c.solid) { var bd = body(s); for (i = 0; i < c.solid.length; i++) if (hits(bd, c.solid[i])) { stay(); if (sp > 0.15) push(s, 'wall', 0.25 + sp / 3); if (sp >= HARD && c.free) { r.note('note.crash'); r.m.hits = (r.m.hits || 0) + 1; break; } if (sp >= HARD) { r.fault('c.crash'); r.done = true; return; } r.note('note.wall'); break; } }
+    if (c.solid) { var bd = shape(s), old; for (i = 0; i < c.solid.length; i++) if (hits(bd, c.solid[i])) {
+      /* already in it, because it came to us (a person, a door): it never holds the vehicle fast, slow driving gets away from it */
+      if (!old) old = shape({ type: s.type, x: was[0], y: was[1], h: was[2] }); if (hits(old, c.solid[i])) { if (sp > 1.2) s.v = s.v < 0 ? -1.2 : 1.2; continue; } stay(); if (sp > 0.15) push(s, 'wall', 0.25 + sp / 3); if (sp >= HARD && c.free) { r.note('note.crash'); r.m.hits = (r.m.hits || 0) + 1; break; } if (sp >= HARD) { r.fault('c.crash'); r.done = true; return; } r.note(NOTE[c.solid[i].k] || 'note.wall'); break; } }
     if (c.kerbs) {
       var now = tyres(s), t0 = r.ty || now, up = r.up || (r.up = [0, 0, 0, 0]);
       for (j = 0; j < now.length; j++) for (i = 0; i < c.kerbs.length; i++) for (q = c.kerbs[i], k = 1; k < q.length; k++) if (cross(t0[j], now[j], q[k - 1], q[k])) {
@@ -551,6 +556,6 @@
 
   /* a run on a given course with a given vehicle: the yard joins the stages with it */
   function begin(c, s, o) { return Run(c, s, o); }
-  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody, hits: hits,
+  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, shape: shape, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody, hits: hits,
     parts: Object.keys(PART), train: Object.keys(TRAIN) };
 });

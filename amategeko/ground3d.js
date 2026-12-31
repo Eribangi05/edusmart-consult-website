@@ -447,14 +447,14 @@
     'float fres(float c,float f0){float x=1.-c;x*=x*x*x*x;return f0+(1.-f0)*x;}',
     '#if defined(TAR)||defined(SOIL)', 'uniform sampler2D g;', '#endif',
     '#ifdef RAIN', 'uniform vec4 rg0,rg1,rg2;vec3 rnd(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}',
-    'float blade(vec2 p){float o=rg2.x+rg2.y,A=o;if(rg2.w>.5||rg0.y<=0.)return o;for(int i=0;i<2;i++){vec2 d=p-vec2(i==0?rg1.y:rg1.z,0.);float r=length(d),t=atan(d.y,d.x)/rg2.z;if(r<.07||r>rg1.w||t<-.02||t>1.)continue;float k=acos(1.-2.*clamp(t,0.,1.))/6.2832,x=rg0.y-k,y=rg0.y-1.+k;if(x<0.)continue;float a=fract(x);if(y>=0.)a=min(a,fract(y));A=min(A,a/rg0.z+rg2.y);}return A;}', '#endif',
+    'float blade(vec2 p){float o=rg2.x+rg2.y,A=o;if(rg2.w<.01||rg0.y<=0.)return o;for(int i=0;i<2;i++){vec2 d=p-vec2(i==0?rg1.y:rg1.z,0.);float r=length(d),t=atan(d.y,d.x)/(i==0?rg2.z:rg2.w);if(r<.07||r>rg1.w||t<-.02||t>1.)continue;float k=acos(1.-2.*clamp(t,0.,1.))/6.2832,x=rg0.y-k,y=rg0.y-1.+k;if(x<0.)continue;float a=fract(x);if(y>=0.)a=min(a,fract(y));A=min(A,a/rg0.z+rg2.y);}return A;}', '#endif',
     '#ifdef FLORA', 'varying vec3 fv;', '#endif',
     '#ifdef TOWN', 'uniform sampler2D fm;', '#endif',
     'void main(){',
     '#ifdef DEPTH', 'gl_FragColor=vec4(1.);',
     /* water on the glass, in metres on the pane (uv): drops that land, grow and go, others that run and leave a trail, and small splashes. A drop is there only if it
        is younger than the last sweep of the blade over that place. rg0: time, sweeps, sweeps a second, how far it has run; rg1: 1 the drops run down, -1 up, where the pivots are
-       (2), length of the blade; rg2: how old the water was, standing time, widest angle, 1 = a pane without wipers */
+       (2), length of the blade; rg2: how old the water was, standing time, widest angle of the left and of the right blade, 0 = a pane without wipers */
     '#elif defined(RAIN)', 'float A=blade(uv),q=0.;vec3 o=vec3(0.);float al=0.;vec2 n=vec2(0.);',
     'for(int i=0;i<3;i++){float f=float(i),z=i==0?.011:i==1?.021:.036,P=5.+f*3.;vec2 g=uv/z+f*17.3,id=floor(g);vec3 r=rnd(id+f*7.);float t=mod(rg0.x+r.x*P*7.,P);if(r.z<.66-f*.17&&t<A){vec2 v=g-id-.5-(r.xy-.5)*.5;v.y-=smoothstep(P-.5,P,t)*.3;v.x+=v.y*(r.z-.4)*.5;float R=(.13+.26*r.y)*min(1.,.45+t*1.6)*smoothstep(P,P-.35,t),d=length(v*vec2(1.12,.92));float m=smoothstep(R,R*.72,d);if(m>al){al=m;n=v/max(R,.01);}}}',
     '{vec2 c=vec2(.046,.30),g=vec2(uv.x,uv.y+rg0.w*1.)/c;float k=floor(g.x);vec3 r0=rnd(vec2(k,3.));g.y+=r0.x*9.+rg0.w*r0.y*4.;float y=floor(g.y);vec3 r=rnd(vec2(k,y));float up=rg1.x,wv=sin(uv.y*(26.+r0.z*20.)+r0.x*6.)*.13;vec2 v=vec2(fract(g.x)-.5-(r.x-.5)*.4-wv,(fract(g.y)-.3)*up);if(r.z<.62&&A>.8+r.y*2.5){vec2 h=v*c;float d=length(h*vec2(1.15,.85)),R=.0062+.0028*r.y;float m=smoothstep(R,R*.75,d);if(m>al){al=m;n=h/R;}float w=.0021*(1.-v.y*1.3),tr=step(0.,v.y)*smoothstep(w,w*.4,abs(h.x))*smoothstep(.62,.05,v.y)*(.35+.65*step(.45,fract(uv.y*61.+r.x)));if(tr*.55>al){al=tr*.55;n=vec2(h.x/w,.2);}}}',
@@ -945,25 +945,24 @@
     var PANE = {};
     function pane() {
       var k = inside_(), p = PANE[k]; if (p) return p; var big = veh.wb > 3, l = S.G.inn.m.parts.wiper_l, r = S.G.inn.m.parts.wiper_r, e = l && l.ex && l.ex.axis;
-      p = big ? { o: [1.15, -0.44, 0], N: [1, 0, 0], z: [-0.50, 0.66], len: 0.98, w: [-0.60, 1.70], h: 1.15, side: [[-0.62, -0.45, 1.05, -0.42, 0.62], [1.72, -0.45, 1.05, -0.42, 0.62]] } : { o: [2.29, 0.985, 0], N: [0.484, 0.875, 0], z: [-0.60, -0.04], len: 0.79, w: [-0.76, 0.76], h: 1.05, side: [[-0.80, -0.3, 2.2, 0.88, 1.44], [0.80, -0.3, 2.2, 0.88, 1.44]] };
-      if (e) { p.N = unit([-e[0], -e[1], 0]); p.o = [l.piv[0], l.piv[1], 0]; p.z = [l.piv[2], r.piv[2]]; p.len = 0.72; }
+      p = big ? { o: [1.15, -0.44, 0], N: [1, 0, 0], z: [-0.50, 0.66], len: 0.88, sw: [1.24, 1.50], w: [-0.60, 1.70], h: 1.15, side: [[-0.62, -0.45, 1.05, -0.42, 0.62], [1.72, -0.45, 1.05, -0.42, 0.62]] } : { o: [2.29, 0.985, 0], N: [0.484, 0.875, 0], z: [-0.60, -0.04], len: 0.74, sw: [1.36, 1.58], w: [-0.76, 0.76], h: 1.05, side: [[-0.80, -0.3, 2.2, 0.88, 1.44], [0.80, -0.3, 2.2, 0.88, 1.44]] };
+      if (e) { p.N = unit([-e[0], -e[1], 0]); p.o = [l.piv[0], l.piv[1], 0]; p.z = [l.piv[2], r.piv[2]]; p.sw = k === 'jeep' ? [1.50, 1.55] : k === 'hatch' ? [1.52, 1.60] : [1.52, 1.58]; p.len = k === 'jeep' ? 0.50 : k === 'hatch' ? 0.70 : 0.62; }
       p.U = [-p.N[1], p.N[0], 0]; return PANE[k] = p;
     }
-    /* the two wipers of every cabin: as long as the glass is high, they lie at its foot and sweep to a little past upright (Cabin.step), so that
-       together they clean the whole width before the driver and the passenger. The rain (water) is wiped on the same two arcs */
-    var SWEEP = 1.78;
+    /* the two wipers of every cabin: a little shorter than the glass is high. They lie at its foot; the left one stops beside the pillar and the
+       right one just before upright (pane: sw), so that no blade ever leaves the glass. The rain (water) is wiped on the same two arcs */
     function wipe_() {
       if (!B.wipe) { var m = new Mesh(); m.box(-0.018, -0.002, -0.016, 0.022, 0.018, 0.016, BLACK, 0); m.box(0, 0.006, -0.007, 0.33, 0.015, 0.004, BLACK, 0); m.box(0.08, -0.004, -0.003, 0.56, 0.005, 0.007, hex('#0c0d0f'), 0); m.box(0.17, 0.004, -0.005, 0.47, 0.010, 0.008, hex('#1b1d20'), 0); up('wipe', m); }
-      var p = pane(), a = SWEEP * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), U = p.U, N = p.N, d = [U[0] * n, U[1] * n, c], b = cross(d, N), k = p.len / 0.56; use('MESH');
-      p.z.forEach(function (z) { dr('wipe', mm(IM, basis([p.o[0] + N[0] * 0.02, p.o[1] + N[1] * 0.02, z], mul(d, k), N, b))); });
+      var p = pane(), U = p.U, N = p.N, k = p.len / 0.56; use('MESH');
+      p.z.forEach(function (z, i) { var a = p.sw[i] * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), d = [U[0] * n, U[1] * n, c], b = cross(d, N); dr('wipe', mm(IM, basis([p.o[0] + N[0] * 0.02, p.o[1] + N[1] * 0.02, z], mul(d, k), N, b))); });
     }
     /* rain on the panes, just outside the glass: the frame, the dashboard and the hands hide it as they hide the street */
     function water(o) {
       var A = S.wetness; if (!A || A.old == null) return; var p = pane(), k = 'rain-' + inside_(), v, q = 0, put = function (P, s, h, a) { v.put(q++, P[0], P[1], P[2], 0, 1, 0, 0, s, h, 1, 1, 1, a); };
       var four = function (f, s1, s2, h1, h2) { [[s1, h1], [s2, h1], [s2, h2], [s1, h1], [s2, h2], [s1, h2]].forEach(function (e) { put(f(e[0], e[1]), e[0], e[1], 1); }); };
       if (!B[k]) { v = vbuf(6); four(function (s, h) { return [p.o[0] + p.U[0] * h + p.N[0] * 0.008, p.o[1] + p.U[1] * h + p.N[1] * 0.008, s]; }, p.w[0], p.w[1], -0.03, p.h); up(k, v); p.side.forEach(function (e, i) { v = vbuf(6); q = 0; four(function (s, h) { return [s, h, e[0]]; }, e[1], e[2], e[3], e[4]); up(k + i, v); }); }
-      var u = use('RAIN'), cab = S.cab && S.cab.m || {}; gl.uniform4f(u.rg0, CALM ? 1 : A.t % 5040, A.P, A.sp || 0.75, A.run); gl.uniform4f(u.rg1, A.up ? -1 : 1, p.z[0], p.z[1], p.len); gl.uniform4f(u.rg2, Math.min(99, A.old), Math.min(99, A.rest), SWEEP, 0); dr(k, IM);
-      gl.uniform4f(u.rg2, 99, 0, 1, 1); [cab.winL, cab.winR].forEach(function (w, i) { if (!(w > 0.95)) dr(k + i, mm(IM, tr(0, -0.42 * (w || 0), 0))); });
+      var u = use('RAIN'), cab = S.cab && S.cab.m || {}; gl.uniform4f(u.rg0, CALM ? 1 : A.t % 5040, A.P, A.sp || 0.75, A.run); gl.uniform4f(u.rg1, A.up ? -1 : 1, p.z[0], p.z[1], p.len); gl.uniform4f(u.rg2, Math.min(99, A.old), Math.min(99, A.rest), p.sw[0], p.sw[1]); dr(k, IM);
+      gl.uniform4f(u.rg2, 99, 0, 1, 0); [cab.winL, cab.winR].forEach(function (w, i) { if (!(w > 0.95)) dr(k + i, mm(IM, tr(0, -0.42 * (w || 0), 0))); });
     }
 
     /* ---- shadows ---- */
