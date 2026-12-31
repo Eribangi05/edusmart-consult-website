@@ -1,4 +1,4 @@
-"""The landmark buildings of the drive in Kigali, one at a time:   python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament|stadium|arena|city
+"""The landmark buildings of the drive in Kigali, one at a time:   python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament|stadium|arena|city|gishushu|remera|giporoso
 Writes amategeko/assets/world/lm-<name>.glb (nodes lm_near and lm_far) for the shared picture sheet lm-atlas.webp (world_landmarks_atlas.py).
 REAL: the outline, the place and the ground come from the map files of the game. Everything above the ground is an approximation made for training:
 no survey, no logos, no names. The middle and base height of each are printed and belong into amategeko/landmarks.js.
@@ -389,6 +389,6 @@ def city():
     m.box((x + 9, y, z - 19), (x + 15, y + 14 + h + 10, z - 13), 'plain', (.72, .72, .71), 'd', lod='nf', scale=60, fit=(1, 1)); m.post(x, z + 4, y + h, y + 14 + h + 34, 1.6, 'plain', (.5, .5, .5), n=3, scale=60, lod='nf')
     house(-10, 60, 34, 60, 34, col=(.62, .66, .68)); house(30, -190, 30, 70, 26, col=(.70, .69, .66)); return m
 
-NAMES = dict(kcc=kcc, radisson=radisson, garden=garden, kbc=kbc, heights=heights, city=city)       # parliament, stadium, arena: world_landmarks2.py
+NAMES = dict(kcc=kcc, radisson=radisson, garden=garden, kbc=kbc, heights=heights, city=city)       # parliament, stadium, arena: world_landmarks2.py; gishushu, remera, giporoso: world_landmarks3.py
 if __name__ == '__main__':
-    n = sys.argv[1]; m = NAMES[n]() if n in NAMES else getattr(__import__('world_landmarks2'), n)(); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H, 190, 9) if n in ('stadium', 'arena') else m.light(m.H); m.write()
+    n = sys.argv[1]; m = NAMES[n]() if n in NAMES else getattr(__import__('world_landmarks3' if n in ('gishushu', 'remera', 'giporoso') else 'world_landmarks2'), n)(); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H, 190, 9) if n in ('stadium', 'arena') else m.light(m.H); m.write()
