@@ -34,7 +34,9 @@
     else if (park) k = of(MIX.park, r);
     else if (big && d < 6.5) k = r < 0.62 ? STREET[Math.floor(hash(e, 5, 3) * 8)] : STREET[Math.floor(hash(x, y, 4) * 8)];
     else { var g = free < 13 ? MIX.garden : MIX.open; k = of(g, hash(Math.floor(x / 45), Math.floor(y / 45), 5) < 0.5 || g === MIX.garden ? r : (r * 0.35 + hash(Math.floor(x / 45), Math.floor(y / 45), 6)) % 1); }
+    if (KIND[q.n]) { k = q.n; free = 99; }                               /* asked for by name: landmarks.js */
     var K = KIND[k], C = T.cell[k], u = hash(x, y, 7), h = K[0] + (K[1] - K[0]) * u, lim = Math.min(free + 0.9, d > 0 ? d + 2.6 : 9), R = C ? C.R / C.H : 0.4;
+    if (KIND[q.n] && q.b) h *= q.b / 100;
     if (h * R > lim) { h = Math.max(K[0] * 0.8, lim / R); if (h * R > lim + 0.7) { k = of(MIX.small, hash(x, y, 8)); K = KIND[k]; h = K[0] + (K[1] - K[0]) * u * 0.6; } }
     return { k: k, h: h, a: hash(x, y, 9), g: 0.86 + 0.16 * hash(x, y, 10), w: hash(x, y, 11) };
   }

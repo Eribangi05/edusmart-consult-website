@@ -63,11 +63,11 @@ Eight places have a model of their own: `landmarks.js` (where, how high, what mu
 
 | Landmark | From the map or a published figure | Approximation, made by us |
 |---|---|---|
-| Kigali Convention Centre (`kcc`) | Outline of the hall and circle of the dome, ground; dome about 40 m high and a self supporting steel lattice with spiral geometry (published by the engineers Knippers Helbig) | Shell drawn about 60 m wide so that it fits the 63 m circle of the map (the engineers give 45 m for the span of the hall); number of turns, shade and night colours after a photograph, the hall, its fins, stone and roof |
+| Kigali Convention Centre (`kcc`) | Outline of the hall and circle of the dome, ground; dome about 40 m high and a self supporting steel lattice with spiral geometry (published by the engineers Knippers Helbig) | Shell drawn about 60 m wide and with its top 46 m over the base of the model, after the figures of the contractor (see third round); number of turns, shade and night colours after a photograph; the hall, its stone, glass, roof, porch and forecourt |
 | Radisson Blu (`radisson`) | Outline, ground | Number of floors, blades and colours after a photograph; court, roof, canopies (place and size) |
 | KCC roundabout (`garden`) | Centre and size from the ring road | Six paths, circular path, hedges, beds, fountain after a photograph; the photograph is older than today's garden |
 | Kigali Business Centre, map name Kigali Alliance Business Centre (`kbc`) | Outline, ground | Wave roof, columns and galleries after a photograph. That the photograph shows this building is our reading, not confirmed |
-| Kigali Heights (`heights`) | Outline, ground, 5 floors | The whole facade: we had no photograph |
+| Kigali Heights (`heights`) | Outline, ground; two blocks, the higher one on the boulevard (published, see third round) | Seven and six floors, the whole facade, shops and terrace: we had no photograph |
 | Parliament (`parliament`) | Outline, ground, 5 floors | The whole facade, roof and entrance: we had no photograph |
 
 No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
@@ -88,6 +88,19 @@ Night: each corner of a landmark carries a small number in the fourth part of it
 `Landmarks.PLACES` and `Landmarks.near(x, y)` are the data for finding places: names, one sentence each in three languages, point and reach. Sources stand in the comment above the list. The Kinyarwanda sentences should be read by a native speaker.
 
 Making them again: as above, with `stadium`, `arena` and `city` as further names. `python world_landmarks_atlas.py draw` draws the flat squares anew and keeps the window bays as they are.
+
+## Landmarks, third round: round the KCC roundabout
+Convention Centre, hotel, garden, KBC and Kigali Heights were rebuilt after the owner's test ("recognizable at the first sight"). What is known and from where:
+
+- Dome: more than 60 m across, 46 m high, clear skin, light in colours and lines of lamps by night; facade of the hotel "inspired by rush mats": the contractor Summa, https://summa.com.tr/en/projects/kigali-convention-center-and-hotel.htm. Steel and ETFE lattice with spiral geometry: Knippers Helbig, https://www.knippershelbig.com/en/projects/kongresszentrum/ (they give about 40 m for the height of the steel dome alone). We put the 46 m from the base of the model to the top of the shell; what the contractor measured from is not said.
+- Kigali Heights: one block of nine floors on the boulevard and one of six towards the roundabout, https://constructionreviewonline.com/2016/12/us40m-kigali-heights-in-rwanda-officially-opened ; nine floors, shops below, offices above, https://ktpress.rw/?p=34040 . We draw seven and six over the ground and take the rest for parking below it: that is a guess, as is the whole look of the facade.
+- All else (rooms, words on the wall, porch, flag poles, beds, lamps, palms) is an approximation after the photographs of the owner, which were only looked at.
+
+What is new in the making: a third sheet `lm-atlas3.webp` (2048 x 1024, `world_landmarks_atlas3.py`) with four furnished rooms behind glass, pale stone, white sheets, clay bars, slabs, the skin of the dome, fins of the hotel and eight common words for boards (IKAWA, ISOKO, BOOKS ...). A model that uses both sheets is two draw calls more. `THRU` in `world_landmarks_lib.py` is the light that comes through the skin of the dome. The first sheet is unchanged.
+
+In `landmarks.js`: `clear` keeps the view of the dome open from the roundabout and from both ways of the avenue, `bare` takes away invented poles and cables, `trees` may name a plant of `flora.js` or a street lamp, `lines` gives the hedges and lilies of the garden, which are drawn like those of the streets. The flags have one plain colour each: no country, no company.
+
+Again: `python world_landmarks_atlas3.py` (`draw` keeps the rooms), then `python world_landmarks.py kcc` and so on.
 
 ## Ordinary buildings
 `houses.js` draws every building that is not a landmark; the pieces of wall come from `assets/world/facades.webp`, modelled and rendered in Blender.

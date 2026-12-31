@@ -52,10 +52,10 @@
       k = U[p++]; while (k--) { q = { k: U[p] }; c = U[p + 1]; p += 2; q.p = pts(c); t.l.push(q); }
       k = U[p++]; while (k--) { c = U[p]; q = { z: U[p + 1] / 100, z2: U[p + 2] / 100, f: U[p + 3], s: U[p + 4] & 15, m: U[p + 4] >> 4 }; p += 5; q.p = pts(c); t.b.push(q); }
       k = U[p++]; while (k--) { t.th.push({ k: U[p], x: I[p + 1] / 100 + t.ox, y: I[p + 2] / 100 + t.oy, a: U[p + 3] / 10000, b: U[p + 4] }); p += 5; }
-      if (LM) t.th = LM.things(n, t.th, M.at);
+      if (LM) { t.th = LM.things(n, t.th, M.at); LM.lines(n, t.l, M.at); }
       return M.cache[n] = t;
     };
-    M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
+    if (LM) M.bare = LM.bare; M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
     /* the roads: edges with their points, the length along them, and a net of squares to find the nearest quickly */
     M.nodes = J.nodes.map(function (p) { return { p: p, e: [] }; }); M.net = {};
     M.edges = J.edges.map(function (e, n) {
