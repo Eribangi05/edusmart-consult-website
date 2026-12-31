@@ -22,8 +22,8 @@
     bus: { L: 9.6, W: 2.45, wb: 5.1, ro: 2.6, max: 43, k: [0, 560, 330, 205, 140, 105, 85], kr: 560, m: 10000, T: 800, I: 1.8, idle: 650, red: 2500, brk: 6, low: 2, move: 1 },
     /* the other vehicles of category B: own weight, engine, gears and size (cabin.js). Our own figures for such a kind of vehicle, not those of a make. low4: a second, shorter set of gears */
     jeep: { L: 4.95, W: 1.94, wb: 2.85, ro: 1.10, max: 37, k: [0, 455, 245, 152, 100, 84], kr: 430, m: 2250, T: 285, I: 0.34, idle: 750, red: 4400, brk: 6.6, low: 1, move: 1, low4: 2.4, cab: 'cockpit-jeep', body: 'jeep' },
-    hatch: { L: 3.95, W: 1.70, wb: 2.51, ro: 0.66, max: 41, k: [0, 540, 300, 200, 150, 122], kr: 520, m: 960, T: 92, I: 0.13, idle: 800, red: 6200, brk: 7.4, low: 1, move: 1, body: 'hatch' },
-    pickup: { L: 5.30, W: 1.86, wb: 3.0, ro: 1.35, max: 36, k: [0, 440, 240, 150, 105, 86], kr: 420, m: 2050, T: 270, I: 0.32, idle: 750, red: 4400, brk: 6.6, low: 1, move: 1, body: 'pickup' },
+    hatch: { L: 3.95, W: 1.70, wb: 2.51, ro: 0.66, max: 41, k: [0, 540, 300, 200, 150, 122], kr: 520, m: 960, T: 92, I: 0.13, idle: 800, red: 6200, brk: 7.4, low: 1, move: 1, cab: 'cockpit-hatch', body: 'hatch' },
+    pickup: { L: 5.30, W: 1.86, wb: 3.0, ro: 1.35, max: 36, k: [0, 440, 240, 150, 105, 86], kr: 420, m: 2050, T: 270, I: 0.32, idle: 750, red: 4400, brk: 6.6, low: 1, move: 1, low4: 2.4, cab: 'cockpit-pickup', body: 'pickup' },
     moto: { L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, max: 40, moto: 1, k: [0, 900, 560, 420, 340, 290], kr: 0, m: 210, T: 13, I: 0.02, idle: 1300, red: 9000, brk: 7.6, low: 1, move: 1 }
   };
   ['jeep', 'hatch', 'pickup'].forEach(function (k) { var a = {}, b = VEH[k]; Object.keys(b).forEach(function (q) { a[q] = b[q]; }); delete a.k; delete a.kr; delete a.I; a.auto = 1; a.low = a.move = 'D'; a.pull = k === 'hatch' ? 1 : 0.88; VEH[k + 'A'] = a; });

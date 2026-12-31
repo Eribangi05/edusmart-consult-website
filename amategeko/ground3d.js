@@ -686,7 +686,9 @@
         else if (kd === 'lamp') use('LAMPS LIGHTS' + sw);
         else use((kd === 'glass' ? 'GLASS' : kd === 'chrome' ? 'CHROME' : 'LIT') + mp + (o.shine && t && kd === 'lit' ? ' GLOW' : '') + (kd === 'glass' && VIEW.inn ? '' : sw));
         if (cull !== b.two) { cull = b.two; if (b.two || VIEW.flip == null) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.frontFace(VIEW.flip ? gl.CW : gl.CCW); } }
-        put(q, b.part.M);
+        /* the live faces lie a hair above their housing: drawn a little nearer, or the two flicker through each other */
+        var lay = kd === 'needle' ? 2 : kd === 'face' || kd === 'screen' ? 1 : 0; if (lay) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-lay, -8 * lay); }
+        put(q, b.part.M); if (lay) gl.disable(gl.POLYGON_OFFSET_FILL);
       } gl.disable(gl.CULL_FACE);
     }
 

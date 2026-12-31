@@ -23,5 +23,7 @@ jobs:
       - run: node --test tests/amategeko/controls.test.js tests/amategeko/controls-app.test.js
       - run: node --test tests/amategeko/browser.test.js
       - run: node --test tests/amategeko/menu.test.js
+      - run: node --test tests/amategeko/order.test.js tests/amategeko/walkers.test.js tests/amategeko/route.test.js tests/amategeko/signals3d.test.js tests/amategeko/cameras.test.js
+      - run: node --test tests/amategeko/route-app.test.js
       - run: node --test tests/amategeko/world-app.test.js
       - run: node --test tests/amategeko/cars-app.test.js

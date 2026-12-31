@@ -53,7 +53,7 @@
     o.sort(function (a, b) { return !b.to - !a.to || a.r - b.r; }); return o;
   }
   function open(W, x, y) {
-    var q = W.nearest(x, y); if (q && q.off < q.e.w / 2 + 0.9) return false;
+    var q = W.nearest(x, y); if (q && q.off < q.e.w / 2 + 1.5) return false;
     return !W.around(x, y, 2).solid.some(function (l) { for (var i = 1; i < l.length; i++) { var a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / n)); if (hyp(x - a[0] - dx * t, y - a[1] - dy * t) < 0.6) return true; } return false; });
   }
   function begin(P) { P.now = { g: null, t: 0, next: 0 }; P.quiet = 0; P.idle = 0; P.since = 0; P.blow = null; P.last = null; P.near = [null, null]; }
