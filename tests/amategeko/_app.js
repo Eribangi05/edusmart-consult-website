@@ -15,9 +15,10 @@ test.before(async () => {
 });
 test.after(async () => { await browser.close(); srv.closeAllConnections(); srv.close(); });
 
-async function open(o = {}) {
+async function open({ unapproved, ...o } = {}) {
   const c = await browser.newContext({ viewport: { width: 390, height: 800 }, serviceWorkers: 'block', hasTouch: true, ...o });
   await c.route(CLOUD, (r) => r.abort());
+  if (unapproved) await c.route('**/data/voice.json*', (r) => { const j = JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/data/voice.json'), 'utf8')); j.voices.forEach((v) => { v.checked = false; }); return r.fulfill({ json: j }); });   // as if nobody had approved a voice
   const p = await c.newPage(); p.setDefaultTimeout(8000); p.problems = [];
   p.on('pageerror', (e) => p.problems.push(String(e))); p.on('console', (m) => { if (/Content Security Policy|Refused to/.test(m.text())) p.problems.push(m.text()); });
   await p.goto(U); await p.waitForFunction(() => typeof S !== 'undefined' && document.getElementById('gate'));
