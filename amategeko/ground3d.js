@@ -974,7 +974,7 @@
       var sm = shadowMap(); if (!sm) return; var R = veh.L * 0.6 + 13, a = add(o.pose.p, mul(o.pose.f, veh.wb / 2 + 7)), k = 2 * R / sm.n, x = Math.round(dot(a, LR) / k) * k, y = Math.round(dot(a, LU) / k) * k, z = dot(a, SUN), m = sm.M, n = 50;
       m[0] = LR[0] / R; m[4] = LR[1] / R; m[8] = LR[2] / R; m[12] = -x / R; m[1] = LU[0] / R; m[5] = LU[1] / R; m[9] = LU[2] / R; m[13] = -y / R; m[2] = -SUN[0] / n; m[6] = -SUN[1] / n; m[10] = -SUN[2] / n; m[14] = z / n; m[3] = m[7] = m[11] = 0; m[15] = 1;
       bind(3, null); gl.bindFramebuffer(gl.FRAMEBUFFER, sm.f); gl.viewport(0, 0, sm.n, sm.n); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); pass++; VIEW = { VP: m, eye: a }; use('DEPTH');
-      dr('props'); if (TOWN) { var tl_ = Object.keys(TOWN.t).map(function (k) { return TOWN.t[k]; }).filter(function (q) { return q.d < 25; }); dt_('props', tl_, 99); dt_('bld', tl_, 99); dt_('yard', tl_, 99); unmarked(tl_, 99); dt_('board', tl_, 99); marked(0, 45); } cones(o); dr('board'); if (G.man) dm(G.man, FLATD); else dr('man'); crowd(s, o, M, G, 0); solid(s, o, M, G, true);
+      dr('props'); if (TOWN) { var tl_ = Object.keys(TOWN.t).map(function (k) { return TOWN.t[k]; }).filter(function (q) { return q.d < 25; }); dt_('props', tl_, 99); dt_('trim', tl_, 99); dt_('bld', tl_, 99); dt_('yard', tl_, 99); unmarked(tl_, 99); dt_('board', tl_, 99); marked(0, 45); } cones(o); dr('board'); if (G.man) dm(G.man, FLATD); else dr('man'); crowd(s, o, M, G, 0); solid(s, o, M, G, true);
       eyes_(0, o); sigs_(0, o);
       gl.disable(gl.POLYGON_OFFSET_FILL); gl.colorMask(true, true, true, true); gl.bindFramebuffer(gl.FRAMEBUFFER, null); bind(3, sm.t);
     }
@@ -995,7 +995,7 @@
       VIEW.lp = OFF5; pass++; if (tl) {
         u = use('MESH TOWN' + sw); var fa = world('facades'), fb = world('facades-mask'); gl.uniform4f(u.tint, fa && fb ? 1 : 0, 8, 0, 0); if (fa && fb) { bind(4, fb); bind(0, fa); } else bind(0, X.white);
         yards_(tl, fr, u, fa, fb);
-        dt_('bld', tl, fr); unmarked(tl, fr); dt_('props', tl, nr); } use(ms); dr('props'); cones(o); if (V0.man) { } else if (G.man) dm(G.man, OUTS); else { use(ms); dr('man'); }
+        dt_('bld', tl, fr); unmarked(tl, fr); dt_('props', tl, nr); dt_('trim', tl, Math.min(nr, 130)); } use(ms); dr('props'); cones(o); if (V0.man) { } else if (G.man) dm(G.man, OUTS); else { use(ms); dr('man'); }
       if (course.streets || course.set) { crowd(s, o, M, G, inside === 2 ? 2 : 1); VIEW.lp = OFF5; pass++; signals(o, V0.eye); }
       if (tl) marked(inside === 2 ? 2 : 1, fr);
       if (tl) { eyes_(inside === 2 ? 2 : 1, o); sigs_(inside === 2 ? 2 : 1, o); }
