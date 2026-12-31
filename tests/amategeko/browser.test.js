@@ -340,7 +340,7 @@ test('free access: everyone gets the full content, it stays offline, and the ser
 const plainText = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const LAW_PAGES = {}; const lawPage = (doc, n) => plainText((LAW_PAGES[doc] ||= JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/assets/gazette', doc + '.idx.json'))))[n - 1]);
 /* on a phone the answer glides into view: press only once the page has come to rest, as a finger would */
-const next = async (p) => { await p.evaluate(() => new Promise((ok) => { let y = -1, n = 0; const f = () => { const b = document.getElementById('plNext'), t = b ? b.getBoundingClientRect().top : 0; n = t === y ? n + 1 : 0; y = t; if (n > 2) ok(); else requestAnimationFrame(f); }; f(); })); await p.click('#plNext'); };
+const next = async (p) => { await p.evaluate(() => new Promise((ok) => { let y = -1, n = 0; const f = () => { const b = document.getElementById('plNext'), t = b ? b.getBoundingClientRect().top : 0; n = t === y ? n + 1 : 0; y = t; if (n > 2) ok(); else requestAnimationFrame(f); }; f(); })); await p.click('#plNext', { timeout: 30000 }); };
 async function answerRound(p) {      // does whatever the round asks for, without knowing the answer
   await p.evaluate(async () => {
     const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
