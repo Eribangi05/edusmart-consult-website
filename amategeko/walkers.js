@@ -7,6 +7,9 @@
   var LEVELS = [0, 10, 16, 24], FAR = 120, COATS = ['red', 'orange', 'green', 'blue', 'purple', 'grey', 'white', 'yellow'];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function mix(a, b, k) { return a + (b - a) * k; }
+  /* how somebody looks (figures3d.js), how often, and how fast they walk; always the same for the same number. Without that file hum.woman and hum.c are used */
+  var LOOKS = { man: [['young', 4], ['office', 3], ['elder', 2], ['cleaner', 1]], woman: [['kitenge', 3], ['blouse', 3], ['scarf', 2], ['umbrella', 2]], child: [['schoolboy', 1], ['schoolgirl', 1]] }, SLOW = { elder: 0.8, cleaner: 0.9, scarf: 0.92, umbrella: 0.92 };
+  function look(id, who) { var l = LOOKS[who], n = 0, x; l.forEach(function (q) { n += q[1]; }); x = (id * 0.618034 % 1) * n; for (var i = 0; i < l.length; i++) { x -= l[i][1]; if (x < 0) return l[i][0]; } return l[0][0]; }
   /* the crossings of the map, with what goes on at each: cross people on it, want people who wait */
   function zebras(M) { return M.zebs || (M.zebs = M.J.zebra.map(function (z, i) { var e = M.edges[z[0]], p = M.on(e, z[1]); return { i: i, e: e, s: z[1], x: p.x, y: p.y, c: Math.cos(p.h), n: Math.sin(p.h), h: p.h, w: e.w, cross: 0, want: 0 }; })); }
 
@@ -28,6 +31,7 @@
     }
     function add(l, j, zeb) {
       var kid = rnd() < 0.16, w = rnd() < 0.5, c = COATS[Math.floor(rnd() * COATS.length)], p = l[j], q = { id: ++ids, k: 'ped', fig: 1, c: Math.floor(rnd() * 4), x: p.x, y: p.y, h: 0, v: 0, spin: rnd() * 9, way: l, j: j, dir: 1, pace: (kid ? 1.25 : 1.1) + rnd() * 0.35, st: 'walk', t: 0, lift: 0.13, zeb: zeb, hum: { mesh: kid ? 'child' : 'ped', woman: w ? 1 : 0, c: c, v: 0, spin: 0 } };
+      q.hum.id = q.id; q.hum.look = look(q.id, kid ? 'child' : w ? 'woman' : 'man'); q.pace *= SLOW[q.hum.look] || 1;
       list.push(q); return q;
     }
     function spawn(me, first) {
@@ -62,6 +66,7 @@
         if (face != null) { var df = face - q.h; while (df > Math.PI) df -= 6.28319; while (df < -Math.PI) df += 6.28319; q.h += Math.max(-7 * dt, Math.min(7 * dt, df)); }
         if (l < Math.max(0.12, mv * 1.2) && q.st !== 'back' && q.st !== 'rest' && q.st !== 'wait') { q.j += q.dir; if (q.st === 'cross') { q.st = 'walk'; q.zz = null; q.run = 0; } }
         q.lift += ((q.st === 'cross' ? Math.max(0.03, 0.13 - 0.1 * Math.min(1, Math.min(l, hyp(q.x - a.x, q.y - a.y)) / 0.7)) : 0.13) - q.lift) * Math.min(1, dt * 14); q.hum.v = q.v; q.hum.spin = q.spin;
+        q.hum.wait = q.st === 'wait' ? 1 : 0; q.hum.run = q.run && q.v > 1.6 ? 1 : 0;
         /* the vehicle of the learner touches nobody: it is stopped, the person steps back */
         if (d < v.L + 1) { var ex = q.x - s.x, ey = q.y - s.y, al = ex * ca + ey * sa, lt = -ex * sa + ey * ca, over = Math.min(al + v.ro, v.L - v.ro - al, v.W / 2 - Math.abs(lt)) + 0.35; if (over > 0) { if (sp > 0.6) { r.last['note.ped_close'] = null; r.note('note.ped_close'); m.foot.bad++; } if (sp > 0.05) s.v = 0; var sg = lt < 0 ? -1 : 1, fwd = al > v.L - v.ro - 0.35 && Math.abs(lt) < v.W / 2; q.bx = fwd ? ca * 2 - sa * sg : -sa * sg; q.by = fwd ? sa * 2 + ca * sg : ca * sg; q.st = 'back'; q.t = 0.8; q.x += q.bx * Math.min(0.05, over); q.y += q.by * Math.min(0.05, over); } }
       }
@@ -76,5 +81,5 @@
     function ahead(q, s, v) { var c = Math.cos(s.h), n = Math.sin(s.h), al = (q.x - s.x) * c + (q.y - s.y) * n, la = -(q.x - s.x) * n + (q.y - s.y) * c; return al > v.L - v.ro - 1 && Math.abs(la) < v.W / 2 + 1.6; }
     return T;
   }
-  return { make: make, zebras: zebras, LEVELS: LEVELS };
+  return { make: make, zebras: zebras, LEVELS: LEVELS, look: look, LOOKS: LOOKS };
 });
