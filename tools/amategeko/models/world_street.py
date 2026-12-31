@@ -117,4 +117,4 @@ def out():
     try: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(TMP, 'street.blend'))
     except Exception as e: print(e)
 def bm_faces(bm, vi): bm.verts.ensure_lookup_table(); return bm.verts[vi].link_faces
-out()
+if __name__ == '__main__': out()
