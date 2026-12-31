@@ -42,7 +42,6 @@ body {
   text-align:left; width:100%; transition:.15s;
 }
 .navitem .ni-ico { font-size:18px; width:22px; text-align:center; }
-.nav-section { font-size:10.5px; font-weight:800; letter-spacing:.8px; color:#7f9bd6; padding:12px 14px 4px; text-transform:uppercase; }
 
 /* distraction-free exam: hide app chrome so the exam owns the whole window */
 #app.exam-active .sidebar, #app.exam-active .topbar { display:none; }
