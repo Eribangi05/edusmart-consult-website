@@ -72,7 +72,7 @@
   function tile(W, n, level) {
     var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
-    if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
+    if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs', 'goods'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
     var LW = crossings(W).filter(function (q) { return Math.abs(q.x - t.ox) < 116 && Math.abs(q.z - t.oy) < 116; });
     t.s.forEach(function (q) {
       var k = KIND[q.k], b = o[k[0]], P = [], N = [], i, foot = q.k === 2 || q.k === 3, dip = LW.length && (foot || q.k === 4), E, v; for (i = 0; i < q.nv; i++) { var x = q.v[i * 2] / 100 + t.ox, z = q.v[i * 2 + 1] / 100 + t.oy, g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1] - (dip ? 0.105 * low(LW, x, z) : 0), z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
@@ -98,5 +98,5 @@
   }
   /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
   function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs'], ears: ears };
+  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
 })();
