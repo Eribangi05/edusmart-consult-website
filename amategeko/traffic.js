@@ -2,7 +2,7 @@
    Each one follows the lanes of the real road graph and picks its own way at every junction. It keeps its distance, slows for bends, gives way
    at junctions and roundabouts, obeys the officers and reacts to the learner. How many there are, and where, is invented.
      var T = Traffic.make(world, { n: 14, rnd: Math.random, posts, signal });  T.fill(learner)  T.step(dt, learner, time)  T.list */
-(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, T = f(V, typeof module === 'object' ? require('./fleet.js') : window.Fleet); if (typeof module === 'object') module.exports = T; else window.Traffic = T; })(function (V, FL) {
+(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, T = f(V, typeof module === 'object' ? require('./fleet.js') : window.Fleet, typeof module === 'object' ? require('./impact.js') : window.Impact); if (typeof module === 'object') module.exports = T; else window.Traffic = T; })(function (V, FL, IM) {
   'use strict';
   var PI = Math.PI, NEAR = 90, FAR = 215, GONE = 255, LEVELS = [0, 7, 14, 24];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
@@ -121,13 +121,47 @@
     function touch(p, q, m) { for (var z = 0; z <= p.l; z += 0.7) if (toBody(p.ax + p.c * z, p.ay + p.s * z, q) < p.hw + m) return true; return toBody(p.ax + p.c * p.l, p.ay + p.s * p.l, q) < p.hw + m; }
     function box(a) { var v = a.veh, w = v.W / 2, B = a.box || (a.box = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]), c = a.b.c, s = a.b.s; [[v.L - v.ro, w], [v.L - v.ro, -w], [-v.ro, -w], [-v.ro, w], [v.L - v.ro, w]].forEach(function (q, i) { B[i][0] = a.x + q[0] * c - q[1] * s; B[i][1] = a.y + q[0] * s + q[1] * c; }); return B; }
 
+    /* ---------- a vehicle that was hit: pushed and turned like a body on tyres until it stands, then its driver looks, and drives on ---------- */
+    function part(a) { var g = a.bd || (a.bd = IM.of(a.t, a.veh)), c = Math.cos(a.h), s = Math.sin(a.h); g.h = a.h; g.x = a.x + c * g.mid; g.y = a.y + s * g.mid; if (!a.loose) { g.vx = c * a.v; g.vy = s * a.v; g.w = 0; } return g; }
+    function loosen(a, hard) { var g = a.bd; if (!a.loose) { a.loose = { still: 0, wait: a.k === 'moto' ? 5 : 3 + rnd() * 2 }; a.pass = 0; } if (hard > 1.4) a.loose.t0 = 0; a.loose.still = 0; a.loose.on = 0; if (a.k === 'moto' && hard > 2.2 && !a.loose.fall) a.loose.fall = -g.vx * Math.sin(a.h) + g.vy * Math.cos(a.h) >= 0 ? 1 : -1; }
+    function place(a) { var g = a.bd; a.h = norm(g.h); a.x = g.x - Math.cos(g.h) * g.mid; a.y = g.y - Math.sin(g.h) * g.mid; body(a.b, a.veh, a.x, a.y, a.h, a.v); box(a); }
+    function blocked(g) { var l = M.around(g.x, g.y, g.hl + 1).solid, p = IM.corners(g); return l.some(function (q) { return V.hits(p, q); }); }
+    function slide(a, dt) {
+      var g = a.bd, z = a.loose, x = g.x, y = g.y, h = g.h; a.brake = 1; a.blL = a.blR = true; a.sig = null; a.wait = 0; a.a = 0; a.who = 0;
+      if (!z.on) {
+        z.t0 = (z.t0 || 0) + dt; var u = IM.rub(g, dt, z.fall ? 6 : z.t0 < 0.6 ? 1.2 : 5, z.fall ? 6 : 7, 3.4); g.x += g.vx * dt; g.y += g.vy * dt; g.h += g.w * dt; if ((g.vx || g.vy || g.w) && blocked(g) && !z.in_) { g.x = x; g.y = y; g.h = h; g.vx *= -0.2; g.vy *= -0.2; g.w *= -0.3; }
+        a.v = Math.abs(u); a.spin += u * dt; place(a); z.tip = Math.min(1, (z.tip || 0) + dt * 2.6); if (z.fall) a.tip = z.fall * 1.32 * z.tip * z.tip;
+        if (hyp(g.vx, g.vy) < 0.05 && Math.abs(g.w) < 0.05) { g.vx = g.vy = g.w = 0; z.still += dt; } if (z.still > z.wait) { z.on = 1; z.t = 0; } return;
+      }
+      /* up again, then back to the lane: slowly round, or at once when it still stands well */
+      if (a.tip) { a.tip = z.fall * Math.max(0, Math.abs(a.tip) - dt * 1.1); if (!a.tip) z.fall = 0; return; } z.t += dt; a.brake = 0;
+      var b = back(a), S = { x: g.x, y: g.y, h: g.h, hl: g.hl, hw: g.hw }; if (b.ok) { a.d = b.d; a.j = 0; at(a, a.d); a.or = b.or; a.o = b.o; a.v = 0; a.loose = null; a.blL = a.blR = false; a.a = null; return; }
+      var tx = b.x - a.x, ty = b.y - a.y, tn = norm(Math.atan2(ty, tx) - a.h), sp = 1.4, dir = Math.abs(tn) > 2 ? -1 : 1, dh = Math.max(-1, Math.min(1, tn * 1.5 * dir)) * dir * sp / 4.8 * dt; S.h += dh; S.x = a.x + dir * Math.cos(a.h) * sp * dt + Math.cos(S.h) * g.mid; S.y = a.y + dir * Math.sin(a.h) * sp * dt + Math.sin(S.h) * g.mid; a.v = 0; a.brake = 1;
+      if (z.t < 40 && !blocked(S) && !(T.my && IM.meet(S, T.my)) && !list.some(function (q) { return q !== a && hyp(q.b.mx - g.x, q.b.my - g.y) < 12 && IM.meet(S, part(q)); })) { g.x = S.x; g.y = S.y; g.h = S.h; a.v = sp; a.brake = 0; a.spin += dir * sp * dt; place(a); }
+    }
+    /* the nearest place on its own way, and whether it stands well enough there */
+    function back(a) {
+      var p = a.p, b = 1e9, d = a.d, i; for (i = 1; i < p.length; i++) { if (Math.abs(p[i].d - a.d) > 25) continue; var A = p[i - 1], B = p[i], l = B.d - A.d || 1, t = Math.max(0, Math.min(1, ((a.x - A.x) * (B.x - A.x) + (a.y - A.y) * (B.y - A.y)) / (l * l))), e = hyp(a.x - A.x - (B.x - A.x) * t, a.y - A.y - (B.y - A.y) * t); if (e < b) { b = e; d = A.d + l * t; } }
+      var r = at(a, d, 1), f = at(a, d + a.veh.wb, 1), h = Math.atan2(f.y - r.y, f.x - r.x), th = norm(a.h - h), c = Math.cos(h), s = Math.sin(h), or = -(a.x - r.x) * s + (a.y - r.y) * c, q = at(a, Math.min(p[p.length - 1].d, d + 7), 1); return { ok: Math.abs(th) < 0.75 && Math.abs(or) < 2.6, d: d, or: or, o: or + a.veh.wb * Math.sin(th), x: q.x, y: q.y };
+    }
+    /* the learner's vehicle g against the others, and those that were pushed against their neighbours. Gives back how hard the learner was hit, and by what */
+    T.meet = function (g) {
+      T.my = g; var hard = 0, who = null; list.forEach(function (a) {
+        if (a.far > 24) return; var b = part(a), t = IM.meet(g, b), v; if (!t) return; v = IM.push(g, b, t); var sh = v > 0.35 || a.loose ? g.m / (g.m + b.m) : 0; b.x += t.n[0] * t.d * sh; b.y += t.n[1] * t.d * sh; g.x -= t.n[0] * t.d * (1 - sh); g.y -= t.n[1] * t.d * (1 - sh); g.met = 1;
+        if (v > 0.35) loosen(a, v); if (a.loose) { if (a.loose.on) loosen(a, 0); place(a); } else a.v = 0; if (v > hard) { hard = v; who = a; }
+      });
+      list.forEach(function (a) { if (!a.loose || a.loose.on || a.far > 60) return; list.forEach(function (q) { if (q === a || hyp(q.b.mx - a.b.mx, q.b.my - a.b.my) > 13) return; var A = part(a), B = part(q), t = IM.meet(A, B), v; if (!t) return; v = IM.push(A, B, t); if (v > 0.35) loosen(q, v); var sh = q.loose ? A.m / (A.m + B.m) : 0; A.x -= t.n[0] * t.d * (1 - sh); A.y -= t.n[1] * t.d * (1 - sh); B.x += t.n[0] * t.d * sh; B.y += t.n[1] * t.d * sh; place(a); if (q.loose) place(q); else q.v = 0; }); });
+      return { v: hard, a: who };
+    };
+
     /* ---------- */
     function learner(s, v, q) { me = body(me || {}, v, s.x, s.y, s.h, Math.abs(s.v)); me.e = q ? q.e : null; me.ring = !!(q && q.e.ring); return me; }
     T.fill = function (s, v, q) { learner(s, v, q); for (var i = 0; i < T.n * 3 && list.length < T.n; i++) spawn(26); };
     T.step = function (dt, s, v, q, time) {
       learner(s, v, q); clock = time; if (!dt) return; T.k = (T.k || 0) + 1; if (T.k % 12 === 0 && list.length < T.n) spawn();
       for (var i = list.length - 1; i >= 0; i--) {
-        var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { drop(a); continue; }
+        var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.loose && a.loose.t > 40 && d > 45 || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { drop(a); continue; }
+        if (a.loose) { slide(a, dt); a.far = d; continue; }
         if ((T.k + a.id) % 6 === 0 || a.a == null) { grow(a); think(a); } a.v = Math.max(0, a.v + a.a * dt); a.d += a.v * dt; if (a.pass || a.o || a.or) { var dz = a.pass - a.o, mv = a.v * dt * 0.6; a.o += Math.max(-mv, Math.min(mv, dz)); a.or += (a.o - a.or) * Math.min(1, a.v * dt / a.veh.wb); if (!a.pass && Math.abs(a.o) < 0.01 && Math.abs(a.or) < 0.02) a.o = a.or = 0; } a.spin += a.v * dt; if (a.v > 0 || !a.box) stand(a); a.far = d; if (d < 24) box(a);
       }
     };

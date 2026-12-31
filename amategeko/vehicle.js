@@ -551,6 +551,6 @@
 
   /* a run on a given course with a given vehicle: the yard joins the stages with it */
   function begin(c, s, o) { return Run(c, s, o); }
-  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody,
+  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody, hits: hits,
     parts: Object.keys(PART), train: Object.keys(TRAIN) };
 });

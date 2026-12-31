@@ -7,6 +7,7 @@
 (function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic, typeof module === 'object' ? require('./walkers.js') : window.Walkers, typeof module === 'object' ? require('./landmarks.js') : window.Landmarks, typeof module === 'object' ? require('./cameras.js') : window.Cameras); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR, WK, LM, CM) {
   'use strict';
   var OR = typeof module === 'object' ? require('./order.js') : window.Order;
+  var IM = typeof module === 'object' ? require('./impact.js') : window.Impact;
   var YD = typeof module === 'object' ? require('./yards.js') : window.Yards;
   var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
@@ -163,9 +164,19 @@
       var s = r.s, m = r.m, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, q = W.nearest(x, y, s.h); m.at = q; m.off = !q || q.off > q.e.w / 2 + 1; if (!q || m.off) return;
       m.k = Math.cos(s.h - q.h) >= 0 ? 1 : -1; m.name = q.e.name; m.lim = q.e.lim || (c.cam && c.cam.on ? c.cam.on.lim : 0); if (m.name && !m.seen[m.name]) { m.seen[m.name] = 1; m.names++; }
     };
+    /* other vehicles are not walls: both are pushed (impact.js). The learner's slide sideways and turn die away on the tyres; walls stay walls */
+    function touch(r, dt) {
+      var s = r.s, m = r.m, g = m.bd || (m.bd = Object.assign(IM.of(s.type, v, v.m + 80), { sl: 0, w: 0 })), c0 = Math.cos(s.h), s0 = Math.sin(s.h), x = s.x, y = s.y, h = s.h; g.met = 0;
+      if (g.sl || g.w) { s.h = norm(s.h + g.w * dt); s.x -= s0 * g.sl * dt; s.y += c0 * g.sl * dt; g.sl = g.sl > 0 ? Math.max(0, g.sl - 7 * dt) : Math.min(0, g.sl + 7 * dt); g.w = g.w > 0 ? Math.max(0, g.w - 3 * dt) : Math.min(0, g.w + 3 * dt); if (wall(s)) { s.x = x; s.y = y; s.h = h; g.sl = g.w = 0; } }
+      x = s.x; y = s.y; h = s.h; c0 = Math.cos(h); s0 = Math.sin(h); g.h = h; g.x = x + c0 * g.mid; g.y = y + s0 * g.mid; g.vx = c0 * s.v - s0 * g.sl; g.vy = s0 * s.v + c0 * g.sl;
+      var q = c.traf.meet(g); if (!g.met) return; var u = g.vx * c0 + g.vy * s0, dv = hyp(g.vx - c0 * s.v, g.vy - s0 * s.v); s.v = Math.abs(u) < 0.02 ? 0 : u; g.sl = Math.max(-5, Math.min(5, -g.vx * s0 + g.vy * c0)); g.w = Math.max(-2.2, Math.min(2.2, g.w)); if (Math.abs(g.sl) < 0.05) g.sl = 0; if (Math.abs(g.w) < 0.03) g.w = 0;
+      s.x = g.x - c0 * g.mid; s.y = g.y - s0 * g.mid; if (wall(s)) { s.x = x; s.y = y; s.v = 0; g.sl = g.w = 0; }
+      if (q.v > 0.35) { s.ev.push(q.v > 2 ? 'hit.car' : 'hit.tap'); s.jolt = Math.max(s.jolt, Math.min(1, 0.12 + dv / 5)); if (q.v > 1.4) r.note('note.hitcar'); else if (!(r.t - m.hitT < 5)) r.note('note.tapcar'); if (q.v > 1.4 && !(r.t - m.hitT < 2)) { m.hits = (m.hits || 0) + 1; m.hitT = r.t; } }
+    }
+    function wall(s) { var b = V.body(s); return c.solid.some(function (l) { return V.hits(b, l); }); }
     c.check = function (r, dt) {
       var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
-      if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still.slice(); c.traf.list.forEach(function (a) { if (a.far < 22 && a.box) c.solid.push(a.box); }); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
+      if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }
