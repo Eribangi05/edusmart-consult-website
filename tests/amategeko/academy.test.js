@@ -97,6 +97,13 @@ test('one finger: brake, then D within two seconds; later the brake is needed ag
   await tap('.ac-ped.is-brake'); await tap('[data-g=D]'); assert.equal((await st(p)).gear, 'D'); await h.down(1, '.ac-ped.is-gas'); assert.equal(await p.evaluate(() => Academy.probe().d.in.brake), 0); await h.up(1);
   await tap('.ac-tools [data-c=left]'); assert.equal((await st(p)).left, true, 'one touch counts once'); assert.deepEqual(p.problems, []); await c.close();
 });
+test('an automatic, seen from the seat: a finger held on the gas keeps the gas and the car drives on', async () => {
+  const { c, p } = await signedUp({ isMobile: true }); await ready(p); await drive(p, 'BA', 'creep'); const h = await hand(c, p);
+  await p.waitForFunction(() => Academy.probe().g.has().cockpit && Academy.probe().g.cam === 'driver', null, { timeout: 40000 });
+  await h.down(1, '.ac-ped.is-brake'); await h.up(1); await h.down(1, '[data-g=D]'); await h.up(1); await h.down(1, '.ac-ped.is-gas', 0.3);
+  await p.waitForFunction(() => Academy.probe().r.s.v > 2, null, { timeout: 20000 }); const s = await st(p); assert.ok(s.gas > 0.4, 'gas ' + s.gas); await h.up(1);
+  await p.waitForFunction(() => Academy.probe().r.s.gas === 0); assert.deepEqual(p.problems, []); await c.close();
+});
 test('two fingers in the manual car: the clutch is held and the gears answer', async () => {
   const { c, p } = await signedUp({ isMobile: true }); await ready(p); await drive(p, 'B', 'shift'); const h = await hand(c, p);
   await h.down(1, '.ac-ped.is-clutch', 0.1); for (const g of [1, 2, 0, 1]) { await h.down(2, '[data-g="' + g + '"]'); await h.up(2); assert.equal((await st(p)).gear, g); } await h.up(1); assert.deepEqual(p.problems, []); await c.close();
