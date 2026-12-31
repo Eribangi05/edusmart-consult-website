@@ -66,17 +66,19 @@
   function tile(W, n, level) {
     var t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'plates', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
+    if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
     t.s.forEach(function (q) {
       var k = KIND[q.k], b = o[k[0]], P = [], N = [], i; for (i = 0; i < q.nv; i++) { var x = q.v[i * 2] / 100 + t.ox, z = q.v[i * 2 + 1] / 100 + t.oy, g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1], z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
       for (i = 0; i < q.i.length; i++) { var e = q.i[i], p = P[e]; b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], k[3]); }
     });
     t.l.forEach(function (q) {                                 /* the road lies on the left of the line: the stone stands on the right */
-      if (q.k >= 4 && q.k <= 6) return border(o.border, q, H); if (q.k === 3 || q.k === 7) return wall(o.props, q, H);
+      if (q.k >= 4 && q.k <= 6) return border(o.border, q, H); if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H);
       var s = 0, m = q.k === 1 ? 20 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
     t.b.forEach(function (q) { if (q.m) house(window.Landmarks && Landmarks.of(q) ? o.lm : o.bld, q); });
     t.b.forEach(function (q) { if (!q.m) Houses.draw(o, q, W, t, level); });          /* ordinary buildings: houses.js */
+    if (window.Yards) Yards.draw(o, t, W, level);                                      /* poles, cables, drains, parked cars, stalls */
     var trees = [], plants = []; t.th.forEach(function (q) {
       var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o.props, o.plates, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); var k = PLANT[q.k]; if (k != null) { plants.push([q.x, y - 0.08, q.y, k, q.b / 100, q.a]); shadow(o, q, H, PK[k][4] * q.b / 100 * [0.3, 0.42, 0.22, 0.26, 0.48, 0.42][k], PK[k][4] * q.b / 100 * [0.72, 0.5, 0.4, 0.4, 0.7, 0.2][k], k === 1 || k === 0 ? 1 : 0, y); return; } k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
       var z = K.KIND[k][4] * q.b / 100 * 0.5; shadow(o, q, H, z, k === 3 ? 0 : z * 1.1, k % 2, y);
@@ -85,5 +87,5 @@
   }
   /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
   function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plants', 'plates', 'border'], ears: ears };
+  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plants', 'plates', 'border', 'yard', 'signs'], ears: ears };
 })();
