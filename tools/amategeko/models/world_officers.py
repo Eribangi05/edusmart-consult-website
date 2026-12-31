@@ -10,6 +10,7 @@ def tick(w): print('\n@', w, round(time.time() - T0, 1), flush=True)
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); SRC = open(os.path.join(HERE, 'world_examiner.py')).read()
 exec(SRC.split('\nPARTS = dict(')[0])
 from PIL import Image, ImageDraw, ImageFont
+import people_lib as PL                                                  # faces and hands, shared with the people on foot
 WHO = next((q for q in sys.argv[1:] if q in 'abc'), 'a'); HELM = WHO == 'c'; WOMAN = WHO == 'b'; GLOVE = HELM
 SKIN = dict(a=V3(.150, .066, .035), b=V3(.190, .086, .046), c=V3(.095, .040, .021))[WHO]; NAVY = V3(.0135, .0175, .036); DARKV = V3(.0085, .0098, .0150); LIME = V3(.60, .93, .05)
 SIZE = dict(a=(1, 1, 1), b=(.93, .90, .945), c=(1.02, 1.03, 1.02))[WHO]
@@ -21,8 +22,8 @@ def warp(P):                                                            # anothe
     if WOMAN: Q[:, 1] *= 1.05 + .07 * j; Q[:, 0] *= 1 + .02 * j
     if HELM: Q[:, 1] *= .975 - .03 * j
     return Q
-def headw(P): return head(warp(P))
-def eyesw(P): return eyes(warp(P))
+FACE = dict(PL.FACES[dict(a='man', b='woman', c='broad')[WHO]], **dict(a=dict(jaw=.97, nose=.95), b=dict(eye=1.22, brow=.25, lips=1.06), c=dict(jaw=1.0, chin=1.0))[WHO])
+def headw(P): return PL.face(P, FACE)
 def hair(P): Q = P + V3(0, 0, DOWN); d = ell(Q, (-.018, 0, 1.735), (.102, .084, .092)); return smax(d, -(P[:, 2] - 1.625 - np.maximum(0, P[:, 0]) * 1.05), .01) - waves(P, 60, 90) * .0012
 def bun(P): return smin(hair(P), ell(P, (-.128, 0, 1.640), (.036, .042, .038)), .018) - waves(P, 62, 110) * .001
 def cap_(P):
@@ -53,13 +54,7 @@ def boot(s):
         Q = P * V3(1, s, 1); d = smin(ell(Q, (.005, .112, .055), (.078, .044, .058)), ell(Q, (.118, .121, .038), (.100, .050, .045)), .05); d = smin(d, cap(Q, (-.020, .108, .08), (-.014, .106, .275), .053, .062, (1.02, .95, 1)), .035); lace = np.exp(-((Q[:, 1] - .110) / .022) ** 2) * (Q[:, 0] > .02) * (Q[:, 2] > .07); d -= lace * .0022 * np.sin(Q[:, 2] * 260)
         d = smax(d, .012 - Q[:, 2], .006); sole = smax(smin(ell(Q, (.0, .112, .015), (.088, .048, .05)), ell(Q, (.118, .121, .015), (.106, .055, .05)), .05), np.abs(Q[:, 2] - .012) - .012, .003); return smin(d, sole, .003)
     return f
-def fingers(P, W, D, Nn, C, thumb, fold=0):
-    """hand() with one bend for each finger"""
-    D, Nn = V3(*D) / np.linalg.norm(D), V3(*Nn); Nn = Nn - D * (Nn @ D); Nn /= np.linalg.norm(Nn); S = np.cross(D, Nn) * thumb; B = np.stack([D, S, Nn], 1); Q = (P - V3(*W)) @ B; d = cap(Q, (-.02, 0, 0), (.02, 0, 0), .026, .027, (1, 1, .78)); d = smin(d, ell(Q, (.058, 0, 0), (.048, .040, .0165)), .02)
-    for i in range(4):
-        y = .029 - i * .0195; L = (.040, .045, .042, .033)[i]; a = V3(.095 - abs(i - 1.2) * .004, y, 0); q = lambda t: V3(math.cos(t), 0, -math.sin(t)); c = C[i]; b = a + L * q(c); e = b + L * .62 * q(c * 1.95); g = e + L * .48 * q(c * 2.6 if c < 1 else c * 2.35); r = .0094 - .0006 * i
-        d = smin(d, cap(Q, a - V3(.012, 0, 0), b, r * 1.06, r), .006); d = smin(d, cap(Q, b, e, r, r * .92), .003); d = smin(d, cap(Q, e, g, r * .92, r * .78), .003)
-    t1, t2, t3 = ((.022, .030, -.004), (.060, .052, -.012), (.090, .050, -.018)) if not fold else ((.022, .028, -.006), (.062, .042, -.026), (.080, .018, -.036)); d = smin(d, cap(Q, t1, t2, .0138, .0118), .012); return smin(d, cap(Q, t2, t3, .0115, .0088), .004)
+def fingers(P, W, D, Nn, C, thumb, fold=0): return PL.fingers(P, W, D, Nn, C, thumb, 1.0, .90 if WOMAN else 1.0, fold)
 REST_, FLAT_, POINT_ = (.30, .38, .46, .54), (.03, .02, .03, .05), (.04, 1.42, 1.46, 1.48); HDIR = V3(.12, .0, -1)
 def hnd(s, C, fold=0): return lambda P: fingers(P, s_(WS, s), HDIR, (0, s, 0), C, s, fold) - (.0022 if GLOVE else 0)
 def slv(s): return lambda P: cap(P, s_(SH, s), s_(EB, s), .061, .049) - waves(P * V3(1, 1, 1.5), 7 + s, 34) * .0065 * (.4 + near(P, s_(EB, s), .11) + .6 * near(P, s_(SH, s), .09))
@@ -68,11 +63,11 @@ def shirt_(P): return smin(smax(shirt(P), 1.0 - P[:, 2], .01), np.maximum(np.hyp
 def pad(s): return lambda P: smax(np.abs(torso(P) - .0235) - .003, smax(np.abs(P[:, 1] * s - .118) - .034, np.maximum(np.abs(P[:, 0] + .012) - .024, 1.38 - P[:, 2]), .006), .004)
 A = lambda s, z0, z1, e=0: ((-.12, min(.09 * s, .36 * s), z0), (.16, max(.09 * s, .36 * s), z1)); G = lambda s, z0, z1: ((-.15, min(-.02 * s, .26 * s), z0), (.26, max(-.02 * s, .26 * s), z1))
 T = [('body', 'shirt', shirt_, (-.2, -.30, .98), (.2, .30, 1.54), .005, 900), ('body', 'vest', vest_, (-.21, -.25, .90), (.24, .25, 1.52), .0040, 2100), ('body', 'pelvis', pelvis, (-.16, -.2, .80), (.16, .2, 1.03), .006, 260), ('body', 'radio', radio, (.08, .05, 1.24), (.24, .15, 1.48), .0022, 260), ('body', 'cam', cam, (.08, -.05, 1.25), (.26, .05, 1.36), .0018, 260), ('body', 'padR', pad(-1), (-.09, -.25, 1.36), (.06, -.08, 1.52), .003, 120), ('body', 'padL', pad(1), (-.09, .08, 1.36), (.06, .25, 1.52), .003, 120),
-     ('head', 'head', headw, (-.13, -.112, 1.39), (.14, .112, 1.79), .0021, 5200), ('head', 'eyes', eyesw, (.05, -.05, 1.625), (.09, .05, 1.663), .0014, 380)]
+     ('head', 'head', headw, (-.15, -.115, 1.39), (.14, .115, 1.80), .0021, 5600)]
 T += [('head', 'helmet', helmet, (-.19, -.15, 1.58), (.20, .15, 1.86), .0030, 1500), ('head', 'strap', strap, (-.02, -.12, 1.50), (.08, .12, 1.68), .0026, 160)] if HELM else [('head', 'cap', cap_, (-.16, -.13, 1.66), (.19, .13, 1.83), .0024, 1100), ('head', 'hair', bun if WOMAN else hair, (-.19, -.12, 1.55), (.11, .12, 1.80), .0035, 420)]
 for s, z in ((-1, 'R'), (1, 'L')):
     T += [('upper' + z, 'upper' + z, slv(s), *A(s, 1.05, 1.50), .005, 460), ('fore' + z, 'fore' + z, cuff(s), *A(s, .85, 1.20), .005, 400), ('thigh' + z, 'thigh' + z, thigh(s), *G(s, .42, 1.05), .006, 460), ('shin' + z, 'shin' + z, shin(s), *G(s, .22, .58), .005, 320), ('shin' + z, 'boot' + z, boot(s), *G(s, -.01, .36), .0036, 720)]
-    T += [(n + z, 'skin' + n + z, hnd(s, C, f), (-.07, min(.12 * s, .36 * s), .64), (.17, max(.12 * s, .36 * s), .95), .0027, 480) for n, C, f in (('hand', REST_, 0), ('palm', FLAT_, 0), ('point', POINT_, 1))]
+    T += [(n + z, 'skin' + n + z, hnd(s, C, f), (-.07, min(.12 * s, .36 * s), .64), (.17, max(.12 * s, .36 * s), .95), .0024, 640) for n, C, f in (('hand', REST_, 0), ('palm', FLAT_, 0), ('point', POINT_, 1))]
 JOINT = dict(body=(0, 0, 0), head=(-.02, 0, 1.47)); UP = dict(head='body')
 for s, z in ((-1, 'R'), (1, 'L')):
     JOINT.update({'upper' + z: s_(SH, s), 'fore' + z: s_(EB, s), 'hand' + z: s_(WS, s), 'palm' + z: s_(WS, s), 'point' + z: s_(WS, s), 'thigh' + z: s_(HIP, s), 'shin' + z: s_(KNEE, s)}); UP.update({'upper' + z: 'body', 'fore' + z: 'upper' + z, 'hand' + z: 'fore' + z, 'palm' + z: 'fore' + z, 'point' + z: 'fore' + z, 'thigh' + z: 'body', 'shin' + z: 'thigh' + z})
@@ -88,21 +83,31 @@ def put(c, m, u, v, im, col=None):
 WORD = words('POLICE', 720, 150); FLAG = flag()
 def paint(k, V):
     n = len(V); one = np.ones((n, 1)); g = waves(V, 50, 90)[:, None]; x, y, z = V.T
-    if k in ('head', 'eyes'): return colour(k, warp(V) - V3(0, 0, DOWN) + V3(0, 0, DOWN))
+    if k == 'head': return PL.facecolour(onto_(headw, V), FACE, SKIN, hairline=.92, beard=dict(a=.10, b=0, c=.35)[WHO])
     if k[:4] == 'skin': return one * (V3(.012, .012, .013) if GLOVE else SKIN) * (1 + .08 * waves(V, 54, 70)[:, None]) if GLOVE else nails(V, k, colour('hand', V))
     if k == 'vest':
         c = one * DARKV * (1 + .10 * g); b = (np.abs(z - 1.212) < .0215) | (np.abs(z - 1.046) < .0205) | (np.abs(z - .984) < .0205); c[b] = LIME; e = b & ((np.abs(np.abs(z - 1.212) - .0195) < .001) | (np.abs(np.abs(z - 1.046) - .0185) < .001)); c[e] *= .5
         put(c, x > .05, (y + .152) / .108, (1.334 - z) / .024, WORD, V3(.62, .64, .66)); put(c, x < -.05, (.125 - y) / .25, (1.345 - z) / .052, WORD, V3(.62, .64, .66)); zip_ = (x > .05) & (np.abs(y) < .006); c[zip_] = c[zip_] * .55; return c * (1 + .03 * g)
     if k[:3] == 'pad': c = one * NAVY; c[(np.abs(np.abs(y) - .118) < .028)] = LIME; return c
     if k == 'upperL': c = one * NAVY * (1 + .10 * g + .12 * waves(V, 51, 12)[:, None]); o = (y > .20); u, v = (.036 - x - .012) / .062, (1.318 - z) / .044; c[o & (u > -.06) & (u < 1.06) & (v > -.08) & (v < 1.08)] = V3(.01, .01, .01); put(c, o, u, v, FLAG); return c
-    if k in ('shirt', 'pelvis') or k[:4] in ('uppe', 'fore', 'thig', 'shin'): return one * NAVY * (1 + .10 * g + .14 * waves(V, 51, 12)[:, None])
+    if k in ('shirt', 'pelvis') or k[:4] in ('uppe', 'fore', 'thig', 'shin'):
+        c = one * NAVY * (1 + .10 * g + .14 * waves(V, 51, 12)[:, None] + .10 * waves(V, 56, 700)[:, None]); ay = np.abs(y)
+        if k[:4] == 'fore': c = sewn(c, z - WS[2] - .052)
+        if k[:4] == 'thig': c = sewn(sewn(c, x - .004 + 9 * (ay < .14)), np.maximum(np.abs(x) - .056, np.abs(z - .700) - .072) + 9 * (ay < .165)); c = sewn(c, z - .762 + 9 * (ay < .165), .0016)
+        if k == 'pelvis': c = sewn(c, y + 9 * (x < 0))
+        return c
     if k == 'helmet': c = one * V3(.80, .81, .82); Q = z + DOWN; c[(np.abs(Q - 1.800) < .010) & (x < .06)] = V3(.012, .045, .20); c[(x > .072) & (Q < 1.793 + .15 * np.maximum(0, x)) & (Q > 1.768)] = V3(.02, .02, .022); return c
     if k == 'cap': c = one * NAVY * .92 * (1 + .10 * g); t = np.arctan2(y, x + .012); c[(np.abs(np.sin(t * 3)) < .02) & (z + DOWN > 1.752)] *= .6; return c
     if k == 'cam': c = one * V3(.016, .016, .018); c[(np.hypot(y, z - 1.316) < .0065) & (x > x.max() - .003)] = V3(.10, .13, .17); return c
     if k == 'radio': c = one * V3(.014, .014, .015); c[(x > x.max() - .0012) & (np.abs(z - 1.302) < .018) & (np.sin(z * 1400) > .3)] = V3(.004, .004, .004); return c
     if k[:4] == 'boot': c = one * V3(.013, .012, .012); c[(z < .023)] = V3(.007, .007, .007); return c
     return one * dict(hair=V3(.010, .008, .007), strap=V3(.015, .015, .016))[k]
-def nails(V, k, c): return c
+def onto_(fn, P):                                                         # the point of the fine solid behind a point of the light mesh
+    for _ in range(2): d = fn(P); g = PL.grad(fn, P); P = P - np.clip(d, -.004, .004)[:, None] * g / np.maximum((g * g).sum(1), .25)[:, None]
+    return P
+def nails(V, k, c):                                                       # paler palm, darker knuckles, nails
+    s = -1 if k[-1] == 'R' else 1; Q = (V - s_(WS, s)); D = HDIR / np.linalg.norm(HDIR); N = V3(0, s, 0); t = Q @ D; b = Q @ N; pal = sm(.004, -.006, b + .05 * np.maximum(0, t - .10)) * sm(-.02, .03, t); c = c * (1 - pal[:, None]) + c * V3(1.75, 1.6, 1.55) * pal[:, None]; kn = sum(np.exp(-((t - a) / .004) ** 2) for a in (.096, .136)) * (1 - pal); return c * (1 - .22 * kn[:, None])
+def sewn(c, x, w=.0013, k=.45): return c * (1 - k * np.exp(-(x / w) ** 2))[:, None]
 # ---------- fine solids
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; OBS = []
 def smooth(V, F, k, a):

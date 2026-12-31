@@ -435,6 +435,11 @@
   }
   /* 0 still coming, 1 here with its pictures, -1 not to be had */
   function here(m) { if (m.st !== 1) return m.st; for (var i = 0; i < m.pics.length; i++) if (!m.pics[i].st) return 0; return 1; }
+  /* the people on foot (figures3d.js): their file stands in the list of models, so that whoever waits for models waits for it too */
+  function folkfile() {
+    var F = window.Figures3D, m = MODELS.walkers; if (m || !F) return m || null; m = MODELS.walkers = { name: 'walkers', st: 0, pics: [pic('world/walkers.webp')], parts: {}, batches: [], tris: 0 }; var fail = function () { m.st = -1; settled(); };
+    try { var x = new XMLHttpRequest(); x.open('GET', BASE + 'world/walkers.bin'); x.responseType = 'arraybuffer'; x.onload = function () { try { if (x.status && x.status !== 200 || !x.response) return fail(); F.read(x.response); m.st = 1; settled(); } catch (e) { m.why = e; fail(); } }; x.onerror = fail; x.send(); } catch (e) { fail(); } return m;
+  }
 
   /* where a number plate sits: the outer face of its box, as four corners seen by who reads it */
   function tag(m, pt, Q, rear) {
@@ -507,7 +512,10 @@
   var VS = ['attribute vec3 p;attribute vec4 n;attribute vec2 t;attribute vec4 c;uniform mat4 M,VP;uniform vec3 eye,sun;varying vec3 w,N;varying vec2 uv;varying vec4 C;varying float T;',
     '#ifdef SHADOW', 'uniform mat4 SM;varying vec3 sc;', '#endif', '#ifdef FLAT', 'uniform vec4 pl;', '#endif',
     '#ifdef FLORA', 'uniform vec4 fl;varying vec3 fv;', '#endif',
+    /* people on foot (figures3d.js): c = two bones, the share of the first, which colour; n.w = the share of the hips */
+    '#ifdef SKIN', 'uniform vec4 bo[54],zt[9];vec3 sk(vec4 v,float k){int i=int(k*255.+.5)*3;return vec3(dot(bo[i],v),dot(bo[i+1],v),dot(bo[i+2],v));}vec3 sk3(vec4 v){return mix(mix(sk(v,c.y),sk(v,c.x),c.z),sk(v,0.),n.w);}', '#endif',
     'void main(){vec4 q=M*vec4(p,1.);N=(M*vec4(n.xyz,0.)).xyz;uv=t;C=c;T=n.w*127.;',
+    '#ifdef SKIN', 'q=M*vec4(sk3(vec4(p,1.)),1.);N=(M*vec4(sk3(vec4(n.xyz,0.)),0.)).xyz;{vec4 z=zt[int(c.w*255.+.5)];C=vec4(z.rgb,0.);T=z.a;}', '#endif',
     '#ifdef TREE', 'vec2 f=normalize(q.xz-eye.xz);q.xyz+=vec3(-f.y*n.x,n.y,f.x*n.x)*(c.a*16.);T=dot(f,normalize(sun.xz));', '#endif',
     /* the plants of flora.js. 0 a standing picture that turns to the eye, 1 a corner of a near tree (place of the tree, corner packed in t), 2 a tuft of grass. fl: how far the near trees reach, time, wind, how far the tufts reach */
     '#ifdef FLORA', 'vec2 e=q.xz-eye.xz;float D=length(e),gu=(sin(fl.y*1.25+q.x*.21+q.z*.17)+.5*sin(fl.y*2.7+q.y*.9+q.x*1.7))*fl.z;fv=vec3(T,smoothstep(fl.x-4.,fl.x+.01,D),1.);if(T<.5){e/=D;q.xyz+=vec3(-e.y*n.x,n.y,e.x*n.x)*(c.a*16.);q.xz+=vec2(.05,.03)*gu*n.y;fv.z=.99-.17*dot(e,normalize(sun.xz));}else{float a=floor(t.y/4096.),u=floor(t.x/4096.);q.xz+=vec2(a,t.y-a*4096.)/128.-16.;uv=vec2(u,t.x-u*4096.)/4096.;q.xz+=vec2(.11,.07)*gu*c.a;C.rgb*=1.275;if(T>1.5){float k=smoothstep(fl.w,fl.w*.55,D);q.y+=n.y*k*1.;fv.y=0.;}else fv.z=.50+.14*n.y+.58*clamp((dot(normalize(n.xyz),sun)+.35)/1.35,0.,1.);}', '#endif',
@@ -862,11 +870,21 @@
       });
     }
     function legs(q, i) { var n = q.n, a = CALM && n.v < 2 ? Math.sin(n.spin * 4) * 0.3 : Math.sin(n.spin * (n.run ? 2.6 : 4)) * (n.v > 0.1 ? n.run ? 0.75 : 0.45 : 0.04); [-1, 1].forEach(function (k) { dr('pl' + i, mm(q.M, mm(tr(0, 0.88, k * 0.09), rz(a * k)))); }); }
+    /* people on foot: one body, one picture, one call; three sizes by distance. false: not here (yet), then the simple figures are drawn */
+    var FK = {}, FAR_ = { high: [13, 40], balanced: [9, 28], low: [5, 16], least: [3, 10] };
+    function folk(q, how, time, sw) {
+      var F = window.Figures3D, h = q.n.hum, m = MODELS.walkers, g, t; if (!F || !h || !h.look || !m || m.st !== 1 || m.pics[0].st !== 1 || !F.look(h.look)) return false; if (!(t = tex('world/walkers.webp', 0))) return false;
+      if (FK.gen !== X.gen) FK = { gen: X.gen }; if (!(g = FK[h.look])) { if (S.budget <= 0 && !S.now) return false; S.budget -= 1; var b = F.body(h.look); g = FK[h.look] = { v: gl.createBuffer(), x: gl.createBuffer(), ty: gl.UNSIGNED_SHORT, lod: b.lod }; gl.bindBuffer(gl.ARRAY_BUFFER, g.v); gl.bufferData(gl.ARRAY_BUFFER, b.v, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.x); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, b.I, gl.STATIC_DRAW); }
+      var z = FAR_[S.level] || FAR_.low, d = how ? q.d / Math.max(0.6, Math.abs(VIEW.VP[5]) / 1.9) : q.d, l = g.lod[how === 1 ? d < z[0] ? 0 : d < z[1] ? 1 : 2 : d < z[0] ? 1 : 2]; if (how === 0 && q.d > z[1]) return true;
+      if (how) bind(0, t); use(how ? 'LIT MAP SKIN' + sw : 'DEPTH SKIN'); var p = cur; if (p.bo === undefined) { p.bo = gl.getUniformLocation(p.p, 'bo'); p.zt = gl.getUniformLocation(p.p, 'zt'); } gl.uniform4fv(p.bo, F.pose(h, time)); if (p.zt) gl.uniform4fv(p.zt, F.dress(h));
+      attr(g.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.x); gl.uniformMatrix4fv(cur.u.M, false, q.M); gl.drawElements(gl.TRIANGLES, l[1], g.ty, l[0] * 2); dc++; S.folk = (S.folk || 0) + l[1] / 3; if (!how) use('DEPTH'); return true;
+    }
     function crowd(s, o, M, G, how) {                                  /* how: 0 depth only, 1 outside or from the seat, 2 a mirror */
       var l = o.crowd; if (!l || !l.length) return; var sw = SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', ms = 'MESH LIGHTS' + sw, bl = S.blink, moved = false;
       l.forEach(function (q) {
         var n = q.n, k = n.k, w = -(n.spin || 0) / 0.33; if (!how && q.d > 45) return; if (n.cop) { cop(q, o.time, how); if (how) { VIEW.lp = OFF5; pass++; OUTS.coat = null; dm(q.g, OUTS); } else dm(q.g, FLATD); return; }
         if (n.mesh) { if (how) { VIEW.lp = OFF5; pass++; use(ms); } course.set.parts(n).forEach(function (e) { dr(e[0], e[1] ? mm(q.M, e[1]) : q.M); }); return; }
+        if (n.fig && folk(q, how, o.time, sw)) return;
         if (n.fig && how !== 2 && q.d < (how ? S.level === 'low' || S.level === 'least' ? 20 : 38 : 22) && window.Scene3D && Scene3D.figures()) { if (how) { VIEW.lp = OFF5; pass++; use(ms); } Scene3D.human(n.hum).forEach(function (e) { if (!B[e[0]]) up(e[0], Scene3D.meshes[e[0]]); dr(e[0], e[1] ? mm(q.M, e[1]) : q.M); }); return; }
         if (k === 'ped') { var c = (n.c || 0) % 4; if (how) { VIEW.lp = OFF5; use(ms); } dr('pd' + c, q.M); legs(q, c); return; }
         if (how) { var lp = q.lp = q.lp || new Float32Array(5); lp[0] = n.lit ? 1 : 0; lp[1] = n.brake && n.max ? 1 : n.lit ? 0.4 : 0; lp[2] = n.blL && bl ? 1 : 0; lp[3] = n.blR && bl ? 1 : 0; lp[4] = n.rev ? 1 : 0; if (n.tail != null) lp[1] = n.tail; VIEW.lp = lp; pass++; }
@@ -888,6 +906,8 @@
     function inside_() { return veh.moto ? 'cockpit-moto' : veh.wb > 3 ? 'cockpit-big' : 'cockpit'; }
     var INOFF = [0.15, 0, 0], IM = new Float32Array(16);                /* the cockpit of the car is made 15 cm further back than the body has it */
     function need() { var l = [[outside_()], ['site', 'world/'], ['examiner', 'world/']]; if (inside_()) l.push([inside_()]); if (inside_() && !veh.moto) l.push(['hand']); if (course && (course.id === 'round' || course.yard && !veh.moto)) l.push(['car']); if (course && course.set) { l = course.set.driver ? veh.moto ? [[inside_()]] : [[inside_()], ['hand']] : []; if (!pl.hide) l.push(['examiner', 'world/']); if (course.set.outside) l.push([outside_()]); if (course.set.people) l.push(['people', 'world/']); course.set.kinds.forEach(function (k) { l.push([k]); }); } if (course && course.world) return l.filter(function (q) { return q[0] !== 'site' && q[0] !== 'examiner'; }).concat(course.id === 'free-pol' ? [['officer-c', 'world/']] : [], course.traf ? [['car'], ['moto-red'], ['moto-gold'], ['coaster'], ['bus'], ['people', 'world/']] : []); if (course && course.streets) { l = l.filter(function (q) { return q[0] !== 'site' && (q[0] !== 'examiner' || pl && !pl.hide); }); kinds_().forEach(function (k) { l.push([k]); }); } return l; }
+    /* in the driving world the new people take the place of people.glb, which is only fetched when they cannot be had */
+    need = (function (old) { return function () { var l = old(), m; if (course && course.world && course.traf && (m = folkfile()) && m.st >= 0) l = l.filter(function (q) { return q[0] !== 'people'; }).concat([['walkers', 'world/']]); return l; }; })(need);
     S.extra = function () { if (gl && !lost && course && course.set) course.set.meshes(up, B); };
     /* calls f once, as soon as all pictures and models for the loaded course are in (or known to be missing); for still pictures */
     S.ready = function (f) { if (!gl || !course) { setTimeout(f, 0); return; } function ok() { return need().every(function (q) { return here(model(q[0], q[1])); }) && pics_(course).concat(course.world ? ['facades', 'facades-mask'] : []).every(function (k) { return pic('world/' + k + '.webp').st; }) && pic('models/plates.webp').st; } (function t() { if (ok()) setTimeout(f, 0); else WAIT.push(t); })(); };
