@@ -34,7 +34,9 @@
        parliament the Constitution of Rwanda: Parliament has two chambers, the Chamber of Deputies and the Senate
        stadium    the map (outline 187 by 250 m, running track inside the oval); named after the word amahoro, peace
        arena      the map (outline about 138 by 112 m, beside the stadium) */
-  function P(id, x, z, r, name, text) { return { id: id, x: x, z: z, r: r, name: name, text: text }; }
+  /* acc: how true it is, to be shown wherever the place is shown */
+  var ACC = { own: ['Aho iri havuye ku ikarita; ishusho yayo ni igereranya.', 'Its place comes from the map; its shape is an approximation.', 'Son emplacement vient de la carte\u00a0; sa forme est une approximation.'], plain: ['Aho hari havuye ku ikarita; inyubako zaho ni igereranya.', 'Its place comes from the map; the buildings are only an approximation.', 'Son emplacement vient de la carte\u00a0; les b\u00e2timents ne sont qu\u2019une approximation.'] };
+  function P(id, x, z, r, name, text) { return { id: id, x: x, z: z, r: r, name: name, text: text, acc: id === 'simba' || id === 'kisimenti' ? ACC.plain : ACC.own }; }
   var PLACES = [
     P('kcc', -678, -18, 170, ['Kigali Convention Centre', 'Kigali Convention Centre', 'Centre de conventions de Kigali'], ['Igisenge cyayo cy\u2019uruziga gifite uburebure bwa metero hafi 40.', 'Its round dome is about 40 metres high.', 'Son d\u00f4me rond mesure environ 40 m\u00e8tres de haut.']),
     P('radisson', -808, -17, 110, ['Hoteli Radisson Blu', 'Radisson Blu hotel', 'H\u00f4tel Radisson Blu'], ['Iyi hoteli iri iruhande rwa Kigali Convention Centre.', 'This hotel stands next to the Kigali Convention Centre.', 'Cet h\u00f4tel se trouve \u00e0 c\u00f4t\u00e9 du Centre de conventions de Kigali.']),

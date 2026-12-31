@@ -4,7 +4,7 @@ const A = path.join(__dirname, '../../amategeko'), L = require(A + '/landmarks.j
 const ids = (x, y) => L.near(x, y).map(p => p.id);
 test('every place has a name and one sentence in three languages, a point and a reach', () => {
   assert.equal(new Set(L.PLACES.map(p => p.id)).size, L.PLACES.length);
-  L.PLACES.forEach(p => { [p.name, p.text].forEach(t => { assert.equal(t.length, 3); t.forEach(q => assert.ok(q && q.trim() === q, p.id)); }); p.text.forEach(t => assert.ok(/\.$/.test(t) && t.length < 110, t)); assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z) && p.r > 0, p.id); });
+  L.PLACES.forEach(p => { [p.name, p.text, p.acc].forEach(t => { assert.equal(t.length, 3); t.forEach(q => assert.ok(q && q.trim() === q, p.id)); }); p.text.forEach(t => assert.ok(/\.$/.test(t) && t.length < 110, t)); assert.match(p.acc[1], /approximation/); assert.ok(Number.isFinite(p.x) && Number.isFinite(p.z) && p.r > 0, p.id); });
   ['kcc', 'radisson', 'garden', 'kbc', 'heights', 'parliament', 'stadium', 'arena', 'simba', 'kisimenti'].forEach(k => assert.ok(L.PLACES.some(p => p.id === k), k));
 });
 test('near gives what is in reach, the nearest first, and nothing far from everything', () => {
