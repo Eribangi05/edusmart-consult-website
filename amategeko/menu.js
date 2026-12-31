@@ -7,6 +7,7 @@
        go  the page: a name in VIEWS (app.js)
        at  optional: the part of that page. 'academy', 'sim' and 'play' take one, see PART below. Without it the row opens the page itself
        run optional: what to do once the page is open
+       when optional: the row is shown only when this answers true
    A category with one row only is shown as a plain row. What the learner opens or closes is remembered on this device. */
 (function () {
   'use strict';
@@ -42,7 +43,9 @@
     { id: 'law', ic: 'signs', t: ['Ibyapa n’amategeko', 'Signs and law', 'Panneaux et lois'], rows: [
       { id: 'signs', ic: 'signs', go: 'signs' }, { id: 'markings', ic: 'light', go: 'markings' }, { id: 'legal', ic: 'scale', go: 'legal' }, { id: 'glossary', ic: 'openbook', go: 'glossary' }] },
     { id: 'me', ic: 'user', t: ['Konti n’igenamiterere', 'Account and settings', 'Compte et paramètres'], rows: [
-      { id: 'account', ic: 'user', go: 'account' }, { id: 'progress', ic: 'chart', go: 'progress' }, { id: 'history', ic: 'clock', go: 'history' }, { id: 'cert', ic: 'medal', go: 'cert' }, { id: 'settings', ic: 'gear', go: 'settings' }] }];
+      { id: 'account', ic: 'user', go: 'account' }, { id: 'progress', ic: 'chart', go: 'progress' }, { id: 'history', ic: 'clock', go: 'history' }, { id: 'cert', ic: 'medal', go: 'cert' }, 
+      { id: 'voice', ic: 'volume', go: 'voice', when: function () { return !!VIEWS.voice; } },        // the voice settings: shown as soon as that page is in the app
+      { id: 'settings', ic: 'gear', go: 'settings' }] }];
 
   /* pages with parts: here() says which part is on the screen, set() chooses one before the page opens, name() is its title */
   var PART = {
