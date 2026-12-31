@@ -452,7 +452,7 @@
       for (var i = 0; i < a.count; i++) for (var c = 0; c < n; c++) out[i * n + c] = Math.max(a.normalized ? -1 : -1e30, dv[g](o0 + i * st + c * s, true) * d); return out;
     }
     m.parts = {}; m.nodes = {}; m.batches = []; var groups = {}, tris = 0;
-    var mats = (J.materials || []).map(function (q) { var e = q.extras || {}, p = q.pbrMetallicRoughness || {}, r = { name: q.name, kind: e.kind || 'lit', lamp: e.lamp in LAMP ? LAMP[e.lamp] : 0, col: e.color && e.color.length === 3 ? e.color.concat([1]) : p.baseColorFactor || [1, 1, 1, 1], rough: e.rough != null ? e.rough : p.roughnessFactor != null ? p.roughnessFactor : 0.6, metal: e.metal != null ? e.metal : p.metallicFactor != null ? p.metallicFactor : 0, two: q.doubleSided !== false }; if (m.tint && m.tint[q.name]) r.col = m.tint[q.name]; if (e.map) { r.map = dir + e.map; var x = pic(r.map); if (m.pics.indexOf(x) < 0) m.pics.push(x); } return r; });
+    var mats = (J.materials || []).map(function (q) { var e = q.extras || {}, p = q.pbrMetallicRoughness || {}, r = { name: q.name, kind: e.kind || 'lit', lamp: e.lamp in LAMP ? LAMP[e.lamp] : 0, col: e.color && e.color.length === 3 ? e.color.concat([1]) : p.baseColorFactor || [1, 1, 1, 1], rough: e.rough != null ? e.rough : p.roughnessFactor != null ? p.roughnessFactor : 0.6, metal: e.metal != null ? e.metal : p.metallicFactor != null ? p.metallicFactor : 0, two: q.doubleSided !== false, glow: !!e.glow }; if (m.tint && m.tint[q.name]) r.col = m.tint[q.name]; if (e.map) { r.map = dir + e.map; var x = pic(r.map); if (m.pics.indexOf(x) < 0) m.pics.push(x); } return r; });
     function mt(n) { if (n.matrix) return new Float32Array(n.matrix); var t = n.translation || [0, 0, 0], q = n.rotation || [0, 0, 0, 1], s = n.scale || [1, 1, 1], x = q[0], y = q[1], z = q[2], w = q[3]; return new Float32Array([(1 - 2 * (y * y + z * z)) * s[0], 2 * (x * y + z * w) * s[0], 2 * (x * z - y * w) * s[0], 0, 2 * (x * y - z * w) * s[1], (1 - 2 * (x * x + z * z)) * s[1], 2 * (y * z + x * w) * s[1], 0, 2 * (x * z + y * w) * s[2], 2 * (y * z - x * w) * s[2], (1 - 2 * (x * x + y * y)) * s[2], 0, t[0], t[1], t[2], 1]); }
     function part(name, piv, up, ex) { return m.parts[name] = { name: name, piv: piv, up: up, ex: ex || {}, M: new Float32Array(16), lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], on: true }; }
     var root = part('', [0, 0, 0], null), MV = m.name.slice(0, 7) === 'officer' ? /./ : MOVES;
@@ -476,7 +476,7 @@
         var v = vbuf(nv), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), a = 0, b = 0, sy = 0, su = 0, y0 = 0, u0 = 0;
         for (; from < to; from++) { var g = G.l[from], q = g.q, M = g.M, sq = function (x) { return Math.sqrt(Math.max(0, Math.min(1, x))); }, code = G.kind === 'lamp' ? q.lamp / 127 : q.rough;
           for (var i = 0; i < g.n; i++) { var nx = g.N ? g.N[i * 3] : 0, ny = g.N ? g.N[i * 3 + 1] : 1, nz = g.N ? g.N[i * 3 + 2] : 0, X = M[0] * nx + M[4] * ny + M[8] * nz, Y = M[1] * nx + M[5] * ny + M[9] * nz, Z = M[2] * nx + M[6] * ny + M[10] * nz, l = Math.sqrt(X * X + Y * Y + Z * Z) || 1, r = 1, gg = 1, bb = 1, k2 = i * g.cn; if (g.C) { r = g.C[k2]; gg = g.C[k2 + 1]; bb = g.C[k2 + 2]; } if (G.kind !== 'paint') { r *= q.col[0]; gg *= q.col[1]; bb *= q.col[2]; }
-            var s = g.U ? g.U[i * 2] : 0, t = g.U ? g.U[i * 2 + 1] : 0; v.put(a + i, g.Q[i * 3], g.Q[i * 3 + 1], g.Q[i * 3 + 2], X / l, Y / l, Z / l, code, s, t, sq(r), sq(gg), sq(bb), G.kind === 'glass' ? q.col[3] : q.metal); if (G.own) { y0 += g.Q[i * 3 + 1] / nv; u0 += g.Q[i * 3 + 2] / nv; } }
+            var s = g.U ? g.U[i * 2] : 0, t = g.U ? g.U[i * 2 + 1] : 0; v.put(a + i, g.Q[i * 3], g.Q[i * 3 + 1], g.Q[i * 3 + 2], X / l, Y / l, Z / l, code, s, t, sq(r), sq(gg), sq(bb), G.kind === 'glass' ? q.col[3] : q.glow && g.cn === 4 ? g.C[k2 + 3] : q.metal); if (G.own) { y0 += g.Q[i * 3 + 1] / nv; u0 += g.Q[i * 3 + 2] / nv; } }
           if (G.own) for (i = 0; i < g.n; i++) { sy += (g.U[i * 2 + 1] - 0.5) * (g.Q[i * 3 + 1] - y0); su += (g.U[i * 2] - 0.5) * (g.Q[i * 3 + 2] - u0); }
           for (i = 0; i < g.I.length; i++) I[b + i] = g.I[i] + a; a += g.n; b += g.I.length; }
         m.batches.push({ part: G.part, kind: G.kind, map: G.map, own: G.own, two: G.two, v: v, I: I, vdown: sy < 0, uleft: su < 0, base: G.kind === 'paint' ? G.l[0].q.col : null, main: /^(paint|livery_p)(\.\d+)?$/.test(G.name), n: ni });
@@ -526,6 +526,8 @@
     '#ifdef SOFT', 'vec2 q=1.-f;s=q.x*q.y*S1(u-g)+q.y*S1(u+vec2(0,-g))+f.x*q.y*S1(u+vec2(g,-g))+q.x*S1(u+vec2(-g,0))+S1(u)+f.x*S1(u+vec2(g,0))+q.x*f.y*S1(u+vec2(-g,g))+f.y*S1(u+vec2(0,g))+f.x*f.y*S1(u+g);s*=.25;',
     '#else', 's=mix(mix(S1(u),S1(u+vec2(g,0)),f.x),mix(S1(u+vec2(0,g)),S1(u+g),f.x),f.y);', '#endif', 'return mix(s,1.,far);}',
     '#else', 'float shd(){return 1.;}', '#endif',
+    /* landmarks by night (LMO.shine): C.a = number * 3 / 255: 1 lamplight, 2 blue, 3 cream, 4 green, 5 pale lilac, 6 fins before lit rooms, 7 light behind the holes of a facade, 8 windows of a far town */
+    '#ifdef GLOW', 'vec3 shine(vec3 k){float q=floor(C.a*85.+.5);if(q<.5||q>8.5)return vec3(0.);float g=dot(k,vec3(.34));if(q>7.5)return vec3(1.,.78,.46)*smoothstep(.85,.45,g)*step(.45,fract(sin(dot(floor(uv*80.),vec2(12.9,78.2))+floor(w.z*.02))*43758.5))*.62;if(q>6.5)return vec3(.95,.62,.27)*smoothstep(.55,.20,g)*.80;if(q>5.5)return k*vec3(.50,.38,.22);if(q<1.5)return vec3(1.,.76,.46)*(.06+.98*k);return k*k*(q<2.5?vec3(.27,.40,.90):q<3.5?vec3(.96,.80,.58):q<4.5?vec3(.20,.66,.36):vec3(.60,.62,.92));}', '#endif',
     'vec3 amb(vec3 n){vec3 k=mix(vec3(.30,.28,.235),vec3(.56,.70,.96),n.y*.5+.5);', '#ifdef WX', 'k=k*wa+(inn>.5?vec3(0.):beam(w)*(.55+.45*abs(dot(n,normalize(eye-w)))));', '#endif', 'return k;}',
     'vec3 env(vec3 r,float bias){vec3 s=texture2D(e,r.xz/(1.+abs(r.y))*.5+.5,bias).rgb;s*=s*1.7;s=mix(vec3(.17,.17,.165),s,smoothstep(-.10,.03,r.y));', '#ifdef WX', 's=mix(fogc*fogc*1.1,s*wa,.12+.2*(1.-wf.w));', '#endif', 'return s;}',
     'float fres(float c,float f0){float x=1.-c;x*=x*x*x*x;return f0+(1.-f0)*x;}',
@@ -542,7 +544,7 @@
     '#else',
     'vec3 v=eye-w;float d=length(v);v/=d;vec3 n=normalize(N);',
     '#if defined(BAKED)', 'vec3 o=C.rgb*C.rgb;', '#ifdef MAP', 'vec3 k=texture2D(a,uv).rgb;o=k*sqrt(o);', '#else', 'o=sqrt(o);', '#endif', 'o*=tint.rgb;', '#ifdef WX', 'o*=min(vec3(1.35),(wa*.8+ws*.25)+(inn>.5?vec3(0.):beam(w)*.55));', '#endif', '#ifdef SOFT', '{float nv=clamp(dot(n,v),0.,1.);o*=.50+.36*max(n.y+.25,0.)+.30*nv;o+=vec3(.50,.58,.70)*(pow(1.-nv,3.)*.055+pow(max(dot(n,normalize(v+vec3(0.,1.6,0.))),0.),26.)*.05);}', '#endif',
-    'gl_FragColor=vec4(mix(o,fogc,inn>.5?0.:haze(d)),1.);',
+    '#ifdef GLOW', 'o=max(o,shine(k));', '#endif', '#if defined(CITY)', 'gl_FragColor=vec4(mix(o,fogc,haze(d)*.55),1.);', '#elif defined(GLOW)', 'gl_FragColor=vec4(mix(o,fogc,haze(d)*.6),1.);', '#else', 'gl_FragColor=vec4(mix(o,fogc,inn>.5?0.:haze(d)),1.);', '#endif',
     '#elif defined(MIRR)', 'vec2 q=uv;q=mix(q,1.-q,tint.xy);vec3 o=texture2D(a,q).rgb;float x=min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y));gl_FragColor=vec4(o*(.90)*mix(.72,1.,smoothstep(0.,.05,x))+vec3(.012,.018,.022),1.);',
     '#elif defined(CARD)', 'vec4 s=texture2D(a,uv);s.rgb/=max(s.a,.004);', 'float al=clamp((s.a-.42)/max(fwidth(s.a),.0001)+.5,0.,1.);if(al<.06)discard;',
     '#ifdef TREE', 'float l=.98-.20*T;', '#else', 'float l=mix(.72,1.06,max(dot(n.y<0.?-n:n,sun),0.));', '#endif',
@@ -579,7 +581,7 @@
     '#else', 'mt=clamp(mt,0.,1.);vec3 f0=mix(vec3(.04),c,mt);float f=fres(nv,0.)*(1.-R)*(1.-R);vec3 o=c*(1.-mt)*(amb(n)+' + SUNC + '*L);float x=2./max(R*R*R*R,.0008)-1.;o+=' + SUNC + '*f0*min((x+2.)*.125,30.)*pow(max(dot(n,h),0.),x)*L;o+=env(r,R*6.)*(f0*(1.-R*.6)+f)*(inn>.5?.35:1.);', '#if defined(MESH) && !defined(TOWN)', 'if(T>9.5||T>1.5&&T<2.5)o+=env(r,0.)*fres(nv,.05);', '#endif',
     '#ifdef TOWN', 'if(GL_>.01){vec3 g=r;g.y=abs(g.y)*.8+.04;g+=(fract(sin(floor(w.y*.65)*7.+floor(dot(w.xz,vec2(.31,.29)))*3.7)*91.7)-.5)*.13;o+=env(g,1.)*GL_*(.13+.5*fres(nv,0.));}', '#ifdef WX', 'o+=LI*vec3(1.,.70,.38)*2.2*smoothstep(.5,.1,wa.g);', '#endif', '#endif',
     '#ifdef LIGHTS', 'float q=floor(T+.5)', '#ifdef MESH', '-10.', '#endif', ';if(q>-.5){float k=q<.5?lp[0]:q<1.5?lp[1]:q<2.5?lp[2]:q<3.5?lp[3]:q<4.5?lp[4]:0.;vec3 g=q<.5?vec3(1.,.96,.82):q<1.5?vec3(1.,.05,.03):q<3.5?vec3(1.,.36,.02):vec3(1.);o+=env(r,0.)*fres(nv,.05);o=o+g*k*(2.6+3.*pow(nv,6.));}', '#endif',
-    'gl_FragColor=vec4(fin(o,d),al);', '#endif',
+    '#ifdef GLOW', 'gl_FragColor=vec4(max(fin(o,d),shine(texture2D(a,uv).rgb)*(1.-haze(d)*.6)),al);', '#else', 'gl_FragColor=vec4(fin(o,d),al);', '#endif', '#endif',
     '#endif', '#endif', '}'].join('\n').replace('void main(){', '#ifdef LIGHTS\nuniform float lp[5];\n#endif\nvoid main(){').replace(/;\n;/g, ';\n');
 
   var LEVEL = { high: { d: 2, px: 2.8e6, sr: 2048, soft: 1, mir: 1, mk: 1, an: 8 }, balanced: { d: 1.5, px: 1.3e6, sr: 1024, soft: 0, mir: 1, mk: 0.75, an: 4 }, low: { d: 1, px: 6e5, sr: 0, soft: 0, mir: 0.5, mk: 0.5, an: 2 }, least: { d: 0.75, px: 3e5, sr: 0, soft: 0, mir: 0.25, mk: 0.5, an: 1 } }, DOWN = { high: 'balanced', balanced: 'low', low: 'least' };
@@ -749,12 +751,12 @@
         var q = l[i], b = q.b, kd = b.kind; if (!b.part.on || o.glass !== undefined && (kd === 'glass') !== o.glass || o.skip && o.skip(b)) continue;
         if (o.flat) { if (kd === 'glass' && o.solid) continue; put(q, b.part.M); continue; }
         var t = b.map ? TX[b.map] && TX[b.map].t : null, u; if (t) bind(0, t); var mp = t ? /-ao\./.test(b.map) ? ' AO' : ' MAP' : '';
-        if (kd === 'baked') { u = use('BAKED' + mp); gl.uniform4f(u.tint, 1, 1, 1, 1); }
+        if (kd === 'baked') { u = use('BAKED' + mp + (o.shine && t ? ' GLOW' : '') + (o.city ? ' CITY' : '')); gl.uniform4f(u.tint, 1, 1, 1, 1); }
         else if (kd === 'face' || kd === 'screen' || kd === 'needle') { var pn = panel(b.own); if (kd !== 'needle' && !pn) { u = use('TINT'); gl.uniform4f(u.tint, 0.012, 0.014, 0.018, 1); } else { if (pn) bind(0, pn); u = use('BAKED' + (pn ? ' MAP' : mp)); var fk = S.wx ? S.wx.face : 1; gl.uniform4f(u.tint, fk, fk, fk, 1); } }
         else if (kd === 'mirror') { var r = o.inside && RT[b.own === 'mirror_left' ? 0 : b.own === 'mirror_right' ? 1 : b.own === 'mirror_mid' ? 2 : 9]; if (r && r.ok) { bind(0, r.t); u = use('MIRR'); gl.uniform4f(u.tint, b.uleft ? 1 : 0, b.vdown ? 1 : 0, 0, 0); } else use('CHROME' + sw); }
         else if (kd === 'paint') { u = use('PAINT' + mp + sw); var c = b.main && o.coat || b.base; gl.uniform4f(u.tint, c[0], c[1], c[2], 1); }
         else if (kd === 'lamp') use('LAMPS LIGHTS' + sw);
-        else use((kd === 'glass' ? 'GLASS' : kd === 'chrome' ? 'CHROME' : 'LIT') + mp + (kd === 'glass' && VIEW.inn ? '' : sw));
+        else use((kd === 'glass' ? 'GLASS' : kd === 'chrome' ? 'CHROME' : 'LIT') + mp + (o.shine && t && kd === 'lit' ? ' GLOW' : '') + (kd === 'glass' && VIEW.inn ? '' : sw));
         if (cull !== b.two) { cull = b.two; if (b.two || VIEW.flip == null) gl.disable(gl.CULL_FACE); else { gl.enable(gl.CULL_FACE); gl.frontFace(VIEW.flip ? gl.CW : gl.CCW); } }
         put(q, b.part.M);
       } gl.disable(gl.CULL_FACE);
@@ -784,7 +786,7 @@
     };
     /* the driving world: tiles come and go around the vehicle (world.js, world3d.js). near: everything, wide: only the houses and the land */
     var TOWN = null, REACH = { high: [620, 1500, 2], balanced: [460, 1000, 1], low: [300, 560, 1], least: [240, 380, 1] };
-    function town(W) { if (TOWN && TOWN.W !== W) { Object.keys(TOWN.t).forEach(function (n) { drop(TOWN.t[n]); }); up('land', null); TOWN = null; } if (W && (!TOWN || TOWN.gen !== X.gen)) { TOWN = { W: W, t: {}, gen: X.gen }; up('land', World3D.land(W)); } }
+    function town(W) { if (TOWN && TOWN.W !== W) { Object.keys(TOWN.t).forEach(function (n) { drop(TOWN.t[n]); }); up('land', null); TOWN = null; } if (W && (!TOWN || TOWN.gen !== X.gen)) { TOWN = { W: W, t: {}, gen: X.gen, city: 0 }; up('land', World3D.land(W)); } }
     function drop(t) { World3D.LAYERS.forEach(function (k) { up('w' + t.n + k, null); }); }
     function grow(eye, now) {
       if (!TOWN) return; var W = TOWN.W, J = W.J, T = J.tile, tx = 2 * J.half[0] / T, r = REACH[S.level] || REACH.low, best = null, all = [], n; for (n = 0; n < W.count; n++) { var x = -J.half[0] + (n % tx + 0.5) * T, z = -J.half[1] + (Math.floor(n / tx) + 0.5) * T, d = Math.max(0, Math.sqrt((x - eye[0]) * (x - eye[0]) + (z - eye[2]) * (z - eye[2])) - T * 0.7), q = TOWN.t[n]; if (q) { q.d = d; if (d > r[1] + 260) { drop(q); delete TOWN.t[n]; } } else if (d < r[1]) all.push([d, n, x, z]); }
@@ -794,15 +796,20 @@
     function insight() { var m = VIEW.VP, l = [], k = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), h = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]), R = 165; Object.keys(TOWN.t).forEach(function (n) { var t = TOWN.t[n], w = m[3] * t.x + m[7] * t.y + m[11] * t.z + m[15]; if (w < -R) return; var x = m[0] * t.x + m[4] * t.y + m[8] * t.z + m[12], y = m[1] * t.x + m[5] * t.y + m[9] * t.z + m[13]; if (Math.abs(x) > w + R * (k + 1) || Math.abs(y) > w + R * (h + 1)) return; l.push(t); }); return l.sort(function (a, b) { return a.d - b.d; }); }
     function dt_(layer, l, max) { for (var i = 0; i < l.length; i++) if (l[i].d < max) dr('w' + l[i].n + layer); }
     /* the landmarks (landmarks.js): fetched when near, a simpler form far away; until a model is here its simple house stands in the layer lm of the tile */
-    var LMS = {}, LMO = { glass: false };
-    function marks_(eye) { if (!TOWN || !window.Landmarks) return; Landmarks.LIST.forEach(function (L) { var q = LMS[L.id] || (LMS[L.id] = { L: L }), d = q.d = Math.max(0, Math.sqrt((L.x - eye[0]) * (L.x - eye[0]) + (L.z - eye[2]) * (L.z - eye[2])) - L.r * 0.6); q.g = GM['lm-' + L.id] || (d < Landmarks.FAR ? got('lm-' + L.id, 'world/') : null); }); }
+    var LMS = {}, LMO = { glass: false, shine: false }, CITY = { glass: false, shine: false, city: true };
+    function marks_(eye) { if (!TOWN || !window.Landmarks) return; Landmarks.LIST.forEach(function (L) { var q = LMS[L.id] || (LMS[L.id] = { L: L }), d = q.d = Math.max(0, Math.sqrt((L.x - eye[0]) * (L.x - eye[0]) + (L.z - eye[2]) * (L.z - eye[2])) - L.r * 0.6); q.g = GM['lm-' + L.id] || (d < (L.see || Landmarks.FAR) ? got('lm-' + L.id, 'world/') : null); }); }
     /* how: 0 depth only, 1 the picture, 2 a mirror, 3 what can be seen through */
     function marked(how, max) {
       if (!TOWN || !window.Landmarks) return; var m = VIEW.VP, kx = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), ky = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]); Object.keys(LMS).forEach(function (id) {
-        var q = LMS[id], g = q.g, L = q.L, P; if (!g || q.d > max || !(P = g.m.parts).lm_near) return;
+        var q = LMS[id], g = q.g, L = q.L, P; if (!g || q.d > Math.max(max, how === 1 && S.level !== 'least' ? L.see || 0 : 0) || !(P = g.m.parts).lm_near) return; LMO.shine = !!(S.wx && S.wx.dark);
         if (how) { var y = L.y + 12, w = m[3] * L.x + m[7] * y + m[11] * L.z + m[15]; if (w < -L.r || Math.abs(m[0] * L.x + m[4] * y + m[8] * L.z + m[12]) > w + L.r * (kx + 1) || Math.abs(m[1] * L.x + m[5] * y + m[9] * L.z + m[13]) > w + L.r * (ky + 1)) return; }
         var near = q.d < (how === 2 ? 60 : 150); if (how === 3 && !near) return; P.lm_near.on = near; if (P.lm_far) P.lm_far.on = !near; [P.lm_both, P.lm_near, P.lm_far].forEach(function (p) { if (p) set3(p.M, L.x, L.y, L.z); }); dm(g, how === 0 ? FLATD : how === 3 ? GLS : LMO);
       });
+    }
+    /* the hill of the city centre in the west: beyond the far ground and the reach of the picture, so it is drawn smaller and nearer in the same proportion: it covers the same piece of the picture */
+    function city_(eye) {
+      var L = window.Landmarks && Landmarks.CITY; if (!L || S.level === 'least') return; var dx = L.x - eye[0], dz = L.z - eye[2], d = Math.sqrt(dx * dx + dz * dz), m = VIEW.VP; if (m[3] * L.x + m[7] * 200 + m[11] * L.z + m[15] < -L.r) return;
+      var g = S.now || TOWN.city++ > 90 ? got('lm-city', 'world/') : GM['lm-city'], p = g && g.m && g.m.parts.lm_both, k = 2700 / (d + L.r); if (!p) return; set3(p.M, eye[0] + dx * k, eye[1] * (1 - k), eye[2] + dz * k); p.M[0] = p.M[5] = p.M[10] = k; CITY.shine = !!(S.wx && S.wx.dark); dm(g, CITY);
     }
     /* the simple houses of landmarks that have not come */
     function unmarked(l, max) { l.forEach(function (t) { if (t.d >= max || !B['w' + t.n + 'lm']) return; if (Landmarks.LIST.some(function (L) { return L.own.some(function (o) { return TOWN.W.at(o[0], o[1]) === t.n; }) && !(LMS[L.id] && LMS[L.id].g); })) dr('w' + t.n + 'lm'); }); }
@@ -914,7 +921,7 @@
       if (G.site) { u = use('BAKED MAP'); pl.site.forEach(function (q) { var p = G.site.m.parts[q[0]]; if (!p) return; set3(p.M, q[1], 0, q[2]); }); dm(G.site, OUTS); }
       if (course.set) { if (B.board && (t = sheetTex())) { bind(0, t); gl.enable(gl.BLEND); use('CARD'); dr('board'); gl.disable(gl.BLEND); } } else { bind(0, course.streets ? signTex() : boardTex()); u = use('BAKED MAP'); gl.uniform4f(u.tint, 1, 1, 1, 1); dr('board'); if (tl) { dt_('board', tl, 220); bind(0, plateTex()); dt_('plates', tl, 120); } }
       if (t = world('concrete')) { bind(0, t); use('TAR UPN' + sw); } else use(ms); dr('tar'); if (tl) dt_('tar', tl, nr); if (t = world('grass')) { bind(0, t); use('GREEN UPN' + (course.set ? ' LUSH' : '') + sw); } else { use(ms); } dr('green'); if (tl) { dt_('green', tl, nr); dr('land'); if (world('grass')) use('GREEN UPN LUSH' + sw); dt_('med', tl, nr); }
-      if (t = world('sky')) { gl.depthMask(false); bind(0, t); u = use('SKY'); if (S.wx) gl.uniform4fv(u.tint, S.wx.sky); dr('dome'); gl.depthMask(true); if (t = world('hills')) { gl.enable(gl.BLEND); gl.depthMask(false); bind(0, t); u = use('SKY HILL'); if (S.wx) gl.uniform4fv(u.tint, S.wx.hills); dr('band'); gl.disable(gl.BLEND); gl.depthMask(true); } }
+      if (t = world('sky')) { gl.depthMask(false); bind(0, t); u = use('SKY'); if (S.wx) gl.uniform4fv(u.tint, S.wx.sky); dr('dome'); gl.depthMask(true); if (t = world('hills')) { gl.enable(gl.BLEND); gl.depthMask(false); bind(0, t); u = use('SKY HILL'); if (S.wx) gl.uniform4fv(u.tint, S.wx.hills); dr('band'); gl.disable(gl.BLEND); gl.depthMask(true); } if (tl && inside !== 2) city_(V0.eye); }
       if (t = world('trees')) { bind(0, t); if (V0.msaa) gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); else gl.enable(gl.BLEND); use('CARD'); dr('cards'); if (V0.steep) { dr('crowns'); if (tl) dt_('crowns', tl, nr); } else { use('CARD TREE'); dr('trees'); if (tl) dt_('trees', tl, nr); } if (tl && (t2 = world('plants'))) { bind(0, t2); if (!V0.steep) { dt_('plants', tl, nr); } use('CARD'); dt_('border', tl, 260); } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE); gl.disable(gl.BLEND); }
       /* what lies on the ground or can be seen through */
       gl.enable(gl.BLEND); gl.depthMask(false); if (t) { bind(0, t); use('CROWNSHADE'); dr('shade'); if (tl) dt_('shade', tl, 200); } use('MARK'); dr('marks');
