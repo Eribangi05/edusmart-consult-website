@@ -641,7 +641,7 @@
     function pose3d(m, M, s, npc) {
       for (var k in m.parts) {
         var p = m.parts[k], base = p.up ? p.up.M : M, ang = 0, ax = p.ex.axis || Zz, q = p.piv, w = k.slice(0, 5); if (!k) { p.M.set(M); continue; }
-        p.on = p.up.on && !(k === 'gate_manual' || k === 'lever_manual' || k === 'knob_face' ? veh.auto : k === 'gate_auto' || k === 'selector' || k === 'gate_face' ? !veh.auto : k === 'livery' || k === 'roofsign' ? npc != null : k === 'belt' ? npc == null && !s.belt : k === 'belt_off' ? npc == null && !!s.belt : w === 'hand_' && (S.nohands || G_.hand));
+        p.on = p.up.on && !(k === 'gate_manual' || k === 'lever_manual' || k === 'knob_face' ? veh.auto : k === 'gate_auto' || k === 'selector' || k === 'gate_face' ? !veh.auto : k === 'livery' || k === 'roofsign' ? npc != null : k === 'belt' ? npc == null && !s.belt : k === 'belt_off' ? npc == null && !!s.belt : w === 'hand_' && (S.nohands || G_.hand) || w === 'wiper' && npc == null);
         if (w === 'wheel') {
           turn(t2, Zz, -(npc != null ? npc : spin * K.wr / Math.max(0.1, q[1])), O3);
           if (k.charCodeAt(6) === 102 && npc == null) { var st = m.parts.steer; if (st) { turn(tmp, axis(st), -wheelAngle(s), st.piv); mm(base, tmp, t3); mm(t3, set3(tmp, q[0] - st.piv[0], q[1] - st.piv[1], q[2] - st.piv[2]), t4); mm(t4, t2, p.M); } else { ry2(tmp, -s.steer * veh.max * PI / 180, q); mm(tmp, t2, t3); mm(base, t3, p.M); } } else { set3(tmp, q[0], q[1], q[2]); mm(tmp, t2, t3); mm(base, t3, p.M); }
@@ -937,14 +937,16 @@
     var PANE = {};
     function pane() {
       var k = inside_(), p = PANE[k]; if (p) return p; var big = veh.wb > 3, l = S.G.inn.m.parts.wiper_l, r = S.G.inn.m.parts.wiper_r, e = l && l.ex && l.ex.axis;
-      p = big ? { o: [1.15, -0.44, 0], N: [1, 0, 0], z: [-0.52, 0.52], len: 0.78, w: [-0.60, 1.70], h: 1.15, side: [[-0.62, -0.45, 1.05, -0.42, 0.62], [1.72, -0.45, 1.05, -0.42, 0.62]] } : { o: [2.29, 0.985, 0], N: [0.484, 0.875, 0], z: [-0.60, -0.02], len: 0.64, w: [-0.76, 0.76], h: 1.05, side: [[-0.80, -0.3, 2.2, 0.88, 1.44], [0.80, -0.3, 2.2, 0.88, 1.44]] };
-      if (e) { p.N = unit([-e[0], -e[1], 0]); p.o = [l.piv[0], l.piv[1], 0]; p.z = [l.piv[2], r.piv[2]]; p.len = 0.47; p.own = true; }
+      p = big ? { o: [1.15, -0.44, 0], N: [1, 0, 0], z: [-0.50, 0.66], len: 0.98, w: [-0.60, 1.70], h: 1.15, side: [[-0.62, -0.45, 1.05, -0.42, 0.62], [1.72, -0.45, 1.05, -0.42, 0.62]] } : { o: [2.29, 0.985, 0], N: [0.484, 0.875, 0], z: [-0.60, -0.04], len: 0.79, w: [-0.76, 0.76], h: 1.05, side: [[-0.80, -0.3, 2.2, 0.88, 1.44], [0.80, -0.3, 2.2, 0.88, 1.44]] };
+      if (e) { p.N = unit([-e[0], -e[1], 0]); p.o = [l.piv[0], l.piv[1], 0]; p.z = [l.piv[2], r.piv[2]]; p.len = 0.72; }
       p.U = [-p.N[1], p.N[0], 0]; return PANE[k] = p;
     }
-    /* two wiper arms for an interior whose model has none: they lie at the foot of the windscreen and sweep it (Cabin.step) */
+    /* the two wipers of every cabin: as long as the glass is high, they lie at its foot and sweep to a little past upright (Cabin.step), so that
+       together they clean the whole width before the driver and the passenger. The rain (water) is wiped on the same two arcs */
+    var SWEEP = 1.78;
     function wipe_() {
-      if (!B.wipe) { var m = new Mesh(); m.box(0, 0, -0.006, 0.30, 0.012, 0.006, BLACK, 0); m.box(0.10, -0.004, -0.004, 0.56, 0.008, 0.012, hex('#0c0d0f'), 0); up('wipe', m); }
-      var p = pane(), a = 1.45 * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), U = p.U, N = p.N, d = [U[0] * n, U[1] * n, c], b = cross(d, N), k = p.len / 0.56; use('MESH');
+      if (!B.wipe) { var m = new Mesh(); m.box(-0.018, -0.002, -0.016, 0.022, 0.018, 0.016, BLACK, 0); m.box(0, 0.006, -0.007, 0.33, 0.015, 0.004, BLACK, 0); m.box(0.08, -0.004, -0.003, 0.56, 0.005, 0.007, hex('#0c0d0f'), 0); m.box(0.17, 0.004, -0.005, 0.47, 0.010, 0.008, hex('#1b1d20'), 0); up('wipe', m); }
+      var p = pane(), a = SWEEP * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), U = p.U, N = p.N, d = [U[0] * n, U[1] * n, c], b = cross(d, N), k = p.len / 0.56; use('MESH');
       p.z.forEach(function (z) { dr('wipe', mm(IM, basis([p.o[0] + N[0] * 0.02, p.o[1] + N[1] * 0.02, z], mul(d, k), N, b))); });
     }
     /* rain on the panes, just outside the glass: the frame, the dashboard and the hands hide it as they hide the street */
@@ -952,7 +954,7 @@
       var A = S.wetness; if (!A || A.old == null) return; var p = pane(), k = 'rain-' + inside_(), v, q = 0, put = function (P, s, h, a) { v.put(q++, P[0], P[1], P[2], 0, 1, 0, 0, s, h, 1, 1, 1, a); };
       var four = function (f, s1, s2, h1, h2) { [[s1, h1], [s2, h1], [s2, h2], [s1, h1], [s2, h2], [s1, h2]].forEach(function (e) { put(f(e[0], e[1]), e[0], e[1], 1); }); };
       if (!B[k]) { v = vbuf(6); four(function (s, h) { return [p.o[0] + p.U[0] * h + p.N[0] * 0.008, p.o[1] + p.U[1] * h + p.N[1] * 0.008, s]; }, p.w[0], p.w[1], -0.03, p.h); up(k, v); p.side.forEach(function (e, i) { v = vbuf(6); q = 0; four(function (s, h) { return [s, h, e[0]]; }, e[1], e[2], e[3], e[4]); up(k + i, v); }); }
-      var u = use('RAIN'), cab = S.cab && S.cab.m || {}; gl.uniform4f(u.rg0, CALM ? 1 : A.t % 5040, A.P, A.sp || 0.75, A.run); gl.uniform4f(u.rg1, A.up ? -1 : 1, p.z[0], p.z[1], p.len + (p.own ? 0.02 : 0)); gl.uniform4f(u.rg2, Math.min(99, A.old), Math.min(99, A.rest), p.own ? 1.55 : 1.45, 0); dr(k, IM);
+      var u = use('RAIN'), cab = S.cab && S.cab.m || {}; gl.uniform4f(u.rg0, CALM ? 1 : A.t % 5040, A.P, A.sp || 0.75, A.run); gl.uniform4f(u.rg1, A.up ? -1 : 1, p.z[0], p.z[1], p.len); gl.uniform4f(u.rg2, Math.min(99, A.old), Math.min(99, A.rest), SWEEP, 0); dr(k, IM);
       gl.uniform4f(u.rg2, 99, 0, 1, 1); [cab.winL, cab.winR].forEach(function (w, i) { if (!(w > 0.95)) dr(k + i, mm(IM, tr(0, -0.42 * (w || 0), 0))); });
     }
 
@@ -978,7 +980,7 @@
     function scene(s, o, V0, inside, side) {
       pass++; VIEW = V0; var t2, tl = TOWN ? insight() : null, rc = REACH[S.level] || REACH.low, nr = inside === 2 ? Math.min(160, rc[0]) : V0.steep ? 200 : rc[0], fr = inside === 2 ? 320 : rc[1], M = o.M, G = o.G, sw = SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', t, u, ms = 'MESH LIGHTS' + sw; gl.disable(gl.BLEND); gl.depthMask(true);
       bind(1, world('macro') || X.white); bind(2, world('env') || X.env0); if (SM) bind(3, SM.t);
-      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; INN.coat = S.coat || null; dm(G.inn, INN); if (!G.inn.m.parts.wiper_l && !K.moto) wipe_(); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
+      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; INN.coat = S.coat || null; dm(G.inn, INN); if (!K.moto) wipe_(); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
       if (inside === 1 && !G.inn && G.ext && K.moto) dm(G.ext, NORIDER); else if (inside === 1 && !G.inn && !K.moto && !o.walker) { VIEW.lp = LP; use(ms); if (!G.ext) { dr('body', M); } dr('dash', M); dr('sw', mm(M, mm(tr(K.sw[0], K.sw[1], K.sw[2]), mm(rz(veh.wb > 3.8 ? -0.75 : -0.42), rx(wheelAngle(s)))))); }
       if (!o.ghost && (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext)) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = S.coat || null; dm(G.ext, inside === 2 && K.moto ? NORIDER : S.plain ? BARE : OUTS); plates(G.ext, 0, SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : ''); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
       if (o.npc) { VIEW.lp = NL; pass++; if (G.car) { pose3d(G.car.m, o.Mn, s, o.time * 14); OUTS.coat = OTHER; dm(G.car, OUTS); plates(G.car, 2, ''); if (G.car !== G.ext) { gl.enable(gl.BLEND); dm(G.car, GLS); gl.disable(gl.BLEND); } if (G.car === G.ext) pose3d(G.ext.m, M, s); } else { use(ms); dr('npc', o.Mn); dr('npce', o.Mn); wheels(null, o.Mn, o.time * 14); } }
