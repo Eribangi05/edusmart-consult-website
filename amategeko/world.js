@@ -8,6 +8,7 @@
   'use strict';
   var OR = typeof module === 'object' ? require('./order.js') : window.Order;
   var IM = typeof module === 'object' ? require('./impact.js') : window.Impact;
+  var SP = typeof module === 'object' ? require('./shops.js') : window.Shops;
   var YD = typeof module === 'object' ? require('./yards.js') : window.Yards;
   var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
@@ -158,7 +159,7 @@
       function man(P, who, x, y, h) { return { k: 'ped', cop: 'officer-' + who, P: P, x: x, y: y, h: h, px: 0, py: 0, v: 0, walk: 0, act: 'stand', face: 0, box: [0, 1].map(function () { var l = [[0, 0], [0, 0]]; l.k = 'man'; return l; }), fa: 0.4, fb: 0.4 }; } var seconds = [];
       c.cops = c.duty.map(function (P) { OR.begin(P); P.ox = P.oy = 0; P.men = [man(P, P.who, P.x, P.y, P.axis + PI / 2)]; P.at_ = P.two && OR.corners(W, P)[0]; if (P.at_) { P.men.push(man(P, { a: 'b', b: 'c', c: 'a' }[P.who], P.at_.x, P.at_.y, 0)); seconds.push(P.men[1]); } return P.men[0]; }).concat(seconds);
       /* at the lights an officer only watches */
-      c.lights.forEach(function (P, i) { var C = OR.corners(W, P)[0]; if (!C) return; P.at_ = C; P.quiet = 0; var w = man(P, 'abc'[i % 3], C.x, C.y, 0); P.men = [w]; c.cops.push(w); c.guards.push([P, w]); }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts().concat(c.lights), zebras: WK.zebras(W), signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; r.m.cop = { ok: 0, bad: 0 }; r.m.light_ = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } duty(r, 0); };
+      c.lights.forEach(function (P, i) { var C = OR.corners(W, P)[0]; if (!C) return; P.at_ = C; P.quiet = 0; var w = man(P, 'abc'[i % 3], C.x, C.y, 0); P.men = [w]; c.cops.push(w); c.guards.push([P, w]); }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts().concat(c.lights), zebras: WK.zebras(W), halts: SP ? SP.halts(W) : [], signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; r.m.cop = { ok: 0, bad: 0 }; r.m.light_ = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } duty(r, 0); };
     /* where we are: road, side, limit. Nothing is judged here; only what helps a learner is said */
     c.look = function (r) {
       var s = r.s, m = r.m, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, q = W.nearest(x, y, s.h); m.at = q; m.off = !q || q.off > q.e.w / 2 + 1; if (!q || m.off) return;
@@ -176,7 +177,7 @@
     function wall(s) { var b = V.shape(s); return c.solid.some(function (l) { return V.hits(b, l); }); }
     c.check = function (r, dt) {
       var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
-      if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
+      if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); if (c.traf.honk) { r.honk = c.traf.honk; c.traf.honk = null; } c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }

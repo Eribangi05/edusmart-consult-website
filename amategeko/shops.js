@@ -40,6 +40,8 @@
     var l = n * 0.5, c = Math.cos(a), s = Math.sin(a); if (W.bare && W.bare(x, y) || !A.rect(W, x, y, a, l, 1.05, P, foot, true) || A.edge(W, x + Math.sin(a) * 4, y - Math.cos(a) * 4) < 4.5) return false; if (Math.abs(lean(W.H, x, y, a, l)) > 0.14 || Math.abs(lean(W.H, x, y, a + PI / 2, 1)) > 0.16) return false;
     for (var i = 0; i < n; i++) { var u = (i - (n - 1) / 2) * 0.98; P.l.push({ k: 'goods', m: 'bike', x: x + c * u, y: y + s * u, a: a + PI / 2 - 0.3 + r() * 0.12, r: 0.7, z: r(), h: r() < 0.4 }); P.s.push(A.ring(x + c * u, y + s * u, a + PI / 2 - 0.25, 0.92, 0.2)); } return true;
   }
+  /* the bus stops as places on the roads, for the buses of traffic.js: edge, metres along it, 1 for those who drive along the line and -1 against it */
+  function halts(W) { return W.halts || (W.halts = STOPS.map(function (q) { var N = W.nearest(q[0], q[1], null, function (e) { return !e.out && !e.ring && e.c < 6 && e.paved; }), k = N && (N.d >= 0 ? 1 : -1); return N && !(N.e.ow && k < 0) && N.s > 2 && N.s < N.e.L - 2 ? { e: N.e, s: N.s, k: k } : null; }).filter(Boolean)); }
   function stops(A, W, n, P) {
     STOPS.forEach(function (q, k) {
       if (W.at(q[0], q[1]) !== n) return; var N = W.nearest(q[0], q[1], null, function (e) { return !e.out && !e.ring && e.c < 6 && e.paved; }); if (!N) return; var e = N.e, sd = N.d >= 0 ? 1 : -1, r = A.dice(q[0], q[1]), foot = Math.max(FOOT[e.c], 1.95), w = e.w / 2 + foot, H = W.H, done = null, i, j, p, a, z;
@@ -125,5 +127,5 @@
       sl = lean(H, q.x, q.y, q.a, 0.8); put(G, q.m, q.x, q.m === 'busp' || q.m === 'motop' ? y - 0.05 : y, q.y, q.a, q.m === 'bike' ? BIKE[z * 6 | 0] : q.m === 'tele' ? SUNS[z * 6 | 0] : BOXC[z * 4 | 0], q.m === 'busp' || q.m === 'motop' ? 0 : sl); if (q.m === 'bike') { soft(o, W, q.x, q.y, q.a, 1.15, 0.42); if (q.h) put(G, 'helm', q.x - Math.cos(q.a) * 0.4, y + 0.85 - 0.4 * sl, q.y - Math.sin(q.a) * 0.4, q.a, SUNS[(z * 31 | 0) % 6]); } else if (q.m === 'tele') soft(o, W, q.x, q.y, q.a, 1.35, 1.3); else soft(o, W, q.x, q.y, q.a, q.r, 0.5); });
     inlets(A, o, t, W, P);
   }
-  return { STOPS: STOPS, KIND: KIND, SIZE: SIZE, use: use, load: load, put: put, stops: stops, fronts: fronts, motos: motos, draw: draw, drain: drain, gate: gate, stains: stains, has: function () { return !!ST; }, names: function () { return ST ? Object.keys(ST.h) : []; } };
+  return { STOPS: STOPS, KIND: KIND, SIZE: SIZE, use: use, load: load, put: put, stops: stops, halts: halts, fronts: fronts, motos: motos, draw: draw, drain: drain, gate: gate, stains: stains, has: function () { return !!ST; }, names: function () { return ST ? Object.keys(ST.h) : []; } };
 });
