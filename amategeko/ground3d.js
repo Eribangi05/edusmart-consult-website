@@ -72,7 +72,7 @@
     }
   };
   function vbuf(n) {
-    var b = new ArrayBuffer(n * 28), f = new Float32Array(b), c = new Int8Array(b), u = new Uint8Array(b);
+    var b = new ArrayBuffer(n * 28), f = new Float32Array(b), c = new Int8Array(b), u = new Uint8ClampedArray(b);
     return { b: b, n: n, put: function (i, x, y, z, nx, ny, nz, m, s, t, r, g, bl, a) { var k = i * 7, h = i * 28; f[k] = x; f[k + 1] = y; f[k + 2] = z; c[h + 12] = Math.round(nx * 127); c[h + 13] = Math.round(ny * 127); c[h + 14] = Math.round(nz * 127); c[h + 15] = Math.round(m * 127); f[k + 4] = s; f[k + 5] = t; u[h + 24] = Math.round(r * 255); u[h + 25] = Math.round(g * 255); u[h + 26] = Math.round(bl * 255); u[h + 27] = Math.round(a * 255); } };
   }
 
@@ -518,7 +518,7 @@
     '#ifdef SKIN', 'q=M*vec4(sk3(vec4(p,1.)),1.);N=(M*vec4(sk3(vec4(n.xyz,0.)),0.)).xyz;{vec4 z=zt[int(c.w*255.+.5)];C=vec4(z.rgb,0.);T=z.a;}', '#endif',
     '#ifdef TREE', 'vec2 f=normalize(q.xz-eye.xz);q.xyz+=vec3(-f.y*n.x,n.y,f.x*n.x)*(c.a*16.);T=dot(f,normalize(sun.xz));', '#endif',
     /* the plants of flora.js. 0 a standing picture that turns to the eye, 1 a corner of a near tree (place of the tree, corner packed in t), 2 a tuft of grass. fl: how far the near trees reach, time, wind, how far the tufts reach */
-    '#ifdef FLORA', 'vec2 e=q.xz-eye.xz;float D=length(e),gu=(sin(fl.y*1.25+q.x*.21+q.z*.17)+.5*sin(fl.y*2.7+q.y*.9+q.x*1.7))*fl.z;fv=vec3(T,smoothstep(fl.x-4.,fl.x+.01,D),1.);if(T<.5){e/=D;q.xyz+=vec3(-e.y*n.x,n.y,e.x*n.x)*(c.a*16.);q.xz+=vec2(.05,.03)*gu*n.y;fv.z=.99-.17*dot(e,normalize(sun.xz));}else{float a=floor(t.y/4096.),u=floor(t.x/4096.);q.xz+=vec2(a,t.y-a*4096.)/128.-16.;uv=vec2(u,t.x-u*4096.)/4096.;q.xz+=vec2(.11,.07)*gu*c.a;C.rgb*=1.275;if(T>1.5){float k=smoothstep(fl.w,fl.w*.55,D);q.y+=n.y*k*1.;fv.y=0.;}else fv.z=.50+.14*n.y+.58*clamp((dot(normalize(n.xyz),sun)+.35)/1.35,0.,1.);}', '#endif',
+    '#ifdef FLORA', 'vec2 e=q.xz-eye.xz;float D=length(e),gu=(sin(fl.y*1.25+q.x*.21+q.z*.17)+.5*sin(fl.y*2.7+q.y*.9+q.x*1.7))*fl.z;fv=vec3(T,smoothstep(fl.x-4.,fl.x+.01,D),1.);if(T<.5){e/=D;q.xyz+=vec3(-e.y*n.x,n.y,e.x*n.x)*(c.a*16.);q.xz+=vec2(.05,.03)*gu*n.y;fv.z=.99-.17*dot(e,normalize(sun.xz));}else{float a=floor(t.y/4096.),u=floor(t.x/4096.);q.xz+=(vec2(a,t.y-a*4096.)/128.-16.)*(T>1.5?smoothstep(fl.w,fl.w*.55,D):1.);uv=vec2(u,t.x-u*4096.)/4096.;q.xz+=vec2(.11,.07)*gu*c.a;C.rgb*=1.275;if(T>1.5){float k=smoothstep(fl.w,fl.w*.55,D);q.y+=n.y*k*1.;fv.y=0.;}else fv.z=.50+.14*n.y+.58*clamp((dot(normalize(n.xyz),sun)+.35)/1.35,0.,1.);}', '#endif',
     '#ifdef FLAT', 'float h=dot(q.xyz,pl.xyz)-pl.w;q.xyz-=sun*(h/dot(sun,pl.xyz));q.xyz+=pl.xyz*.024;', '#endif',
     '#ifdef SKY', 'q.xyz=eye+p*300.;', '#endif',
     'w=q.xyz;', '#ifdef UPN', 'if(N.y<0.)N=-N;', '#endif', '#ifdef SHADOW', 'sc=(SM*vec4(w+normalize(N)*(dot(N,eye-w)<0.?-.025:.025),1.)).xyz*.5+.5;', '#endif',
@@ -934,7 +934,7 @@
     function fleet(q, s, how, w) {
       var n = q.n, lod = q.lod, far = how === 0 || how === 2, g = !lod && !far ? q.g : q.f; if (!g) return false; if (far) lod = Math.max(1, lod || 0); var P = g.m.parts; if (lod && !P['lod' + lod]) return false;
       pose3d(g.m, q.M, s, -w); if (P.lod1) for (var k in P) if (k) { P[k].on = k === 'lod' + lod || !lod && k.slice(0, 5) === 'wheel' || n.pas === true && k === 'pas' + lod; if (!lod && n.st && /^wheel_f[lr]$/.test(k)) { ry2(tmp, -n.st * 0.6, P[k].piv); turn(t2, Zz, w, O3); mm(tmp, t2, t3); mm(q.M, t3, P[k].M); } }
-      if (!how) { dm(g, FLATD); return true; } if (n.k === 'moto') { OUTS.vest = Fleet.VESTS[n.c] || VEST_; OUTS.coat = null; } else OUTS.coat = Fleet.COATS[n.c] || null; OUTS.dust = n.dust;
+      if (!how) { dm(g, FLATD); return true; } if (n.k === 'moto') { OUTS.vest = Fleet.VESTS[n.c] || VEST_; OUTS.coat = Fleet.TANKS[(n.id || 0) % Fleet.TANKS.length]; } else OUTS.coat = Fleet.COATS[n.c] || null; OUTS.dust = n.dust;
       if (n.t === 'coaster' || n.t === 'bus') OUTS.coat = null; dm(g, OUTS); if (how !== 2 && lod < 2 && q.d < 60) plates(g, n.id != null ? 1 + n.id % 6 : 3, ''); if (!lod) { gl.enable(gl.BLEND); dm(g, GLS); gl.disable(gl.BLEND); } OUTS.coat = OUTS.dust = null; return true;
     }
     function extras(q) { (q.n.add || []).forEach(function (k) { dr(k, q.M); }); }
@@ -1025,7 +1025,7 @@
     var FN = null;
     function garden(tl, nr, V0, inside, o) {
       if (V0.steep) { use('CARD'); dt_('crowns', tl, nr); dt_('border', tl, 260); return; } var F = inside === 2 ? null : FN, L = S.level === 'low' || S.level === 'least';
-      use('FLORA'); gl.uniform4f(cur.fl, F ? F.r : -9, (o.time || 0) % 1000, CALM || L ? 0 : 1, F ? F.L[2] : 0); dt_('trees', tl, nr); if (F && F.n) { attr(F.b); gl.uniformMatrix4fv(cur.u.M, false, ID); gl.drawArrays(gl.TRIANGLES, 0, F.n); dc++; } use('CARD'); dt_('border', tl, 260);
+      use('FLORA'); gl.uniform4f(cur.fl, F ? F.r : -9, (o.time || 0) % 1000, CALM || L ? 0 : 1, F ? F.L[2] : 0); dt_('trees', tl, nr); if (F && F.n) { attr(F.b); gl.uniformMatrix4fv(cur.u.M, false, ID); if (F.top) { gl.drawArrays(gl.TRIANGLES, 0, F.top); dc++; } if (F.n > F.g0) { gl.drawArrays(gl.TRIANGLES, F.g0, F.n - F.g0); dc++; } } use('CARD'); dt_('border', tl, 260);
     }
     function gardener(eye, dt) {
       if (!TOWN || !florist()) return; if (pic('world/flora.webp').st === -1) { Flora.off = true; var W = TOWN.W; town(null); town(W); grow(eye, 1); TOWN.on = 1; return; }

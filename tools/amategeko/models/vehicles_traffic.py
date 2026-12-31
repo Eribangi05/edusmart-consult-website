@@ -2,7 +2,7 @@
     python vehicles_traffic.py suv|wagon|pickup|carrier|hatch|lorry [nobake]     one model, its cell of the shared picture goes to WORK
     python vehicles_traffic.py atlas                                             the shared picture traffic-ao.webp from the six cells
 A body is written as a distance field: side view, plan and section of the lower body and of the cabin, joined and rounded. It is meshed, reduced, and then cut
-(windows, lamps, wheel arches) with the tools of vehicles_lib.py. Three forms are in one file: nodes lod0 (with wheel_*), lod1, lod2; see cars3d.js."""
+(windows, lamps, wheel arches) with the tools of vehicles_lib.py. Three forms are in one file: nodes lod0 (with wheel_*), lod1, lod2; see fleet.js."""
 from vehicles_lib import *
 import vehicles_lib as VL
 from vehicles_car import fr, on, HL, RL, face_to, face_dir, flipg, Sub, door_mirror, zr, dens, sst
@@ -439,7 +439,7 @@ def write(path, forms, piv):
                 P, N, U, c, du = groups[k]; m = k[1]; pos = np.zeros((len(P), 4), '<i2'); pos[:, :3] = np.round((P - pv) @ GL.T / sc * 32767); no = np.zeros((len(P), 4), 'i1'); no[:, :3] = np.round(unit(N @ GL.T) * 127); mp = MATS[m].get('map')
                 uv = np.round(np.stack([U[:, 0], 1 - U[:, 1]], 1).clip(0, 1) * 65535).astype('<u2') if mp else np.zeros((len(P), 2), '<u2'); col = np.full((len(P), 4), 255, 'u1'); g = np.clip(c, 0, 1); col[:, :3] = np.round(g * 255)
                 if mp: col[:, 0] = np.round(g[:, 0] * (1 - du) ** 2 * 255)
-                key = np.concatenate([pos.view('u1').reshape(len(P), -1), (no // 4).view('u1'), uv.view('u1').reshape(len(P), -1), (np.sqrt(col / 255.) * 40).astype('u1')], 1); kv = np.ascontiguousarray(key).view(np.dtype((np.void, key.shape[1]))).reshape(-1); _, idx, inv = np.unique(kv, return_index=True, return_inverse=True); inv = inv.reshape(-1); tri = inv.reshape(-1, 3); tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]; tc += len(tri)
+                key = np.concatenate([pos.view('u1').reshape(len(P), -1), (no // 14).view('u1'), uv.view('u1').reshape(len(P), -1), (np.sqrt(col / 255.) * 13).astype('u1')], 1); kv = np.ascontiguousarray(key).view(np.dtype((np.void, key.shape[1]))).reshape(-1); _, idx, inv = np.unique(kv, return_index=True, return_inverse=True); inv = inv.reshape(-1); tri = inv.reshape(-1, 3); tri = tri[(tri[:, 0] != tri[:, 1]) & (tri[:, 1] != tri[:, 2]) & (tri[:, 0] != tri[:, 2])]; tc += len(tri)
                 if m not in mi:
                     q = MATS[m]; ex = {'kind': q['kind'], 'rough': q['rough'], 'metal': q.get('metal', 0)}
                     for z in ('map', 'lamp'):
@@ -451,7 +451,7 @@ def write(path, forms, piv):
                 if mp: at['TEXCOORD_0'] = put(uv[idx], 34962, 5123, 'VEC2', True)
                 prims.append(dict(attributes=at, indices=put(tri.reshape(-1).astype('<u2'), 34963, 5123, 'SCALAR'), material=mi[m]))
             nm = 'lod%d' % lod if n == 'body' else n; meshes.append(dict(name=nm, primitives=prims)); d = dict(name=nm, mesh=len(meshes) - 1, translation=(GL @ pv).round(5).tolist(), scale=[sc] * 3)
-            if n == 'body': d['extras'] = dict(axis=[0, 0, 1])
+            if n == 'body' or n.startswith('pas'): d['extras'] = dict(axis=[0, 0, 1])
             nodes.append(d)
             for w, turned in (('wheel_rl', 0), ('wheel_fr', 1), ('wheel_rr', 1)):
                 if n == 'wheel_fl' and w in piv: nodes.append(dict(name=w, mesh=len(meshes) - 1, translation=(GL @ np.array(piv[w], float)).round(5).tolist(), scale=[sc] * 3, **(dict(rotation=[0, 1, 0, 0]) if turned else {}))); tris[lod] = tris.get(lod, 0) + tc
@@ -524,5 +524,7 @@ def look(kind, D=0, n=2, paint=(.60, .61, .62), views=None):
 if __name__ == '__main__':
     a = sys.argv[1:]; reset()
     if a[0] == 'atlas': atlas()
+    elif a[0] == 'pack':                                         # write the files again from the kept geometry
+        for k in KINDS: globals()[k](); write(os.path.join(OUT, 'traffic-%s.glb' % k), *pickle.load(open(WORK2 + '/%s.pkl' % k, 'rb')))
     elif a[0] == 'look': look(a[1], int(a[2]) if len(a) > 2 else 0)
     else: make(a[0], 'nobake' not in a)

@@ -75,7 +75,7 @@
     /* what the learner does at a crossing: nothing is marked, it is only said */
     function learner(r, v, sp) {
       var m = r.m, best = null, bg = 1e9; Z.forEach(function (z) { if (Math.abs(z.x - r.s.x) > 60 || Math.abs(z.y - r.s.y) > 60 || Math.cos(r.s.h - z.h) < 0 && z.e.ow) return; var g = gap(z, r.s, v.L - v.ro, v.ro); if (g != null && g > -1.4 && g < bg) { bg = g; best = z; } });
-      if (best && bg > 0 && bg < 34 && r.s.v > -0.1) { if (m.zb !== best) { m.zb = best; m.zw = 0; m.zs = 0; m.zf = 0; } if (best.want || best.cross) { if (!m.zs) { m.zs = 1; r.note('note.zeb_see'); } if (sp < 0.3 && bg < 15) { m.zw = 1; m.zf = 0; } } }
+      if (best && bg > 0 && bg < 34 && r.s.v > -0.1) { if (m.zb !== best) { m.zb = best; m.zw = 0; m.zs = 0; m.zf = 0; } if (best.want || best.cross) { if (!m.zs) { m.zs = 1; r.note('note.zeb_see'); } if (sp < 0.3 && bg < 15) { m.zw = 1; m.zf = 0; } } else if (m.zf && bg > sp * 1.2) { m.zf = 0; } }                       /* everybody was over while he could still stop with ease: he did give way */
       else if (m.zb) { var z = m.zb; if (best === z && bg <= 0 && r.s.v > 0.6) { if (m.zf || z.cross && list.some(function (q) { return q.zz === z && ahead(q, r.s, v); })) { m.foot.bad++; r.last['note.zeb_bad'] = null; r.note('note.zeb_bad'); } else if (m.zw) { m.foot.ok++; r.note('note.zeb_ok'); } } if (best !== z || bg <= 0) m.zb = null; }
     }
     function ahead(q, s, v) { var c = Math.cos(s.h), n = Math.sin(s.h), al = (q.x - s.x) * c + (q.y - s.y) * n, la = -(q.x - s.x) * n + (q.y - s.y) * c; return al > v.L - v.ro - 1 && Math.abs(la) < v.W / 2 + 1.6; }

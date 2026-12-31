@@ -21,6 +21,8 @@
   var COATS = { white: [0.80, 0.81, 0.81, 30], silver: [0.45, 0.465, 0.48, 20], grey: [0.135, 0.145, 0.155, 14], black: [0.012, 0.013, 0.015, 11], blue: [0.014, 0.038, 0.115, 9], red: [0.135, 0.010, 0.012, 6], beige: [0.42, 0.355, 0.255, 6], green: [0.022, 0.060, 0.040, 4] };
   /* vest and helmets of the moto-taxis: colours only, no company */
   var VESTS = { red: [0.50, 0.022, 0.018, 45], gold: [0.72, 0.38, 0.02, 40], lime: [0.36, 0.62, 0.05, 15] };
+  /* paint of the motorcycles */
+  var TANKS = [[0.30, 0.012, 0.014], [0.010, 0.011, 0.013], [0.012, 0.045, 0.24], [0.012, 0.012, 0.014]];
   function draw(l, z) { var s = 0, k; for (k in l) s += +(l[k].w != null ? l[k].w : l[k][3]); z *= s; for (k in l) { z -= +(l[k].w != null ? l[k].w : l[k][3]); if (z < 0) return k; } return k; }
   /* the next vehicle for a road of class c (1 large .. 5 small) and width w. few: a weak device, which holds at most five full models */
   function pick(rnd, c, w, few) {
@@ -33,5 +35,5 @@
   function form(d, level) { return d < (MID[level] || 62) ? 1 : 2; }
   function files(few) { var l = []; Object.keys(TYPES).forEach(function (k) { var t = TYPES[k]; if (few && !t.few) return; l.push([t.model]); if (t.far) l.push([t.far]); }); return l; }
   function weak(level) { return level === 'low' || level === 'least'; }
-  return { TYPES: TYPES, COATS: COATS, VESTS: VESTS, pick: pick, form: form, files: files, weak: weak, few: false };
+  return { TYPES: TYPES, COATS: COATS, VESTS: VESTS, TANKS: TANKS, pick: pick, form: form, files: files, weak: weak, few: false };
 });

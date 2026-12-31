@@ -245,5 +245,5 @@
   /* a round post, tank or pipe of n sides between two points */
   function tube(o, a, b, r, m, col, n, r2) { var d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) || 1, up = Math.abs(d[1]) / l > 0.7, u = up ? [1, 0, 0] : [0, 1, 0], w = up ? [0, 0, 1] : [d[2] / l, 0, -d[0] / l], P, L = null; if (r2 == null) r2 = r; for (var i = 0; i <= n; i++) { var c = Math.cos(i / n * 2 * PI), s = Math.sin(i / n * 2 * PI), x = u[0] * c + w[0] * s, y = u[1] * c + w[1] * s, z = u[2] * c + w[2] * s; P = [x, y, z]; if (L) { [[a, L, r], [a, P, r], [b, P, r2], [a, L, r], [b, P, r2], [b, L, r2]].forEach(function (e) { o.p(e[0][0] + e[1][0] * e[2], e[0][1] + e[1][1] * e[2], e[0][2] + e[1][2] * e[2], e[1][0], e[1][1], e[1][2], m, 0, 0, col, 1); }); } L = P; } }
   var World3D = { ears: function (p) { return window.World3D.ears(p); } };
-  return { draw: draw, facts: facts, rows: rows, HOLES: HOLES, seen: null, fast: fast, bays: bays, dice: dice, kind: kind, boxed: boxed, KIT: KIT, CELLS: 56 };
+  return { draw: draw, facts: facts, rows: rows, HOLES: HOLES, seen: null, fast: fast, bays: bays, dice: dice, kind: kind, boxed: boxed, KIT: KIT, CELLS: 56, CELLS2: 32 };
 });
