@@ -30,9 +30,9 @@ function low(M, L_) {
     for (let i = 0; i < I.count; i += 3) { const t = [pt(i), pt(i + 1), pt(i + 2)]; if (t.some(c => c[1] - M.H(c[0], c[2]) < 4.2)) out.push(t); }
   })); return out;
 }
-test('stadium, arena and Parliament: nothing of the model lies or stands on a road', () => {
+test('stadium, arena, Parliament and the houses round three junctions: nothing of the model lies or stands on a road', () => {
   const W = require(A + '/world.js'), M = W.make ? W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), (b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length))(fs.readFileSync(A + '/assets/world/kigali.bin'))) : null;
-  ['stadium', 'arena', 'parliament'].forEach(id => {
+  ['stadium', 'arena', 'parliament', 'gishushu', 'remera', 'giporoso'].forEach(id => {
     const Q = L.LIST.find(q => q.id === id), pts = []; M.edges.forEach(e => { for (let s = 0; s <= e.L; s += 2.5) [-1, 0, 1].forEach(k => { const p = M.on(e, s, k * (e.w / 2 - 0.4)); if (Math.hypot(p.x - Q.x, p.y - Q.z) < Q.r + 60) pts.push([p.x, p.y]); }); });
     const G = {}; pts.forEach(p => { (G[Math.floor(p[0] / 8) + ',' + Math.floor(p[1] / 8)] = G[Math.floor(p[0] / 8) + ',' + Math.floor(p[1] / 8)] || []).push(p); }); const hit = [];
     low(M, Q).forEach(t => { const x = t.map(c => c[0]), z = t.map(c => c[2]); for (let i = Math.floor(Math.min(...x) / 8); i <= Math.floor(Math.max(...x) / 8); i++) for (let j = Math.floor(Math.min(...z) / 8); j <= Math.floor(Math.max(...z) / 8); j++) (G[i + ',' + j] || []).forEach(p => {

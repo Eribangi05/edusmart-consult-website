@@ -7,7 +7,7 @@ from world_landmarks import start, shift, plinth, plant, rail, block, sign, apro
 TEAL, RED, BLUE, NAVY, CLEAR, NIGHT = (.115, .34, .31), (.30, .075, .05), (.72, .86, 1.), (.42, .60, 1.), (1., 1., 1.), (.62, .66, .72)
 def frame(o, t):                                                                    # a point u metres along t and v metres to its left (seen from above, north up)
     d = math.hypot(*t); t = (t[0] / d, t[1] / d); return lambda u, v: (o[0] + t[0] * u + t[1] * v, o[1] + t[1] * u - t[0] * v)
-GRAIN = dict(plaster=6, cream=6, plain=8, metal=4, gravel=3, membrane=4, soffit=7, stone=3, brick=2.6, sand=2, paving=3, louvre=2.5, slab=2)
+GRAIN = dict(plaster=6, cream=6, plain=8, metal=4, gravel=3, membrane=4, soffit=7, stone=3, brick=1.7, sand=2, paving=3, louvre=2.5, slab=2)
 def begin(name, x, z, base, eyes):                                                  # eyes: points on the roads round it; a face that none of them sees is made simply
     m = start(name, x, z, base); m.seen = lambda a, b, n: any((e[0] - x - (a[0] + b[0]) / 2) * n[0] + (e[1] - z - (a[1] + b[1]) / 2) * n[1] > 12 for e in eyes); f = m.metres; m.metres = lambda t: f(t) * GRAIN.get(t, 1); return m     # a coarser grain than on the large landmarks: fewer pieces
 def edges(P, skip=()): return [(P[i], P[(i + 1) % len(P)], nrm(P[i], P[(i + 1) % len(P)])) for i in range(len(P)) if i not in skip]
@@ -120,15 +120,14 @@ def folded(m, P, y, hub, H, th=.5):                                             
         m.tri((a[0], y(a), a[1]), (b[0], y(b), b[1]), (hub[0], H, hub[1]), 'metal', TEAL, out=(0, 1, 0), fit=(1, 1), lod='nf'); m.tri((a[0], y(a) - th, a[1]), (b[0], y(b) - th, b[1]), (hub[0], H - th, hub[1]), 'wood', (.60, .38, .19), out=(0, -1, 0), fit=(1, 1), lod='nf', glow=1)
         m.quad((a[0], y(a) - th, a[1]), (b[0], y(b) - th, b[1]), (b[0], y(b), b[1]), (a[0], y(a), a[1]), 'plain', tuple(v * .7 for v in TEAL), out=(n[0], 0, n[1]), fit=(1, 1), lod='nf')
 def remera():
-    m = begin('remera', 1259, 335, 150.0, [(1230, 372), (1226, 290), (1330, 330), (1180, 395), (1262, 420)]); m.rough = .10; m.home = .45; BR = ('brick', (.50, .235, .135)); SAND = ('sand', (.56, .50, .39)); BEIGE = ('plaster', (.63, .54, .40))
+    m = begin('remera', 1259, 335, 150.0, [(1230, 372), (1226, 290), (1330, 330), (1180, 395), (1262, 420)]); m.rough = .10; m.home = .45; BR = ('brick', (.50, .235, .135)); SAND = ('sand', (.64, .575, .46)); BEIGE = ('plaster', (.63, .54, .40))
     # the corner house: broad pale piers, between them green-blue glass with dark brown bands
     P, G = own(m, 1173, 340); plinth(m, P, G); apron(m, P, 1.4); fh, nf = 3.7, 5; T = G + nf * fh; BRN = ('louvre', (.115, .085, .065))
     for a, b, n in edges(P):
         L = math.dist(a, b)
         if L < 6: grid(m, a, b, G, 1, T - G, 20, bt=SAND, band=0, pier=0, pick=lambda i, f: None); continue
         s = max(1, round(L / 11)); street = (a[0] + b[0]) / 2 > -80 or (a[1] + b[1]) / 2 > 6
-        for j in range(s):
-            p, q = cell(m, a, b, s, j); grid(m, p, q, G, nf, fh, 5.0, ('office2', 'ribbon') if street else ('office',), (.62, .92, .86), 1.3, BRN if street else BEIGE, 0, dep=.12)
+        grid(m, a, b, G, nf, fh, L / s / 2, ('office2', 'ribbon') if street else ('office',), (.74, 1., .94), 1.3, BRN if street else BEIGE, 0, dep=.12)
         for j in range(s + 1):
             c = (a[0] + (b[0] - a[0]) * j / s, a[1] + (b[1] - a[1]) * j / s); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); c = (c[0] + t[0] * (.9 if not j else -.9 if j == s else 0), c[1] + t[1] * (.9 if not j else -.9 if j == s else 0)); e = shift(c, n, -.1); m.post(*e, G - .5, T + (.9 if j in (0, s) else .4), 1.8, *SAND, t=t)
     roof(m, P, T, .3, *SAND, over=.7); ext(m, inset(P, -.72), T - .3, T + .06, 'plain', DARK)
@@ -149,7 +148,7 @@ def remera():
             [m.wall(u(s), shift(u(s), n, -.25), y0, y1, 'plain', OR[1], (t[0] * g, t[1] * g), fit=(1, 1), lod='n') for s, g in ((.30, 1), (.70, -1))]
     ext(m, inset(P, -.55), T, T + .4, 'plain', (.62, .52, .40), under=True); m.flat(inset(P, -.55), T + .4, 'metal', TEAL, lod='nf')
     # the court. The long bar along the avenue: pale bands, deep balconies, dark partitions
-    P, G = own(m, 1299, 313); plinth(m, P, G, 'brick', BR[1]); apron(m, P, 2.0, 'paving', (.50, .33, .27)); fh = 3.5; nf = 4; T = G + nf * fh
+    P, G = own(m, 1299, 313); plinth(m, P, G, 'brick', BR[1]); apron(m, P, 2.0, 'paving', (.235, .125, .092)); fh = 3.5; nf = 4; T = G + nf * fh
     for a, b, n in edges(P):
         L = math.dist(a, b)
         if L < 8: ext(m, [a, b], G, T, *BR, skip=(1,)); continue
@@ -159,8 +158,8 @@ def remera():
         for f in range(1, nf): m.wall(shift(a, n, .02), shift(b, n, .02), G + f * fh - .38, G + f * fh + .57, *BEIGE, n, lod='n'); m.beam((*shift(a, n, -.05)[:1], G + f * fh + .95, shift(a, n, -.05)[1]), (shift(b, n, -.05)[0], G + f * fh + .95, shift(b, n, -.05)[1]), .06, .06, 'plain', DARK, '01d', lod='n')
     roof(m, P, T, .9, *BEIGE); lg = sorted(edges(P), key=lambda q: -math.dist(q[0], q[1]))[:2]; south = max(lg, key=lambda q: q[2][1]); north = min(lg, key=lambda q: q[2][1]); print('bar', [np.round(v, 1).tolist() for v in P])
     W, E = (north[0], north[1]) if north[0][0] < north[1][0] else (north[1], north[0]); W2, E2 = (south[0], south[1]) if south[0][0] < south[1][0] else (south[1], south[0]); t = np.subtract(E2, W2) / math.dist(E2, W2); at = lambda o, u, v: (o[0] + t[0] * u - t[1] * v, o[1] + t[1] * u + t[0] * v)     # u along the bar to the east, v towards the avenue
-    for o, u, v in ((W2, 1.2, .4), (E2, -1.6, .4), (W, 13, -1.0)):                    # round stair towers of brick with pale rings
-        x, z = at(o, u, v); g = m.D(x, z) - .4; drum(m, x, z, 2.7, g, T + 3.0, *BR, 10, cap=('membrane', CONC), fit=(1, 2)); [drum(m, x, z, 2.76, G + f * fh - .2, G + f * fh + .15, 'plain', BEIGE[1], 10, fit=(1, 1), lod='n') for f in (1, nf)]
+    for o, u, v in ((W2, 1.2, .4), (E2, -1.6, .4)):                    # round stair towers of brick with pale rings
+        x, z = at(o, u, v); g = m.D(x, z) - .4; drum(m, x, z, 2.7, g, T + 3.0, *BR, 10, cap=('membrane', CONC), fit=(1, 5)); [drum(m, x, z, 2.76, G + f * fh - .2, G + f * fh + .15, 'plain', BEIGE[1], 10, fit=(1, 1), lod='n') for f in (1, nf)]
     # its head to the junction: brick below, open floors above, a wide teal roof with wood below
     hd = [at(W2, -.2, -.5), at(W, -.2, 1), at(W, 11, 1), at(W2, 11, -.5)]; hd = turnwise(hd); top = T + 3.6; O = inset(hd, -1.0)
     for y in (T, T + .0): pass
@@ -170,45 +169,48 @@ def remera():
     far = at(W2, 0, 0); O = inset(hd, -2.6); Yr = lambda p: top + .9 - .11 * ((p[0] - W[0]) * t[0] + (p[1] - W[1]) * t[1]); c = tuple(np.mean(O, 0)); folded(m, O, Yr, c, Yr(c), .45)
     # the garden rooms before the bar, the hall on posts under its folded roof, the round bar with the wide roof
     P, G2 = own(m, 1291, 297); plinth(m, P, G2, *BR); [grid(m, a, b, G2, 1, 3.6, 4.6, ('hall', 'store'), CLEAR, .8, BR, .7) for a, b, n in edges(P)]; roof(m, P, G2 + 3.6, .5, *BR, floor=('leaf', (.085, .13, .04)))
-    P, G3 = own(m, 1343, 262); Q = [np.array(m.L([q])[0]) for q in ((1322.4, 264.8), (1346, 255.4), (1364.0, 299.4), (1336.5, 310.1))]; m.flat(P, G3, 'paving', (.46, .27, .21), lod='nf'); plinth(m, P, G3, *BR); a, b, c, d = Q; e0, e1 = (a + b) / 2, (c + d) / 2; R1 = G3 + 11.2; lo = G3 + 6.2; ax = (e1 - e0) / np.linalg.norm(e1 - e0); sd = np.array((-ax[1], ax[0])); e0, e1 = e0 - ax * 2, e1 - ax * 6
+    P, G3 = own(m, 1343, 262); Q = [np.array(m.L([q])[0]) for q in ((1322.4, 264.8), (1346, 255.4), (1364.0, 299.4), (1336.5, 310.1))]; m.flat(P, G3, 'paving', (.235, .125, .092), lod='nf'); plinth(m, P, G3, *BR); a, b, c, d = Q; e0, e1 = (a + b) / 2, (c + d) / 2; R1 = G3 + 11.2; lo = G3 + 5.6; ax = (e1 - e0) / np.linalg.norm(e1 - e0); sd = np.array((-ax[1], ax[0])); e0, e1 = e0 - ax * 2, e1 - ax * 6
     for i in range(4):                                                              # four folds, their edges go up and down
-        p, q = e0 + (e1 - e0) * i / 4, e0 + (e1 - e0) * (i + 1) / 4; u, v = (lo, lo + 1.7)[i % 2], (lo + 1.7, lo)[i % 2]
+        p, q = e0 + (e1 - e0) * i / 4, e0 + (e1 - e0) * (i + 1) / 4; u, v = (lo, lo + 1.9)[i % 2], (lo + 1.9, lo)[i % 2]
         for s in (-1, 1):
-            w = [(*p, R1), (*q, R1), (*(q + sd * s * 15), v), (*(p + sd * s * 15), u)]; m.quad(*[(k[0], k[2], k[1]) for k in w], 'metal', TEAL, out=(0, 1, 0), fit=(2, 2), lod='nf'); m.quad(*[(k[0], k[2] - .35, k[1]) for k in w], 'soffit', (.20, .20, .19), out=(0, -1, 0), fit=(1, 1), lod='nf'); m.quad((w[3][0], u - .35, w[3][1]), (w[2][0], v - .35, w[2][1]), (w[2][0], v, w[2][1]), (w[3][0], u, w[3][1]), 'plain', tuple(k * .7 for k in TEAL), out=(sd[0] * s, 0, sd[1] * s), fit=(1, 1), lod='nf')
+            ra, rb = (R1, R1 - 2.6)[::1 if i % 2 else -1]; w = [(*p, ra), (*q, rb), (*(q + sd * s * 15), v), (*(p + sd * s * 15), u)]; m.quad(*[(k[0], k[2], k[1]) for k in w], 'metal', TEAL, out=(0, 1, 0), fit=(2, 2), lod='nf'); m.quad(*[(k[0], k[2] - .35, k[1]) for k in w], 'soffit', (.20, .20, .19), out=(0, -1, 0), fit=(1, 1), lod='nf'); m.quad((w[3][0], u - .35, w[3][1]), (w[2][0], v - .35, w[2][1]), (w[2][0], v, w[2][1]), (w[3][0], u, w[3][1]), 'plain', tuple(k * .7 for k in TEAL), out=(sd[0] * s, 0, sd[1] * s), fit=(1, 1), lod='nf')
             k = p + sd * s * 10.5; f = p + sd * s * 11.5; m.beam((k[0], m.D(*k) - .2, k[1]), (f[0], lo + 1.4, f[1]), .3, .3, 'plain', DARK, '01', lod='nf')
-    for s in (-1, 1): m.tri((*(e0 + sd * s * 0)[:1], R1, e0[1]), (e0 + sd * s * 15)[0:1].tolist() + [lo, (e0 + sd * s * 15)[1]], (e0[0], R1 - .8, e0[1]), 'plain', TEAL, out=(-ax[0], 0, -ax[1]), fit=(1, 1), lod='nf')
     for i in range(7): p, q = e1 + ax * (-1.2 + i * .9) - sd * 9, e1 + ax * (-1.2 + i * .9) + sd * 9; y = G3 + .5 * (i + 1); r = ax * .9; m.quad((p[0], y, p[1]), (q[0], y, q[1]), (q[0] + r[0], y, q[1] + r[1]), (p[0] + r[0], y, p[1] + r[1]), 'brick', BR[1], out=(0, 1, 0), fit=(6, 1), lod='nf'); m.wall(p, q, y - .5, y, 'brick', BR[1], -ax, fit=(6, 1), lod='n')     # red steps to sit on
-    P, G4 = own(m, 1313, 271); c = tuple(np.mean(P, 0)); RO = [(c[0] + 12.4 * math.cos(-(i + .5) * math.pi / 4 - .27), c[1] + 12.4 * math.sin(-(i + .5) * math.pi / 4 - .27)) for i in range(8)]; m.flat(P, G4, 'paving', (.46, .27, .21), lod='nf'); plinth(m, P, G4, *BR); I = [(c[0] + 5.6 * math.cos(-(i + .5) * math.pi / 4 - .27), c[1] + 5.6 * math.sin(-(i + .5) * math.pi / 4 - .27)) for i in range(8)]
+    # red paving round the court, low brick walls and beds in the point of the land between the avenues
+    L = lambda *l: turnwise([m.L([q])[0] for q in l]); m.flat(L((1262, 322), (1268, 304), (1296, 284), (1300, 262), (1312, 256), (1334, 257), (1336, 276), (1312, 288), (1280, 306), (1284, 330), (1276, 340)), lambda a, b: m.D(a, b) + .07, 'paving', (.235, .125, .092), g=6.5, lod='nf')
+    m.flat(L((1240, 352), (1247, 333), (1262, 322), (1276, 340), (1262, 350), (1247, 361)), lambda a, b: m.D(a, b) + .07, 'paving', (.235, .125, .092), g=6.5, lod='nf')
+    for l in (((1246, 326), (1262, 309), (1286, 292)), ((1255, 360), (1277, 346), (1300, 338))): l = [m.L([q])[0] for q in l]; bed(m, l, 2.2, .5, 'leaf', (.085, .13, .04), 6, BR[1], .7)
+    P, G4 = own(m, 1313, 271); c = tuple(np.mean(P, 0)); RO = [(c[0] + 12.4 * math.cos(-(i + .5) * math.pi / 4 - .27), c[1] + 12.4 * math.sin(-(i + .5) * math.pi / 4 - .27)) for i in range(8)]; m.flat(P, G4, 'paving', (.235, .125, .092), lod='nf'); plinth(m, P, G4, *BR); I = [(c[0] + 5.6 * math.cos(-(i + .5) * math.pi / 4 - .27), c[1] + 5.6 * math.sin(-(i + .5) * math.pi / 4 - .27)) for i in range(8)]
     for a, b, n in edges(I): m.wall(a, b, G4, G4 + 3.4, 'hall', (1, .85, .7), n, kind='lit', fit=(1, 1), lod='nf', glow=1)
     folded(m, RO, lambda p: G4 + 6.0, c, G4 + 4.2, .55)
     for i in range(8): p = tuple((I[i][k] * 1.0 + RO[i][k] * 0) for k in (0, 1)); q = tuple(I[i][k] * .25 + RO[i][k] * .75 for k in (0, 1)); m.beam((p[0], G4, p[1]), (q[0], G4 + 5.0, q[1]), .26, .26, 'plain', DARK, '01', lod='nf'); m.beam((RO[i][0], G4 + 5.42, RO[i][1]), (c[0], G4 + 3.62, c[1]), .12, .08, 'plain', (1., .86, .60), 'u01', lod='nf', glow=3)
-    for i in range(0, 8, 2): parasol(m, *tuple(RO[i][k] * 1.12 - c[k] * .12 for k in (0, 1)), m.D(*RO[i]), (.62, .40, .22), 1.3)
+    for i in (1, 4): parasol(m, *tuple(RO[i][k] * 1.12 - c[k] * .12 for k in (0, 1)), m.D(*RO[i]), (.62, .40, .22), 1.3)
     return m
 
 # ------------------------------------------------------------------------------------------------ Giporoso: the long house on the avenue, the brick house with the arch, the church, the yellow house
 def giporoso():
     m = begin('giporoso', 2243, 767, 120.0, [(2235, 700), (2262, 740), (2290, 800), (2308, 860), (2170, 660)]); m.rough = .10; m.home = .4; BR = ('brick', (.56, .25, .125)); WH = ('plaster', (.74, .73, .70)); LIL = ('plaster', (.50, .49, .52))
     # the long house: two halves of open floors, a round stair of dark glass between them
-    P, G = own(m, 2193, 694); C = ('plaster', (.47, .375, .26)); plinth(m, P, G); apron(m, P, 1.4); h1, fh = 3.9, 3.3; T = G + h1 + 4 * fh
+    P, G = own(m, 2193, 694); C = ('plaster', (.58, .46, .32)); plinth(m, P, G); apron(m, P, 1.4); h1, fh = 3.9, 3.3; T = G + h1 + 4 * fh
     for a, b, n in edges(P):
         L = math.dist(a, b)
         if L < 20: ext(m, [a, b], G, T, *C, skip=(1,)); u = cell(m, shift(a, n, .06), shift(b, n, .06), 5, 2); [m.wall(*u, G + h1 + f * fh + .9, G + h1 + f * fh + 2.5, 'room', CLEAR, n, kind='lit', fit=(1, 1), lod='nf') for f in range(4)]; continue
         for j in (0, 1):
             p, q = cell(m, a, b, 2, j); shops(m, p, q, G, h1, 4.1, j * 3 + 1, (.24, .17, .12)); grid(m, p, q, G + h1, 4, fh, 4.1, ('room', 'room2', 'shop'), CLEAR, .9, C, .45, dep=1.3, out=.05)
-        c = shift(cell(m, a, b, 2, 0)[1], n, -.6); w = math.atan2(n[1], n[0]); [drum(m, *c, 2.9, G + (0 if not f else h1 + (f - 1) * fh), G + h1 + f * fh, 'ribbon', NIGHT, 6, w - 1.5, w + 1.5, kind='lit', fit=(1, 1)) for f in range(5)]; drum(m, *c, 3.1, T - .3, T + 1.4, *C, 6, w - 1.5, w + 1.5, cap=('membrane', C[1]), fit=(1, 1))
+        c = shift(cell(m, a, b, 2, 0)[1], n, -.6); w = math.atan2(n[1], n[0]); [drum(m, *c, 2.9, G + (-1.6 if not f else h1 + (f - 1) * fh), G + h1 + f * fh, 'ribbon', NIGHT, 6, w - 1.5, w + 1.5, kind='lit', fit=(1, 1)) for f in range(5)]; drum(m, *c, 3.1, T - .3, T + 1.4, *C, 6, w - 1.5, w + 1.5, cap=('membrane', C[1]), fit=(1, 1))
     roof(m, P, T, 1.0, *C); c = tuple(np.mean(P, 0)); block(m, c, 6, 5, T, 2.8, nrm(*P[:2]), *C)
     for s in (-9, 7): p = (c[0] + s * .92, c[1] + s * .40); m.post(*p, T, T + 7, .5, 'plain', STEEL, n=3, lod='nf'); [m.box((p[0] + x - .2, T + 5, p[1] + z - .1), (p[0] + x + .2, T + 6.6, p[1] + z + .1), 'plain', WHITE, lod='n', fit=(1, 1)) for x, z in ((.6, 0), (-.5, .3))]
     # the brick house: a round arch window with a white rim at the street, grey sides, a hall behind
-    P, G = own(m, 2259, 767); plinth(m, P, G); apron(m, P, 1.2); T = G + 9.2
+    P, G = own(m, 2259, 767); plinth(m, P, G); T = G + 9.2
     for a, b, n in edges(P):
-        L = math.dist(a, b); z = (a[1] + b[1]) / 2; front = z < -8 and L > 4
+        L = math.dist(a, b); z = (a[1] + b[1]) / 2; front = z < -8 and L > 9
         if front:
             ext(m, [a, b], G, T + 1.2, *BR, skip=(1,)); mid = cell(m, a, b, 2, 0)[1]; r = min(5.0, L * .40); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); K = 12; f = lambda i, rr, d: ((mid[0] + t[0] * rr * math.cos(i / K * math.pi) + n[0] * d), G + 1.0 + (rr / r) * 0 + rr * 1.35 * math.sin(i / K * math.pi), mid[1] + t[1] * rr * math.cos(i / K * math.pi) + n[1] * d); hub = (mid[0] + n[0] * .12, G + 1.0, mid[1] + n[1] * .12)
             for i in range(K): p, q = f(i, r, .12), f(i + 1, r, .12); m.tri(p, q, hub, 'ribbon', NAVY, out=(n[0], 0, n[1]), kind='lit', lod='nf', glow=1 if L > 10 else 0, fit=(1, 1), uv=[(.5 + .5 * math.cos(i / K * math.pi), 1 - math.sin(i / K * math.pi)), (.5 + .5 * math.cos((i + 1) / K * math.pi), 1 - math.sin((i + 1) / K * math.pi)), (.5, 1), (.5, 1)]); p2, q2 = f(i, r + .7, .35), f(i + 1, r + .7, .35); p1, q1 = f(i, r - .05, .35), f(i + 1, r - .05, .35); m.quad(p1, q1, q2, p2, 'plain', WHITE, out=(n[0], 0, n[1]), fit=(1, 1), lod='nf'); m.quad(p2, q2, f(i + 1, r + .7, 0), f(i, r + .7, 0), 'plain', WHITE, out=(0, 1, 0), fit=(1, 1), lod='n'); m.quad(p1, q1, f(i + 1, r - .05, .1), f(i, r - .05, .1), 'plain', WHITE, out=(0, -1, 0), fit=(1, 1), lod='n')
             [m.beam((mid[0] + t[0] * s * r + n[0] * .2, G + 1, mid[1] + t[1] * s * r + n[1] * .2), (mid[0] + t[0] * s * r + n[0] * .2, G + 1 + r * 1.35 * math.sqrt(1 - s * s), mid[1] + t[1] * s * r + n[1] * .2), .12, .12, 'plain', WHITE, '01', lod='n') for s in (-.5, 0, .5)]
-        elif L < 5: ext(m, [a, b], G, T, *LIL, skip=(1,))
+        elif L < 5 or z < -8: ext(m, [a, b], G, T + (1.2 if z < -5 else 0), *(BR if z < -5 else LIL), skip=(1,))
         else: grid(m, a, b, G, 1, 4.6, 4.8, ('store', 'desk'), CLEAR, 1.0, LIL, .6); grid(m, a, b, G + 4.6, 1, 4.6, 4.8, ('ribbon', 'office'), CLEAR, 1.5, LIL, .5, out=.2)
-    m.flat(P, T, 'metal', RED, lod='nf'); ex = np.array(m.L([(2262.9, 754.2)])[0]); w = [m.L([q])[0] for q in ((2245.6, 755.4), (2261.6, 749.8), (2278.5, 786.2), (2262.5, 792.6))]; pitched(m, [w[1], w[2], w[3], w[0]], T + .6, 3.6, RED, .9)
+    m.flat(P, T, 'metal', RED, lod='nf'); ex = np.array(m.L([(2262.9, 754.2)])[0]); w = [m.L([q])[0] for q in ((2247.6, 761.0), (2263.6, 755.0), (2277.5, 785.2), (2261.5, 791.6))]; pitched(m, [w[1], w[2], w[3], w[0]], T + .5, 3.4, RED, .3)
     # the church: red roofs, brick and white, glass of blue and ochre, a tall white pointed front and a slim tower
     P, G = own(m, 2232, 824); plinth(m, P, G); apron(m, P, 1.4); T = G + 8.4; ln = lambda q: math.dist(q[0], q[1])
     for k, (a, b, n) in enumerate(edges(P)):
@@ -216,18 +218,18 @@ def giporoso():
         if L < 6: ext(m, [a, b], G, T, *(BR if k % 2 else WH), skip=(1,)); continue
         grid(m, a, b, G, 2, 4.2, 4.0, ('ribbon', 'ribbon', 'office2'), NAVY, 1.0, WH if k % 3 else BR, 1.3, BR if k % 3 else WH, out=.1); s = cell(m, shift(a, n, -.2), shift(b, n, -.2), max(1, round(L / 4)), 0); m.wall(*s, G + 5.0, G + 6.4, 'plain', (.60, .38, .08), n, lod='nf', fit=(1, 1))
     ext(m, inset(P, -.5), T, T + .35, 'plain', WHITE, under=True); m.flat(inset(P, -.5), T + .35, 'metal', RED, lod='nf')
-    B = lambda *l: [m.L([q])[0] for q in l]; nv = B((2221.0, 812.6), (2243.0, 802.8), (2252.6, 824.6), (2230.6, 834.6)); ext(m, nv, T, T + 2.2, *WH); pitched(m, [nv[1], nv[2], nv[3], nv[0]], T + 2.2, 5.2, RED, 1.0); wg = B((2207.5, 819.0), (2219.5, 813.6), (2229.2, 835.2), (2217.2, 840.6)); pitched(m, [wg[1], wg[2], wg[3], wg[0]], T + .4, 3.2, RED, .6)
+    B = lambda *l: [m.L([q])[0] for q in l]; nv = B((2225.4, 804.6), (2243.4, 797.6), (2254.2, 822.6), (2236.2, 830.2)); ext(m, nv, T, T + 2.2, *WH); pitched(m, [nv[1], nv[2], nv[3], nv[0]], T + 2.2, 5.2, RED, 1.0); wg = B((2207.5, 819.0), (2219.5, 813.6), (2229.2, 835.2), (2217.2, 840.6)); pitched(m, [wg[1], wg[2], wg[3], wg[0]], T + .4, 3.2, RED, .6)
     # the pointed front, to the yard and the junction (north), ribs of white over glass
-    a, b = nv[1], nv[0]; n = nrm(a, b); t = np.subtract(b, a) / math.dist(a, b); mid = np.add(a, b) / 2; q = lambda u, d: (mid[0] + t[0] * u + n[0] * d, mid[1] + t[1] * u + n[1] * d); hh = lambda u: G + 17.5 - abs(u) * .78
+    a, b = nv[0], nv[1]; n = nrm(a, b); t = np.subtract(b, a) / math.dist(a, b); mid = np.add(a, b) / 2; e_ = max([n[0] * (v[0] - mid[0]) + n[1] * (v[1] - mid[1]) for v in P if abs(t[0] * (v[0] - mid[0]) + t[1] * (v[1] - mid[1])) < 11] + [0]) - .5; print('front', e_); mid = (mid[0] + n[0] * e_, mid[1] + n[1] * e_); q = lambda u, d: (mid[0] + t[0] * u + n[0] * d, mid[1] + t[1] * u + n[1] * d); hh = lambda u: G + 18.5 - abs(u) * .85
     for i in range(8):
-        u, v = -8 + i * 2, -6 + i * 2; (x, z), (x1, z1) = q(u, 1.1), q(v, 1.1); m.quad((x, G + 3.6, z), (x1, G + 3.6, z1), (x1, hh(v), z1), (x, hh(u), z), 'ribbon', NAVY, out=(n[0], 0, n[1]), kind='lit', fit=(1, 3), lod='nf')
-        m.quad((x, hh(u), z), (x1, hh(v), z1), (*q(v, -1.5)[:1], hh(v), q(v, -1.5)[1]), (q(u, -1.5)[0], hh(u), q(u, -1.5)[1]), 'metal', RED, out=(0, 1, 0), fit=(1, 1), lod='nf')
-    for i in range(9): u = -8 + i * 2; p = q(u, 1.3); m.post(*p, G + 3.2, hh(u) + .7, .5, 'plain', WHITE, t=tuple(t), lod='nf')
+        u, v = -8 + i * 2, -6 + i * 2; (x, z), (x1, z1) = q(u, 1.1), q(v, 1.1); m.quad((x, G + .2, z), (x1, G + .2, z1), (x1, hh(v), z1), (x, hh(u), z), 'ribbon', NAVY, out=(n[0], 0, n[1]), kind='lit', fit=(1, 3), lod='nf')
+        m.quad((x, hh(u), z), (x1, hh(v), z1), (*q(v, -1.5 - e_)[:1], hh(v), q(v, -1.5 - e_)[1]), (q(u, -1.5 - e_)[0], hh(u), q(u, -1.5 - e_)[1]), 'metal', RED, out=(0, 1, 0), fit=(1, 1), lod='nf')
+    for i in range(9): u = -8 + i * 2; p = q(u, 1.3); m.post(*p, G - .8, hh(u) + .7, .5, 'plain', WHITE, t=tuple(t), lod='nf')
     for s in (-1, 1): p, r = q(s * 8.3, 1.4), q(0, 1.4); m.beam((p[0], hh(8.3) + .4, p[1]), (r[0], hh(0) + .4, r[1]), .9, .8, 'plain', WHITE, '01', lod='nf')
     w = turnwise([q(-5, 1), q(5, 1), q(5, 5.4), q(-5, 5.4)]); ext(m, w, G + 3.2, G + 3.9, *WH, top=('membrane', WHITE), under=True); [m.post(*q(s, 5.0), m.D(*q(s, 5.0)) - .3, G + 3.2, .6, *WH, t=tuple(t)) for s in (-4.4, 4.4)]; m.wall(q(-5, 1.0), q(5, 1.0), G, G + 3.2, 'hall', CLEAR, n, kind='lit', fit=(2, 1), lod='nf')
     p = q(-10.2, -.6); m.post(*p, G, G + 21, 1.5, *WH, t=tuple(t)); m.post(*p, G + 21, G + 24.0, .22, 'plain', WHITE, t=tuple(t)); m.beam((p[0] - t[0] * .8, G + 23, p[1] - t[1] * .8), (p[0] + t[0] * .8, G + 23, p[1] + t[1] * .8), .2, .2, 'plain', WHITE, lod='nf')
     # the yellow house: three floors, open galleries, a round south end with tall strips of dark glass
-    P, G = own(m, 2294, 839); plinth(m, P, G); apron(m, P, 1.0); YE = ('plaster', (.70, .47, .20)); BN = (.20, .075, .05); h1, fh = 3.9, 3.4; T = G + h1 + 2 * fh
+    P, G = own(m, 2294, 839); plinth(m, P, G); YE = ('plaster', (.70, .47, .20)); BN = (.20, .075, .05); h1, fh = 3.9, 3.4; T = G + h1 + 2 * fh
     for a, b, n in edges(P):
         L = math.dist(a, b); z = (a[1] + b[1]) / 2
         if z > 88 or L < 9:                                                         # the round end
