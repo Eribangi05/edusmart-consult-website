@@ -9,6 +9,10 @@ test('gates, poles, parked cars and stalls stand beside the road, never on it', 
   for (let t = 0; t < M.count; t++) { const P = Y.plan(M, t); P.l.forEach(q => { n++; kinds[q.k] = (kinds[q.k] || 0) + 1; const e = M.nearest(q.x, q.y); if (e && e.off < e.e.w / 2) bad.push(q.k + ' ' + q.x.toFixed() + ',' + q.y.toFixed()); }); P.s.forEach(s => s.forEach(p => { const e = M.nearest(p[0], p[1]); if (e && e.off < e.e.w / 2 - 0.05) bad.push('wall ' + p[0].toFixed() + ',' + p[1].toFixed()); })); }
   assert.ok(n > 1000, 'things ' + n + ' ' + JSON.stringify(kinds)); assert.deepEqual(bad, []);
 });
+test('no gate reaches over a road, on the whole map', () => {
+  const bad = []; let n = 0; for (let t = 0; t < M.count; t++) M.tile(t).l.forEach(q => { if (q.k !== 3 && q.k !== 7) return; const g = Y.gateOf(M, q); if (!g) return; n++; for (let z = 0; z <= 3.5; z += 0.25) if (Y.edge(M, g.b[0] + g.c * z, g.b[1] + g.s * z) < 0.3) { bad.push(g.x.toFixed() + ',' + g.y.toFixed()); break; } });
+  assert.ok(n > 3000, n + ' gates'); assert.deepEqual(bad, []);
+});
 test('the same place always gets the same things', () => { const a = JSON.stringify(Y.plan(M, 40).l.map(q => [q.k, q.x, q.y])); M.yards = null; assert.equal(JSON.stringify(Y.plan(M, 40).l.map(q => [q.k, q.x, q.y])), a); });
 test('boards have words, and no two the same', () => { assert.ok(Y.SHOPS.length >= 20); assert.equal(new Set(Y.SIGNS.map(s => s[0])).size, Y.SIGNS.length); Y.SIGNS.forEach(s => assert.ok(s[0].length <= 26 && /^#/.test(s[2]) && /^#/.test(s[3]), s[0])); });
 test('every kind of vehicle has its file, and all of them stay below 1.6 MB', () => {

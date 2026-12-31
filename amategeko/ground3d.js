@@ -446,10 +446,21 @@
     'vec3 env(vec3 r,float bias){vec3 s=texture2D(e,r.xz/(1.+abs(r.y))*.5+.5,bias).rgb;s*=s*1.7;s=mix(vec3(.17,.17,.165),s,smoothstep(-.10,.03,r.y));', '#ifdef WX', 's=mix(fogc*fogc*1.1,s*wa,.12+.2*(1.-wf.w));', '#endif', 'return s;}',
     'float fres(float c,float f0){float x=1.-c;x*=x*x*x*x;return f0+(1.-f0)*x;}',
     '#if defined(TAR)||defined(SOIL)', 'uniform sampler2D g;', '#endif',
+    '#ifdef RAIN', 'uniform vec4 rg0,rg1,rg2;vec3 rnd(vec2 p){vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));q+=dot(q,q.yxz+33.33);return fract((q.xxy+q.yzz)*q.zyx);}',
+    'float blade(vec2 p){float o=rg2.x+rg2.y,A=o;if(rg2.w>.5||rg0.y<=0.)return o;for(int i=0;i<2;i++){vec2 d=p-vec2(i==0?rg1.y:rg1.z,0.);float r=length(d),t=atan(d.y,d.x)/rg2.z;if(r<.07||r>rg1.w||t<-.02||t>1.)continue;float k=acos(1.-2.*clamp(t,0.,1.))/6.2832,x=rg0.y-k,y=rg0.y-1.+k;if(x<0.)continue;float a=fract(x);if(y>=0.)a=min(a,fract(y));A=min(A,a/rg0.z+rg2.y);}return A;}', '#endif',
     '#ifdef FLORA', 'varying vec3 fv;', '#endif',
     '#ifdef TOWN', 'uniform sampler2D fm;', '#endif',
     'void main(){',
     '#ifdef DEPTH', 'gl_FragColor=vec4(1.);',
+    /* water on the glass, in metres on the pane (uv): drops that land, grow and go, others that run and leave a trail, and small splashes. A drop is there only if it
+       is younger than the last sweep of the blade over that place. rg0: time, sweeps, sweeps a second, how far it has run; rg1: 1 the drops run down, -1 up, where the pivots are
+       (2), length of the blade; rg2: how old the water was, standing time, widest angle, 1 = a pane without wipers */
+    '#elif defined(RAIN)', 'float A=blade(uv),q=0.;vec3 o=vec3(0.);float al=0.;vec2 n=vec2(0.);',
+    'for(int i=0;i<3;i++){float f=float(i),z=i==0?.011:i==1?.021:.036,P=5.+f*3.;vec2 g=uv/z+f*17.3,id=floor(g);vec3 r=rnd(id+f*7.);float t=mod(rg0.x+r.x*P*7.,P);if(r.z<.66-f*.17&&t<A){vec2 v=g-id-.5-(r.xy-.5)*.5;v.y-=smoothstep(P-.5,P,t)*.3;v.x+=v.y*(r.z-.4)*.5;float R=(.13+.26*r.y)*min(1.,.45+t*1.6)*smoothstep(P,P-.35,t),d=length(v*vec2(1.12,.92));float m=smoothstep(R,R*.72,d);if(m>al){al=m;n=v/max(R,.01);}}}',
+    '{vec2 c=vec2(.046,.30),g=vec2(uv.x,uv.y+rg0.w*1.)/c;float k=floor(g.x);vec3 r0=rnd(vec2(k,3.));g.y+=r0.x*9.+rg0.w*r0.y*4.;float y=floor(g.y);vec3 r=rnd(vec2(k,y));float up=rg1.x,wv=sin(uv.y*(26.+r0.z*20.)+r0.x*6.)*.13;vec2 v=vec2(fract(g.x)-.5-(r.x-.5)*.4-wv,(fract(g.y)-.3)*up);if(r.z<.62&&A>.8+r.y*2.5){vec2 h=v*c;float d=length(h*vec2(1.15,.85)),R=.0062+.0028*r.y;float m=smoothstep(R,R*.75,d);if(m>al){al=m;n=h/R;}float w=.0021*(1.-v.y*1.3),tr=step(0.,v.y)*smoothstep(w,w*.4,abs(h.x))*smoothstep(.62,.05,v.y)*(.35+.65*step(.45,fract(uv.y*61.+r.x)));if(tr*.55>al){al=tr*.55;n=vec2(h.x/w,.2);}}}',
+    '{float s=floor(rg0.x*3.2);vec2 g=uv/.034+s*3.1,id=floor(g);vec3 r=rnd(id+s*.37);if(r.z>.93){float t=fract(rg0.x*3.2),d=length(g-id-.5-(r.xy-.5)*.5),e=.05+.30*t;q=smoothstep(.07,.0,abs(d-e))*(1.-t)*.5;}}',
+    'float up=clamp(.5-n.y*.55,0.,1.),e=dot(n,n);vec3 sk=fogc*1.12,gr=fogc*.30;o=mix(gr,sk,smoothstep(.15,.9,up));o*=1.-.45*smoothstep(.55,1.,e)*(1.-up);o+=vec3(.75)*smoothstep(.30,.0,length(n-vec2(-.34,.42)))*(.35+fogc.g);al*=.42+.36*smoothstep(.2,1.,e);',
+    'float sm=smoothstep(.30,.0,A)*.13*(.6+.4*sin(length(uv)*420.)),fm=.045*smoothstep(0.,6.,A);float a2=max(max(al,q),max(sm,fm));if(a2>al){o=mix(sk,o,al/max(a2,.001));}gl_FragColor=vec4(clamp(o,0.,1.),a2*C.a);',
     '#elif defined(TINT)', 'gl_FragColor=tint;',
     '#elif defined(BLOB)', 'gl_FragColor=vec4(tint.rgb,tint.a*C.a);',
     /* what is lit on traffic lights (signals3d.js): a = 1 covers, a = 0 only adds light. It comes through haze better than what is not lit */
@@ -538,12 +549,12 @@
     function prog(defs) {
       var p = PR[defs]; if (p) return p; p = PR[defs] = { u: {}, pass: -1 }; var d = defs.split(' ').map(function (k) { return '#define ' + k + '\n'; }).join('');
       p.p = gl.createProgram(); gl.attachShader(p.p, sh(gl.VERTEX_SHADER, d + VS)); gl.attachShader(p.p, sh(gl.FRAGMENT_SHADER, (X.der ? '#extension GL_OES_standard_derivatives : enable\n' : '#define fwidth(x) .3\n') + d + FS)); ['p', 'n', 't', 'c'].forEach(function (k, i) { gl.bindAttribLocation(p.p, i, k); }); gl.linkProgram(p.p); if (!gl.getProgramParameter(p.p, gl.LINK_STATUS)) throw new Error('link ' + defs + ' ' + gl.getProgramInfoLog(p.p));
-      ['M', 'VP', 'eye', 'sun', 'pl', 'SM', 'SR', 'sm', 'a', 'b', 'e', 'tint', 'fogc', 'inn', 'lp', 'wa', 'ws', 'wf', 'wp', 'wd', 'wl'].forEach(function (k) { p.u[k] = gl.getUniformLocation(p.p, k); });
+      ['M', 'VP', 'eye', 'sun', 'pl', 'SM', 'SR', 'sm', 'a', 'b', 'e', 'tint', 'fogc', 'inn', 'lp', 'wa', 'ws', 'wf', 'wp', 'wd', 'wl', 'rg0', 'rg1', 'rg2'].forEach(function (k) { p.u[k] = gl.getUniformLocation(p.p, k); });
       gl.useProgram(p.p); cur = p; gl.uniform1i(p.u.a, 0); gl.uniform1i(p.u.b, 1); gl.uniform1i(p.u.e, 2); gl.uniform1i(p.u.sm, 3); gl.uniform1i(gl.getUniformLocation(p.p, 'fm'), 4); gl.uniform3fv(p.u.sun, SUN); return more(p);
     }
     function more(p) { p.fl = gl.getUniformLocation(p.p, 'fl'); var g = gl.getUniformLocation(p.p, 'g'); if (g) gl.uniform1i(g, 4); return p; }
     /* choose a program; what is the same for the whole view is handed over once */
-    function use(defs) { var W_ = S.wx; if (W_ && !/^(DEPTH|TINT|FLAT TINT|BLOB|MARK|CROWNSHADE|PLAIN)$/.test(defs)) defs += ' WX'; var p = prog(defs); if (cur !== p) { gl.useProgram(p.p); cur = p; } if (p.pass !== pass) { p.pass = pass; var u = p.u; gl.uniformMatrix4fv(u.VP, false, VIEW.VP); if (u.eye) gl.uniform3fv(u.eye, VIEW.eye); if (u.fogc) { if (W_) gl.uniform3fv(u.fogc, W_.fogc); else gl.uniform3f(u.fogc, 0.775, 0.862, 0.935); } if (u.wa) gl.uniform3fv(u.wa, VIEW.inn ? W_.cab : W_.amb); if (u.ws) gl.uniform3fv(u.ws, VIEW.inn ? W_.cabsun : W_.sun); if (u.wf) gl.uniform4fv(u.wf, W_.haze); if (u.wp) { gl.uniform4fv(u.wp, W_.wp); gl.uniform4fv(u.wd, W_.wd); } if (u.wl) gl.uniform1f(u.wl, W_.street || 0); if (u.inn) gl.uniform1f(u.inn, VIEW.inn || 0); if (u.SM && SM) { gl.uniformMatrix4fv(u.SM, false, SM.M); gl.uniform1f(u.SR, SM.n); } if (u.lp) gl.uniform1fv(u.lp, VIEW.lp || OFF5); } return p.u; }
+    function use(defs) { var W_ = S.wx; if (W_ && !/^(DEPTH|TINT|FLAT TINT|BLOB|MARK|CROWNSHADE|PLAIN|RAIN)$/.test(defs)) defs += ' WX'; var p = prog(defs); if (cur !== p) { gl.useProgram(p.p); cur = p; } if (p.pass !== pass) { p.pass = pass; var u = p.u; gl.uniformMatrix4fv(u.VP, false, VIEW.VP); if (u.eye) gl.uniform3fv(u.eye, VIEW.eye); if (u.fogc) { if (W_) gl.uniform3fv(u.fogc, W_.fogc); else gl.uniform3f(u.fogc, 0.775, 0.862, 0.935); } if (u.wa) gl.uniform3fv(u.wa, VIEW.inn ? W_.cab : W_.amb); if (u.ws) gl.uniform3fv(u.ws, VIEW.inn ? W_.cabsun : W_.sun); if (u.wf) gl.uniform4fv(u.wf, W_.haze); if (u.wp) { gl.uniform4fv(u.wp, W_.wp); gl.uniform4fv(u.wd, W_.wd); } if (u.wl) gl.uniform1f(u.wl, W_.street || 0); if (u.inn) gl.uniform1f(u.inn, VIEW.inn || 0); if (u.SM && SM) { gl.uniformMatrix4fv(u.SM, false, SM.M); gl.uniform1f(u.SR, SM.n); } if (u.lp) gl.uniform1fv(u.lp, VIEW.lp || OFF5); } return p.u; }
     function init() { X.gen = (X.gen || 0) + 1;
       TOWN = null; PR = {}; TX = {}; GM = {}; RT = []; SM = null; B = {}; X.board = null; X.signs = null; cur = null; idxOn = -1; X.der = gl.getExtension('OES_standard_derivatives'); X.dt = gl.getExtension('WEBGL_depth_texture'); X.an = gl.getExtension('EXT_texture_filter_anisotropic'); X.u32 = gl.getExtension('OES_element_index_uint'); X.max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
       var ri = gl.getExtension('WEBGL_debug_renderer_info'), nm = ri ? String(gl.getParameter(ri.UNMASKED_RENDERER_WEBGL)) : ''; X.soft = /swiftshader|llvmpipe|software|basic render/i.test(nm);
@@ -915,11 +926,27 @@
       [-1, 1].forEach(function (k) { dr('wheel', mm(M0, mm(tr(0, K.wr, k * K.wz), rz(-spin)))); dr('wheel', mm(M0, mm(tr(veh.wb, K.wr, k * K.wz), mm(ry(-a), rz(-spin))))); if (veh.wb > 3.8) dr('wheel', mm(M0, mm(tr(0, K.wr, k * (K.wz - 0.32)), rz(-spin)))); });
     }
 
-    /* two wiper arms for the inside of the car, whose model has none: they lie at the foot of the windscreen and sweep it (Cabin.step) */
+    /* the windscreen of each interior: a point at its foot, the way up the glass, outwards; where the blades turn (z), their length. The models say where theirs turn */
+    var PANE = {};
+    function pane() {
+      var k = inside_(), p = PANE[k]; if (p) return p; var big = veh.wb > 3, l = S.G.inn.m.parts.wiper_l, r = S.G.inn.m.parts.wiper_r, e = l && l.ex && l.ex.axis;
+      p = big ? { o: [1.15, -0.44, 0], N: [1, 0, 0], z: [-0.52, 0.52], len: 0.78, w: [-0.60, 1.70], h: 1.15, side: [[-0.62, -0.45, 1.05, -0.42, 0.62], [1.72, -0.45, 1.05, -0.42, 0.62]] } : { o: [2.29, 0.985, 0], N: [0.484, 0.875, 0], z: [-0.60, -0.02], len: 0.64, w: [-0.76, 0.76], h: 1.05, side: [[-0.80, -0.3, 2.2, 0.88, 1.44], [0.80, -0.3, 2.2, 0.88, 1.44]] };
+      if (e) { p.N = unit([-e[0], -e[1], 0]); p.o = [l.piv[0], l.piv[1], 0]; p.z = [l.piv[2], r.piv[2]]; p.len = 0.47; p.own = true; }
+      p.U = [-p.N[1], p.N[0], 0]; return PANE[k] = p;
+    }
+    /* two wiper arms for an interior whose model has none: they lie at the foot of the windscreen and sweep it (Cabin.step) */
     function wipe_() {
       if (!B.wipe) { var m = new Mesh(); m.box(0, 0, -0.006, 0.30, 0.012, 0.006, BLACK, 0); m.box(0.10, -0.004, -0.004, 0.56, 0.008, 0.012, hex('#0c0d0f'), 0); up('wipe', m); }
-      var a = 1.45 * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), U = [-0.875, 0.484, 0], N = [0.484, 0.875, 0], d = [U[0] * n, U[1] * n, c], b = cross(d, N); use('MESH');
-      [[2.285, 0.985, -0.60], [2.300, 0.985, -0.02]].forEach(function (p) { dr('wipe', mm(IM, basis([p[0] + N[0] * 0.02, p[1] + N[1] * 0.02, p[2]], d, N, b))); });
+      var p = pane(), a = 1.45 * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), U = p.U, N = p.N, d = [U[0] * n, U[1] * n, c], b = cross(d, N), k = p.len / 0.56; use('MESH');
+      p.z.forEach(function (z) { dr('wipe', mm(IM, basis([p.o[0] + N[0] * 0.02, p.o[1] + N[1] * 0.02, z], mul(d, k), N, b))); });
+    }
+    /* rain on the panes, just outside the glass: the frame, the dashboard and the hands hide it as they hide the street */
+    function water(o) {
+      var A = S.wetness; if (!A || A.old == null) return; var p = pane(), k = 'rain-' + inside_(), v, q = 0, put = function (P, s, h, a) { v.put(q++, P[0], P[1], P[2], 0, 1, 0, 0, s, h, 1, 1, 1, a); };
+      var four = function (f, s1, s2, h1, h2) { [[s1, h1], [s2, h1], [s2, h2], [s1, h1], [s2, h2], [s1, h2]].forEach(function (e) { put(f(e[0], e[1]), e[0], e[1], 1); }); };
+      if (!B[k]) { v = vbuf(6); four(function (s, h) { return [p.o[0] + p.U[0] * h + p.N[0] * 0.008, p.o[1] + p.U[1] * h + p.N[1] * 0.008, s]; }, p.w[0], p.w[1], -0.03, p.h); up(k, v); p.side.forEach(function (e, i) { v = vbuf(6); q = 0; four(function (s, h) { return [s, h, e[0]]; }, e[1], e[2], e[3], e[4]); up(k + i, v); }); }
+      var u = use('RAIN'), cab = S.cab && S.cab.m || {}; gl.uniform4f(u.rg0, CALM ? 1 : A.t % 5040, A.P, A.sp || 0.75, A.run); gl.uniform4f(u.rg1, A.up ? -1 : 1, p.z[0], p.z[1], p.len + (p.own ? 0.02 : 0)); gl.uniform4f(u.rg2, Math.min(99, A.old), Math.min(99, A.rest), p.own ? 1.55 : 1.45, 0); dr(k, IM);
+      gl.uniform4f(u.rg2, 99, 0, 1, 1); [cab.winL, cab.winR].forEach(function (w, i) { if (!(w > 0.95)) dr(k + i, mm(IM, tr(0, -0.42 * (w || 0), 0))); });
     }
 
     /* ---- shadows ---- */
@@ -944,7 +971,7 @@
     function scene(s, o, V0, inside, side) {
       pass++; VIEW = V0; var t2, tl = TOWN ? insight() : null, rc = REACH[S.level] || REACH.low, nr = inside === 2 ? Math.min(160, rc[0]) : V0.steep ? 200 : rc[0], fr = inside === 2 ? 320 : rc[1], M = o.M, G = o.G, sw = SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', t, u, ms = 'MESH LIGHTS' + sw; gl.disable(gl.BLEND); gl.depthMask(true);
       bind(1, world('macro') || X.white); bind(2, world('env') || X.env0); if (SM) bind(3, SM.t);
-      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; INN.coat = S.coat || null; dm(G.inn, INN); if (!G.inn.m.parts.wiper_l && !K.moto && veh.wb <= 3) wipe_(); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
+      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; INN.coat = S.coat || null; dm(G.inn, INN); if (!G.inn.m.parts.wiper_l && !K.moto) wipe_(); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
       if (inside === 1 && !G.inn && G.ext && K.moto) dm(G.ext, NORIDER); else if (inside === 1 && !G.inn && !K.moto && !o.walker) { VIEW.lp = LP; use(ms); if (!G.ext) { dr('body', M); } dr('dash', M); dr('sw', mm(M, mm(tr(K.sw[0], K.sw[1], K.sw[2]), mm(rz(veh.wb > 3.8 ? -0.75 : -0.42), rx(wheelAngle(s)))))); }
       if (!o.ghost && (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext)) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = S.coat || null; dm(G.ext, inside === 2 && K.moto ? NORIDER : S.plain ? BARE : OUTS); plates(G.ext, 0, SM ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : ''); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
       if (o.npc) { VIEW.lp = NL; pass++; if (G.car) { pose3d(G.car.m, o.Mn, s, o.time * 14); OUTS.coat = OTHER; dm(G.car, OUTS); plates(G.car, 2, ''); if (G.car !== G.ext) { gl.enable(gl.BLEND); dm(G.car, GLS); gl.disable(gl.BLEND); } if (G.car === G.ext) pose3d(G.ext.m, M, s); } else { use(ms); dr('npc', o.Mn); dr('npce', o.Mn); wheels(null, o.Mn, o.time * 14); } }
@@ -973,8 +1000,8 @@
       if (tl && inside !== 2) marked(3, fr);
       if (tl && inside !== 2) flash_(V0.eye);
       if (tl) lit_(V0.eye, inside === 2);
-      if (o.halos) halos(o, V0.eye); if (o.rain && B.rain && inside !== 2) { u = use('TINT'); gl.uniform4f(u.tint, 0.86, 0.9, 0.96, 0.34); [0, 1].forEach(function (j) { var fy = (o.time * 9 + j * 8) % 16; dr('rain', tr(V0.eye[0] + o.rain * 0.4 * (fy / 8 - 1), V0.eye[1] + 8 - fy - 4, V0.eye[2])); }); } if (!o.ghost && (!inside || inside === 2 && side)) { if (G.ext) dm(G.ext, GLS); else { use(ms); dr('glass', M); } } if (o.npc && !G.car) { use(ms); dr('npcg', o.Mn); }
-      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, GLS); gl.depthRange(0, 1); VIEW = V0; pass++; }
+      if (o.halos) halos(o, V0.eye); if (o.rain && B.rain && inside !== 2) { u = use('TINT'); gl.uniform4f(u.tint, 0.80, 0.85, 0.92, inside ? 0.20 : 0.30); [0, 1].forEach(function (j) { var fy = (o.time * 9 + j * 8) % 16; var kx = Math.cos(s.h) * s.v / 9, kz = Math.sin(s.h) * s.v / 9, q = tr(V0.eye[0] + o.rain * 0.4 * (fy / 8 - 1) - kx * (fy - 4), V0.eye[1] + 4 - fy, V0.eye[2] - kz * (fy - 4)); q[4] = kx; q[6] = kz; dr('rain', q); }); } if (!o.ghost && (!inside || inside === 2 && side)) { if (G.ext) dm(G.ext, GLS); else { use(ms); dr('glass', M); } } if (o.npc && !G.car) { use(ms); dr('npcg', o.Mn); }
+      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, GLS); if (o.rain && !K.moto) water(o); gl.depthRange(0, 1); VIEW = V0; pass++; }
       /* what touched the line, or the wrong place, shown in red */
       if (o.hot && !inside) { u = use('TINT'); gl.uniform4f(u.tint, 1, 0.1, 0.1, 0.35 + 0.3 * Math.sin(o.time * 9)); if (G.ext) dm(G.ext, FLATD); else dr('body', M); } gl.disable(gl.BLEND); gl.depthRange(0, 1);
     }

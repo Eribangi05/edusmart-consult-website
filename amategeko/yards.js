@@ -105,7 +105,8 @@
     for (var s = Math.min(9, e.L * 0.2); s < e.L - 7; s += 31 + r() * 7) { var ok = null; for (var j = 0; j < 9 && !ok; j++) { var p = W.on(e, Math.min(e.L - 5, s + (j / 3 | 0) * 3.5), sd * (w + [0.35, 0.9, 1.6][j % 3])); if (!(W.bare && W.bare(p.x, p.y)) && spot(W, p.x, p.y, 0.18)) ok = p; } if (ok) e.poles.push({ x: ok.x, y: ok.y, a: ok.h, m: conc ? 'pole1' : 'pole2', h: conc ? 8.44 : 7.64, s: s }); else e.poles.push(null); } return e.poles;
   }
   /* the gate at the end of a wall: middle, direction, the side of the road */
-  function gateOf(W, q) { if (q.gate !== undefined) return q.gate; var l = q.p, b = l[l.length - 1], a = l[l.length - 2], d = hyp(b[0] - a[0], b[1] - a[1]); if (d <= 2) return q.gate = null; var c = (b[0] - a[0]) / d, s = (b[1] - a[1]) / d, x = b[0] + c * 1.75, y = b[1] + s * 1.75, r = W.nearest(x, y), px = r ? Math.sin(r.h) * r.d : 1, py = r ? -Math.cos(r.h) * r.d : 0, side = px * -s + py * c > 0 ? 1 : -1; return q.gate = { x: x, y: y, c: c, s: s, b: b, side: side, off: r ? r.off - r.e.w / 2 : 9, r: HS().dice(b[0], b[1])() }; }
+  function gateOf(W, q) { if (q.gate !== undefined) return q.gate; var l = q.p, b = l[l.length - 1], a = l[l.length - 2], d = hyp(b[0] - a[0], b[1] - a[1]); if (d <= 2) return q.gate = null; var c = (b[0] - a[0]) / d, s = (b[1] - a[1]) / d, x = b[0] + c * 1.75, y = b[1] + s * 1.75, r = W.nearest(x, y), px = r ? Math.sin(r.h) * r.d : 1, py = r ? -Math.cos(r.h) * r.d : 0, side = px * -s + py * c > 0 ? 1 : -1; for (var z = -0.4; z < GATE + 0.6; z += 0.25) if (edge(W, b[0] + c * z, b[1] + s * z) < 0.5) return q.gate = null;      /* no gate across a road */
+    return q.gate = { x: x, y: y, c: c, s: s, b: b, side: side, off: r ? r.off - r.e.w / 2 : 9, r: HS().dice(b[0], b[1])() }; }
 
   /* everything of one tile, worked out once */
   function plan(W, n) {

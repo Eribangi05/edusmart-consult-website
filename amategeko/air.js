@@ -24,11 +24,15 @@
     });
     return o;
   }
-  /* drops on the windscreen: a sheet over the picture. The wipers clear it; without them the view fills up. Returns how wet the glass is, 0 to 1 */
-  function glass(A, kind, C, s, dt) { var w = A.wet || 0; if (kind !== 'rain') return A.wet = 0; w = Math.min(1, w + dt / 7 * (1 + Math.abs(s.v) / 12)); if (C && C.wiper && C.sw > 0.5 && !(A.sw > 0.5)) w *= 0.12; A.sw = C ? C.sw : 0; return A.wet = w; }
-  function drops(cv, wet, t) {
-    var g = cv.getContext('2d'), W = cv.width, H = cv.height, i, r = function (n) { var x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); }; g.clearRect(0, 0, W, H); if (wet < 0.02) return; var N = Math.round(150 * wet);
-    for (i = 0; i < N; i++) { var a = t * 0.12 + r(i + 7), k = Math.floor(a), x = r(i * 3 + k * 17) * W, y = (r(i * 5 + k * 31) * 0.8 + (a - k) * 0.06) * H, R = (1.2 + r(i + 60) * 3.2) * W / 640; g.fillStyle = 'rgba(214,226,240,' + (0.10 + 0.16 * wet) + ')'; g.beginPath(); g.ellipse(x, y, R, R * 1.3, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.34)'; g.beginPath(); g.arc(x - R * 0.3, y - R * 0.45, R * 0.28, 0, 7); g.fill(); g.strokeStyle = 'rgba(30,42,58,.22)'; g.lineWidth = Math.max(0.6, R * 0.16); g.beginPath(); g.arc(x, y + R * 0.12, R * 0.95, 0.3, 2.8); g.stroke(); }
+  /* water on the glass of the vehicle; ground3d.js draws it there (RAIN). Kept here, in seconds of driving: P how many sweeps the wipers have made since
+     they were last switched on, rest how long they have stood since, old how wet it was before that, run how far the drops have run down the glass (at
+     speed the wind pushes them up). Returns how wet the driver's view is, 0 to 1 */
+  function glass(A, kind, C, s, dt) {
+    if (kind !== 'rain') { A.P = 0; A.wet = 0; return 0; } if (A.old == null) { A.old = 2; A.P = A.rest = A.run = A.w = A.t = 0; }
+    var w = C && C.m && C.m.w || 0, d = w - A.w, sp = C && C.wiper === 2 ? 1.25 : 0.75; if (d < -1e-6) d += 1; A.w = w; A.t += dt;
+    if (d > 0) { if (A.rest > 0) { A.old = A.P > 0 ? A.rest : A.old + A.rest; A.P = A.rest = 0; } A.P += d; A.old += dt; A.sp = sp; } else A.rest += dt;
+    A.up = Math.abs(s.v) > 10; A.run += dt * Math.max(-0.10, 0.045 - Math.abs(s.v) * 0.0045);
+    return A.wet = Math.min(1, (A.P > 0.5 ? (d > 0 ? 0.7 : 0.3 + A.rest) : A.old + A.rest) / 7);
   }
-  window.Air = { KIND: KIND, light: light, halos: halos, glass: glass, drops: drops, reset: function () { AT = null; } };
+  window.Air = { KIND: KIND, light: light, halos: halos, glass: glass, reset: function () { AT = null; } };
 })();

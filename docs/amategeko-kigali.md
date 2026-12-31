@@ -184,7 +184,7 @@ Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city c
 - The small car and the pickup have their own interiors too, with the same switches (the small car has no low range).
 
 ## Weather and light (`air.js`)
-Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops gather on the windscreen until the wipers run. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
+Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops lie and run on the windscreen and the side windows themselves (`RAIN` in ground3d.js), so the frame and the dashboard hide them; each sweep of the wipers clears what it passes over and new drops gather behind it. At speed the wind pushes them up. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
 
 ## Names of places
 Within reach of a landmark (`landmarks.js`) a card gives its name, one checked sentence and how true its picture is, once in a drive.
