@@ -71,15 +71,17 @@ def along(p, w, closed=True, corners=None):                                     
 def tone(x): x = x * .62; x = x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14); return np.clip(x, 0, 1) ** .4545
 
 SOFT = {'plaster', 'concrete', 'stone', 'paving', 'metal', 'gravel', 'plain', 'membrane', 'cream', 'soffit', 'terrace', 'louvre', 'plant', 'brick', 'sand', 'clad', 'slab'}
-def metres(tile): return TILES[tile][3] if tile in TILES else TILES3[tile][4]
 ROOMS3 = {'hall', 'guest', 'store', 'desk'}
 THRU = dict(etfe=np.array((.26, .30, .34)))                                         # what comes through a clear skin from the sky behind it, besides the light on it
 class Model:
-    def __init__(s, name): s.name, s.Q, s.NS, s.lod = name, [], {}, 'n'; s.GL = {}; s.home = .5; s.dice = np.random.default_rng(23)
+    def __init__(s, name, tiles=None, sheet='lm-atlas.webp', rows=8):                    # tiles, sheet: another picture sheet, 8 squares wide and rows high
+        s.T, s.sheet, s.rows = tiles or TILES, sheet, rows; s.name, s.Q, s.NS, s.lod = name, [], {}, 'n'; s.GL = {}; s.home = .5; s.dice = np.random.default_rng(23)
+    def three(s, tile): return s.T is TILES and tile in TILES3                           # a square of the third sheet, beside the first
+    def metres(s, tile): return TILES3[tile][4] if s.three(tile) and tile not in s.T else s.T[tile][3]
     def quad(s, a, b, c, d, tile, col=(.8, .8, .8), out=None, kind='baked', fit=None, rough=.1, metal=0, scale=1, lod=None, n=None, alpha=1, shade=True, uv=None, ns=None, glow=None):
         """a b c d: round the piece from the lower left. fit=(columns, rows): so many whole pictures; otherwise the picture keeps its size in metres.
         glow: how the piece shines by night, a number of GLOWS in ground3d.js (1 lamplight .. 7 light behind holes); panes of kind lit: some of them, by chance"""
-        a, b, c, d = (np.array(q, 'f8') for q in (a, b, c, d)); w, h = max(np.linalg.norm(b - a), np.linalg.norm(c - d)), max(np.linalg.norm(d - a), np.linalg.norm(c - b)); T = metres(tile) * scale; lod = lod or s.lod
+        a, b, c, d = (np.array(q, 'f8') for q in (a, b, c, d)); w, h = max(np.linalg.norm(b - a), np.linalg.norm(c - d)), max(np.linalg.norm(d - a), np.linalg.norm(c - b)); T = s.metres(tile) * scale; lod = lod or s.lod
         if w < 1e-4 or h < 1e-4: return
         if n is None: n = np.cross(b - a, d - a); n = np.cross(c - a, d - b) if np.linalg.norm(n) < 1e-9 else n; n = n / (np.linalg.norm(n) or 1)
         else: n = np.array(n, 'f8')
@@ -115,8 +117,8 @@ class Model:
     def wall(s, a, b, y0, y1, tile, col, out, **o): s.quad((a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], y1, b[1]), (a[0], y1, a[1]), tile, col, out=(out[0], 0, out[1]), **o)
     def flat(s, p, y, tile, col, up=1, g=None, **o):
         """a level face with any outline, cut into squares of the picture"""
-        if o.get('lod') == 'nf' and tile in SOFT and not callable(y): s.flat(p, y, tile, col, up, 3 * (g or metres(tile) * o.get('scale', 1)), **{**o, 'lod': 'f'}); o = {**o, 'lod': 'n'}
-        T = g or metres(tile) * o.get('scale', 1); x0, z0 = min(q[0] for q in p), min(q[1] for q in p); x1, z1 = max(q[0] for q in p), max(q[1] for q in p); Y = y if callable(y) else lambda a, b: y; uvs = g is None
+        if o.get('lod') == 'nf' and tile in SOFT and not callable(y): s.flat(p, y, tile, col, up, 3 * (g or s.metres(tile) * o.get('scale', 1)), **{**o, 'lod': 'f'}); o = {**o, 'lod': 'n'}
+        T = g or s.metres(tile) * o.get('scale', 1); x0, z0 = min(q[0] for q in p), min(q[1] for q in p); x1, z1 = max(q[0] for q in p), max(q[1] for q in p); Y = y if callable(y) else lambda a, b: y; uvs = g is None
         def cut(q, ax, v, sg):
             r = []
             for i in range(len(q)):
@@ -175,10 +177,10 @@ class Model:
                     v = T.ray_cast(Vector(p + (c - p) * .1 + n * (s.far + .02)), S, 200)[0] is None if nl > 0 else 0; w.append((z, SUNK * max(0, nl) * v))
             s.L.append(w)
     def write(s):
-        at = np.asarray(Image.open(OUT + '/lm-atlas.webp').convert('RGB')).astype('f8') / 255; mean = {}; N = at.shape[0]; C = N // 8
-        for k, (c, r, n, _) in TILES.items(): mean[k] = at[r * C:(r + n) * C, c * C:(c + n) * C].reshape(-1, 3).mean(0) ** .85
-        a3 = np.asarray(Image.open(OUT + '/lm-atlas3.webp').convert('RGB')).astype('f8') / 255 if any(q[2] in TILES3 for q in s.Q) else None; S3 = 256
-        for k, (c, r, w_, h_, _) in TILES3.items():
+        at = np.asarray(Image.open(OUT + '/' + s.sheet).convert('RGB')).astype('f8') / 255; mean = {}; C = at.shape[1] // 8
+        for k, (c, r, n, _) in s.T.items(): mean[k] = at[r * C:(r + n) * C, c * C:(c + n) * C].reshape(-1, 3).mean(0) ** .85
+        a3 = np.asarray(Image.open(OUT + '/lm-atlas3.webp').convert('RGB')).astype('f8') / 255 if any(s.three(q[2]) for q in s.Q) else None; S3 = 256
+        for k, (c, r, w_, h_, _) in (TILES3 if a3 is not None else {}).items():
             if a3 is not None: mean[k] = a3[r * S3:(r + h_) * S3, c * S3:(c + w_) * S3].reshape(-1, 3).mean(0) ** .85
         ext = max(abs(v) for q in s.Q for p in q[0] for v in p) * 1.001; sc = ext / 32000; bin_, acc, views, meshes, stat = b'', [], [], [], {}; kinds = ['baked', 'lit', 'sheen', 'glass', 'baked3', 'lit3']
         def view(b):
@@ -191,15 +193,15 @@ class Model:
                 for qi, (q, w) in enumerate(zip(s.Q, s.L)):
                     P, n, tile, uv, col, k, rough, metal, ld, alpha, _ = q
                     ld = ('n' if ld == 'nf' else '') if qi in thin else ld
-                    k = k + '3' if tile in TILES3 and k in ('baked', 'lit') else k
+                    k = k + '3' if s.three(tile) and k in ('baked', 'lit') else k
                     if k != kd or (lod != 'b' if ld == 'nf' else lod != ld): continue
-                    t3 = tile in TILES3; c0, r0, n0, m0 = TILES3[tile][:4] if t3 else (*TILES[tile][:3], TILES[tile][2]); pad = 2.5 / C; pd = 2 / S3; e = []; bk = kd[:5] == 'baked'; through = THRU.get(tile, 0)
+                    t3 = s.three(tile); c0, r0, n0, m0 = TILES3[tile][:4] if t3 else (*s.T[tile][:3], s.T[tile][2]); pad = 2.5 / C; pd = 2 / S3; e = []; bk = kd[:5] == 'baked'; through = THRU.get(tile, 0)
                     for pi, (p, t, (sky, sun)) in enumerate(zip(P, uv, w)):
                         n = s.NS[qi][pi] if qi in s.NS else q[1]
                         a = np.array(col[:3], 'f8')
                         if bk: o = np.clip(tone(a * (sky + sun + through)) / mean[tile], 0, 1) ** 2
                         else: am = (GND + (SKY - GND) * (n[1] * .5 + .5)) + SUNK * max(0, float(np.dot(n, SUN))); o = np.clip(a * (np.minimum(sky + sun, am) / am).mean(), 0, 1)
-                        U = [(c0 + pd + min(1, max(0, t[0])) * (n0 - 2 * pd)) / 8, (r0 + pd + min(1, max(0, t[1])) * (m0 - 2 * pd)) / 4] if t3 else [(c0 + pad + min(1, max(0, t[0])) * (n0 - 2 * pad)) / 8, (r0 + pad + min(1, max(0, t[1])) * (n0 - 2 * pad)) / 8]; key = (*(round(v / sc) for v in p), *(round(v * 65535) for v in U), *(int(v * 255 + .5) for v in o), *((round(v * 127) for v in n) if not bk else ()), round(rough, 2), round(metal, 2), s.GL.get(qi, 0)); e.append(vs.setdefault(key, len(vs)))
+                        U = [(c0 + pd + min(1, max(0, t[0])) * (n0 - 2 * pd)) / 8, (r0 + pd + min(1, max(0, t[1])) * (m0 - 2 * pd)) / 4] if t3 else [(c0 + pad + min(1, max(0, t[0])) * (n0 - 2 * pad)) / 8, (r0 + pad + min(1, max(0, t[1])) * (n0 - 2 * pad)) / s.rows]; key = (*(round(v / sc) for v in p), *(round(v * 65535) for v in U), *(int(v * 255 + .5) for v in o), *((round(v * 127) for v in n) if not bk else ()), round(rough, 2), round(metal, 2), s.GL.get(qi, 0)); e.append(vs.setdefault(key, len(vs)))
                     ix += [e[0], e[1], e[2]] + ([e[0], e[2], e[3]] if e[3] != e[2] and e[3] != e[0] else [])
                 if not ix: continue
                 K = list(vs); n = len(K); A = {}; ps = np.array([k[:3] for k in K], '<i2'); assert n < 65535
@@ -209,7 +211,7 @@ class Model:
                 if not bk: A['NORMAL'] = add(pad4(np.array([k[8:11] for k in K], 'i1')), 5120, 'VEC3', True); views[-1]['byteStride'] = 4
                 prim.append((kd, dict(attributes=A, indices=add(np.array(ix, '<u2').reshape(-1, 1), 5123, 'SCALAR')))); stat[lod + ' ' + kd] = len(ix) // 3
             meshes.append(prim)
-        M = [dict(name='lm_baked', doubleSided=True, extras=dict(kind='baked', map='lm-atlas.webp', glow=1)), dict(name='lm_lit', doubleSided=True, extras=dict(kind='lit', map='lm-atlas.webp', rough=s.rough, metal=s.metal, glow=1)), dict(name='lm_sheen', doubleSided=True, extras=dict(kind='lit', map='lm-atlas.webp', rough=s.sheen, metal=0)), dict(name='lm_glass', doubleSided=True, extras=dict(kind='glass', rough=.05), pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, s.alpha])),
+        M = [dict(name='lm_baked', doubleSided=True, extras=dict(kind='baked', map=s.sheet, glow=1)), dict(name='lm_lit', doubleSided=True, extras=dict(kind='lit', map=s.sheet, rough=s.rough, metal=s.metal, glow=1)), dict(name='lm_sheen', doubleSided=True, extras=dict(kind='lit', map=s.sheet, rough=s.sheen, metal=0)), dict(name='lm_glass', doubleSided=True, extras=dict(kind='glass', rough=.05), pbrMetallicRoughness=dict(baseColorFactor=[1, 1, 1, s.alpha])),
              dict(name='lm_baked3', doubleSided=True, extras=dict(kind='baked', map='lm-atlas3.webp', glow=1)), dict(name='lm_lit3', doubleSided=True, extras=dict(kind='lit', map='lm-atlas3.webp', rough=s.rough, metal=s.metal, glow=1))]
         for pr in meshes: [p.update(material=kinds.index(k)) for k, p in pr]
         J = dict(asset=dict(version='2.0', generator='world_landmarks.py'), extensionsUsed=['KHR_mesh_quantization'], extensionsRequired=['KHR_mesh_quantization'], scene=0, scenes=[dict(nodes=[0, 1, 2])], nodes=[dict(name='lm_' + k, mesh=i, scale=[sc] * 3) for i, k in enumerate(('both', 'near', 'far'))], meshes=[dict(name=n, primitives=[p for _, p in m]) for n, m in zip(('both', 'near', 'far'), meshes)], materials=M, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(bin_) + (-len(bin_) % 4))])

@@ -68,7 +68,7 @@ Eight places have a model of their own: `landmarks.js` (where, how high, what mu
 | KCC roundabout (`garden`) | Centre and size from the ring road | Six paths, circular path, hedges, beds, fountain after a photograph; the photograph is older than today's garden |
 | Kigali Business Centre, map name Kigali Alliance Business Centre (`kbc`) | Outline, ground | Wave roof, columns and galleries after a photograph. That the photograph shows this building is our reading, not confirmed |
 | Kigali Heights (`heights`) | Outline, ground; two blocks, the higher one on the boulevard (published, see third round) | Seven and six floors, the whole facade, shops and terrace: we had no photograph |
-| Parliament (`parliament`) | Outline, ground, 5 floors | The whole facade, roof and entrance: we had no photograph |
+| Parliament (`parliament`) | Outline, ground; white since 2019 and lit by night, a memorial on the roof (see third round) | Number of floors in each block, the whole facade, roof, entrance, fence, flags: no photograph could be opened |
 
 No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
 
@@ -77,17 +77,27 @@ Rebuilt after photographs sent by the owner (looked at, never used as a picture)
 
 | New | From the map or a published source | Approximation, made by us |
 |---|---|---|
-| Amahoro Stadium (`stadium`) | Place and outline (Overture Maps / OpenStreetMap, 187 x 250 m), running track beside it | Height, facade, roof, seats, terrace |
-| BK Arena (`arena`) | Place and outline (about 138 x 112 m) | Height, lattice pattern, glass; that the entrance looks towards the stadium is a guess |
+| Amahoro Stadium (`stadium`), BK Arena (`arena`) | see third round | |
 | Hill of the city centre (`city`) | Rough height of the ridge (Copernicus GLO-30), about 3 km west of the edge | Every building; the slim glass tower after a photograph, its exact place is not claimed |
 
-The stadium and the arena lie outside the area that can be driven (it ends at x 1500). They stand on the coarse far ground, without roads. `see` in `landmarks.js` says from how far they are drawn. The hill is drawn by `city_` in `ground3d.js` smaller and nearer in the same proportion, in one draw call.
+`see` in `landmarks.js` says from how far a landmark is fetched and drawn, `near` up to where its fine form is drawn. The hill is drawn by `city_` in `ground3d.js` smaller and nearer in the same proportion, in one draw call.
 
 Night: each corner of a landmark carries a small number in the fourth part of its colour (`glow` in `world_landmarks_lib.py`, `shine` in `ground3d.js`): lit rooms, the colours of the dome, light behind the holes of a facade. It is used only when `S.wx.dark` is set, so a day costs nothing. The driving world itself has no night yet; whoever adds one only has to set `S.wx`.
 
 `Landmarks.PLACES` and `Landmarks.near(x, y)` are the data for finding places: names, one sentence each in three languages, point and reach. Sources stand in the comment above the list. The Kinyarwanda sentences should be read by a native speaker.
 
-Making them again: as above, with `stadium`, `arena` and `city` as further names. `python world_landmarks_atlas.py draw` draws the flat squares anew and keeps the window bays as they are.
+Making them again: as above, with `city` as a further name; `stadium`, `arena` and `parliament` see below. `python world_landmarks_atlas.py draw` draws the flat squares anew and keeps the window bays as they are.
+
+## Landmarks, third round: stadium, arena, Parliament
+Made by `world_landmarks2.py` (called through `python world_landmarks.py stadium|arena|parliament`) with a picture sheet of their own, `lm-atlas2.webp` (`python world_landmarks_atlas2.py`, `draw` keeps the rendered rooms). The map reaches to x 2500 since it was made longer, so **the stadium and the arena stand inside the area that can be driven, and roads of the map run round both**. What is built is therefore measured against roads and houses of the map (`Site`): nothing lies or stands on a road, and a test in `landmarks.test.js` checks it.
+
+| Landmark | From the map | After the owner's photographs (looked at, never used as a picture) | Guess |
+|---|---|---|---|
+| Amahoro Stadium | Place, outline 187 x 250 m, ring road, smaller hall beside it, ground | Bronze woven shell, dark gap, folded pale roof with a rounded lip, pillars and dark hall below, name on the wall, paved ground, car parks, smaller hall in the same dress, training ground with track and floodlights, ball courts | Every height (shell about 31 m), size of the weave, where the entrances, steps and stand are, place of the name, size of the training ground |
+| BK Arena | Place, outline 138 x 112 m, ring road, ground | Crown of bronze slats with rings and zigzags, tall glass, terrace on round pillars, golden walls, pale slabs, beds, white letters (only the word ARENA: no sponsor) | Every height, that the entrance looks towards the stadium, the order of the rings |
+| Parliament | Place, stepped outline, drive, ground | none | White since 2019, at night lights all over it, visible from afar on its hill, a memorial with an anti-aircraft gun on the roof: KT Press, 30 June 2019 (https://www.ktpress.rw/2019/06/kwibohora25-does-the-new-look-of-parliament-building-symbolize-rwandas-stand-today/) and the description of an aerial view at Wikimedia Commons (https://commons.wikimedia.org/wiki/File:An_aerial_view_of_new_look_of_Rwanda_Parliament_Building_in_Kimihurura,_Kigali_on_May_16,_2019._Emmanuel_Kwizera.jpg). Only the words were read. Floors, blades, chamber roof, entrance, fence, flags, form and place of the memorial are ours. The marks of 1994 that were kept on the wall are not shown |
+
+`wall` in `landmarks.js`: lines that stop a vehicle (edges of terraces, fences). `gone`: small houses of the map that give way to the model; they are neither drawn nor solid.
 
 ## Landmarks, third round: round the KCC roundabout
 Convention Centre, hotel, garden, KBC and Kigali Heights were rebuilt after the owner's test ("recognizable at the first sight"). What is known and from where:
