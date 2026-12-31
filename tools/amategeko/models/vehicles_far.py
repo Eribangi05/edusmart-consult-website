@@ -59,7 +59,7 @@ def slim(kind):
     for D, g in enumerate(forms):
         r = {}
         for (n, m), (P, N, U, c, du) in g.items():
-            k = (.50, .48, .7)[D] if m in ('dark', 'gloss', 'chrome', 'steel', 'bed', 'alloy') else 1; z = thin(P, U, c, k, (.02, .05, .1)[D] if k < 1 else 0, 50) if k < 1 else None; r[(n, m)] = (P, N, U, c, du) if k == 1 else (*z, np.zeros(len(z[0]))) if z else None
+            k = (.28, .30, .55)[D] if m in ('dark', 'gloss', 'chrome', 'steel', 'bed', 'alloy') else (.86, .7, .8)[D]; z = thin(P, U, c, k, (.02, .05, .1)[D] if m != "paint" else 0, 50); r[(n, m)] = (*z, np.zeros(len(z[0]))) if z else None
         new.append({k: v for k, v in r.items() if v})
     T.write(os.path.join(OUT, 'traffic-%s.glb' % kind), new, piv)
 
@@ -137,7 +137,7 @@ def moto():
         pas.setdefault(('pas', m2), []).append((P, U, C))
     pas = {k: tuple(np.concatenate(z) for z in zip(*v)) for k, v in pas.items()}
     q = dict(wb=1.35, ro=.35); forms = []; mm = {'gaiter': 'black', 'engine': 'steel'}
-    for D, (a, b, c, small) in enumerate(((2900, 1600, 1250, .02), (900, 560, 420, .06), (260, 210, 160, .12))):
+    for D, (a, b, c, small) in enumerate(((1700, 1050, 760, .025), (600, 380, 280, .06), (260, 210, 160, .12))):
         out = {}
         for (n, cnt) in (('body', a), ('rider', b), ('pas', c)):
             s = {k: v for k, v in {**src, **pas}.items() if k[0] == n and not (D and k[1] in ('plate_r', 'left', 'right', 'white', 'disc4') and D == 2)}
