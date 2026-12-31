@@ -131,3 +131,15 @@ To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/ama
 - The other traffic keeps to the limit on a road with a camera.
 
 Again: `WORLD_TMP=<folder> python tools/amategeko/models/world_cameras.py` writes model and sheet, with `cards` also the stills (Cycles, about two minutes each). Then `stamp.py`. Tests: `tests/amategeko/cameras.test.js` and one in `world-app.test.js`.
+
+## Vehicles to choose, and what is inside them (`cabin.js`)
+Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city car and a double-cab pickup. The jeep, the small car and the pickup are our own designs (`tools/amategeko/models/vehicles_{jeep,hatch,pickup}.py`, `cockpit_jeep.py`): no make, no badge. Size, weight, engine and gears are typical values we chose for the kind of vehicle, not the data of one real model. All of them are driven by the same engine (`vehicle.js`).
+- The jeep can also be used on the Busanza ground, so in the hill start (démarrage). The booklet does not say which vehicle is used; the jeep there is the owner's wish. A pilot drives the whole examination in it without a mistake (`cabin.test.js`). The pickup is left out of the ground: it is longer than the parking bays allow for.
+- The jeep has its own interior with 14 switches that work: lights, wipers, fog lamps, fan, temperature, air conditioning, air to the windscreen, door locks, two windows, two sun visors, glove box, low range (4L). They answer in the picture and in a list for small screens. Electric ones need the engine; low range needs a standstill and neutral or the clutch. Fan, wipers and open windows are heard. Air conditioning, temperature and door locks only show on the middle screen: they change nothing else in the drive.
+- The small car and the pickup still use the interior of the saloon (wipers and fog lamps work there).
+
+## Weather and light (`air.js`)
+Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops gather on the windscreen until the wipers run. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
+
+## Names of places
+Within reach of a landmark (`landmarks.js`) a card gives its name, one checked sentence and how true its picture is, once in a drive.

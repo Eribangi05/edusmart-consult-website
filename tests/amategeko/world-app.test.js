@@ -19,7 +19,7 @@ test('the officer at the junction is drawn, stops the learner and lets him go', 
   assert.equal(r.stop[0], 'stop'); assert.match(r.stop[1], /officer/i); assert.equal(r.go[0], 'go'); assert.match(r.go[1], /officer/i); assert.ok(r.fig, 'the figure is posed and drawn'); assert.deepEqual(p.problems, []); await c.close();
 });
 test('the other traffic: chosen on the page, driven, drawn, and shown on the map', async () => {
-  const { c, p } = await open(); await A(p, 'page', 'world'); assert.equal(await p.locator('[data-args*=traf], .ac-cats >> nth=1 >> button').count() > 3, true); await A(p, 'traf', 3); assert.match(await p.innerText('.ac-cats:nth-of-type(n) .chip.active >> nth=1'), /Busy/); await drive(p, 'gish');
+  const { c, p } = await open(); await A(p, 'page', 'world'); assert.equal(await p.locator('[data-args*=traf], .ac-cats >> nth=1 >> button').count() > 3, true); await A(p, 'traf', 3); assert.match(await p.innerText('.ac-cats .chip.active >> nth=2'), /Busy/); await drive(p, 'gish');
   const r = await p.evaluate(async () => { const D = Academy.probe().d, w = (ms) => new Promise((q) => setTimeout(q, ms)), n = D.r.npcs.filter((q) => !q.cop), a = n.map((q) => [q.id, q.x, q.y]); await w(2500); const m = D.r.npcs.filter((q) => !q.cop && a.some((z) => z[0] === q.id && Math.hypot(z[1] - q.x, z[2] - q.y) > 1)); return { n: n.length, moved: m.length, kinds: [...new Set(n.map((q) => q.k))] }; });
   assert.ok(r.n > 18, JSON.stringify(r)); assert.ok(r.moved > 8, JSON.stringify(r)); assert.ok(r.kinds.includes('moto') && r.kinds.includes('car')); await A(p, 'page', 'home'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('amg-academy') || '{}').traf), 3); assert.deepEqual(p.problems, []); await c.close();
 });

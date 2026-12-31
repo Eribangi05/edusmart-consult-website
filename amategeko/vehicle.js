@@ -20,8 +20,13 @@
     truck: { L: 8.5, W: 2.4, wb: 4.9, ro: 2.2, max: 42, k: [0, 1660, 1240, 930, 692, 516, 386, 288, 215], kr: 1000, m: 9000, T: 720, I: 1.6, idle: 600, red: 2400, brk: 6, low: 7, move: 5 },
     coaster: { L: 7, W: 2.05, wb: 3.95, ro: 1.8, max: 41, k: [0, 520, 290, 180, 125, 95], kr: 500, m: 4500, T: 340, I: 0.5, idle: 700, red: 3600, brk: 6.4, low: 2, move: 1 },
     bus: { L: 9.6, W: 2.45, wb: 5.1, ro: 2.6, max: 43, k: [0, 560, 330, 205, 140, 105, 85], kr: 560, m: 10000, T: 800, I: 1.8, idle: 650, red: 2500, brk: 6, low: 2, move: 1 },
+    /* the other vehicles of category B: own weight, engine, gears and size (cabin.js). Our own figures for such a kind of vehicle, not those of a make. low4: a second, shorter set of gears */
+    jeep: { L: 4.95, W: 1.94, wb: 2.85, ro: 1.10, max: 37, k: [0, 455, 245, 152, 100, 84], kr: 430, m: 2250, T: 285, I: 0.34, idle: 750, red: 4400, brk: 6.6, low: 1, move: 1, low4: 2.4, cab: 'cockpit-jeep', body: 'jeep' },
+    hatch: { L: 3.95, W: 1.70, wb: 2.51, ro: 0.66, max: 41, k: [0, 540, 300, 200, 150, 122], kr: 520, m: 960, T: 92, I: 0.13, idle: 800, red: 6200, brk: 7.4, low: 1, move: 1, body: 'hatch' },
+    pickup: { L: 5.30, W: 1.86, wb: 3.0, ro: 1.35, max: 36, k: [0, 440, 240, 150, 105, 86], kr: 420, m: 2050, T: 270, I: 0.32, idle: 750, red: 4400, brk: 6.6, low: 1, move: 1, body: 'pickup' },
     moto: { L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, max: 40, moto: 1, k: [0, 900, 560, 420, 340, 290], kr: 0, m: 210, T: 13, I: 0.02, idle: 1300, red: 9000, brk: 7.6, low: 1, move: 1 }
   };
+  ['jeep', 'hatch', 'pickup'].forEach(function (k) { var a = {}, b = VEH[k]; Object.keys(b).forEach(function (q) { a[q] = b[q]; }); delete a.k; delete a.kr; delete a.I; a.auto = 1; a.low = a.move = 'D'; a.pull = k === 'hatch' ? 1 : 0.88; VEH[k + 'A'] = a; });
   Object.keys(VEH).forEach(function (k) { var v = VEH[k]; v.id = k; v.fo = v.L - v.wb - v.ro; v.rmin = v.wb / Math.tan(v.max * PI / 180); });
   var OF = { A: 'moto', B: 'car', BA: 'auto', C: 'truck', D: 'coaster', D1: 'bus' };
 
@@ -37,10 +42,10 @@
      s.brake is what they do together: 0 to 1 of the full braking of the vehicle. */
   function brakes(s, f, r) { s.front = clamp(f, 0, 1); s.rear = clamp(r, 0, 1); s.brake = Math.min(1, s.front * 0.6 + s.rear * 0.45); }
   function bite(c) { var e = clamp((0.72 - c) / 0.45, 0, 1); return e * e * (3 - 2 * e); }
-  function ratio(s) { var v = VEH[s.type]; return s.gear === 'R' ? -v.kr / RPM : (v.k[s.gear] || 0) / RPM; }
+  function ratio(s) { var v = VEH[s.type], q = s.rng && v.low4 || 1; return (s.gear === 'R' ? -v.kr : v.k[s.gear] || 0) * q / RPM; }
   function rpm(s) { return s.on ? Math.max(0, s.w * RPM) : 0; }
   function kmh(s) { return Math.abs(s.v) * 3.6; }
-  function creep(s) { var v = VEH[s.type]; if (v.auto) return 1.7; var k = s.gear === 'R' ? v.kr : v.k[s.gear || v.move]; return v.idle / k; }
+  function creep(s) { var v = VEH[s.type]; if (v.auto) return 1.7; var k = s.gear === 'R' ? v.kr : v.k[s.gear || v.move]; return v.idle / k / (s.rng && v.low4 || 1); }
 
   function engine(s, on) {
     var v = VEH[s.type];
@@ -68,9 +73,9 @@
     var v = VEH[s.type], dir = s.v >= 0 ? 1 : -1, F, tc = 0;
     var grade = gx * Math.cos(s.h) + gy * Math.sin(s.h);          /* + = uphill in the direction of the bonnet */
     if (v.auto) {
-      var sg = s.gear === 'D' ? 1 : s.gear === 'R' ? -1 : 0, sp = s.v * sg;
+      var sg = s.gear === 'D' ? 1 : s.gear === 'R' ? -1 : 0, sp = s.v * sg, lo = s.rng && v.low4 || 1;
       F = 0;
-      if (s.on && sg) F = sg * (s.gas * 4.4 * clamp(1.25 - sp / 28, 0.2, 1) + clamp((1.75 - sp) * 0.75, -0.5, 0.75) * (s.gas > 0.05 ? 1 : 1));
+      if (s.on && sg) F = sg * (s.gas * 4.4 * (v.pull || 1) * (lo > 1 ? 1.6 : 1) * clamp(1.25 - sp * lo / 28, lo > 1 ? 0 : 0.2, 1) + clamp((1.75 - sp) * 0.75, -0.5, 0.75) * (s.gas > 0.05 ? 1 : 1));
       var tw = s.on ? (v.idle + s.gas * 2400 + Math.max(0, sp) * 95) / RPM : 0;
       s.w += (tw - s.w) * Math.min(1, dt * 5);
     } else {
@@ -272,7 +277,7 @@
       function place(n) { if (n.out && o && o.exit) { n.x = 1.6; n.y = -9.5 - n.out; n.h = -PI / 2; } else if (n.out) { n.x = 9.5 + n.out; n.y = -1.6; n.h = 0; } else { n.x = 9.5 * Math.cos(n.a); n.y = 9.5 * Math.sin(n.a); n.h = n.a - PI / 2; } }
     },
     parallel: function (cat, v, z, o) {
-      var Lb = cl(cat, z.length), D = cl(cat, z.depth), R = v.rmin * 1.18, yp = D - 0.35 - v.W / 2 - Math.max(0.12, (D - v.W) * 0.18), y0 = -(v.W / 2 + 0.7), dy = yp - y0, ph = Math.acos(1 - dy / (2 * R)), xr = v.ro + Math.min(0.55, (Lb - v.L) * 0.2);
+      var Lb = cl(cat, z.length), D = cl(cat, z.depth), R = v.rmin * 1.18, yp = D - 0.35 - v.W / 2 - Math.max(0.12, (D - v.W) * 0.18), y0 = -(v.W / 2 + 0.7), dy = yp - y0, ph = Math.acos(1 - dy / (2 * R)), xr = v.ro + Math.min(0.55, (Lb - v.L) * (v.wb < 3 ? 0.1 : 0.2));
       /* the way out, followed backwards on the way in */
       var xs = xr + (Lb - v.L) * 0.16, out = [[xr, yp], [xs, yp]].concat(arc(xs, yp - R, R, PI / 2, PI / 2 - ph).slice(1)), e = out[out.length - 1], cx = e[0] + R * Math.sin(ph), cyy = e[1] + R * Math.cos(ph);
       out = out.concat(arc(cx, cyy, R, -PI / 2 - ph, -PI / 2).slice(1)); var q = out[out.length - 1];

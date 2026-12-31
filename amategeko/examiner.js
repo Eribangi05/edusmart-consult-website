@@ -19,6 +19,7 @@
     tick: function () { noise(0.03, W('fx') * 0.5, 2300, 3); }, tock: function () { noise(0.03, W('fx') * 0.4, 1500, 3); }, gear: function () { noise(0.07, W('fx') * 0.8, 420, 2); noise(0.05, W('fx') * 0.6, 900, 3, 0.06); }, grind: function () { noise(0.4, W('fx') * 0.9, 1100, 6); },
     hand: function () { for (var i = 0; i < 4; i++) noise(0.03, W('fx') * 0.6, 1700, 4, i * 0.05); }, start: function () { for (var i = 0; i < 5; i++) noise(0.11, W('fx') * 0.7, 260, 1.5, i * 0.1); }, stall: function () { beep(70, 0.35, W('fx') * 0.4, 'sawtooth'); noise(0.3, W('fx') * 0.5, 200, 1); },
     belt: function () { noise(0.04, W('fx') * 0.9, 2600, 5); }, horn: function () { beep(392, 0.45, W('fx') * 0.25, 'sawtooth'); beep(494, 0.45, W('fx') * 0.25, 'sawtooth'); }, bump: function (k) { noise(k === 'cone' ? 0.12 : 0.22, W('fx') * 0.9, k === 'cone' ? 700 : 130, 1.2); if (k !== 'cone') noise(0.08, W('fx') * 0.5, 480, 1, 0.02); }, bad: function () { beep(196, 0.3, W('fx') * 0.4, 'triangle'); }, good: function () { beep(660, 0.16, W('fx') * 0.35); beep(880, 0.3, W('fx') * 0.35, 'sine', 0.13); },
+    click: function () { noise(0.025, W('fx') * 0.8, 1900, 4); noise(0.02, W('fx') * 0.5, 3100, 5, 0.03); }, lock: function () { noise(0.05, W('fx') * 1.0, 700, 3); noise(0.04, W('fx') * 0.7, 1500, 4, 0.06); }, wipe: function () { noise(0.28, W('fx') * 0.13, 900, 0.8); }, glass: function () { noise(0.9, W('fx') * 0.16, 330, 3); },
     chime: function () { beep(784, 0.35, W('voice') * 0.3); beep(988, 0.5, W('voice') * 0.26, 'sine', 0.16); }, alarm: function () { for (var i = 0; i < 3; i++) beep(1050, 0.12, Math.max(W('voice'), W('fx')) * 0.45, 'square', i * 0.16); }
   };
   /* the engine: two tones and a filter that follow the revolutions */
@@ -34,9 +35,10 @@
     if (!rd && (!s || !W('road') && !W('amb'))) return; var a = ctx(); if (!a) return; var t = a.currentTime;
     if (!rd) {
       var n = a.sampleRate * 2, b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0), z = 0; for (var i = 0; i < n; i++) c[i] = Math.random() * 2 - 1; for (i = 0; i < 2000; i++) { z = i / 2000; c[i] = c[i] * z + c[n - 2000 + i] * (1 - z); }
-      rd = { n: a.createBufferSource() }; rd.n.buffer = b; rd.n.loop = true; rd.n.loopEnd = (n - 2000) / a.sampleRate; [['tyre', 'lowpass', 260, 0.6], ['brake', 'bandpass', 2700, 14], ['air', 'bandpass', 420, 0.4]].forEach(function (q) { var f = a.createBiquadFilter(), g = a.createGain(); f.type = q[1]; f.frequency.value = q[2]; f.Q.value = q[3]; g.gain.value = 0; rd.n.connect(f); f.connect(g); g.connect(a.destination); rd[q[0]] = { f: f, g: g }; }); rd.n.start();
+      rd = { n: a.createBufferSource() }; rd.n.buffer = b; rd.n.loop = true; rd.n.loopEnd = (n - 2000) / a.sampleRate; [['tyre', 'lowpass', 260, 0.6], ['brake', 'bandpass', 2700, 14], ['air', 'bandpass', 420, 0.4], ['fan', 'bandpass', 900, 0.5], ['wind', 'bandpass', 620, 0.35]].forEach(function (q) { var f = a.createBiquadFilter(), g = a.createGain(); f.type = q[1]; f.frequency.value = q[2]; f.Q.value = q[3]; g.gain.value = 0; rd.n.connect(f); f.connect(g); g.connect(a.destination); rd[q[0]] = { f: f, g: g }; }); rd.n.start();
     }
     var v = s ? Math.abs(s.v) : 0, br = s ? Math.max(s.brake || 0, s.front || 0) : 0, turn = s ? Math.abs(s.steer || 0) : 0, k = Math.min(1, v / 14), set = function (q, g) { rd[q].g.gain.setTargetAtTime(g, t, 0.09); };
+    var cb = s && cabin_ || {}, wo = cb.m ? Math.max(cb.m.winL || 0, cb.m.winR || 0) : 0; set('fan', W('road') * 0.05 * (cb.fan || 0)); set('wind', W('road') * wo * (0.05 + 0.3 * k));
     rd.tyre.f.frequency.setTargetAtTime(180 + v * (moto ? 60 : 45), t, 0.1); set('tyre', W('road') * k * (moto ? 0.10 : 0.16) * (1 + (wet ? 0.6 : 0)));
     set('brake', W('road') * (v > 0.4 ? Math.max(br > 0.55 ? (br - 0.5) * 0.35 * Math.min(1, v / 5) : 0, turn > 0.8 && v > 5 ? 0.12 : 0) : 0)); rd.brake.f.frequency.setTargetAtTime(br > 0.55 ? 1900 + v * 70 : 900, t, 0.1);
     set('air', s ? W('amb') * (0.018 + (moto ? k * 0.09 : k * 0.02) + (busy ? 0.02 : 0)) : 0);
@@ -57,6 +59,7 @@
     });
   }
   function has(lang) { return list().then(function (L) { return L[lang] && Object.keys(L[lang]).length ? 'recording' : pick(lang) ? 'device' : 'text'; }); }
-  window.Examiner = { opt: O, set: function (k, v) { O[k] = v; keep(); if (k === 'voice' && !v) hush(); if (k === 'eng' && !v || k === 'mute' && v) motor(0); if (k === 'mute' && v) hush(); if (k === 'road' || k === 'amb' || k === 'mute') roll(null); }, say: say, again: function () { if (said) say(said[0], said[1], said[2]); }, stop: hush, fx: function (n, k) { if (W('fx') || n === 'alarm') FX[n](k); }, motor: motor, roll: roll, pass: pass, has: has, wake: ctx,
+  var cabin_ = null;      // the switches of the open drive (cabin.js): the fan and the open windows are heard
+  window.Examiner = { cabin: function (c) { cabin_ = c; }, opt: O, set: function (k, v) { O[k] = v; keep(); if (k === 'voice' && !v) hush(); if (k === 'eng' && !v || k === 'mute' && v) motor(0); if (k === 'mute' && v) hush(); if (k === 'road' || k === 'amb' || k === 'mute') roll(null); }, say: say, again: function () { if (said) say(said[0], said[1], said[2]); }, stop: hush, fx: function (n, k) { if (W('fx') || n === 'alarm') FX[n](k); }, motor: motor, roll: roll, pass: pass, has: has, wake: ctx,
     quiet: function () { hush(); if (eng) { try { eng.a.stop(); eng.b.stop(); } catch (e) { } eng = null; } if (rd) { try { rd.n.stop(); } catch (e) { } rd = null; } if (AC && AC.state === 'running') AC.suspend().catch(function () { }); } };
 })();
