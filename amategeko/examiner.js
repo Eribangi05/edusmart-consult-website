@@ -1,18 +1,14 @@
-/* examiner.js: the sound of the driving academy. The simulated examiner speaks from recordings when there are any (data/voice.json lists
-   them, files in assets/voice/<language>/<id>.mp3), otherwise with a voice of the device in the right language. There is no Kinyarwanda
-   voice on most phones: then a chime plays and the instruction is shown; another language's voice never reads Kinyarwanda.
+/* examiner.js: the sound of the driving academy. The speaking itself is voice.js, the same for the whole app: recordings, natural voices and
+   the voices of the device. When there is no voice for the language, a chime plays and the instruction is shown.
    Engine, indicator and other sounds are made here, not downloaded. */
 (function () {
   'use strict';
-  var KEY = 'amg-academy', O = { voice: 0.9, fx: 0.5, eng: -1, road: 0.5, amb: 0.4, mute: false, text: true, lang: '', easy: false, q: 'auto', hands: true, look: 1 }, AC = null, eng = null, LIST = null, buf = {}, src = null, said = null, tok = 0;
+  var KEY = 'amg-academy', O = { voice: 0.9, fx: 0.5, eng: -1, road: 0.5, amb: 0.4, mute: false, text: true, lang: '', easy: false, q: 'auto', hands: true, look: 1 }, AC = null, eng = null, said = null;
   try { var sv = JSON.parse(localStorage.getItem(KEY) || '{}'); Object.keys(O).forEach(function (k) { if (typeof sv[k] === typeof O[k]) O[k] = sv[k]; }); } catch (e) { }
   if (O.eng < 0) O.eng = O.fx;                                          // the engine had the volume of the other sounds before
   function W(k) { return O.mute ? 0 : O[k]; }                            // the volume that counts now
   function keep() { try { localStorage.setItem(KEY, JSON.stringify(O)); } catch (e) { } }
   function ctx() { if (!AC) { var C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } } if (AC.state === 'suspended') AC.resume().catch(function () { }); return AC; }
-  function voices() { try { return window.speechSynthesis ? speechSynthesis.getVoices() : []; } catch (e) { return []; } }
-  function pick(l) { var v = voices().filter(function (x) { return x.lang && x.lang.toLowerCase().slice(0, 2) === l; }); return v.sort(function (a, b) { return rank(b) - rank(a); })[0] || null; function rank(x) { return (x.localService ? 2 : 0) + (/natural|enhanced|premium/i.test(x.name) ? 1 : 0); } }
-  function list() { if (!LIST) LIST = fetch('data/voice.json').then(function (r) { return r.json(); }).catch(function () { LIST = null; return {}; }); return LIST; }
   function beep(f, d, g, type, at) { var a = ctx(); if (!a || !g) return; var o = a.createOscillator(), n = a.createGain(), t = a.currentTime + (at || 0); o.type = type || 'sine'; o.frequency.value = f; n.gain.setValueAtTime(0, t); n.gain.linearRampToValueAtTime(g, t + 0.01); n.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(n); n.connect(a.destination); o.start(t); o.stop(t + d + 0.02); }
   function noise(d, g, f, q, at) { var a = ctx(); if (!a || !g) return; var n = Math.floor(a.sampleRate * d), b = a.createBuffer(1, n, a.sampleRate), c = b.getChannelData(0); for (var i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); var s = a.createBufferSource(), l = a.createBiquadFilter(), v = a.createGain(); s.buffer = b; l.type = 'bandpass'; l.frequency.value = f; l.Q.value = q || 1; v.gain.value = g; s.connect(l); l.connect(v); v.connect(a.destination); s.start(a.currentTime + (at || 0)); }
   var FX = {
@@ -44,19 +40,14 @@
   }
   /* another vehicle goes by: near 0..1 */
   function pass(big) { if (!W('amb')) return; noise(1.1, W('amb') * (big ? 0.5 : 0.32), big ? 170 : 300, 0.7); }
-  function hush() { tok++; if (src) { try { src.stop(); } catch (e) { } src = null; } try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) { } }
+  function hush() { Voice.stop(); }
   function duck(on) { if (eng && AC) eng.f.Q.value = on ? 0.2 : 1; }
   /** Speak one instruction. text: its words in the chosen language. Resolves when it is over, with how it was given. */
   function say(id, text, lang) {
-    hush(); said = [id, text, lang]; var my = tok; if (!W('voice')) return Promise.resolve('off');
-    return list().then(function (L) {
-      if (my !== tok) return 'cut'; var file = L[lang] && L[lang][id], a = ctx();
-      if (file && a) return (buf[file] ? Promise.resolve(buf[file]) : fetch('assets/voice/' + file).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (d) { return new Promise(function (y, n) { a.decodeAudioData(d, y, n); }); }).then(function (b) { return buf[file] = b; })).then(function (b) { if (my !== tok) return 'cut'; return new Promise(function (y) { var g = a.createGain(); g.gain.value = W('voice'); src = a.createBufferSource(); src.buffer = b; src.connect(g); g.connect(a.destination); src.onended = function () { duck(0); y('recording'); }; duck(1); src.start(); }); }).catch(function () { return device(); });
-      return device();
-      function device() { var v = pick(lang); if (!v) { FX.chime(); return 'text'; } return new Promise(function (y) { var u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.96; u.pitch = 0.9; u.volume = W('voice'); var end = function () { duck(0); y('device'); }; u.onend = end; u.onerror = end; setTimeout(end, 14000); duck(1); speechSynthesis.speak(u); }); }
-    });
+    hush(); said = [id, text, lang]; if (!W('voice')) return Promise.resolve('off'); duck(1);
+    return Voice.say({ id: id, text: text, lang: lang, role: 'examiner', vol: W('voice') }).then(function (how) { if (how !== 'cut') duck(0); if (how === 'text') FX.chime(); return how; });
   }
-  function has(lang) { return list().then(function (L) { return L[lang] && Object.keys(L[lang]).length ? 'recording' : pick(lang) ? 'device' : 'text'; }); }
+  function has(lang) { return Voice.has(lang, 'examiner'); }
   window.Examiner = { opt: O, set: function (k, v) { O[k] = v; keep(); if (k === 'voice' && !v) hush(); if (k === 'eng' && !v || k === 'mute' && v) motor(0); if (k === 'mute' && v) hush(); if (k === 'road' || k === 'amb' || k === 'mute') roll(null); }, say: say, again: function () { if (said) say(said[0], said[1], said[2]); }, stop: hush, fx: function (n, k) { if (W('fx') || n === 'alarm') FX[n](k); }, motor: motor, roll: roll, pass: pass, has: has, wake: ctx,
     quiet: function () { hush(); if (eng) { try { eng.a.stop(); eng.b.stop(); } catch (e) { } eng = null; } if (rd) { try { rd.n.stop(); } catch (e) { } rd = null; } if (AC && AC.state === 'running') AC.suspend().catch(function () { }); } };
 })();

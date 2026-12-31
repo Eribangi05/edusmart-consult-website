@@ -27,8 +27,7 @@ Built on 30 December 2026. It has two parts: **learn to drive** (9 exercises, th
 5. The road test (40 rules) has no route in the booklet. Ours is invented training ground, and 8 of the 40 rules are not judged (see below).
 
 ## Voice
-A simulated examiner. It is not a recording or imitation of a police officer. Order: a recording, then the device's own voice for that language, then a chime with the written text. Kinyarwanda is never read by a voice of another language; most phones have none, so recordings are needed.
-Add one: put `rw-hello.mp3` in `amategeko/assets/voice/`, add `"hello": "rw-hello.mp3"` under `rw` in `voice.json`, run `python3 tools/amategeko/stamp.py`. Get the speaker's written consent.
+A simulated examiner. It is not a recording or imitation of a police officer. The speaking is done by the voice engine of the whole app: see `amategeko-voice.md`, which also says how to add recordings. Without a voice for the language a chime plays and the instruction is written.
 
 ## Results
 In `progress.sims`, as `_d_<category>_<part>` and `_d_t_<test>`, saved and synchronised like the simulations. Teachers give them from the candidate's page.
