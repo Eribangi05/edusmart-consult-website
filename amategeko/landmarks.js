@@ -12,9 +12,9 @@
     { id: 'kbc', x: -921, z: -266, y: 130, r: 78, own: [[-921.7, -267.4]], clear: [[-909, -206, 9], [-930, -226, 7], [-950, -244, 7], [-972, -262, 7]] },
     { id: 'heights', x: -792, z: -230, y: 134, r: 82, own: [[-788.3, -217.8]], clear: [[-808, -199, 10], [-797, -191, 8]] },
     { id: 'parliament', x: -137, z: -270, y: 144, r: 82, own: [[-130.9, -273.1]], clear: [[-113, -237, 13]] },
-    /* outside the map that can be driven (it ends at x 1500): places one sees and cannot reach. see: from how far they are fetched and drawn */
-    { id: 'stadium', x: 1605, z: 26, y: 160, r: 235, own: [], clear: [], see: 1500 },
-    { id: 'arena', x: 1738, z: -179, y: 160, r: 76, own: [], clear: [], see: 1300 }];
+    /* large and seen from far. see: from how far they are fetched and drawn */
+    { id: 'stadium', x: 1605, z: 26, y: 161, r: 235, own: [[1600.1, 24.2]], clear: [[1605, 26, 150]], see: 1500 },
+    { id: 'arena', x: 1738, z: -179, y: 160, r: 76, own: [[1736.7, -179.3]], clear: [[1738, -179, 72]], see: 1300 }];
   /* the hill of the city centre, drawn small behind everything else (ground3d.js, city_) */
   var CITY = { x: -4520, z: -700, r: 1300 };
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }

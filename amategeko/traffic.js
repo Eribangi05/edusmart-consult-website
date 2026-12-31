@@ -44,8 +44,9 @@
     /* ---------- coming and going, out of the learner's sight ---------- */
     function near2(x, y, r) { if (me && hyp(me.mx - x, me.my - y) < r + 3) return true; return list.some(function (q) { return hyp(q.b.mx - x, q.b.my - y) < r; }); }
     function spawn(from) {
+      var here = core.filter(function (e) { var m = e.mid || (e.mid = M.on(e, e.L / 2)); return hyp(m.x - me.mx, m.y - me.my) < FAR + e.L / 2; }); if (!here.length) return null;
       for (var i = 0; i < 40; i++) {
-        var e = core[Math.floor(rnd() * core.length)], mid = M.on(e, e.L / 2), z = FL.pick(rnd, e.c, e.w, FL.few), ty = FL.TYPES[z.t], kind = ty.k; if (hyp(mid.x - me.mx, mid.y - me.my) > FAR + e.L / 2 || rnd() > [1, 1, 1, 0.8, 0.45, 0.3][e.c]) continue;
+        var e = here[Math.floor(rnd() * here.length)], mid = M.on(e, e.L / 2), z = FL.pick(rnd, e.c, e.w, FL.few), ty = FL.TYPES[z.t], kind = ty.k; if (hyp(mid.x - me.mx, mid.y - me.my) > FAR + e.L / 2 || rnd() > [1, 1, 1, 0.8, 0.45, 0.3][e.c]) continue;
         var k = e.ow || rnd() < 0.5 ? 1 : -1, t0 = trim(M.nodes[k > 0 ? e.a : e.b], e) + 2, s = t0 + rnd() * Math.max(0, e.L - t0 - trim(M.nodes[k > 0 ? e.b : e.a], e) - 8), q = M.on(e, k > 0 ? s : e.L - s, M.lane(e, k)), d = hyp(q.x - me.mx, q.y - me.my), ahead = (q.x - me.mx) * me.c + (q.y - me.my) * me.s; if (d > FAR || d < (from || (ahead > 0 ? NEAR + 45 : NEAR))) continue; if (near2(q.x, q.y, 15)) continue;
         var a = { id: ++ids, k: kind, veh: ty, t: z.t, model: z.model, c: z.c, dust: z.dust, pas: z.pas, o: 0, or: 0, pass: 0, brisk: 0.86 + rnd() * 0.22, p: [], ev: [], zb: [], j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null };
         lane(a, e, k, s); if (a.p.length < 2) continue; a.v = top(e, a) * 0.6; grow(a); stand(a); list.push(a); return a;
