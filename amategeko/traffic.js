@@ -18,7 +18,7 @@
     function real(n) { return n.real || (n.real = n.e.filter(function (e) { return !e.out; })); }
     function trim(n, e) { var l = real(n); if (l.length < 3) return Math.min(0.8, e.L * 0.2); if (e.ring) return Math.min(2, e.L * 0.25); var w = 0; l.forEach(function (q) { if (q !== e) w = Math.max(w, q.w); }); return Math.min(e.L * 0.38, w / 2 + 2.4); }
     function side(e, k, a) { var d = M.lane(e, k); return d + (a.k === 'moto' ? 0.55 * k : 0); }
-    function top(e, a) { var v = e.c <= 2 ? 11 : e.c === 3 ? 10 : 8.2; if (e.ring) v = 6.5; if (e.lim) v = Math.min(v, e.lim / 3.6); return v * a.brisk; }
+    function top(e, a) { var v = e.c <= 2 ? 11 : e.c === 3 ? 10 : 8.2; if (e.ring) v = 6.5; if (e.lim) v = Math.min(v, e.lim / 3.6); return e.cam ? Math.min(v * a.brisk, e.cam / 3.6 * 0.97) : v * a.brisk; }
 
     /* ---------- the way ahead: points with the length along them, how fast they may be taken, and the junctions on it ---------- */
     function put(a, x, y, v) { var p = a.p, q = p[p.length - 1], l = q ? hyp(x - q.x, y - q.y) : 0; if (q && l < 0.05) return; p.push({ x: x, y: y, d: q ? q.d + l : 0, v: v }); }

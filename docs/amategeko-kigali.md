@@ -113,3 +113,16 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
 
 To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora.webp`, `flora.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
+
+## Speed cameras
+
+`cameras.js` (places, measuring, words), drawn in `ground3d.js` (`eyes_`, `flash_`), models `assets/world/cameras.glb` with one picture sheet `cameras.webp`, stills `cam-*.webp` for the page. Start place `cam`.
+
+- Models: the fixed round column known as Sophia with its concrete base, four posts and crossed tubes; the camera on a tripod with its case; the hand radar held by a simulated officer; the limit sign with the board SPEED CAMERA AHEAD. Own models after photographs that were only looked at. All measures are estimates. No maker's name, no crest.
+- **The places are invented.** A rule picks eight columns, two tripods and one officer on straight stretches of main roads without a junction between sign and camera, each sign 60 to 120 m before its camera. They are not the places of real cameras. `SEEDS` holds the roads the rule found, only to save time; if the map changes, the rule looks at every road again (a test compares the two).
+- **The limit** is always the one on the sign before the camera: the limit of the map where the map has one, and 60 only on streets for which the map gives none anywhere. 60 there is an assumption from local knowledge, not a source.
+- **The measurement** is the speed of the vehicle engine when the nose of the vehicle crosses the line (13 m before a camera, 32 m before the officer). No tolerance is assumed, no fine and no amount is named, and the words say that it is practice. Stopping distance: 1.5 s to react and 5.4 m/s2, our own sum, as in the simulations of this app.
+- Each pass is kept in the progress of the learner under `<category>_free-cam` as within or over the limit. One soft white flash, never two; none for who asks for less motion.
+- The other traffic keeps to the limit on a road with a camera.
+
+Again: `WORLD_TMP=<folder> python tools/amategeko/models/world_cameras.py` writes model and sheet, with `cards` also the stills (Cycles, about two minutes each). Then `stamp.py`. Tests: `tests/amategeko/cameras.test.js` and one in `world-app.test.js`.

@@ -134,3 +134,7 @@
 .is-map .ac-map { width: min(86vw, 62vh, 620px); height: min(86vw, 62vh, 620px); right: 50%; transform: translateX(50%); z-index: 6; }
 @media (orientation: landscape) and (max-height: 520px) { .ac-map { top: calc(60px + env(safe-area-inset-top)); width: 92px; height: 92px; } .is-free .ac-zoom { top: calc(158px + env(safe-area-inset-top)); flex-direction: row; } .is-map .ac-map { width: 74vh; height: 74vh; } }
 @media (min-width: 1000px) and (min-height: 600px) { .ac-map { width: 170px; height: 170px; top: 78px; right: 14px; } .is-free .ac-zoom { top: 262px; } }
+/* the speed cameras on the Kigali page */
+.ac-cams { margin: 18px 0; } .ac-cams h2 { margin: 0; } .ac-cams > * + * { margin-top: 12px; } .ac-camt { display: flex; flex-wrap: wrap; gap: 8px; } .ac-camt .chip { min-height: 44px; text-align: left; white-space: normal; }
+.ac-cams figure { margin: 12px 0 0; display: grid; gap: 12px; } .ac-cams img { width: 100%; max-width: 480px; height: auto; border-radius: 12px; background: var(--surface-2); } .ac-cams figcaption { display: grid; gap: 6px; align-content: start; line-height: 1.45; } .ac-camn b { font-size: 20px; }
+@media (min-width: 720px) { .ac-cams figure { grid-template-columns: minmax(0, 360px) 1fr; align-items: center; } }
