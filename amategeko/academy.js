@@ -223,12 +223,12 @@
   }
   function note_(x) { D.total += x.time; D.res.push(x); if (D.mode !== 'exam' || !D.keep) save(D.cat + '_' + D.id, pts(x, D.mode === 'exam'), 10, x.faults.map(function (f) { return f.id; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), x.time, D.mode === 'exam' ? 2 : D.mode === 'guide' ? 1 : 0); }
   /* the live faces of the cockpit: dials, middle screen, gear knob */
-  function live() { D.K = Cockpit.canvas(1024, 512); D.M = Cockpit.canvas(512, 256); D.H = Cockpit.canvas(128, 128); D.eng = null; Cockpit.knob(D.H, D.v); if (D.v.auto) D.gg = ''; G.panel(D.v.auto ? 'gate_face' : 'knob_face', D.H); if (document.fonts && document.fonts.load) document.fonts.load('600 20px Inter').then(function () { if (D) D.kt = 0; }).catch(function () { }); }
+  function live() { D.K = Cockpit.canvas(1024, 512); D.M = Cockpit.canvas(512, 256); D.H = Cockpit.canvas(128, 128); D.eng = null; Cockpit.knob(D.H, D.v); if (D.v.auto) D.gate = ''; G.panel(D.v.auto ? 'gate_face' : 'knob_face', D.H); if (document.fonts && document.fonts.load) document.fonts.load('600 20px Inter').then(function () { if (D) D.kt = 0; }).catch(function () { }); }
   function faces(s, dt) {
     D.eng = Cockpit.life(D.eng, s, D.hold || D.rep ? 0 : dt); if (G.cam !== 'driver' || !G.has().cockpit) return; var t = D.time, sig = [Math.round(V.rpm(s) / 25), Math.round(V.kmh(s) * 4), s.gear, s.hand, s.belt, s.on, D.lights, G.blink && (s.left || s.right || s.haz), s.left, s.right].join();
     if (sig !== D.ks && !(t - D.kt < 0.045) || !D.kt) { D.ks = sig; D.kt = t || 0.001; Cockpit.dials(D.K, s, D.v, { eng: D.eng, blink: G.blink, lights: D.lights }); G.cluster(D.K); }
     if (!(t - D.mt < 0.2)) { D.mt = t; Cockpit.screen(D.M, D.rep ? { c: D.rep.x.c, s: s } : D.r, D.v, { name: D.id === 'tour' ? L('Ikibuga', 'The ground', 'La piste') : name(D.link != null ? D.list[D.link + 1] : D.id), list: D.list.length > 1 && D.yard ? D.list : null, at: D.link != null ? D.link + 1 : D.i, on: D.link == null, time: D.list.length > 1 && D.yard ? clock(D.total + D.r.t - (D.r.t0 || 0)) : '', part: clock(D.r.t - (D.r.t0 || 0)), next: D.rep ? null : way_(D.r), limit: D.r.c.streets && D.r.m.leg ? D.r.m.leg.lim : 0 }); G.screen(D.M); }
-    if (D.v.auto && D.gg !== s.gear) { D.gg = s.gear; Cockpit.gates(D.H, s.gear); G.panel('gate_face', D.H); }
+    if (D.v.auto && D.gate !== s.gear) { D.gate = s.gear; Cockpit.gates(D.H, s.gear); G.panel('gate_face', D.H); }
   }
   /* on the road the middle screen says what comes next, as a navigator does: [direction, metres] */
   function way_(r) { var m = r.m, q; if (!r.c.streets || !m.nose) return null; q = m.turn && m.turn.line > m.s - 12 ? m.turn : null; if (!q) return ['P', Math.max(0, r.c.end - m.s - m.nose)]; return [q.t, Math.max(0, q.line - m.s - m.nose)]; }
