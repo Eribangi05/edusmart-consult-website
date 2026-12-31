@@ -1,12 +1,14 @@
-/* air.js: the weather and the light of a free drive: day, rain, fog, night. The light itself is worked out in ground3d.js (WX) and was first
+/* air.js: the weather and the light of a free drive: day, rain, fog, evening, night. The light itself is worked out in ground3d.js (WX) and was first
    made for the lessons (scene3d.js); here it follows the learner's own lamps. At night only what is lit can be seen, so the switch matters. */
 (function () {
   'use strict';
-  var KIND = [['day', ['Ku manywa', 'Day', 'Jour']], ['rain', ['Imvura', 'Rain', 'Pluie']], ['fog', ['Igihu', 'Fog', 'Brouillard']], ['night', ['Nijoro', 'Night', 'Nuit']]], OLD = {}, LAMPS = [], AT = null;
+  var KIND = [['day', ['Ku manywa', 'Day', 'Jour']], ['rain', ['Imvura', 'Rain', 'Pluie']], ['fog', ['Igihu', 'Fog', 'Brouillard']], ['dusk', ['Umugoroba', 'Evening', 'Soir']], ['night', ['Nijoro', 'Night', 'Nuit']]], OLD = {}, LAMPS = [], AT = null;
+  /* a quarter of an hour after sunset: blue light from the sky, a warm edge in the west, no shadows, lamps and shops on. Night: a town, so never quite black */
+  var DUSK = { amb: [0.66, 0.66, 0.80], sun: [0.10, 0.07, 0.06], fogc: [0.43, 0.44, 0.53], haze: [30, 0.0030, 0.8, 0], sky: [1, 1, 1, 0], hills: [0.30, 0.31, 0.44, 0.34], cab: [0.55, 0.55, 0.62], cabsun: [0.05, 0.05, 0.05], face: 2, dusk: 1 }, NIGHT = { amb: [0.085, 0.105, 0.165], fogc: [0.060, 0.066, 0.098], haze: [30, 0.0045, 0.7, 0] };
   /* what the picture needs now. s: the vehicle, v: its measures, C: the switches (cabin.js), on: headlamps, H: height of the ground */
   function light(kind, s, v, C, on, H) {
-    if (!kind || kind === 'day' || !window.Scene3D) return null; var w = OLD[kind] || (OLD[kind] = Scene3D.weather({ wx: kind }, {})), c = Math.cos(s.h), n = Math.sin(s.h), f = v.wb + v.fo, x = s.x + c * f, y = s.y + n * f, fog = C && C.fog && s.on !== false;
-    if (kind === 'rain') w.haze = [12, 0.0085, 0.96, 0.5]; w.street = 0; w.wp = [x, H(x, y) + (v.wb > 3 ? 0.9 : 0.72), y, on ? 58 : 20]; var g = H(x + c * 6, y + n * 6) - H(x, y); w.wd = [c, g / 6 - 0.055, n, on ? kind === 'night' ? 1.25 : 0.25 : fog ? 0.7 : C && C.light === 1 ? 0.22 : 0]; return w;
+    if (!kind || kind === 'day' || !window.Scene3D) return null; var w = OLD[kind] || (OLD[kind] = kind === 'dusk' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), DUSK) : kind === 'night' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), NIGHT) : Scene3D.weather({ wx: kind }, {})), c = Math.cos(s.h), n = Math.sin(s.h), f = v.wb + v.fo, x = s.x + c * f, y = s.y + n * f, fog = C && C.fog && s.on !== false;
+    if (kind === 'rain') w.haze = [12, 0.0085, 0.96, 0.5]; w.street = 0; w.wp = [x, H(x, y) + (v.wb > 3 ? 0.9 : 0.72), y, on ? 58 : 20]; var g = H(x + c * 6, y + n * 6) - H(x, y); w.wd = [c, g / 6 - 0.055, n, on ? kind === 'night' ? 1.25 : kind === 'dusk' ? 0.8 : 0.25 : fog ? 0.7 : C && C.light === 1 ? 0.22 : 0]; return w;
   }
   /* the lamps along the street, near the vehicle */
   function lamps(W, s) {
@@ -15,8 +17,8 @@
     LAMPS.sort(function (a, b) { return a.d - b.d; }); LAMPS.length = Math.min(LAMPS.length, 26); return LAMPS;
   }
   function halos(kind, W, s, v, npcs, lit) {
-    if (kind !== 'night' && kind !== 'fog') return null; var o = [], night = kind === 'night', H = W.H;
-    if (night) lamps(W, s).forEach(function (l) { var q = l.q, c = Math.cos(q.a), n = Math.sin(q.a), y = H(q.x, q.y); (q.k === 1 ? [-1, 1] : [-1]).forEach(function (k) { var r = k * 2.2, x = q.x - n * r, z = q.y + c * r; o.push({ p: [x, y + 9.05, z], r: 1.15, a: 0.85, c: [1, 0.80, 0.5] }); var g = H(x, z); o.push({ p: [x, g + 0.14, z], r: 8.5, w: 8.5, flat: 1, f: [1, 0, 0], a: 0.26, c: [1, 0.78, 0.46] }); }); });
+    if (kind !== 'night' && kind !== 'fog' && kind !== 'dusk') return null; var o = [], night = kind !== 'fog', H = W.H;
+    if (night) lamps(W, s).forEach(function (l) { var q = l.q, c = Math.cos(q.a), n = Math.sin(q.a), y = H(q.x, q.y); (q.k === 1 ? [-1, 1] : [-1]).forEach(function (k) { var r = k * 2.2, x = q.x - n * r, z = q.y + c * r; o.push({ p: [x, y + 9.05, z], r: 1.25, a: 0.9, c: [1, 0.82, 0.55] }); }); });
     (npcs || []).forEach(function (n) {
       if (n.k === 'ped' || n.go === false || !n.lit && n.v == null) return; var q = window.Vehicle.VEH[n.k] || n.t && n.veh, small = n.k === 'cycle' ? 0.45 : 1; if (!q || n.x == null) return; var dx = n.x - s.x, dy = n.y - s.y; if (dx * dx + dy * dy > 12000) return; n.lit = true; if (n.parked) return;
       var c = Math.cos(n.h), i = Math.sin(n.h), vv = n.veh || q, f = vv.wb + (vv.fo != null ? vv.fo : vv.L - vv.wb - vv.ro), y = H(n.x, n.y), P = function (a, h, b) { return [n.x + c * a - i * b, y + h, n.y + i * a + c * b]; };
