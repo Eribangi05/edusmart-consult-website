@@ -24,7 +24,7 @@ test('driving straight through the zigzag is noticed', () => {
   const r = V.run('zigzag', 'BA', { ready: true }); r.s.hand = 0; r.s.gear = 'D'; held(r, 40, (s) => { s.gas = 0.25; s.steerT = 0; }); assert.ok(r.faults.length > 0);
 });
 test('official text: three languages, a page of the booklet and a kind for every mistake', () => {
-  assert.equal(X.pass, 100); assert.equal(X.passBook, 80); assert.ok(full(X.passNote)); const ids = new Set();
+  assert.equal(X.pass, 80); assert.equal(X.minus, 5); assert.ok(full(X.passNote)); const ids = new Set();
   for (const p of X.moto.concat(X.car)) {
     assert.ok(full(p.t), p.id); assert.ok(p.img.length && p.img.every((n) => n >= 1 && n <= 32 && fs.existsSync(`${A}/assets/practical/p${String(n).padStart(2, '0')}.png`)), p.id); for (const l of p.by ? Object.values(p.by) : [p.do]) assert.ok(l.length && l.every(full), p.id);
     for (const f of p.faults) { assert.ok(/^(fail|minus)$/.test(f.k) && /^(tech|police)$/.test(f.by) && full(f.t), f.id); assert.ok(!ids.has(f.id), 'twice: ' + f.id); ids.add(f.id); }

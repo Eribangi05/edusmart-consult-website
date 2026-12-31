@@ -1551,7 +1551,7 @@ VIEWS.practical = function(){
         <button class="btn ghost sm" id="pxReset">${loc({rw:'Bisubize',en:'Reset',fr:'Réinit.'})}</button>
       </div>
     </div>
-    <p class="muted">${loc({rw:'Izi mpapuro ntizahinduwe: zanditsemo ko gutsinda bihera ku manota 80. Muri iyi porogaramu witoreza ku manota 100 ku 100.',en:'These pages are unchanged and print 80 as the pass mark. This app trains you for 100 out of 100.',fr:'Ces pages sont inchangées et indiquent 80 comme note de réussite. Cette application vous entraîne pour 100 sur 100.'})}</p>
+    <p class="muted">${loc({rw:'Izi mpapuro ntizahinduwe. Gutsinda bihera ku manota 80 ku 100, kandi ni ko bimeze no mu bizamini by’umwitozo byo muri iyi porogaramu.',en:'These pages are unchanged. The pass mark is 80 out of 100, and the practice examinations in this app use the same.',fr:'Ces pages sont inchangées. La note de réussite est de 80 sur 100, et les examens d’entraînement de cette application utilisent la même.'})}</p>
     <div class="doc-scroll" id="pxScroll">
       <div id="pxPages">${pages.map(n=>`
         <div class="doc-page" style="--z:${PX.zoom/100}">

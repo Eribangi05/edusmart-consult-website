@@ -50,10 +50,13 @@ const examWith = async (ids, at) => {
   const { c, p } = await signedUp(); await ready(p); await p.evaluate(([ids, at]) => { const t = Vehicle.tick; Vehicle.tick = (r, dt) => { if (r.c.id === at && !r.slip) { r.slip = 1; ids.forEach((i) => r.fault(i)); } return t(r, dt); }; window.SAID = []; new MutationObserver(() => { const b = document.querySelector('.ac-over:not([hidden])'); if (b) SAID.push(b.innerText); const o = document.querySelector('.ac-toast'); if (o && o.textContent) SAID.push('toast:' + o.textContent); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }, [ids, at]);
   await exam(p, 'BA'); const r = { t: await p.innerText('#view'), said: await p.evaluate(() => SAID.join('\n')), last: await p.evaluate(() => sess().sims._d_t_busanza.last) }; assert.deepEqual(p.problems, []); await c.close(); return r;
 };
-test('examination at 100: one mistake that takes marks off is not a pass, and nothing is said before the report', async () => {
-  const r = await examWith(['zigzag.line'], 'zigzag'); assert.match(r.t, /did not pass/); assert.match(r.t, /needs 100 out of 100/); assert.ok(r.last[0] < 100); assert.doesNotMatch(r.said, /toast:|continuous line|Marks taken off|Work on|again/i);
+test('examination, pass mark 80 as in the booklet: four mistakes that take marks off are still a pass, and nothing is said before the report', async () => {
+  const r = await examWith(['zigzag.line', 'zigzag.late', 'c.speed', 'c.belt'], 'zigzag'); assert.match(r.t, /You passed the practice examination/); assert.deepEqual(r.last, [80, 100]); assert.doesNotMatch(r.said, /toast:|continuous line|Marks taken off|Work on|again/i);
 });
-test('examination at 100: training advice alone is still a pass with 100%', async () => {
+test('examination: below 80 is not a pass', async () => {
+  const r = await examWith(['zigzag.line', 'zigzag.late', 'c.speed', 'c.belt', 'c.stall'], 'zigzag'); assert.match(r.t, /did not pass/); assert.match(r.t, /at least 80 out of 100/); assert.deepEqual(r.last, [75, 100]);
+});
+test('examination: training advice alone is still a pass with 100%', async () => {
   const r = await examWith(['t.seat'], 'zigzag'); assert.match(r.t, /You passed the practice examination/); assert.deepEqual(r.last, [100, 100]);
 });
 test('without WebGL the ground is drawn from above and the car still drives', async () => {

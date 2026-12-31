@@ -15,7 +15,7 @@ Built on 30 December 2026. It has two parts: **learn to drive** (9 exercises, th
 
 ## What is official and what is ours
 - Official: order of the parts, what the candidate does, the mistakes and their kind, 180 s (A) and 754 s (cars). Each shows its page in the 32-page booklet, which stays in the app unchanged.
-- Pass mark: `pass` in `practical-exam.json`, 100 by decision of the product owner (30 December 2026). The booklet prints 80 (`passBook`); the police licence page says 100% without naming Busanza. The app says both and never calls 100 confirmed by the police.
+- Pass mark: `pass` in `practical-exam.json`, 80 as the booklet prints it for motorcycles (page 8) and for cars (page 15): begin with 100, below 80 is failed. By decision of the product owner on 31 December 2026; from 30 to 31 December it was 100. The booklet does not say what one mistake costs: `minus`, 5 marks, is ours and the page says so. A mistake that fails at once still fails.
 - Practice examination: any mistake of the booklet means not passed; training advice is shown but never counted; nothing is explained until the report.
 - Ours, and labelled "training": the score (10 a part, −2 for "marks taken off", −1 for training advice, 0 for "fails at once"), stalling, clutch and kerb advice, tips, spoken wording, exercises, readiness.
 

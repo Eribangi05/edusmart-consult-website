@@ -71,7 +71,7 @@
     });
     t.l.forEach(function (q) {                                 /* the road lies on the left of the line: the stone stands on the right */
       if (q.k >= 4 && q.k <= 6) return FL ? Flora.border(o.border, q, H) : null; if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H);
-      var s = 0, m = q.k === 1 ? 20 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
+      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
     t.b.forEach(function (q) { var lm = window.Landmarks && Landmarks.of(q); if (q.m || lm) house(lm ? o.lm : o.bld, q); });
