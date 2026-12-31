@@ -86,5 +86,7 @@
     for (var i = 0; i < 4; i++) { c.fillStyle = i < C.fan ? '#58b6ff' : '#2b3a55'; c.fillRect(126 + i * 17, y + 28 - i * 5, 11, 6 + i * 5); }
     [['AC', C.ac], ['▲', C.defrost], ['LOCK', C.lock]].forEach(function (q, j) { c.fillStyle = q[1] ? '#ffb703' : '#4a5a78'; font(c, 20, 800); c.fillText(q[0], 226 + j * 62, y + 21); });
   }
-  window.Cockpit = { climate: climate, life: life, dials: dials, screen: screen, knob: knob, gates: gates, part: part, names: names, canvas: canvas, scale: scale };
+  /* what the radio plays: one line over the strip, long names run by */
+  function song(K, s, t, up) { var c = K.getContext('2d'), W = K.width, y = K.height - up - 34, w; c.save(); c.fillStyle = 'rgba(8,16,32,.92)'; c.fillRect(0, y, W, 34); c.beginPath(); c.rect(0, y, W, 34); c.clip(); c.textBaseline = 'middle'; c.textAlign = 'left'; font(c, 21, 700); c.fillStyle = '#7fd3ff'; w = c.measureText(s).width + 60; if (w < W + 30) c.fillText(s, 14, y + 18); else for (var x = 14 - t * 40 % w; x < W; x += w) c.fillText(s, x, y + 18); c.restore(); }
+  window.Cockpit = { song: song, climate: climate, life: life, dials: dials, screen: screen, knob: knob, gates: gates, part: part, names: names, canvas: canvas, scale: scale };
 })();

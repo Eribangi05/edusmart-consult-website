@@ -48,7 +48,7 @@
   /* another vehicle goes by: near 0..1 */
   function pass(big) { if (!W('amb')) return; noise(1.1, W('amb') * (big ? 0.5 : 0.32), big ? 170 : 300, 0.7); }
   function hush() { Voice.stop(); duck(0); }
-  function duck(on) { if (eng && AC) eng.f.Q.value = on ? 0.2 : 1; }
+  function duck(on) { if (window.Radio) Radio.duck(on); if (eng && AC) eng.f.Q.value = on ? 0.2 : 1; }
   /** Speak one instruction. text: its words in the chosen language. Resolves when it is over, with how it was given. */
   function say(id, text, lang) {
     hush(); said = [id, text, lang]; if (!W('voice')) return Promise.resolve('off'); duck(1);
