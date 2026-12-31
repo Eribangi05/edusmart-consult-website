@@ -60,3 +60,8 @@ test('people keep to the footpath, cross only at a crossing, and the traffic doe
   let crossed = 0, was = {}, bad = [], street = 0, n = 0; town('zeb', 70, (r, l) => r.c.walk.list.forEach(q => { n++; if (was[q.id] === 'cross' && q.st === 'walk') crossed++; was[q.id] = q.st; const e = M.nearest(q.x, q.y); if (q.st !== 'cross' && q.st !== 'back' && e && e.off < e.e.w / 2 - 0.4) street++; l.forEach(a => { const t = Math.max(0, Math.min(a.b.l, (q.x - a.b.ax) * a.b.c + (q.y - a.b.ay) * a.b.s)); if (hy(q.x - a.b.ax - a.b.c * t, q.y - a.b.ay - a.b.s * t) < a.b.hw) bad.push(q.id + '/' + a.id); }); }));
   assert.ok(crossed > 10, 'crossed ' + crossed); assert.ok(street / n < 0.01, 'in the street ' + street / n); assert.deepEqual([...new Set(bad)], []);
 });
+test('the small map turns with the vehicle: what is ahead lies above it, what is on the right lies on the right', () => {
+  const s = { x: 40, y: -60 }; for (const h of [0, 0.8, 1.57, 3, -2.2]) { s.h = h; const arcs = [], g = new Proxy({}, { get: (t, k) => k in t ? t[k] : k === 'arc' ? (x, y) => arcs.push([x, y]) : k === 'measureText' ? () => ({ width: 40 }) : () => {}, set: (t, k, v) => { t[k] = v; return true; } });
+    const c = Math.cos(h), n = Math.sin(h); W.paint(g, 260, 260, s, 1, null, [{ x: s.x + 50 * c, y: s.y + 50 * n }, { x: s.x - 50 * n, y: s.y + 50 * c }]); const at = [130, 260 * 0.66];
+    assert.ok(arcs.some(a => hy(a[0] - at[0], a[1] - at[1] + 50) < 0.01), 'ahead ' + h); assert.ok(arcs.some(a => hy(a[0] - at[0] - 50, a[1] - at[1]) < 0.01), 'right ' + h); }
+});

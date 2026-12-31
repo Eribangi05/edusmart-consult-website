@@ -33,3 +33,8 @@ for (const [n, w, h] of [['360', 360, 740], ['side', 844, 390], ['tablet', 820, 
   const bad = await p.evaluate(() => { const o = [], b = document.querySelector('.ac-cabin').getBoundingClientRect(); if (b.left < 0 || b.right > innerWidth || b.top < 0 || b.bottom > innerHeight) o.push('box'); document.querySelectorAll('.ac-cabin button, [data-x=cabin]').forEach((e) => { const r = e.getBoundingClientRect(); if (r.height < 44 || r.width < 36 || e.scrollWidth > e.clientWidth + 1) o.push(e.dataset.k || 'button'); }); const t = document.querySelector('[data-x=cabin]').getBoundingClientRect(), e = document.elementFromPoint(t.left + t.width / 2, t.top + t.height / 2); if (!e.closest('[data-x=cabin]')) o.push('covered'); return o; });
   assert.deepEqual(bad, []); await p.click('[data-x=cabin]'); assert.equal(await p.locator('.ac-cabin').isVisible(), false); assert.deepEqual(p.problems, []); await c.close();
 });
+test('a note in the drive is small, has an icon and stays off the road ahead', async () => {
+  const { c, p } = await open({ viewport: { width: 390, height: 664 } }); await A(p, 'cat', 'B'); await A(p, 'air', 'clear'); await A(p, 'traf', 0); await drive(p, 'kimi');
+  const o = await p.evaluate(() => { Academy.probe().d.r.note('note.limit'); const b = document.querySelector('.ac-toast'), r = b.getBoundingClientRect(); return { h: r.height, w: r.width, b: r.bottom, i: b.querySelectorAll('svg').length, on: b.className }; });
+  assert.ok(o.i === 1 && /is-on/.test(o.on) && o.h < 40 && o.w < 270 && o.b < 220, JSON.stringify(o)); await c.close();
+});
