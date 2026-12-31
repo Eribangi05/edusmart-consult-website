@@ -148,19 +148,21 @@
   /* ---------- sound: a short tone for right and wrong, and the question read aloud. The volume and the mute are those of the driving academy ---------- */
   var sound = {
     panel: function () {
-      var o = window.Examiner && Examiner.opt; if (!o) return ''; var lg = o.lang || S.lang;
-      return '<details class="pl-snd"><summary aria-label="' + L('Ijwi', 'Sound', 'Son') + '">' + (o.mute ? '🔇' : '🔊') + '</summary><div><button type="button" class="btn wide" data-snd-read>▶ ' + L('Soma mu ijwi', 'Read aloud', 'Lire à voix haute') + '</button><label class="ac-sw"><input type="checkbox" data-snd="mute"' + (o.mute ? ' checked' : '') + '> ' + L('Nta jwi na rimwe', 'Mute everything', 'Couper le son') + '</label>' + [['fx', ['Amajwi y’ibisubizo', 'Answer sounds', 'Sons des réponses']], ['voice', ['Ijwi risoma', 'Reading voice', 'Voix de lecture']]].map(function (q) { return '<label class="ac-rg"><span>' + A(q[1]) + '</span><input type="range" min="0" max="1" step="0.1" value="' + o[q[0]] + '" data-snd="' + q[0] + '"></label>'; }).join('') +
-        '<p class="muted" id="sndNote" role="status">' + (lg === 'rw' ? L('Ibibazo byose biranditse. Telefone nyinshi nta jwi ry’Ikinyarwanda zigira.', 'Every question is written. Most phones have no Kinyarwanda voice.', 'Toutes les questions sont écrites. La plupart des téléphones n’ont pas de voix kinyarwanda.') : '') + '</p></div></details>';
+      var o = window.Examiner && Examiner.opt; if (!o) return '';
+      return '<details class="pl-snd"><summary aria-label="' + L('Ijwi', 'Sound', 'Son') + '">' + (o.mute ? '🔇' : '🔊') + '</summary><div><button type="button" class="btn wide" data-snd-read>▶ ' + L('Soma mu ijwi', 'Read aloud', 'Lire à voix haute') + '</button><label class="ac-sw"><input type="checkbox" data-snd="mute"' + (o.mute ? ' checked' : '') + '> ' + L('Nta jwi na rimwe', 'Mute everything', 'Couper le son') + '</label>' + [['fx', ['Amajwi y’ibisubizo', 'Answer sounds', 'Sons des réponses']], ['vol', ['Ijwi risoma', 'Reading voice', 'Voix de lecture']]].map(function (q) { return '<label class="ac-rg"><span>' + A(q[1]) + '</span><input type="range" min="0" max="1" step="0.1" value="' + (q[0] === 'vol' ? Voice.prefs().vol : o[q[0]]) + '" data-snd="' + q[0] + '"></label>'; }).join('') +
+        '<p class="muted" id="sndNote" role="status">' + (S.lang === 'rw' ? L('Ibibazo byose biranditse. Telefone nyinshi nta jwi ry’Ikinyarwanda zigira.', 'Every question is written. Most phones have no Kinyarwanda voice.', 'Toutes les questions sont écrites. La plupart des téléphones n’ont pas de voix kinyarwanda.') : '') + '</p><button type="button" class="btn wide ghost" ' + act('go', 'voice') + '>' + L('Hitamo ijwi', 'Choose the voice', 'Choisir la voix') + '</button></div></details>';
     },
     ring: function (ok) { if (window.Examiner) { Examiner.wake(); Examiner.fx(ok ? 'good' : 'bad'); } },
+    /* a new question: the last one is no longer read; the new one is, if the learner asked for that (not where every second counts) */
+    fresh: function (quick) { Voice.stop(); if (Voice.prefs().play && !quick) sound.read(); },
     read: function () {
       var fb = $('plFb') || $('smFb'), ask = $('plAsk') || $('smAsk') || $('smNow'), box = fb && fb.innerText.trim() ? fb : ask, note = $('sndNote'); if (!box) return;
-      var x = box.cloneNode(true); x.querySelectorAll('.k, [aria-hidden=true], .sm-ping').forEach(function (e) { e.remove(); }); var words = [].map.call(x.querySelectorAll('b, p, .opt, .explain, blockquote'), function (e) { return e.querySelector('p, .opt, .explain, blockquote') || e.parentNode.closest('.explain, p, .opt') ? '' : e.textContent.trim(); }).filter(Boolean).join('. ') || x.textContent.trim();
-      Examiner.has(S.lang).then(function (h) { if (h !== 'device') { if (note) note.textContent = L('Iki gikoresho nta jwi ry’uru rurimi gifite. Soma ikibazo cyanditse.', 'This device has no voice in this language. Please read the written question.', 'Cet appareil n’a pas de voix dans cette langue. Lisez la question écrite.'); return; } Examiner.wake(); Examiner.say('', words, S.lang); });
+      var x = box.cloneNode(true); x.querySelectorAll('' + (S.lang === 'rw' ? '' : '[lang=rw], ') + '.k, [aria-hidden=true], .sm-ping').forEach(function (e) { e.remove(); }); var words = [].map.call(x.querySelectorAll('h2, h3, b, p, .opt, .explain, blockquote'), function (e) { return e.querySelector('p, .opt, .explain, blockquote') || e.parentNode.closest('.explain, p, .opt') ? '' : e.textContent.trim(); }).filter(Boolean).join('\n') || x.textContent.trim();
+VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.textContent = L('Iki gikoresho nta jwi ry’uru rurimi gifite. Soma ikibazo cyanditse.', 'This device has no voice in this language. Please read the written question.', 'Cet appareil n’a pas de voix dans cette langue. Lisez la question écrite.'); });
     }
   };
   document.addEventListener('click', function (e) { var c = e.target.closest; if (!c) return; if (e.target.closest('[data-snd-read]')) return sound.read(); var d = document.querySelector('.pl-snd[open]'); if (d && !d.contains(e.target)) d.open = false; });
-  document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.snd; if (!k) return; Examiner.set(k, k === 'mute' ? e.target.checked : +e.target.value); if (k === 'fx') sound.ring(true); if (k === 'mute') { var s = e.target.closest('.pl-snd').querySelector('summary'); s.textContent = e.target.checked ? '🔇' : '🔊'; } });
+  document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.snd; if (!k) return; if (k === 'vol') return Voice.set('vol', +e.target.value); Examiner.set(k, k === 'mute' ? e.target.checked : +e.target.value); if (k === 'fx') sound.ring(true); if (k === 'mute') { var s = e.target.closest('.pl-snd').querySelector('summary'); s.textContent = e.target.checked ? '🔇' : '🔊'; } });
 
   /* ---------- a round ---------- */
   function dots() { return '<div class="sm-dots" role="img" aria-label="' + (PL.i + 1) + ' ' + t('of') + ' ' + PL.list.length + '">' + PL.list.map(function (_, n) { return '<i class="' + (n === PL.i ? 'on' : n < PL.i ? 'was' + (PL.ans[n] && !PL.ans[n].ok ? ' no' : '') : '') + '"></i>'; }).join('') + '<span>' + (PL.i + 1) + '/' + PL.list.length + '</span></div>'; }
@@ -179,7 +181,7 @@
         if (g.quick && ok) wait = setTimeout(on, 1100); else if (matchMedia('(max-width: 860px)').matches) $('plFb').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }
     };
-    g.draw(r, api);
+    g.draw(r, api); sound.fresh(g.quick);
   }
   /** Answer buttons. list: [{x: text or html, ok, ic}]; pick(k) is told once. */
   function options(box, list, pick) {

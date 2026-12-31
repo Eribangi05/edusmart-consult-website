@@ -44,6 +44,7 @@
     var p = S.cloud.phone, out = {};
     if (S.progress && S.progress[p]) out['progress:' + p] = S.progress[p];
     out['prefs:main'] = { lang: S.lang, theme: S.theme, textScale: S.textScale || 1, listenMode: !!S.listenMode };
+    var vo = window.Voice && Voice.doc(); if (vo) out['prefs:voice'] = vo;            // voices, speed and volume (voice.js); a separate record, so older versions leave it alone
     var acc = accGet(p); if (acc) out['account:' + p] = { name: acc.name };
     return out;
   }
@@ -69,6 +70,7 @@
       if (changed) { try { applyTheme(); applyTextScale(); buildLang(); if (S.currentPhone) { buildNav(); updateCandidateChip(); } } catch (e) { /* screen not ready */ } }
       return true;
     }
+    if (c.coll === 'prefs' && c.id === 'voice' && remoteNewer) { if (window.Voice) Voice.take(c.data); return true; }
     if (c.coll === 'account' && c.id === cs.phone && remoteNewer) {
       var acc = accGet(cs.phone); if (acc && c.data.name && acc.name !== c.data.name) { acc.name = c.data.name; if (S.currentPhone === cs.phone) S.name = acc.name; }
       return true;

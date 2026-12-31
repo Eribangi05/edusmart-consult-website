@@ -1,0 +1,43 @@
+{
+  "note": "How written forms are spoken. The text on the screen never changes. 'all' rules run for every language, then the rules of the language. Every rule is [pattern, spoken]. Kinyarwanda rules wait for a Kinyarwanda reader: see docs/amategeko-voice.md.",
+  "all": [
+    ["\\b([A-F])\\.\\s?(\\d{1,2})\\s?([a-z])?\\b", "$1 $2 $3"]
+  ],
+  "rw": [
+    ["(\\d+(?:[.,]\\d+)?)\\s?km/h\\b", "kilometero $1 ku isaha"],
+    ["(\\d+(?:[.,]\\d+)?)\\s?km\\b", "kilometero $1"],
+    ["(\\d+(?:[.,]\\d+)?)\\s?cm\\b", "santimetero $1"],
+    ["(\\d+(?:[.,]\\d+)?)\\s?mm\\b", "milimetero $1"],
+    ["(\\d+(?:[.,]\\d+)?)\\s?m\\b", "metero $1"],
+    ["(\\d+(?:[.,]\\d+)?)\\s?kg\\b", "ibiro $1"],
+    ["(\\d+(?:[.,]\\d+)?)\\s?%", "$1 ku ijana"],
+    ["\\bkm/h\\b", "kilometero ku isaha"],
+    ["\\bn°\\s?", "nimero "]
+  ],
+  "en": [
+    ["\\b1\\s?km/h\\b", "1 kilometre per hour"],
+    ["(\\d)\\s?km/h\\b", "$1 kilometres per hour"],
+    ["\\b1\\s?(kilo|k)m\\b", "1 kilometre"],
+    ["(\\d)\\s?km\\b", "$1 kilometres"],
+    ["(\\d)\\s?cm\\b", "$1 centimetres"],
+    ["(\\d)\\s?mm\\b", "$1 millimetres"],
+    ["(^|[^\\d.,])1\\s?m\\b", "$11 metre"],
+    ["(\\d)\\s?m\\b", "$1 metres"],
+    ["(\\d)\\s?kg\\b", "$1 kilograms"],
+    ["(\\d)\\s?%", "$1 percent"],
+    ["\\bArt\\.\\s?(?=\\d)", "Article "],
+    ["\\bn°\\s?", "number "]
+  ],
+  "fr": [
+    ["(\\d)\\s?km/h\\b", "$1 kilomètres à l’heure"],
+    ["(\\d)\\s?km\\b", "$1 kilomètres"],
+    ["(\\d)\\s?cm\\b", "$1 centimètres"],
+    ["(\\d)\\s?mm\\b", "$1 millimètres"],
+    ["(\\d)\\s?m\\b", "$1 mètres"],
+    ["(\\d)\\s?kg\\b", "$1 kilos"],
+    ["(\\d)\\s?%", "$1 pour cent"],
+    ["\\bArt\\.\\s?(?=\\d)", "article "],
+    ["\\bn°\\s?", "numéro "]
+  ],
+  "tens_rw": { "10": "icumi", "20": "makumyabiri", "30": "mirongo itatu", "40": "mirongo ine", "50": "mirongo itanu", "60": "mirongo itandatu", "70": "mirongo irindwi", "80": "mirongo inani", "90": "mirongo cyenda", "100": "ijana", "200": "magana abiri", "300": "magana atatu", "400": "magana ane", "500": "magana atanu" }
+}
