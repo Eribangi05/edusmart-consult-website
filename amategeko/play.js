@@ -126,8 +126,15 @@
     a.innerHTML = chips(FILTERS.filter(function (f) { return f[0] === 'all' || f[0] === 'rec' || f[0] === F.k || all.some(f[2]); }).map(function (f) { return [f[0], f[1]]; }), F.k, 'filter');
     b.innerHTML = chips([['all', ['Ibyiciro byose', 'All sections', 'Toutes les sections']]].concat(SECT.map(function (s) { return [s[0], s[2], '<span aria-hidden="true">' + s[1] + '</span> ']; })), F.c, 'cat'); a.scrollLeft = x[0]; b.scrollLeft = x[1]; $('plList').innerHTML = lists();
   }
+  /** one section by itself, opened from the menu */
+  var ONLY = 'all';
+  function sectPage() {
+    var s = SECT.find(function (x) { return x[0] === ONLY; }); F.c = ONLY;
+    view().innerHTML = '<div class="sm-home pl-page"><div class="pl-find"><div class="chips pl-f pl-c" id="plC" role="group" aria-label="' + L('Ibyiciro', 'Sections', 'Sections') + '"></div><div class="chips pl-f" id="plF" role="group" aria-label="' + L('Hitamo ibigaragara', 'Show only', 'Afficher seulement') + '"></div></div><div id="plList" aria-live="off"></div></div>'; narrow(); var c = $('plC'), b = c.querySelector('.active'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - 16;
+  }
   function landing() {
     if (window.SimView && !SimView.data()) SimView.load(function () { if (current === 'play' && !PL && $('plList')) landing(); });
+    if (ONLY !== 'all') return sectPage();
     var all = items(), a = advice(all), f = a[0], did = all.filter(last), good = all.filter(well).length, on = going(), rec = did.slice().sort(function (x, y) { return last(y).t - last(x).t; }).slice(0, on ? 1 : 2), p = Math.round(did.length / all.length * 100);
     view().innerHTML = '<div class="sm-home pl-page"><section class="sm-hero pl-hero"><div class="sm-hero-p pl-pic" aria-hidden="true">' + pic(f.x.id, 1) + '</div><div class="sm-hero-t"><h1>' + L('Kina wige', 'Play and learn', 'Jouer et apprendre') + '</h1><div class="sm-next"><small>' + L('Icyo tukugira inama yo gukora', 'Recommended next', 'Conseillé maintenant') + '</small><b>' + f.x.title + '</b><span>' + f.why + '</span></div><p class="pl-facts"><span>' + A(LEVELS[f.x.lvl - 1]) + '</span><span>' + L('iminota ' + f.x.min, f.x.min + ' min', f.x.min + ' min') + '</span><span>' + f.x.n + '</span></p><button type="button" class="btn sign" ' + f.x.go + '>▶ ' + L('Tangira', 'Start', 'Commencer') + '</button></div></section>' +
       '<div class="pl-prog"><div><b>' + L('Ibikorwa wagerageje', 'Activities tried', 'Activités essayées') + ': ' + did.length + '/' + all.length + '</b><span>' + L('Ibyakozwe neza', 'Completed well', 'Réussies') + ': ' + good + '</span></div><span class="pl-bar" role="img" aria-label="' + p + '%"><i style="width:' + p + '%"></i></span></div>' +
@@ -202,11 +209,12 @@
     open: function (id) { var g = get(id); ready(g, function () { open(id); if (current !== 'play') go('play'); else show(); view().scrollTop = 0; }); },
     intro: function (id) { var g = get(id); if (seen(g)) return DO.open(id); PL = null; if (current !== 'play') go('play'); intro(g); view().scrollTop = 0; },
     redo: function () { var l = PL.list.filter(function (_, i) { return !PL.ans[i].ok; }); PL = { g: PL.g, list: l, i: 0, ans: [], done: false, redo: true }; show(); },       // a second look: it does not change the saved score
-    filter: function (k) { F.k = k; narrow(); }, cat: function (k) { F.c = k; narrow(); var y = $('plList'); if (y) y.scrollIntoView({ block: 'nearest' }); }, close: function () { hold(); PL = null; show(); },
+    filter: function (k) { F.k = k; narrow(); }, cat: function (k) { F.c = k; if (ONLY !== 'all') { ONLY = k; return landing(); } narrow(); var y = $('plList'); if (y) y.scrollIntoView({ block: 'nearest' }); }, close: function () { hold(); PL = null; show(); },
     resume: function () { var h = held(); if (!h) return; HELD = null; PL = h.s; PL.i = h.i; if (current !== 'play') go('play'); else show(); }
   };
   window.Play = {
+    at: function (k) { if (k) { ONLY = SECT.some(function (s) { return s[0] === k; }) ? k : 'all'; F = { q: '', k: 'all', c: ONLY }; } return ONLY; }, sectName: function (k) { return A(SECT.find(function (s) { return s[0] === k; })[2]); },       // the menu (menu.js)
     add: function (g) { GAMES.push(g); }, list: GAMES, get: get, mix: mix, options: options, show: show, home: home, topic: topic, act: function (n, id) { if (EX && !EX.done) return; DO[n](id); if (n !== 'filter' && n !== 'cat') view().scrollTop = 0; },
-    leave: function (k) { clearTimeout(wait); if (window.Examiner && k !== 'academy') Examiner.stop(); if (k !== 'play' && k !== 'legal') { hold(); PL = null; } }, session: function () { return PL; }, key: key, title: function (k) { var g = GAMES.find(function (x) { return key(x) === k; }); return g ? { rw: g.title[0], en: g.title[1], fr: g.title[2] } : null; }, shown: shown, pic: pic, sound: sound
+    leave: function (k) { clearTimeout(wait); if (window.Examiner && k !== 'academy') Examiner.stop(); if (k !== 'play' && k !== 'legal') { hold(); PL = null; if (ONLY !== 'all') ONLY = F.c = 'all'; } }, session: function () { return PL; }, key: key, title: function (k) { var g = GAMES.find(function (x) { return key(x) === k; }); return g ? { rw: g.title[0], en: g.title[1], fr: g.title[2] } : null; }, shown: shown, pic: pic, sound: sound
   };
 })();

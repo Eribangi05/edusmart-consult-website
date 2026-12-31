@@ -691,6 +691,8 @@
     leave: function (k) { if (D) close(true); if (k !== 'academy' && k !== 'practical') { Q = null; if (U.p === 'quiz' || U.p === 'report') U.p = 'home'; } },
     /** what a teacher can give: the whole examination by category, the tests, and the exercises of each programme */
     list: function () { if (!X) return []; var o = TESTS().map(function (x) { return '_d_t_' + x.id; }); ['B', 'BA', 'A'].forEach(function (c) { T.prog[c].x.forEach(function (i) { o.push('_d_' + c + '_' + i); }); }); CATS.forEach(function (c) { X.cats[c].parts.concat(c === 'A' ? [] : R.list()).forEach(function (i) { o.push('_d_' + c + '_' + i); }); }); return o.map(function (id) { return { id: id, title: title(id) }; }); },
+    /** the part of the academy on the screen, for the menu (menu.js); at('world') chooses the one that opens next */
+    at: function (p) { if (p) U.p = PAGE[p] ? p : 'home'; return { part: 'busanza', ex: 'learn', quiz: 'home', report: 'home' }[U.p] || U.p; },
     probe: function () { return D && { r: D.r, d: D, g: G }; }
   };
 })();

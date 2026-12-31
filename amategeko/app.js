@@ -613,31 +613,17 @@ const AutoMenu=(()=>{
   },{passive:true});
   [top,low].forEach(x=>x.addEventListener('focusin',()=>bars(true)));
   body.classList.toggle('nav-auto',!keep);
-  return { words, close:()=>open(false), bars };
+  return { words, open, close:()=>open(false), bars, strip:()=>innerWidth>860&&!keep&&!isOpen() };
 })();
-const NAV_GROUPS = [
-  { items:[['home','🏠'],['play','🧩'],['academy','🚙'],['sim','🛞'],['search','🔎']] },
-  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
-  { label:'g_exam', items:[['exam','📝']] },
-  { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
-  { label:'g_me', items:[['account','👤'],['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
-];
-const OWNER_GROUP = { label:'g_manage', items:[['dashboard','🏫']] };
+// The rows and categories of the menu are in menu.js.
 let current='home';
 function buildNav(){
-  const nav=document.getElementById('nav'); nav.innerHTML='';
-  const groups = NAV_GROUPS.slice();
-  if(window.People&&People.nav()) groups.splice(1, 0, {label:'g_manage',items:[['school','🏫']]});   // an instructor or school manager of the online platform
-  if(isOwner()) groups.splice(1, 0, OWNER_GROUP);   // Management group right after Home for owners
+  Menu.build();
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
-    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`; if(cls==='navitem') b.title=t(key);
-    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play') Play.leave(); go(key); }; return b;
+    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
+    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play')Play.leave(); go(key); }; return b;
   };
-  groups.forEach(g=>{
-    if(g.label){ const h=document.createElement('div'); h.className='nav-section'; h.textContent=t(g.label); nav.appendChild(h); }
-    g.items.forEach(([key,ico])=>nav.appendChild(item(key,ico,'navitem')));
-  });
   // phones: the five places people go most, always under the thumb; everything else is in the full menu
   AutoMenu.words();
   const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
@@ -648,7 +634,7 @@ function buildNav(){
 function openMenu(on){
   document.body.classList.toggle('amg-nav-open',on);
   const m=document.getElementById('tabMore'); if(m) m.setAttribute('aria-expanded',on);
-  const first=on&&document.querySelector('#nav .navitem.active, #nav .navitem'); if(first) first.focus();
+  const first=on&&Menu.first(); if(first) first.focus();
 }
 function go(key){
   // Strict exam: block navigating away while an exam is in progress - warn, save, end instead.
@@ -658,7 +644,7 @@ function go(key){
   openMenu(false); AutoMenu.close(); AutoMenu.bars(true); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
   if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
   if(window.People) People.opened(key);
-  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
+  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view()); Menu.mark();
   document.getElementById('view').scrollTop=0;
 }
 const view=()=>document.getElementById('view');
@@ -1508,11 +1494,11 @@ VIEWS.diagrams = function(){
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
 window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
-VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>Play.act(...a);   // learning activities: play.js (screens) and plays.js (the activities)
+VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>{ Play.act(...a); Menu.mark(); };   // learning activities: play.js (screens) and plays.js (the activities)
 VIEWS.account=()=>People.account(); VIEWS.school=()=>People.portal(); ACTIONS.people=(...a)=>People.act(...a);   // the platform: people.js
 VIEWS.controls=()=>ControlsView.show();   // wheels, controllers, keys: controls.js and controls-view.js
-VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>Academy.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
-VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
+VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>{ Academy.act(...a); Menu.mark(); };   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
+VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>{ SimView.act(...a); Menu.mark(); };   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
 // Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.
 function backTo(k){ const n=LESSON_AT; go(k); if(k==='lessons'&&n!=null) openLesson(n); }

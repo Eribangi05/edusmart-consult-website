@@ -203,7 +203,7 @@ test('library: search, filter, saved pages and last page read; signs: neighbours
 test('phone menu, icons and exam overview', async () => {
   const { c, p } = await signedUp();
   assert.equal(await p.locator('#tabs button').count(), 5); assert.ok(!(await p.isVisible('.sidebar'))); await p.click('#tabMore'); await p.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar')).visibility === 'visible');
-  await p.click('#nav .navitem >> nth=2'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
+  await p.click('[data-cat=drive]'); await p.click('[data-nav=academy]'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
   for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); if (k === 'sim') await p.waitForSelector('.sm-card'); await p.waitForTimeout(k === 'sim' ? 150 : 20); assert.doesNotMatch(await p.innerText('body'), /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'a symbol without its icon: ' + k); }
   await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=0'); assert.match(await p.innerText('#exNav'), /1\/20/); await p.click('#exNav'); assert.equal(await p.locator('.modal .ex-grid .done').count(), 1); await p.click('.modal .ex-grid button >> nth=7'); assert.equal(await p.evaluate(() => EX.i), 7);
   assert.deepEqual(p.problems, []); await c.close();
