@@ -60,5 +60,22 @@ test('speed changes the length and not the pitch', () => {
 });
 
 test('recorded voices listed in voice.json have their files, a language and an honest label', () => {
-  const R = JSON.parse(fs.readFileSync(A + '/data/voice.json', 'utf8')); for (const v of R.voices || []) { assert.ok(v.id && V.LANGS.includes(v.lang)); assert.ok(['person', 'computer'].includes(v.made)); assert.equal(typeof v.checked, 'boolean'); for (const f of [...Object.values(v.files || {}), ...Object.values(v.texts || {})]) assert.ok(fs.existsSync(`${A}/assets/voice/${f}`), f); }
+  const R = JSON.parse(fs.readFileSync(A + '/data/voice.json', 'utf8')), credit = fs.readFileSync(A + '/assets/voice/LICENSE', 'utf8');
+  for (const v of R.voices || []) {
+    assert.ok(v.id && V.LANGS.includes(v.lang)); assert.ok(['person', 'computer'].includes(v.made)); assert.equal(typeof v.checked, 'boolean');
+    for (const f of Object.values(v.files || {})) assert.ok(fs.existsSync(A + '/assets/voice/' + f), f);
+    if (v.set) { const have = new Set(fs.readdirSync(A + '/assets/voice/' + v.id)); for (const k of R.sets[v.set].split(' ')) assert.ok(have.has(k + '.mp3'), v.id + ' ' + k); assert.ok(credit.includes(v.id)); }
+  }
+});
+
+test('the sound files made beforehand cover the examiner, the lessons, the signs and the public questions', () => {
+  const R = JSON.parse(fs.readFileSync(A + '/data/voice.json', 'utf8')), set = new Set(R.sets.c4ir.split(' ')), read = (f) => JSON.parse(fs.readFileSync(A + '/data/' + f + '.json', 'utf8')), miss = [];
+  const need = (t) => V.parts(t, 'rw').forEach((x) => { if (!set.has(V.key(x.t))) miss.push(x.t); });
+  read('lessons').forEach((l) => need([l.titleRw, l.introRw, ...l.pointsRw].join('\n'))); read('signs').forEach((s) => need(s.meaning.rw)); read('glossary').forEach((g) => need(g.term.rw + '. ' + g.definition.rw));
+  read('questions').forEach((q) => { need(q.stem.rw + '\n' + q.options.map((o, i) => o.rw && 'ABCDEF'[i] + ', ' + o.rw).filter(Boolean).join('\n')); need((q.explanation || {}).rw || ''); q.options.forEach((o) => need('Igisubizo: ' + o.rw)); });
+  assert.deepEqual(miss, [], 'run voice-texts.js and voice-make.py: see docs/amategeko-voice.md'); assert.ok(Object.keys(read('academy').voice).filter((k) => set.has(k)).length >= 42);
+});
+
+test('a text is cut into the sentences the files are named after; the letter of an answer stands alone', () => {
+  assert.deepEqual(V.parts('Hagarara. Reba!\nA, Amatara ndanga', 'rw').map((x) => x.t), ['Hagarara.', 'Reba!', 'A', 'Amatara ndanga']);
 });

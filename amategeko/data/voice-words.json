@@ -12,6 +12,10 @@
     ["(\\d+(?:[.,]\\d+)?)\\s?kg\\b", "ibiro $1"],
     ["(\\d+(?:[.,]\\d+)?)\\s?%", "$1 ku ijana"],
     ["\\bkm/h\\b", "kilometero ku isaha"],
+    ["\\b[Kk]m\\s?(?=\\d)", "kilometero "],
+    ["\\bcm\\s?(?=\\d)", "santimetero "],
+    ["\\bm\\s?(?=\\d)", "metero "],
+    ["\\b([Mm]etero)(?=\\d)", "$1 "],
     ["\\bn°\\s?", "nimero "]
   ],
   "en": [

@@ -21,7 +21,7 @@ Built on 31 December 2026. Everything the app says goes through one engine.
 | `voice.js` | the engine: words, sentences, choice of voice, queue, pause, speed and pitch, fallback, cache, preferences |
 | `voice-view.js`, `voice.css` | the small player and the page "Voice" (`go('voice')`) |
 | `data/voice-words.json` | how written forms are spoken (units, signs, abbreviations). The text on the screen never changes |
-| `data/voice.json`, `assets/voice/` | recorded voices, added with `tools/amategeko/voices.py` |
+| `data/voice.json`, `assets/voice/` | recorded voices, added with `tools/amategeko/voices.py`, and the three voices of C4IR Rwanda, made with `tools/amategeko/voice-texts.js` and `voice-make.py` |
 | server: `src/amgVoice.js`, `src/routes/amgVoice.js`, `src/data/amg-voices.json` | natural voices from a provider, off until switched on |
 
 The parts named in the brief: VoiceManager and SpeechQueue are `say`, `pause`, `resume`, `repeat`, `stop`; LanguageVoiceResolver is `order` and `auto`; VoiceFallbackManager is `next`; PronunciationDictionary is `spoken`; VoiceLibrary is `list`; VoiceSettings and VoicePreview are `voice-view.js`.
@@ -48,12 +48,23 @@ Read in the providers' own pages, **not heard**: no key was available.
 | ElevenLabs v4 | yes, [listed](https://elevenlabs.io/docs/overview/models) | many voices | tags in the text | about [$0.08 per 1,000 characters](https://paywithlocus.com/guides/elevenlabs-api-pricing) (another website's figure) | worth hearing beside Gemini |
 | Pindo (Rwanda) | yes, [Kinyarwanda only](https://docs.pindo.ai/docs/ai/tts) | not stated | speed only | not published | ask for price, voice and terms |
 | Microsoft Azure | not found in the parts of the [language list](https://learn.microsoft.com/azure/ai-services/speech-service/language-support?tabs=tts) that could be read | | | | check again before ruling it out |
+| [C4IR Rwanda and KiNLP](https://huggingface.co/C4IR-RW/kinya-flex-tts) | yes, made for Kinyarwanda | 2 female, 1 male | no | free, CC BY 4.0: credit them | **in the app**: see below |
 | Digital Umuganda, Mbaza (open models) | yes | one [female voice](https://huggingface.co/DigitalUmuganda/KinyarwandaTTS_female_voice/tree/main), CC BY-SA | no | free, needs a computer to run | the [Mbaza model](https://huggingface.co/mbazaNLP/kinyarwanda-tts-model) reports 3 out of 5 and says tones are not always right |
 | Voices of phones | we know of none on common phones | differs | no | free | good English and French on many phones |
 
 **Recommendation:** record a Rwandan speaker for the examiner's lines; use a natural voice, once checked, for the long and changing texts; keep the phone's voices for English and French when there is no internet.
 
 Our estimate for Gemini at 14 characters a second: about $0.03 for 1,000 characters, about $1.60 an hour of new speech. The 42 lines of the examiner cost less than $0.10 a voice. The default limit of 300,000 characters a month is at most about $10. What a learner hears again is not paid for again.
+
+## The three voices of C4IR Rwanda
+Sound files made beforehand, one for every sentence, in `assets/voice/c4ir-1` to `c4ir-3`. They need no server, no key and no payment, and a sentence that was heard once stays on the phone.
+
+- **What they read:** the examiner, lessons, signs, markings, words, diagrams, the public questions with their explanations, and the fixed texts of the activities and simulations. A text is read only when every one of its sentences has a file.
+- **What they do not read:** the full question bank. It is private, and this repository is public, so its sound must never be put here. It needs the server.
+- **New or changed Kinyarwanda text:** `node tools/amategeko/voice-texts.js > texts.json`, then `python3 tools/amategeko/voice-make.py texts.json <code> <model>` (only the missing files are made), then `stamp.py`. The tests say which sentences are missing.
+- **How a letter or number is said** is decided in `words()` of `voice-make.py`: B is "be", C is "se". A Kinyarwanda reader should confirm this.
+- **Credit** is on the Voice page, in Settings and in `assets/voice/LICENSE`. It must stay.
+- **Automatic check, not a listening test:** see "Listening test".
 
 ## Adding a recorded voice
 1. `python3 tools/amategeko/voices.py script rw > lines.csv`: 42 lines, one file each.
@@ -64,7 +75,9 @@ Our estimate for Gemini at 14 characters a second: about $0.03 for 1,000 charact
 Keep the speaker's written consent. Never record or imitate a real police officer as the examiner.
 
 ## Listening test
-Nobody has done this yet: **no voice is approved**. At least three people who speak the language from childhood, each alone, on a phone, without seeing the text first. Marks from 1 (bad) to 5 (as a careful person would say it). Approved: average 4 or more in every row, and no wrong word that changes the meaning.
+**Automatic check of the C4IR voices (31 December 2026).** A speech recogniser for Kinyarwanda (badrex/w2v-bert-2.0-kinyarwanda-asr) wrote down 6,266 of the 7,557 files, and its text was compared with ours. On average 5% of the letters differed. The 490 least clear files were made again and the best of six was kept; 97 files are still above 25%, nearly all of one or two words. This finds silence, whispering and lost words. It does not hear tone, length or naturalness, and it makes mistakes of its own, so it approves nothing.
+
+**People:** nobody has listened for approval yet, so **no voice is approved**. At least three people who speak the language from childhood, each alone, on a phone, without seeing the text first. Marks from 1 (bad) to 5 (as a careful person would say it). Approved: average 4 or more in every row, and no wrong word that changes the meaning.
 
 | | Voice: | Listener 1 | Listener 2 | Listener 3 |
 |---|---|---|---|---|

@@ -20,7 +20,7 @@
   function spoken(text, lang) {
     var s = plain(text), run = function (r) { try { s = s.replace(new RegExp(r[0], 'g'), r[1]); } catch (e) { } };
     (WORDS.all || []).forEach(run); (WORDS[lang] || []).forEach(run);
-    if (lang === 'rw') s = s.replace(/(^|[\s(])(\d{2,3})(?=[\s;:!?)]|[.,](?:\s|$)|$)/g, function (m, a, n) { return WORDS.tens_rw && WORDS.tens_rw[n] ? a + WORDS.tens_rw[n] : m; });
+    if (lang === 'rw') s = s.replace(/(^|[\s(])(\d{2,3})(?=[\s;:!?)]|[.,](?:\s|$)|$)/g, function (m, a, n, at) { return WORDS.tens_rw && WORDS.tens_rw[n] && !/(^|\s)[A-F]$/.test(s.slice(0, at)) ? a + WORDS.tens_rw[n] : m; });
     return s.replace(/[ \t]+/g, ' ').trim();
   }
   /** Sentences with the silence after each one, in milliseconds. max: the longest piece; a longer sentence is cut at a comma or a space. */
@@ -45,6 +45,10 @@
   }
   /** Joins short sentences for a voice that is fetched: fewer requests and a more natural melody. */
   function group(list, max) { var out = []; list.forEach(function (x) { var l = out[out.length - 1]; if (l && l.gap < 500 && l.t.length + x.t.length < max) { l.t += ' ' + x.t; l.gap = x.gap; } else out.push({ t: x.t, gap: x.gap }); }); return out; }
+  /** The pieces in which a text is looked up among the sound files made beforehand: whole sentences; the letter of an answer or the number of a sign on its own. */
+  function parts(text, lang) { var out = []; sentences(spoken(text, lang), 420).forEach(function (x) { var m = /^([A-F])[.,] (.+)$/.exec(x.t) || /^([A-F] \d{1,2}(?: [a-z])?)[.,:]? ([A-Z].+)$/.exec(x.t); if (m) out.push({ t: m[1], gap: 120 }); out.push({ t: m ? m[2] : x.t, gap: x.gap }); }); return out; }
+  /** The name of the sound file of a piece. A full stop, a colon or nothing at the end sound the same. */
+  function key(t) { return hash(t.replace(/[\s;:,.]+$/, '')); }
   function hash(s) { var a = 0x811c9dc5, b = 0x1b873593; for (var i = 0; i < s.length; i++) { var c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = Math.imul(b ^ c, 2246822519) ^ (b >>> 13); } return (a >>> 0).toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0'); }
 
   /* ---------- which voice ---------- */
@@ -83,7 +87,7 @@
     return out.subarray(0, n);
   }
 
-  var CORE = { plain: plain, spoken: spoken, sentences: sentences, group: group, hash: hash, fromDevice: fromDevice, auto: auto, order: order, stretch: stretch, words: function (w) { if (w) WORDS = w; return WORDS; }, clamp: clamp, RATE: RATE, PITCH: PITCH, LANGS: LANGS };
+  var CORE = { plain: plain, spoken: spoken, sentences: sentences, group: group, parts: parts, key: key, hash: hash, fromDevice: fromDevice, auto: auto, order: order, stretch: stretch, words: function (w) { if (w) WORDS = w; return WORDS; }, clamp: clamp, RATE: RATE, PITCH: PITCH, LANGS: LANGS };
   if (typeof module !== 'undefined' && module.exports) { module.exports = CORE; return; }
 
   /* ================= in the browser ================= */
@@ -107,8 +111,9 @@
     if (ready) return ready; var get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : {}; }).catch(function () { return {}; }); };
     ready = Promise.all([get('data/voice.json'), get('data/voice-words.json')]).then(function (r) {
       LANGS.forEach(function (l) { files[l] = r[0][l] || {}; }); if (r[1].rw) WORDS = r[1];
-      people = (r[0].voices || []).filter(function (v) { return v && v.id && LANGS.indexOf(v.lang) >= 0; }).map(function (v) { return { id: 'rec:' + v.id, kind: 'rec', name: String(v.name || v.id), lang: v.lang, tag: v.tag || v.lang, gender: v.gender || '', styles: [], style: v.style || '', pitch: true, offline: true, checked: !!v.checked, made: v.made || 'person', good: v.made === 'computer' ? 1 : 2, files: v.files || {}, texts: v.texts || {} }; });
-      LANGS.forEach(function (l) { if (Object.keys(files[l]).length) people.push({ id: 'rec:main-' + l, kind: 'rec', name: '', lang: l, tag: l, gender: '', styles: [], pitch: true, offline: true, checked: true, made: 'person', good: 3, files: files[l], texts: {} }); });
+      var sets = {}; Object.keys(r[0].sets || {}).forEach(function (k) { sets[k] = {}; r[0].sets[k].split(' ').forEach(function (h) { sets[k][h] = 1; }); });
+      people = (r[0].voices || []).filter(function (v) { return v && v.id && LANGS.indexOf(v.lang) >= 0; }).map(function (v) { return { id: 'rec:' + v.id, kind: 'rec', name: String(v.name || v.id), lang: v.lang, tag: v.tag || v.lang, gender: v.gender || '', styles: [], style: v.style || '', pitch: true, offline: true, checked: !!v.checked, made: v.made || 'person', good: v.made === 'computer' ? 1 : 2, files: v.files || {}, dir: v.id + '/', set: sets[v.set] || null }; });
+      LANGS.forEach(function (l) { if (Object.keys(files[l]).length) people.push({ id: 'rec:main-' + l, kind: 'rec', name: '', lang: l, tag: l, gender: '', styles: [], pitch: true, offline: true, checked: true, made: 'person', good: 3, files: files[l], set: null }); });
       if (window.speechSynthesis && !raw().length) return new Promise(function (y) { var t = setTimeout(y, 900); try { speechSynthesis.addEventListener('voiceschanged', function () { clearTimeout(t); y(); tell('voices'); }, { once: true }); } catch (e) { y(); } });
     }); return ready;
   }
@@ -161,7 +166,7 @@
     j.gone = false; tell('piece');
     if (v.kind === 'device') return talk(j, c, done);
     j.wait = true; tell('wait');
-    var get = c.f ? file(c.f) : made(v, c.t, j.style); if (!c.f && j.list[j.i + 1]) get.then(function () { if (job === j) made(v, j.list[j.i + 1].t, j.style).catch(function () { }); }).catch(function () { });
+    var take = function (x) { return x.f ? file(x.f) : made(v, x.t, j.style); }, get = take(c), more = j.list[j.i + 1]; if (more) get.then(function () { if (job === j) take(more).catch(function () { }); }).catch(function () { });
     get.then(function (b) {
       if (job !== j || j.paused || j.list[j.i] !== c) return; j.wait = false; var a = ctx(), rate = j.rate || P.rate, pitch = j.pitch || P.pitch, g = a.createGain(), s = a.createBufferSource(); s.buffer = fit(b, rate, pitch); s.playbackRate.value = pitch; g.gain.value = vol(j); s.connect(g); g.connect(a.destination); j.src = s; j.gain = g; j.pr = pitch; j.t0 = a.currentTime; if ((j.at || 0) >= s.buffer.duration - 0.05) j.at = 0; s.onended = done; s.start(0, j.at || 0); tell('play');
     }).catch(function () { if (job !== j || j.list[j.i] !== c) return; j.wait = false; if (j.sounded) { j.paused = true; j.lost = true; hushed(j); tell('lost'); } else fallback(j); });      // never another voice in the middle of a text
@@ -177,11 +182,16 @@
     if (speechSynthesis.speaking || speechSynthesis.pending) { try { speechSynthesis.cancel(); } catch (e) { } j.t = setTimeout(go_, 70); } else go_();
   }
   function fallback(j) { hushed(j); if (!next(j)) end(j, 'text'); }
+  /* the files of a voice for a text: one of its own, or every sentence of it. All or nothing: half a text would mislead */
+  function recorded(v, o, lang) {
+    var f = o.id && (v.files[o.id] || v.set && v.set[o.id] && v.dir + o.id + '.mp3'); if (f) return [{ t: plain(o.text), f: f, gap: 0 }]; if (!v.set) return null;
+    var l = parts(o.text, lang).map(function (x) { var h = key(x.t); return v.set[h] && { t: x.t, f: v.dir + h + '.mp3', gap: x.gap }; }); return l.every(Boolean) ? l : null;
+  }
   /* the next voice that has this text */
   function next(j) {
     while (j.chain.length) {
       var v = j.chain.shift(), list = null, o = j.o;
-      if (v.kind === 'rec') { var f = o.id && v.files[o.id] || v.texts[hash(spoken(o.text, j.lang))]; if (f) list = [{ t: plain(o.text), f: f, gap: 0 }]; }
+      if (v.kind === 'rec') { list = recorded(v, o, j.lang); }
       else if (v.kind === 'studio') { if (navigator.onLine !== false || window.caches) list = group(sentences(spoken(o.text, j.lang), 260), 260); }
       else list = sentences(spoken(o.text, j.lang), 200);
       if (!list || !list.length) continue; var ex = j.role === 'examiner' && P.ex[j.lang], own = ex || P.by[j.lang] || {}, st = o.style || own.style || (j.role === 'examiner' ? 'examiner' : j.role === 'lesson' ? 'teacher' : 'natural');
@@ -197,7 +207,7 @@
     tell('start'); load().then(function () { if (job !== j) return; j.chain = o.voice ? all(j.lang).filter(function (v) { return v.id === o.voice; }) : order(all(), P, j.lang, j.role); if (!next(j)) end(j, 'text'); }); return p;
   }
   /** 'recording', 'studio', 'device' or 'text': how this language would be read now */
-  function has(lang, role) { return load().then(function () { var v = order(all(), P, lang, role).filter(function (x) { return role === 'examiner' || x.kind !== 'rec' || Object.keys(x.texts).length || P.by[lang] && P.by[lang].v === x.id; })[0]; return !v ? 'text' : v.kind === 'rec' ? 'recording' : v.kind; }); }
+  function has(lang, role) { return load().then(function () { var v = order(all(), P, lang, role).filter(function (x) { return role === 'examiner' || x.kind !== 'rec' || x.set || P.by[lang] && P.by[lang].v === x.id; })[0]; return !v ? 'text' : v.kind === 'rec' ? 'recording' : v.kind; }); }
   function live() { if (job && job.gain) job.gain.gain.value = vol(job); }
 
   window.Voice = {

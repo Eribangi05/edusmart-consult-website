@@ -37,7 +37,7 @@ def main():
         "index.html": re.sub(r"\?v=\w*", "?v=" + build, html),
         "sw.js": re.sub(r"var FILES = \[.*?\];", lambda m: "var FILES = " + json.dumps(["./", "index.html"] + [f + "?v=" + build if f.endswith((".js", ".css")) else f for f in CODE] + DATA + ICONS) + ";",
                         re.sub(r"var VERSION = .*?;", "var VERSION = '%s', ASSETS = '%s';" % (build, acache), sw)),
-        "assets.json": json.dumps({"cache": acache, "files": [a for a in assets if not a.endswith((".idx.json.bak", "LICENSE", "README.txt"))]}, separators=(",", ":")),
+        "assets.json": json.dumps({"cache": acache, "files": [a for a in assets if not a.endswith((".idx.json.bak", "LICENSE", "README.txt")) and not a.startswith("assets/voice/")]}, separators=(",", ":")),
     }
     old = [f for f, t in out.items() if not os.path.exists(os.path.join(W, f)) or read(f).decode("utf-8") != t]
     if "--check" in sys.argv:
