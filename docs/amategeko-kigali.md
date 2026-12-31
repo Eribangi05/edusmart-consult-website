@@ -58,7 +58,9 @@ A start and a destination are chosen on the map; the shortest way by the rules (
 
 Bicycles (`traffic-bike.glb`, `tools/amategeko/models/vehicles_bike.py`, type `bike`): one, two or three at a time, depending on how much traffic there is. They ride at the right edge at about 17 km/h, slower uphill, give way and stop like the others and carry no number plate. The rider's legs are worked out from the crank (`Fleet.legs`), rest when it slows down, and one foot comes down when it stands. Cars wait behind a bicycle, or pass it with room when the road is straight, nobody comes and no junction is near. How many ride in Kigali, and where, is not known to us.
 
-Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (about one pair in 30 simulated minutes of busy traffic).
+Habits (invented, only the places of the bus stops come from the map): buses and coasters pull in at most of the bus stops of the map that lie on their way, for 8 to 15 seconds; now and then a moto-taxi or a car lets somebody off at the side; both show the indicator and look back before they drive on. On a road with two lanes one way they change lanes to get past a slower or standing vehicle, never when somebody is beside them or comes up fast. A driver who is held up by a learner standing still sounds the horn after about 4 seconds, at most three times, and not near a junction or a crossing. Checks: `traffic.test.js`.
+
+Known limits: they do not park at the kerb and leave; two vehicles still touch for a moment now and then when one gets past (about 0.5 seconds in 6.5 simulated minutes of busy traffic). Before this change a learner who stood just after the KCC roundabout could make a jam of several minutes; in the 14 simulated runs since, nobody waited longer than 45 seconds.
 
 ## Landmarks
 Eight places have a model of their own: `landmarks.js` (where, how high, what must give way), `ground3d.js` (`marks_`, `marked`), files `assets/world/lm-*`. They are fetched within about 700 m; a simpler form is drawn beyond about 150 m from the edge. Until a model is there, or when it cannot be had, the simple house stands in its place. Collision still uses the outline of the map; the only solid thing added is the fountain.
@@ -165,6 +167,8 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
 
 To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora.webp`, `flora.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
+
+Street corners (`tools/amategeko/world/corners.py`): the roads, their places and their widths are the same as before. Kerbs now go round the corner in a curve, footpaths follow them, islands have rounded ends, and the kerb is lowered at the marked crossings. The radius of each corner is our estimate from the kind of road, not a measurement.
 
 ## Speed cameras
 
