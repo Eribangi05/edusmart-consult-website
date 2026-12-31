@@ -1,6 +1,6 @@
 # Drive in Kigali: what is real and what is not
 
-Area: Kimihurura, KCC, Gishushu and Kisimenti, 3.0 x 1.8 km. Origin longitude 30.1, latitude -1.9548. Metres, x east, y south.
+Area: one connected map of Kimihurura, KCC, Kacyiru, Gishushu, Kisimenti, Remera and Giporoso, 5.0 x 1.8 km, 128 km of road. Origin longitude 30.1, latitude -1.9548. Metres, x east, y south.
 
 | Part | Source | Label |
 |---|---|---|
@@ -15,11 +15,11 @@ Area: Kimihurura, KCC, Gishushu and Kisimenti, 3.0 x 1.8 km. Origin longitude 30
 | Simba | Place from the map; simple shape, no logo | Approximation |
 | Direction round a roundabout | Counter-clockwise where the map lacks it | Follows the rule of the road |
 
-Roads that leave the area end at a barrier. There are no people on foot yet, and nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
+Roads that leave the area end at a barrier. Nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
 
 
 ## Simulated traffic officers
-Nine junctions of the map have an officer (`POSTS` in `world.js`). That an officer stands there is invented. Three invented people, made by `tools/amategeko/models/world_officers.py a|b|c`: a man and a woman with cap, a man with white helmet and gloves. The clothes follow photographs of traffic police at work. Left out on purpose: crest, rank, service number, name and any real face. The page says that they are simulated and that the Rwanda National Police has not endorsed this.
+Twelve junctions of the map have an officer (`POSTS` in `world.js`). That an officer stands there is invented. Three invented people, made by `tools/amategeko/models/world_officers.py a|b|c`: a man and a woman with cap, a man with white helmet and gloves. The clothes follow photographs of traffic police at work. Left out on purpose: crest, rank, service number, name and any real face. The page says that they are simulated and that the Rwanda National Police has not endorsed this.
 
 | Signal | Meaning shown | Source |
 |---|---|---|
@@ -27,10 +27,29 @@ Nine junctions of the map have an officer (`POSTS` in `world.js`). That an offic
 | Arms held out to the sides | Stop for those whose way crosses the arms | Presidential Decree 85/01, Art. 5 |
 | One arm out, the other hand beckons | Helps the side that may go; the rule is still the arm held out | Movement added by us |
 
-The roads of a junction go in turn (11 s and 9 s, 3 s for everybody to stop between them: our choice). Waiting is praised, passing a stop is pointed out, never fined. The officer steps aside for a car that comes close.
+`order.js` decides. The officer looks who is really there: vehicles within 58 m on the roads of the junction. Nobody there: no order, the officer rests, looks round and walks a few steps, and the ordinary rules hold. One vehicle: the officer turns to it and lets it go. Two that want the same place: one is stopped, the other goes, then they change; nobody is stopped who can no longer stop. Waiting is praised, passing a stop is pointed out, never fined. The officer steps aside for a car that comes close.
 
-Not there yet: slowing down, turning signals for one car, checking papers, talking to a driver, radio, checkpoints, Busanza.
+At the busy junctions (`two` in `POSTS`) and at the lights a second officer stands on the footpath, hands behind the back, watches and gives no order. On an empty road the two change places now and then.
 
+Whistle (`examiner.js`, made by calculation, no recording): one long blow to stop, two short ones to go. This code is our choice, not a rule we found.
+
+Not there yet: slowing down, turning signals for one car, checking papers, talking to a driver, radio, checkpoints.
+
+## Traffic lights
+Five junctions (`PLACES` in `order.js`), models in `signals3d.js`. The learner is told about passing at red, never fined; the other vehicles obey.
+
+| Junction | How we know of the lights | Label |
+|---|---|---|
+| Kimihurura, "Ku Kabindi" | On the open map (OpenStreetMap) and in The New Times, 30 August 2011 | Confirmed place; posts and layout estimated |
+| Gishushu | The New Times, 30 August 2011 | Named in a newspaper; may have changed |
+| Giporoso, Remera | A letter in The New Times, and a 2014 report on lights in Remera | Named in a newspaper; may have changed |
+| Remera, KG 11 and KG 17 | None | Invented for training |
+| Kacyiru, KG 9 and KG 13 | None | Invented for training |
+
+Seconds (20 and 14 green, 3 amber, 2 all red), the counters, the posts and the white lines are ours.
+
+## Finding the way (`route.js`)
+A start and a destination are chosen on the map; the shortest way by the rules (one-way roads respected) is shown on the small map and the screen of the vehicle, with turns told in words. Weather, light and traffic can be left to chance.
 
 ## The other traffic
 `traffic.js`: cars, off-road cars, pickups, people carriers, small lorries, minibuses, buses and moto-taxis, 0, 7, 14 or 24 at a time within about 200 m of the learner. How many there are, their kinds and their way are invented. They follow the lanes of the map, slow for bends, keep their distance, give way (smaller road to larger road, entry to roundabout, one at a time where ways cross), obey the officers, and pass a learner who stands still when the other side is free. The moto-taxis have a coloured vest and helmet, half of them a passenger with a helmet, and no company name.
@@ -96,7 +115,7 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 
 ## People on foot
 
-`walkers.js` moves them; the figures are ten looks (young, office, elder, street cleaner, kitenge, blouse, headscarf, umbrella, schoolboy, schoolgirl), drawn by `figures3d.js` from `assets/world/walkers.bin` and `walkers.webp` (`world_walkers.py`, about 890 KB); without them the older ones of `people.glb` (`world_people.py`) are used. The faces and clothes are invented. They walk along the footpaths and cross only at the 16 zebra crossings that the open map has here. How many there are and where they go is invented. Traffic stops for people who cross or wait. The learner is told when somebody is at the crossing, when they waited well, and when they drove on; nothing is marked and no fine is shown. Nobody is ever run over: the vehicle is stopped and the person steps back.
+`walkers.js` moves them; the figures are ten looks (young, office, elder, street cleaner, kitenge, blouse, headscarf, umbrella, schoolboy, schoolgirl), drawn by `figures3d.js` from `assets/world/walkers.bin` and `walkers.webp` (`world_walkers.py`, about 890 KB); without them the older ones of `people.glb` (`world_people.py`) are used. The faces and clothes are invented. They walk along the footpaths and cross only at the 27 zebra crossings that the open map has here. They look ahead: they wait for a vehicle that moves, go round one that stands, and turn back where there is no room; never through it. How many there are and where they go is invented. Traffic stops for people who cross or wait. The learner is told when somebody is at the crossing, when they waited well, and when they drove on; nothing is marked and no fine is shown. Nobody is ever run over: the vehicle is stopped and the person steps back.
 
 ## Beside the road
 `yards.js`: gates, boundary walls, driveways, poles with cables, drains, parked cars, stalls, benches, bus shelters, guard rails and boards with words. **All of it is invented by rule**, in the manner of Kigali; only roads, outlines and hills come from the map. The names on the boards are made up; should a real shop have such a name, it is chance. The same place always gets the same things, and nothing stands on a road (`tests/amategeko/street.test.js` checks the whole map). Models `assets/world/street.bin` (`world_street.py`, then `world_parked.py` for the parked cars), pieces of wall `yards.webp` (`world_yards.py`), boards drawn as text. Without the files poles are plain and walls bare.
@@ -133,10 +152,10 @@ To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/ama
 Again: `WORLD_TMP=<folder> python tools/amategeko/models/world_cameras.py` writes model and sheet, with `cards` also the stills (Cycles, about two minutes each). Then `stamp.py`. Tests: `tests/amategeko/cameras.test.js` and one in `world-app.test.js`.
 
 ## Vehicles to choose, and what is inside them (`cabin.js`)
-Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city car and a double-cab pickup. The jeep, the small car and the pickup are our own designs (`tools/amategeko/models/vehicles_{jeep,hatch,pickup}.py`, `cockpit_jeep.py`): no make, no badge. Size, weight, engine and gears are typical values we chose for the kind of vehicle, not the data of one real model. All of them are driven by the same engine (`vehicle.js`).
+Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city car and a double-cab pickup. The jeep, the small car and the pickup are our own designs (`tools/amategeko/models/vehicles_{jeep,hatch,pickup}.py`, `cockpit_{jeep,hatch,pickup}.py`): no make, no badge. Size, weight, engine and gears are typical values we chose for the kind of vehicle, not the data of one real model. All of them are driven by the same engine (`vehicle.js`).
 - The jeep can also be used on the Busanza ground, so in the hill start (démarrage). The booklet does not say which vehicle is used; the jeep there is the owner's wish. A pilot drives the whole examination in it without a mistake (`cabin.test.js`). The pickup is left out of the ground: it is longer than the parking bays allow for.
 - The jeep has its own interior with 14 switches that work: lights, wipers, fog lamps, fan, temperature, air conditioning, air to the windscreen, door locks, two windows, two sun visors, glove box, low range (4L). They answer in the picture and in a list for small screens. Electric ones need the engine; low range needs a standstill and neutral or the clutch. Fan, wipers and open windows are heard. Air conditioning, temperature and door locks only show on the middle screen: they change nothing else in the drive.
-- The small car and the pickup still use the interior of the saloon (wipers and fog lamps work there).
+- The small car and the pickup have their own interiors too, with the same switches (the small car has no low range).
 
 ## Weather and light (`air.js`)
 Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops gather on the windscreen until the wipers run. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.

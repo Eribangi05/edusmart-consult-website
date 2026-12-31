@@ -4,7 +4,7 @@
      Figures3D.read(buffer)          the file; Figures3D.D then holds it
      Figures3D.body(name)            the corners of a look: { v, I, lod: [[from, count] x 3] }
      Figures3D.dress(hum)            the colours of one person, from hum.id
-     Figures3D.pose(hum, time)       18 bones as rows of 4 numbers. hum: { look, id, v, spin (metres walked), wait, run }
+     Figures3D.pose(hum, time)       18 bones as rows of 4 numbers. hum: { look, id, v, spin (metres walked), wait, run, gaze }
    The feet: while a foot stands on the ground it moves back under the body exactly as fast as the body goes on, so it never slides; the knee follows.
    x forward, y up, z to the right, metres. All people are invented. */
 (function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Figures3D = T; })(function () {
@@ -78,7 +78,8 @@
     var sway = Math.sin(tt * 0.42) + 0.25 * Math.sin(tt * 0.97); sway = clamp(sway * 2.2, -1, 1) * (1 - a); var stoop = (L.old ? 0.10 : 0.03) + 0.012 * a + 0.13 * r, bob = a * g * (-0.030 - 0.017 * Math.cos(2 * ph - 0.35) * (1 - r) + r * (-0.045 + 0.035 * Math.cos(2 * ph + 0.9))) - (1 - a) * g * 0.006;
     var pz = g * (0.018 * a * si + 0.028 * sway), Rp = rot(0, -0.045 * a * si - 0.055 * sway, rot(1, 0.10 * a * co)), p0 = [0, J[0][1] + bob, pz]; put(B, 0, Rp, p0, J[0]);
     /* looking: left, right and left again before crossing; now and then about while walking */
-    var want = 0; if (h.wait) { var c = (tt * 0.33) % 1; want = c < 0.36 ? 1.05 : c < 0.42 ? 0 : c < 0.74 ? -1.0 : 0.15; } else if (!CALM) want = 0.34 * clamp(Math.sin(tt * 0.31) * 3 - 2, -1, 1) + 0.24 * clamp(Math.sin(tt * 0.23 + 2) * 3 - 2, 0, 1); s.yaw += (want - s.yaw) * (1 - Math.exp(-dt * 5));
+    var want = 0; if (h.gaze != null) want = -clamp(h.gaze, -1.1, 1.1); else if (h.wait) {   /* gaze: what they look at, radians to the right of the body */
+      var c = (tt * 0.33) % 1; want = c < 0.36 ? 1.05 : c < 0.42 ? 0 : c < 0.74 ? -1.0 : 0.15; } else if (!CALM) want = 0.34 * clamp(Math.sin(tt * 0.31) * 3 - 2, -1, 1) + 0.24 * clamp(Math.sin(tt * 0.23 + 2) * 3 - 2, 0, 1); s.yaw += (want - s.yaw) * (1 - Math.exp(-dt * 5));
     var br = live * 0.006 * Math.sin(tt * 1.6), Rc = rot(2, -stoop + br, rot(0, 0.030 * a * si + 0.045 * sway, rot(1, -0.11 * a * co + s.yaw * 0.16))), pc = at(B, 0, J[1]); put(B, 1, Rc, pc, J[1]);
     put(B, 2, rot(2, (L.old ? -0.02 : 0) - 0.02 - 0.012 * a * Math.cos(2 * ph), rot(1, s.yaw)), at(B, 1, J[2]), J[2]);
     var base = [0, 0];

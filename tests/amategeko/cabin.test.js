@@ -28,8 +28,9 @@ test('low range: slower in first gear and stronger on a hill; only at a standsti
   } finally { C.choose('B', ''); }
 });
 test('each switch changes something, says what, and is in the model; the car offers only what it has', () => {
-  const v = V.VEH.jeep, n = nodes('cockpit-jeep'); assert.deepEqual(C.list(V.VEH.car), ['wiper', 'fog']); assert.deepEqual(C.list(V.VEH.moto), []); assert.equal(C.list(v).length, 14);
-  for (const k of C.list(v)) { assert.ok(n.includes(C.S[k].p), 'no part ' + C.S[k].p); assert.equal(C.touched(C.S[k].p), k); assert.ok(full3(C.S[k].t) && full3(C.USE[k]), k); const c = C.make(), s = { on: true, v: 0, gear: 0, clutch: 0 }, first = C.word(c, k); assert.ok(full3(first)); assert.equal(C.turn(c, k, s, v), 'ok'); assert.notDeepEqual(C.word(c, k), first); for (let i = 1; i < C.size(k); i++) C.turn(c, k, s, v); assert.deepEqual(C.word(c, k), first, k + ' comes round again'); }
+  assert.deepEqual(C.list(V.VEH.car), ['wiper', 'fog']); assert.deepEqual(C.list(V.VEH.moto), []);
+  for (const [kind, many] of [['jeep', 14], ['hatch', 13], ['pickup', 14], ['hatchA', 13], ['pickupA', 14]]) { const v = V.VEH[kind], n = nodes(v.cab); assert.equal(C.list(v).length, many, kind); assert.equal(C.list(v).includes('range'), !!v.low4, kind);
+  for (const k of C.list(v)) { assert.ok(n.includes(C.S[k].p), 'no part ' + C.S[k].p); assert.equal(C.touched(C.S[k].p), k); assert.ok(full3(C.S[k].t) && full3(C.USE[k]), k); const c = C.make(), s = { on: true, v: 0, gear: v.auto ? 'N' : 0, clutch: 0 }, first = C.word(c, k); assert.ok(full3(first)); assert.equal(C.turn(c, k, s, v), 'ok'); assert.notDeepEqual(C.word(c, k), first); for (let i = 1; i < C.size(k); i++) C.turn(c, k, s, v); assert.deepEqual(C.word(c, k), first, k + ' comes round again'); } }
   assert.equal(C.turn(C.make(), 'fan', { on: true, v: 0 }, V.VEH.car), 'none');
 });
 test('without the engine the electric things do not work, and they stop when it is switched off', () => {
