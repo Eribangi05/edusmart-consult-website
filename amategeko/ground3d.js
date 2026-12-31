@@ -688,13 +688,20 @@
       h.sides.forEach(function (e) { gl.bindBuffer(gl.ARRAY_BUFFER, e.b); if (e.dirty) { gl.bufferData(gl.ARRAY_BUFFER, e.data, gl.DYNAMIC_DRAW); e.dirty = false; } mm(GM_, e.M, t2); put({ v: e.b, x: q.x, b: q.b, ty: q.ty }, t2); });
     }
     var GM_ = new Float32Array(16);
-    /* number plates: the layout of Rwanda, digits always 000. id 0 is the learner */
+    /* number plates: the layout of Rwanda, series that are not issued. Each sign is taken from one of ten rows of the sheet, so every vehicle has a number of its own. id 0 is the learner */
+    var CUT = [0, 145, 214, 278, 334, 401, 508].map(function (x) { return x / 508; });
+    function numberOf(id) { var n = (147 + id * 271) % 1000; return [0, (id * 3) % 10, n / 100 | 0, (n / 10 | 0) % 10, n % 10, (id * 7) % 10]; }
+    function plateOf(n) { return typeof n.id === 'number' ? 3 + n.id % 197 : 3 + (+n.c || 0); }
+    S.numberOf = numberOf; S.plateOf = plateOf;
     function plates(g, id, sw) {
       var l = g.m.tags, t = l && tex('models/plates.webp', 4); if (!t) return; bind(0, t); use('LIT MAP' + sw); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
       l.forEach(function (q, j) {
-        var k = q.two ? id % 7 : id % 8, nm = 'np_' + g.m.name + j + '_' + k; if (!q.part.on) return; if (!B[nm]) {
-          var z = q.rear ? [q.lo[2], q.hi[2]] : [q.hi[2], q.lo[2]], u = q.two ? [k * 146 + 2, k * 146 + 142, 908, 1004] : [(q.rear ? 514 : 2), (q.rear ? 1022 : 510), k * 112 + 2, k * 112 + 110], v = vbuf(6), nx = q.rear ? -1 : 1, sl = (q.top - q.low) / (q.hi[1] - q.lo[1]), n = Math.sqrt(1 + sl * sl);
-          [[0, 0], [1, 1], [1, 0], [0, 0], [0, 1], [1, 1]].forEach(function (e, i) { v.put(i, e[1] ? q.low : q.top, e[1] ? q.lo[1] : q.hi[1], z[e[0]], nx / n, -nx * sl / n, 0, 0.42, u[e[0]] / 1024, u[2 + e[1]] / 1024, 1, 1, 1, 0); }); up(nm, v);
+        var nm = 'np_' + g.m.name + j + '_' + id; if (!q.part.on) return; if (!B[nm]) {
+          var z = q.rear ? [q.lo[2], q.hi[2]] : [q.hi[2], q.lo[2]], N = numberOf(id), v = vbuf(36), at = 0, nx = q.rear ? -1 : 1, sl = (q.top - q.low) / (q.hi[1] - q.lo[1]), n = Math.sqrt(1 + sl * sl), box = q.two ? [860, 160] : [q.rear ? 430 : 2, 424];
+          /* a piece from a to b across and c to d down, all from 0 to 1, out of that row */
+          var piece = function (a, b, c, d, row) { [[a, c], [b, d], [b, c], [a, c], [a, d], [b, d]].forEach(function (e) { v.put(at++, q.top + (q.low - q.top) * e[1], q.hi[1] + (q.lo[1] - q.hi[1]) * e[1], z[0] + (z[1] - z[0]) * e[0], nx / n, -nx * sl / n, 0, 0.42, (box[0] + box[1] * e[0]) / 1024, (row * 101 + 2 + 98 * e[1]) / 1024, 1, 1, 1, 0); }); };
+          if (q.two) { [[0, 0.5, 0, 0], [0.5, 1, 0, N[1]], [0, 0.275, 0.5, N[2]], [0.275, 0.445, 0.5, N[3]], [0.445, 0.645, 0.5, N[4]], [0.645, 1, 0.5, N[5]]].forEach(function (e) { piece(e[0], e[1], e[2], e[2] + 0.5, e[3]); }); } else N.forEach(function (r, i) { piece(CUT[i], CUT[i + 1], 0, 1, r); });
+          up(nm, v);
         } dr(nm, q.part.M);
       }); gl.disable(gl.POLYGON_OFFSET_FILL);
     }
@@ -873,7 +880,7 @@
         if (k === 'ped') { var c = (n.c || 0) % 4; if (how) { VIEW.lp = OFF5; use(ms); } dr('pd' + c, q.M); legs(q, c); return; }
         if (how) { var lp = q.lp = q.lp || new Float32Array(6); lp[0] = n.lit ? 1 : 0; lp[1] = n.brake && n.max ? 1 : n.lit ? 0.4 : 0; lp[2] = n.blL && bl ? 1 : 0; lp[3] = n.blR && bl ? 1 : 0; lp[4] = n.rev ? 1 : 0; if (n.tail != null) lp[1] = n.tail; VIEW.lp = lp; pass++; }
         if (n.t && fleet(q, s, how, w)) { if (q.g === G.ext) moved = true; return; }
-        if (q.g && how !== 2) { pose3d(q.g.m, q.M, s, -w); if (q.g === G.ext) moved = true; if (!how) { dm(q.g, FLATD); return; } OUTS.coat = COATS[n.c] && (k === 'car' || course.set) ? mul3(hex(COATS[n.c])) : null; if (n.hide || n.livery) { OUTS.skip = n.hide ? function (b) { return n.hide.indexOf(b.part.name) >= 0; } : null; if (n.livery) ['livery', 'roofsign'].forEach(function (e) { var p = q.g.m.parts[e]; if (p) p.on = true; }); } dm(q.g, OUTS); OUTS.skip = null; if (q.d < 60) plates(q.g, n.id != null ? 1 + n.id % 6 : 3, ''); gl.enable(gl.BLEND); dm(q.g, GLS); gl.disable(gl.BLEND); if (n.add) { VIEW.lp = lp; use(ms); extras(q); } if (n.with) { VIEW.lp = lp; n.with.forEach(function (e) { use(ms); course.set.parts(e).forEach(function (f) { var m0 = e.M ? mm(q.M, e.M) : q.M; dr(f[0], f[1] ? mm(m0, f[1]) : m0); }); }); } return; }
+        if (q.g && how !== 2) { pose3d(q.g.m, q.M, s, -w); if (q.g === G.ext) moved = true; if (!how) { dm(q.g, FLATD); return; } OUTS.coat = COATS[n.c] && (k === 'car' || course.set) ? mul3(hex(COATS[n.c])) : null; if (n.hide || n.livery) { OUTS.skip = n.hide ? function (b) { return n.hide.indexOf(b.part.name) >= 0; } : null; if (n.livery) ['livery', 'roofsign'].forEach(function (e) { var p = q.g.m.parts[e]; if (p) p.on = true; }); } dm(q.g, OUTS); OUTS.skip = null; if (q.d < 60) plates(q.g, plateOf(n), ''); gl.enable(gl.BLEND); dm(q.g, GLS); gl.disable(gl.BLEND); if (n.add) { VIEW.lp = lp; use(ms); extras(q); } if (n.with) { VIEW.lp = lp; n.with.forEach(function (e) { use(ms); course.set.parts(e).forEach(function (f) { var m0 = e.M ? mm(q.M, e.M) : q.M; dr(f[0], f[1] ? mm(m0, f[1]) : m0); }); }); } return; }
         var K2 = FAR[k], v2 = V().VEH[k]; if (!K2) return; if (how) use(ms); dr('n_' + k, q.M); if (how) extras(q); if (q.d > 120 && how) { dr('g_' + k, q.M); return; } dr('e_' + k, q.M); if (K2.moto) { dr('r_' + k, q.M); dr('w_' + k, mm(q.M, mm(tr(0, K2.wr, 0), rz(w)))); dr('s_' + k, mm(q.M, tr(K2.axis, 0, 0))); dr('w_' + k, mm(q.M, mm(tr(v2.wb, K2.wr, 0), rz(w)))); } else [-1, 1].forEach(function (e) { [0, v2.wb].forEach(function (x) { dr('w_' + k, mm(q.M, mm(tr(x, K2.wr, e * K2.wz), rz(w)))); }); }); if (how) dr('g_' + k, q.M);
       }); if (moved && G.ext) pose3d(G.ext.m, M, s); OUTS.coat = null;
     }
@@ -886,7 +893,7 @@
       var n = q.n, lod = q.lod, far = how === 0 || how === 2, g = !lod && !far ? q.g : q.f; if (!g) return false; if (far) lod = Math.max(1, lod || 0); var P = g.m.parts; if (lod && !P['lod' + lod]) return false;
       pose3d(g.m, q.M, s, -w); if (P.lod1) for (var k in P) if (k) { P[k].on = k === 'lod' + lod || !lod && k.slice(0, 5) === 'wheel' || n.pas === true && k === 'pas' + lod; if (!lod && n.st && /^wheel_f[lr]$/.test(k)) { ry2(tmp, -n.st * 0.6, P[k].piv); turn(t2, Zz, w, O3); mm(tmp, t2, t3); mm(q.M, t3, P[k].M); } }
       if (!how) { dm(g, FLATD); return true; } if (n.k === 'moto') { OUTS.vest = Fleet.VESTS[n.c] || VEST_; OUTS.coat = Fleet.TANKS[(n.id || 0) % Fleet.TANKS.length]; } else OUTS.coat = Fleet.COATS[n.c] || null; OUTS.dust = n.dust;
-      if (n.t === 'coaster' || n.t === 'bus') OUTS.coat = null; dm(g, OUTS); if (how !== 2 && lod < 2 && q.d < 60) plates(g, n.id != null ? 1 + n.id % 6 : 3, ''); if (!lod) { gl.enable(gl.BLEND); dm(g, GLS); gl.disable(gl.BLEND); } OUTS.coat = OUTS.dust = null; return true;
+      if (n.t === 'coaster' || n.t === 'bus') OUTS.coat = null; dm(g, OUTS); if (how !== 2 && lod < 2 && q.d < 60) plates(g, plateOf(n), ''); if (!lod) { gl.enable(gl.BLEND); dm(g, GLS); gl.disable(gl.BLEND); } OUTS.coat = OUTS.dust = null; return true;
     }
     function extras(q) { (q.n.add || []).forEach(function (k) { dr(k, q.M); }); }
     function mul3(c) { return [c[0] * c[0], c[1] * c[1], c[2] * c[2]]; }

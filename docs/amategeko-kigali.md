@@ -148,7 +148,7 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 
 ## Number plates
 
-`models/plates.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. The digits are always 000, a placeholder, so no plate can be that of a real vehicle. The two-line plate of motorcycles is an approximation.
+`models/plates.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. Every vehicle in traffic has a number of its own: the sheet has ten rows and `ground3d.js` takes each sign from the row it needs. Only the series RAV to RAZ and, for motorcycles, RV to RZ are used. They are ahead of the issued ones (the list of the revenue authority of May 2026 reaches RAI and RJ), so no plate is that of a real vehicle. Parked cars, which are simple shapes, have blank plates. The two-line plate of motorcycles is an approximation.
 
 ## Plants, ground and road surface
 

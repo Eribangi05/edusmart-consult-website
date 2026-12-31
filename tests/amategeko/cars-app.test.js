@@ -38,3 +38,8 @@ test('a note in the drive is small, has an icon and stays off the road ahead', a
   const o = await p.evaluate(() => { Academy.probe().d.r.note('note.limit'); const b = document.querySelector('.ac-toast'), r = b.getBoundingClientRect(); return { h: r.height, w: r.width, b: r.bottom, i: b.querySelectorAll('svg').length, on: b.className }; });
   assert.ok(o.i === 1 && /is-on/.test(o.on) && o.h < 40 && o.w < 270 && o.b < 220, JSON.stringify(o)); await c.close();
 });
+test('every vehicle in traffic has a number plate of its own, never a series that is issued', async () => {
+  const { c, p } = await open({ viewport: { width: 390, height: 664 } }); await A(p, 'cat', 'B'); await drive(p, 'kimi'); await A(p, 'traf', 2); await A(p, 'world', 'kimi'); await p.waitForFunction(() => Academy.probe().d.r.npcs.filter((n) => !n.fig && !n.cop && n.id != null).length > 2, null, { timeout: 20000 });
+  const o = await p.evaluate(() => { const D = Academy.probe(), g = D.g, l = D.d.r.npcs.filter((n) => !n.fig && !n.cop && n.id != null), t = (id) => g.numberOf(id).join(); return { n: l.length, own: new Set([t(0)].concat(l.map((n) => t(g.plateOf(n))))).size, all: new Set(Array.from({ length: 200 }, (_, i) => t(i))).size }; });
+  assert.ok(o.n > 2, JSON.stringify(o)); assert.equal(o.own, o.n + 1); assert.equal(o.all, 200); assert.deepEqual(p.problems, []); await c.close();
+});
