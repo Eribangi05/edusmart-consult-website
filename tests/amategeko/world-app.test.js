@@ -1,8 +1,10 @@
 /* Driving in Kigali in the real app: the page, the map, driving off, the small map, back on the road, without internet, every size. */
 const test = require('node:test'), assert = require('node:assert/strict'), { signedUp, go, offline } = require('./_app.js');
-const A = (p, ...a) => p.evaluate((x) => { Academy.act(...x); }, a), open = async (o) => { const { c, p } = await signedUp(o); await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); return { c, p }; };
+const A = (p, ...a) => p.evaluate((x) => { Academy.act(...x); }, a), open = async (o) => { const { c, p } = await signedUp(o); OPEN.add(c); await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); return { c, p }; };
 const drive = async (p, spot, cat) => { await A(p, 'cat', cat || 'BA'); await A(p, 'page', 'world'); await A(p, 'world', spot); await p.waitForFunction(() => Academy.probe() && Academy.probe().r.c.free && Academy.probe().g.towns > 0, null, { timeout: 60000 }); };
 const SHOT = process.env.SHOTS;
+/* a test that fails must not leave its 3D drive running and slow the next ones down */
+const OPEN = new Set(); test.afterEach(async () => { for (const c of OPEN) await c.close(); OPEN.clear(); });
 test('the page says what is real and what is estimated, and names its sources', async () => {
   const { c, p } = await open(); await p.click('.ac-kgl'); const t = await p.innerText('#view'); assert.match(t, /From the real map/); assert.match(t, /Our own estimate/); assert.match(t, /not real officers/); assert.match(t, /OpenStreetMap contributors/); assert.match(t, /Copernicus/); assert.equal(await p.locator('.ac-spots .ac-kgl').count(), 8);
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.ac-spots img')].every((i) => { i.loading = 'eager'; return i.getAttribute('src').startsWith('assets/world/kigali-'); }))); assert.deepEqual(p.problems, []); await c.close();
@@ -22,6 +24,10 @@ test('the other traffic: chosen on the page, driven, drawn, and shown on the map
   const { c, p } = await open(); await A(p, 'page', 'world'); assert.equal(await p.locator('[data-args*=traf], .ac-cats >> nth=1 >> button').count() > 3, true); await A(p, 'traf', 3); assert.match(await p.innerText('.ac-cats .chip.active >> nth=2'), /Busy/); await drive(p, 'gish');
   const r = await p.evaluate(async () => { const D = Academy.probe().d, w = (ms) => new Promise((q) => setTimeout(q, ms)), n = D.r.npcs.filter((q) => !q.cop), a = n.map((q) => [q.id, q.x, q.y]); await w(2500); const m = D.r.npcs.filter((q) => !q.cop && a.some((z) => z[0] === q.id && Math.hypot(z[1] - q.x, z[2] - q.y) > 1)); return { n: n.length, moved: m.length, kinds: [...new Set(n.map((q) => q.k))] }; });
   assert.ok(r.n > 18, JSON.stringify(r)); assert.ok(r.moved > 8, JSON.stringify(r)); assert.ok(r.kinds.includes('moto') && r.kinds.includes('car')); await A(p, 'page', 'home'); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('amg-academy') || '{}').traf), 3); assert.deepEqual(p.problems, []); await c.close();
+});
+test('the learner’s own car is late: the other traffic is drawn without it and nothing breaks', async () => {
+  const { c, p } = await signedUp(); OPEN.add(c); await c.route('**/models/car.glb*', (r) => r.abort()); await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); await A(p, 'traf', 3); await drive(p, 'gish');
+  await p.evaluate(async () => { const D = Academy.probe().d, s = D.r.s, w = (ms) => new Promise((q) => setTimeout(q, ms)); for (let i = 0; i < 8; i++) { const q = D.r.npcs.filter((n) => n.t === 'car').map((n) => [Math.hypot(n.x - s.x, n.y - s.y), n]).sort((a, b) => a[0] - b[0])[i]; if (q) { s.x = q[1].x - 9 * Math.cos(q[1].h); s.y = q[1].y - 9 * Math.sin(q[1].h); s.h = q[1].h; } await w(500); } }); assert.deepEqual(p.problems, []); await c.close();
 });
 test('people cross at the zebra crossing: drawn, and the learner is told to stop', async () => {
   const { c, p } = await open(); await A(p, 'traf', 3); await drive(p, 'zeb');
