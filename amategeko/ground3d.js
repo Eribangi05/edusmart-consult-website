@@ -543,7 +543,7 @@
   var AUTO = (function () { try { var q = (localStorage.getItem('amg-pace') || '').split(' '); return Date.now() - q[1] < 2592e5 && /^(balanced|low|least)$/.test(q[0]) ? q[0] : null; } catch (e) { return null; } })();                                                     /* what this device can do, once found out */
   var OTHER = [0.20, 0.235, 0.27];                                      /* paint of the other car on the roundabout; ours keep the colour of their model */
   var FACADES = { facades: 4, 'facades-mask': 4 };                      /* 4 edge, sharpened at a slant: the walls of houses.js */
-  var GROUND = { soil: 1, asphalt: 1 }, PLANTS = { flora: 3, soil: 1, asphalt: 1 }, TEX = { concrete: 1, macro: 1, grass: 1, sky: 2, hills: 2, trees: 3, env: 0 };   /* 0 edge, 1 repeats, 2 repeats sideways only, 3 with transparent parts */
+  var GROUND = { soil: 1, asphalt: 1 }, PLANTS = { flora2: 3, soil: 1, asphalt: 1 }, TEX = { concrete: 1, macro: 1, grass: 1, sky: 2, hills: 2, trees: 3, env: 0 };   /* 0 edge, 1 repeats, 2 repeats sideways only, 3 with transparent parts */
   /* the driving world has its plants from flora2.webp (flora.js); trees.webp is for the other scenes, or when flora2.webp cannot be had */
   function florist() { return !!window.Flora && !Flora.off; }
   function pics_(c) { var l = Object.keys(TEX).concat(Object.keys(GROUND)); if (c.world && florist()) { l = l.filter(function (k) { return k !== 'trees'; }); l.push('flora2'); Flora.fetch(BASE + 'world/flora2.bin', settled); } return l; }
