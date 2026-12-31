@@ -4,7 +4,7 @@ const A = (p, ...a) => p.evaluate((x) => { Academy.act(...x); }, a), open = asyn
 const drive = async (p, spot, cat) => { await A(p, 'cat', cat || 'BA'); await A(p, 'page', 'world'); await A(p, 'world', spot); await p.waitForFunction(() => Academy.probe() && Academy.probe().r.c.free && Academy.probe().g.towns > 0, null, { timeout: 60000 }); };
 const SHOT = process.env.SHOTS;
 test('the page says what is real and what is estimated, and names its sources', async () => {
-  const { c, p } = await open(); await p.click('.ac-kgl'); const t = await p.innerText('#view'); assert.match(t, /From the real map/); assert.match(t, /Our own estimate/); assert.match(t, /not real officers/); assert.match(t, /OpenStreetMap contributors/); assert.match(t, /Copernicus/); assert.equal(await p.locator('.ac-spots .ac-kgl').count(), 7);
+  const { c, p } = await open(); await p.click('.ac-kgl'); const t = await p.innerText('#view'); assert.match(t, /From the real map/); assert.match(t, /Our own estimate/); assert.match(t, /not real officers/); assert.match(t, /OpenStreetMap contributors/); assert.match(t, /Copernicus/); assert.equal(await p.locator('.ac-spots .ac-kgl').count(), 8);
   assert.ok(await p.evaluate(() => [...document.querySelectorAll('.ac-spots img')].every((i) => { i.loading = 'eager'; return i.getAttribute('src').startsWith('assets/world/kigali-'); }))); assert.deepEqual(p.problems, []); await c.close();
 });
 test('the car drives off through the streets; the street, the map and the way travelled follow', async () => {
