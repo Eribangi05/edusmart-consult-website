@@ -10,3 +10,8 @@ test('drops run down when slow and up at speed; no water when it does not rain',
   const a = {}, c = Cabin.make(); run(a, c, { on: true, v: 0 }, 2); const x = a.run; assert.ok(x > 0 && !a.up); run(a, c, { on: true, v: 20 }, 2); assert.ok(a.run < x && a.up); assert.equal(Air.glass(a, 'day', c, { on: true, v: 0 }, 1), 0);
 });
 test('every vehicle with a windscreen has wipers, the motorcycle has none', () => { for (const k of ['car', 'truck', 'coaster', 'bus']) if (V.VEH[k]) assert.ok(Cabin.has(V.VEH[k], 'wiper'), k); assert.ok(!Cabin.has(V.VEH.moto, 'wiper')); });
+test('evening and night: lamps are on, no sun; only the evening has its own sky; street lamps shine but the light on the ground is not theirs', () => {
+  global.Scene3D = { weather: () => ({ wp: [], wd: [], street: 0, dark: 1, amb: [0, 0, 0], sun: [0, 0, 0] }) }; const s = { x: 0, y: 0, h: 0, on: true }, v = V.VEH.car, H = () => 0, d = Air.light('dusk', s, v, null, true, H), n = Air.light('night', s, v, null, true, H);
+  assert.ok(d.dark && d.dusk && !n.dusk); assert.ok(d.amb[1] > 4 * n.amb[1]); assert.ok(d.wd[3] > 0 && d.wd[3] < n.wd[3]); assert.ok(d.sun[0] < 0.3, 'no shadows'); assert.ok(Air.KIND.some((k) => k[0] === 'dusk' && k[1].length === 3)); Air.reset();
+  const h = Air.halos('dusk', { H, at: () => 0, tile: () => ({ th: [{ k: 1, x: 5, y: 5, a: 0 }] }) }, s, v, []); assert.equal(h.length, 2); assert.ok(h.every((q) => !q.flat && q.p[1] > 9)); assert.equal(Air.halos('day', null, s, v, []), null);
+});
