@@ -106,7 +106,7 @@
       else if (a.pass) { if (!mine || (mine.mx - cx) * a.b.c + (mine.my - cy) * a.b.s < -(a.veh.L / 2 + 3.2) || mine.v > 2.5 && Math.abs(a.o) < 0.4) a.pass = 0; else want = Math.min(want, 4.5); }
       if (l.length || mine) { var S = scan(a.pass, look); if (S.who === 'me' && !a.pass && mine.v < 0.3 && a.wait > 2.2 && !(a.ev[0] && !a.ev[0].go && a.ev[0].stop - front < 14 && a.ev[0].stop > front) && !cars(a, 80)) { [-3, -3.4].some(function (o) { if (scan(o, 20).gap < 1e8) return false; a.pass = o; S = scan(o, look); return true; }); if (a.pass) want = Math.min(want, 4.5); } 
         /* past a bicycle: with room beside it, when nobody comes and no junction is near; otherwise it waits behind */
-        if (S.who && S.who.k === 'cycle' && a.k !== 'cycle' && !a.pass && S.gap < 22 && Math.cos(S.who.h - a.h) > 0.9 && room(S.gap, S.who) && !cars(a, 75) && !(me && facing(a, me, 75))) [-0.9, -1.3, -1.8, -2.3].some(function (o) { var z = scan(o, S.gap + 12); if (z.gap < 1e8) return false; a.pass = o; a.over = S.who; S = scan(o, look); return true; });
+        if (S.who && (S.who.k === 'cycle' && a.k !== 'cycle' || S.who.park) && !a.pass && S.gap < 22 && Math.cos(S.who.h - a.h) > 0.9 && room(S.gap, S.who) && !cars(a, 75) && !(me && facing(a, me, 75))) [-0.9, -1.3, -1.8, -2.3].some(function (o) { var z = scan(o, S.gap + 12); if (z.gap < 1e8) return false; a.pass = o; a.over = S.who; S = scan(o, look); return true; });
         gap = S.gap; lv = S.lv; who = S.who; }
       /* ways that run together: where both will be in the next seconds; who is behind lets the other go first */
       if (v > 0.3) for (i = 0; i < l.length; i += 2) {
@@ -178,11 +178,14 @@
     T.step = function (dt, s, v, q, time) {
       learner(s, v, q); clock = time; if (!dt) return; T.k = (T.k || 0) + 1; if (T.k % 12 === 0 && list.length < T.n) spawn();
       for (var i = list.length - 1; i >= 0; i--) {
-        var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.loose && a.loose.t > 40 && d > 45 || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { drop(a); continue; }
+        var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.loose && a.loose.t > 40 && d > 45 || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { if (!a.park) { drop(a); continue; } }
+        if (a.park) { if (a.loose) { a.loose.still = 0; slide(a, dt); } a.far = d; a.brake = 0; continue; }
         if (a.loose) { slide(a, dt); a.far = d; continue; }
         if ((T.k + a.id) % 6 === 0 || a.a == null) { grow(a); think(a); } a.v = Math.max(0, a.v + a.a * dt); a.d += a.v * dt; if (a.pass || a.o || a.or) { var dz = a.pass - a.o, mv = a.v * dt * 0.6; a.o += Math.max(-mv, Math.min(mv, dz)); a.or += (a.o - a.or) * Math.min(1, a.v * dt / a.veh.wb); if (!a.pass && Math.abs(a.o) < 0.01 && Math.abs(a.or) < 0.02) a.o = a.or = 0; } a.spin += a.v * dt; if (a.k === 'cycle') ride(a, dt); if (a.v > 0 || !a.box) stand(a); a.far = d; if (d < 24) box(a);
       }
     };
+    /* a parked car at the edge of a street (mission.js): it stands, others go round it, it can be hit like the rest. k: which way the road runs there */
+    T.park = function (x, y, h, m) { var t = FL.few ? ['suv', 'car'][m % 2] : ['hatch', 'suv', 'car'][m % 3], ty = FL.TYPES[t], a = { id: ++ids, k: 'car', veh: ty, t: t, model: ty.model, c: ['silver', 'white', 'blue'][m % 3], dust: 0.6, park: 1, o: 0, or: 0, pass: 0, p: [], ev: [], zb: [], j: 0, d: 0, v: 0, a: 0, spin: 0, wait: 0, b: {}, max: 11, x: x, y: y, h: h }; body(a.b, ty, x, y, h, 0); box(a); list.push(a); T.n++; return a; };
     T.level = function (k) { T.n = LEVELS[k] || 0; }; T.spawn = spawn; T.core = core; return T;
   }
   return { make: make, LEVELS: LEVELS };

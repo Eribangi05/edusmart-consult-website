@@ -35,7 +35,7 @@
     }));
   }
   /* the order at a junction now: g the group that may go, -1 nobody, null no order (the officer rests: the ordinary rules hold) */
-  function signal(P, t) { return P.lights ? OR.lamp(P, t) : P.now; }
+  function signal(P, t) { return P.lights && !P.boss ? OR.lamp(P, t) : P.now; }   /* boss: an officer directs at the lights (mission.js), and comes before them */
 
   /* ---------- reading the files ---------- */
   function make(J, buf) {
@@ -133,9 +133,9 @@
         o.face = see ? norm(Math.atan2(see.y - o.y, see.x - o.x) - o.h) : g === null ? 0.7 * Math.sin(r.t * 0.35 + P.i) : 0; boxed(o);
         if (w) watch(P, w, o, d, r, dt, mx, my, rnd); if (!dt || !m.at) return;
         /* what the learner does with it */
-        var leg = P.legs.find(function (e) { return e.e === m.at.e; }), f = hyp(P.x - (s.x + ca * (v.L - v.ro)), P.y - (s.y + sa * (v.L - v.ro))), into = leg && Math.cos(s.h - leg.h) > 0.6 && s.v > -0.2, may = leg && g === leg.g;
-        if (into && g !== null && f < 48 && f > P.line - 1.2) { m.pol = o; m.sig = may ? 'go' : 'stop'; if (m.sigw !== P.i + m.sig) { m.sigw = P.i + m.sig; r.note(may ? 'note.cop_go' : g < 0 ? 'note.cop_all' : 'note.cop_stop'); } if (!may && Math.abs(s.v) < 0.2 && f < P.line + 14) m.waited = P.i + 1; }
-        else if (m.pol && m.pol.P === P) { if (into && f <= P.line - 1.2) { if (m.sig === 'stop' && z.t > 1.2 && s.v > 0.6) { m.cop.bad++; r.last['note.cop_bad'] = null; r.note('note.cop_bad'); } else if (m.sig === 'go' && m.waited === P.i + 1) { m.cop.ok++; r.note('note.cop_ok'); } } m.pol = null; m.sig = null; m.sigw = null; m.waited = 0; }
+        var leg = P.legs.find(function (e) { return e.e === m.at.e; }), f = hyp(P.x - (s.x + ca * (v.L - v.ro)), P.y - (s.y + sa * (v.L - v.ro))), into = leg && Math.cos(s.h - leg.h) > 0.6 && s.v > -0.2, may = leg && g === leg.g, line = leg && leg.far || P.line;
+        if (into && g !== null && f < 34 + line * 1.7 && f > line - 1.2) { m.pol = o; m.sig = may ? 'go' : 'stop'; if (m.sigw !== P.i + m.sig) { m.sigw = P.i + m.sig; r.note(may ? 'note.cop_go' : g < 0 ? 'note.cop_all' : 'note.cop_stop'); } if (!may && Math.abs(s.v) < 0.2 && f < line + 14) m.waited = P.i + 1; }
+        else if (m.pol && m.pol.P === P) { if (into && f <= line - 1.2) { if (m.sig === 'stop' && z.t > 1.2 && s.v > 0.6) { m.cop.bad++; r.last['note.cop_bad'] = null; r.note('note.cop_bad'); } else if (m.sig === 'go' && m.waited === P.i + 1) { m.cop.ok++; r.note('note.cop_ok'); } } m.pol = null; m.sig = null; m.sigw = null; m.waited = 0; }
       });
     }
     /* the second officer: stands on the footpath, looks at the traffic, walks a few metres, writes nothing and orders nothing. When the road has been empty for a while the two change places */
@@ -150,15 +150,17 @@
       var s = r.s, m = r.m, q = m.at, i; for (i = 0; i < c.lights.length; i++) { var P = c.lights[i]; if (hyp(s.x - P.x, s.y - P.y) < 320) OR.show(W, P, r.t); }
       if (!q || !dt) return; var P1 = null, leg = null; c.lights.forEach(function (P) { P.legs.forEach(function (l) { if (l.e === q.e && l.into && Math.cos(s.h - l.h) > 0.2) { P1 = P; leg = l; } }); });
       var K = m.lamp; if (K && (!leg || K.leg !== leg)) { if (hyp(s.x - K.P.x, s.y - K.P.y) < 40 && !K.over) over(r, K); m.lamp = null; }
-      if (!leg) return; var f = (leg.k > 0 ? leg.e.L - q.s : q.s) + v.wb / 2 - (v.L - v.ro) - leg.line, on = OR.shows(OR.lamp(P1, r.t), leg.g); if (f > 55 || m.off) return; K = m.lamp || (m.lamp = { P: P1, leg: leg, on: null, f: f, t: 0 }); K.t = K.on === on ? K.t + dt : 0;
+      if (!leg || P1.boss) return; var f = (leg.k > 0 ? leg.e.L - q.s : q.s) + v.wb / 2 - (v.L - v.ro) - leg.line, on = OR.shows(OR.lamp(P1, r.t), leg.g); if (f > 55 || m.off) return; K = m.lamp || (m.lamp = { P: P1, leg: leg, on: null, f: f, t: 0 }); K.t = K.on === on ? K.t + dt : 0;
       if (!K.over && f > 0 && on !== K.on) r.note('note.light_' + on); K.on = on; if (on === 'red' && f > -0.5 && f < 14 && Math.abs(s.v) < 0.2) K.waited = 1; if (!K.over && f < -1) over(r, K);
     }
     function over(r, K) { var m = r.m; K.over = 1; if (r.s.v < 0.4) return; if (K.on === 'red' && K.t > 0.6) { m.light_.bad++; r.last['note.light_bad'] = null; r.note('note.light_bad'); } else if (K.on === 'green' && K.waited) { m.light_.ok++; r.note('note.light_ok'); } }
-    cams(); c.near = near; c.cops = []; c.duty = []; c.lights = []; c.guards = []; c.begin = function (r) { c.duty = posts(); c.lights = OR.lights(W); c.lamps = []; c.stops = []; c.lights.forEach(function (P) { c.lamps = c.lamps.concat(OR.show(W, P, r.t)); c.stops = c.stops.concat(OR.stops(W, P)); });
+    /* an officer in the middle of a junction with lights: he stands at (a, b), and each road keeps its own stop line */
+    function boss(P, a) { P.home = P.home || [P.x, P.y]; P.x = a[0]; P.y = a[1]; P.who = 'a'; P.legs.forEach(function (l) { var q = W.on(l.e, l.k > 0 ? l.e.L - l.line : l.line); l.far = hyp(q.x - P.x, q.y - P.y); }); c.duty = c.duty.concat([P]); }
+    cams(); c.near = near; c.cops = []; c.duty = []; c.lights = []; c.guards = []; c.begin = function (r) { c.duty = posts(); c.lights = OR.lights(W); c.lights.forEach(function (P) { if (P.home) { P.x = P.home[0]; P.y = P.home[1]; } P.boss = r.o.boss && r.o.boss.id === P.id ? 1 : 0; if (P.boss) boss(P, r.o.boss.at); }); c.lamps = []; c.stops = []; c.lights.forEach(function (P) { c.lamps = c.lamps.concat(OR.show(W, P, r.t)); c.stops = c.stops.concat(OR.stops(W, P)); });
       function man(P, who, x, y, h) { return { k: 'ped', cop: 'officer-' + who, P: P, x: x, y: y, h: h, px: 0, py: 0, v: 0, walk: 0, act: 'stand', face: 0, box: [[[0, 0], [0, 0]], [[0, 0], [0, 0]]], fa: 0.4, fb: 0.4 }; } var seconds = [];
       c.cops = c.duty.map(function (P) { OR.begin(P); P.ox = P.oy = 0; P.men = [man(P, P.who, P.x, P.y, P.axis + PI / 2)]; P.at_ = P.two && OR.corners(W, P)[0]; if (P.at_) { P.men.push(man(P, { a: 'b', b: 'c', c: 'a' }[P.who], P.at_.x, P.at_.y, 0)); seconds.push(P.men[1]); } return P.men[0]; }).concat(seconds);
       /* at the lights an officer only watches */
-      c.lights.forEach(function (P, i) { var C = OR.corners(W, P)[0]; if (!C) return; P.at_ = C; P.quiet = 0; var w = man(P, 'abc'[i % 3], C.x, C.y, 0); P.men = [w]; c.cops.push(w); c.guards.push([P, w]); }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts().concat(c.lights), zebras: WK.zebras(W), signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; r.m.cop = { ok: 0, bad: 0 }; r.m.light_ = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } duty(r, 0); };
+      c.lights.forEach(function (P, i) { var C = !P.boss && OR.corners(W, P)[0]; if (!C) return; P.at_ = C; P.quiet = 0; var w = man(P, 'abc'[i % 3], C.x, C.y, 0); P.men = [w]; c.cops.push(w); c.guards.push([P, w]); }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts().concat(c.lights), zebras: WK.zebras(W), signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; r.m.cop = { ok: 0, bad: 0 }; r.m.light_ = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } duty(r, 0); };
     /* where we are: road, side, limit. Nothing is judged here; only what helps a learner is said */
     c.look = function (r) {
       var s = r.s, m = r.m, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, q = W.nearest(x, y, s.h); m.at = q; m.off = !q || q.off > q.e.w / 2 + 1; if (!q || m.off) return;
@@ -175,7 +177,7 @@
     }
     function wall(s) { var b = V.body(s); return c.solid.some(function (l) { return V.hits(b, l); }); }
     c.check = function (r, dt) {
-      var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
+      var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.after) c.after(r, dt);   /* the officer who stops the learner: mission.js */ if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
       if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
