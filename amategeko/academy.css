@@ -138,3 +138,17 @@
 .ac-cams { margin: 18px 0; } .ac-cams h2 { margin: 0; } .ac-cams > * + * { margin-top: 12px; } .ac-camt { display: flex; flex-wrap: wrap; gap: 8px; } .ac-camt .chip { min-height: 44px; text-align: left; white-space: normal; }
 .ac-cams figure { margin: 12px 0 0; display: grid; gap: 12px; } .ac-cams img { width: 100%; max-width: 480px; height: auto; border-radius: 12px; background: var(--surface-2); } .ac-cams figcaption { display: grid; gap: 6px; align-content: start; line-height: 1.45; } .ac-camn b { font-size: 20px; }
 @media (min-width: 720px) { .ac-cams figure { grid-template-columns: minmax(0, 360px) 1fr; align-items: center; } }
+/* the plan of the examination ground, and the choice of the view */
+.ac-plan > * + * { margin-top: 12px; } .ac-plan h2 { margin: 0; } .ac-plan canvas { display: block; width: 100%; height: auto; max-height: 78vh; object-fit: contain; border-radius: 14px; background: #6f7f4c; }
+.ac-key { display: flex; flex-wrap: wrap; gap: 6px 18px; list-style: none; padding: 0; margin-bottom: 0; } .ac-key li { display: flex; align-items: center; gap: 8px; } .ac-key i { width: 22px; height: 7px; border-radius: 4px; flex: none; box-shadow: 0 0 0 1px rgba(10, 20, 40, .35); }
+.ac-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 6px 24px; padding-left: 26px; margin-bottom: 0; } .ac-steps span { color: var(--muted); display: block; font-size: 14px; }
+.ac-sure summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; } .ac-sure li { margin: 8px 0; line-height: 1.5; }
+.ac-views { position: absolute; z-index: 7; right: 8px; top: calc(58px + env(safe-area-inset-top)); width: min(300px, calc(100vw - 16px)); max-height: calc(100% - 70px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 2px; padding: 6px; border-radius: 14px; background: #0d1523; box-shadow: 0 8px 28px rgba(0, 0, 0, .45); } .ac-views[hidden] { display: none; }
+.ac-views button { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; } .ac-views button.is-on { background: rgba(255, 255, 255, .2); font-weight: 700; } .ac-views button:focus-visible { outline: 3px solid #ffd43b; outline-offset: -3px; }
+.is-plan .ac-map { width: 150px; height: 112px; } .is-plan.is-map .ac-map { width: min(94vw, 100vh, 900px); height: min(70vw, 74vh, 670px); }
+@media (orientation: landscape) and (max-height: 520px) { .is-plan .ac-map { width: 122px; height: 92px; } .is-plan .ac-zoom { top: calc(158px + env(safe-area-inset-top)); flex-direction: row; } .is-plan.is-map .ac-map { width: 100vh; height: 76vh; } }
+@media (min-width: 1000px) and (min-height: 600px) { .is-plan .ac-map { width: 230px; height: 172px; } .is-plan .ac-zoom { top: 266px; } }
+.is-plan .ac-look, .is-free .ac-look { top: max(35%, calc(246px + env(safe-area-inset-top))); }
+@media (orientation: landscape) and (max-height: 520px) { .is-plan .ac-look, .is-free .ac-look { top: calc(156px + env(safe-area-inset-top)); } }
+@media (min-width: 1000px) and (min-height: 600px) { .is-plan .ac-look, .is-free .ac-look { top: max(35%, 270px); } }
+.ac-tests .t-ico { overflow: hidden; } .ac-tests .t-ico .ac-pic { width: 100%; height: 100%; }

@@ -183,8 +183,8 @@
   function straight(x1, x2, y) { return dense([[x1, y || 0], [x2, y || 0]]); }
   function edges(x1, x2, w, f) { return [{ p: [[x1, -w], [x2, -w]], f: f }, { p: [[x1, w], [x2, w]], f: f }]; }
   var PART = {
-    start: function (cat, v) {
-      var w = v.W * 1.1 + 0.6, end = 16 + v.L;
+    start: function (cat, v, z, o) {
+      var w = v.W * 1.1 + 0.6, end = o && o.end || 16 + v.L;
       return { start: { x: -v.wb - v.fo - 0.5, y: 0, h: 0 }, lines: edges(-v.L - 3, end + 6, w), bars: [[0, -w, 0.5, w]], arrows: [[6, 0, 0]], marks: [{ x: 8, t: '8 m' }], labels: [[-1.2, -w - 0.7, 'START']],
         view: [-v.L - 2, -w - 2, end + 2, w + 2], prep: 1, path: [{ p: straight(-v.wb - v.fo, end + 4), v: 2.6, acts: [{ s: 0, left: 1 }, { x: 5.2 - v.wb - v.fo, left: 0 }] }],
         begin: function (r) { r.m.go = null; },
@@ -229,7 +229,7 @@
         path: [{ p: pts, v: cat === 'B' || cat === 'BA' ? 2.2 : 2.4 }],
         check: function (r) { var f = front(r.s)[0]; if (f > 0 && r.m.in == null) r.m.in = r.t; if (r.m.in != null && r.t - r.m.in > z.secs && r.s.x < 3 * S) r.fault('zigzag.late'); if (r.s.x - v.ro > 3 * S + 0.4) r.done = true; } };
     },
-    round: function (cat, v, z) {
+    round: function (cat, v, z, o) {
       var Ri = z.island, Ro = z.outer, q = cl(cat, z.fillet), l = z.lane, cy = Math.sqrt((Ro + q) * (Ro + q) - (l + q) * (l + q)), lines = [{ p: arc(0, 0, Ri, 0, 2 * PI), f: 'note.kerb', k: 'kerb' }], a0 = Math.atan2(cy, l + q), i;
       function rot(p, a) { var c = Math.cos(a), n = Math.sin(a); return p.map(function (t) { return [t[0] * c - t[1] * n, t[0] * n + t[1] * c]; }); }
       var fil = arc(l + q, cy, q, PI, PI + a0), arm = 30;
@@ -237,21 +237,23 @@
         lines.push({ p: rot([[l, arm]].concat(fil), i * PI / 2), f: 'note.kerb', k: 'kerb' }, { p: rot([[-l, arm]].concat(fil.map(function (t) { return [-t[0], t[1]]; })), i * PI / 2), f: 'note.kerb', k: 'kerb' });
         lines.push({ p: rot([[0, Ro + 1], [0, arm]], i * PI / 2) });
       }
-      var R = (Ri + Ro) / 2 - v.wb * v.wb / (4 * Ri), y0 = Ro + v.wb + v.fo + 12, lx = l / 2, bar = Ro + 0.8;
+      var R = (Ri + Ro) / 2 - v.wb * v.wb / ((v.wb > 3.5 ? 6 : 4) * Ri), y0 = Ro + v.wb + v.fo + 12, lx = v.wb > 3.5 ? 1.45 : l / 2, bar = Ro + 0.8;
       /* rear axle: up the right-hand lane, anticlockwise round the island, out at the top */
-      var q2 = 6.5, ey = Math.sqrt((R + q2) * (R + q2) - (lx + q2) * (lx + q2)), b0 = Math.atan2(ey, lx + q2);
+      var q2 = v.wb > 3.5 ? 17 : 6.5, ey = Math.sqrt((R + q2) * (R + q2) - (lx + q2) * (lx + q2)), b0 = Math.atan2(ey, lx + q2);
       var p = [[lx, y0], [lx, ey]].concat(arc(lx + q2, ey, q2, PI, PI + b0).slice(1)), stopY = bar + 0.6 + v.wb + v.fo;
       p = p.concat(arc(0, 0, R, b0, -b0).slice(1), arc(lx + q2, -ey, q2, PI - b0, PI).slice(1), [[lx, -arm - 6]]);
-      p = dense(p);
+      /* on the ground of the examination the north arm goes on: the learner leaves at the next one, to the left of where he came in */
+      var left = o && o.exit === 'left', off0 = 1e9; if (left) { p = [[lx, y0], [lx, ey]].concat(arc(lx + q2, ey, q2, PI, PI + b0).slice(1), arc(0, 0, R, b0, -b0 - PI / 2).slice(1), arc(lx + q2, -ey, q2, PI - b0, PI).slice(1).concat([[lx, -arm - 6]]).map(function (t) { return [t[1], -t[0]]; })); }
+      p = dense(p); if (left) p.forEach(function (t, i) { if (off0 === 1e9 && t[1] < -R * 0.94 && t[0] < 0) off0 = i * 0.3; });
       var cut = 0; while (p[cut][1] > stopY) cut++;
       return { start: { x: lx, y: y0, h: -PI / 2 }, lines: lines, bars: [[0.15, bar, l, bar + 0.3]], arrows: [[lx, Ro + 8, -PI / 2], [9.5, 0.6, -PI / 2], [lx, -Ro - 6, -PI / 2]], island: Ri, outer: Ro, view: [-17, -26, 17, y0 + v.ro + 1], labels: [],
         path: [{ p: p.slice(0, cut + 1), v: 3, stop: 1, wait: 0.6, until: function (r) { return !r.npc || r.npc.a < 0.35; }, acts: [{ s: 2, left: 1 }] },
-          { p: p.slice(cut), v: 3, acts: [{ y: -2, left: 0, right: 1 }, { y: -Ro - v.L, right: 0 }] }],
+          { p: p.slice(cut), v: 3, acts: left ? [{ s: off0 - cut * 0.3, left: 0, right: 1 }] : [{ y: -2, left: 0, right: 1 }, { y: -Ro - v.L, right: 0 }] }],
         begin: function (r) { r.npc = { a: 250 * PI / 180, go: 0, x: 0, y: 0, h: 0 }; place(r.npc); },
         check: function (r, dt) {
           var s = r.s, f = at(s, v.wb + v.fo, 0), d = hyp(f[0], f[1]), n = r.npc;
           if (n && !n.go && f[1] < bar + 11 && !r.o.empty) n.go = 1;
-          if (n && n.go) { n.a -= 4.6 / 9.5 * dt; if (n.a < 0.02) { n.out = (n.out || 0) + 4.6 * dt; if (n.out > 24) { r.npc = null; n = null; } } if (n) place(n); }
+          if (n && n.go) { n.a -= 4.6 / 9.5 * dt; if (n.a < (o && o.exit ? -1.4 : 0.02)) { n.out = (n.out || 0) + 4.6 * dt; if (n.out > 24) { r.npc = null; n = null; } } if (n) place(n); }
           if (n && n.go) { var bd = body(s); if (hits(bd, close(npcBody(n)))) { r.fault('c.crash'); r.done = true; return; } }
           if (!r.m.in && d < Ro) {
             r.m.in = r.t; r.m.a = Math.atan2(f[1], f[0]);
@@ -267,14 +269,14 @@
           }
           if (r.m.out && hyp(s.x, s.y) > Ro + v.L * 0.6) r.done = true;
         } };
-      function place(n) { if (n.out) { n.x = 9.5 + n.out; n.y = -1.6; n.h = 0; } else { n.x = 9.5 * Math.cos(n.a); n.y = 9.5 * Math.sin(n.a); n.h = n.a - PI / 2; } }
+      function place(n) { if (n.out && o && o.exit) { n.x = 1.6; n.y = -9.5 - n.out; n.h = -PI / 2; } else if (n.out) { n.x = 9.5 + n.out; n.y = -1.6; n.h = 0; } else { n.x = 9.5 * Math.cos(n.a); n.y = 9.5 * Math.sin(n.a); n.h = n.a - PI / 2; } }
     },
-    parallel: function (cat, v, z) {
+    parallel: function (cat, v, z, o) {
       var Lb = cl(cat, z.length), D = cl(cat, z.depth), R = v.rmin * 1.18, yp = D - 0.35 - v.W / 2 - Math.max(0.12, (D - v.W) * 0.18), y0 = -(v.W / 2 + 0.7), dy = yp - y0, ph = Math.acos(1 - dy / (2 * R)), xr = v.ro + Math.min(0.55, (Lb - v.L) * 0.2);
       /* the way out, followed backwards on the way in */
       var xs = xr + (Lb - v.L) * 0.16, out = [[xr, yp], [xs, yp]].concat(arc(xs, yp - R, R, PI / 2, PI / 2 - ph).slice(1)), e = out[out.length - 1], cx = e[0] + R * Math.sin(ph), cyy = e[1] + R * Math.cos(ph);
       out = out.concat(arc(cx, cyy, R, -PI / 2 - ph, -PI / 2).slice(1)); var q = out[out.length - 1];
-      var x0 = -v.L * 1.4, ahead = q[0] + 0.5, end = Lb + v.L * 1.7;
+      var x0 = -v.L * 1.4, ahead = q[0] + 0.5, end = o && o.short ? Math.max(ahead, Lb) + 1.6 + v.wb : Lb + v.L * 1.7;
       out.push([ahead, y0]); out = dense(out);
       return bay({ start: { x: x0, y: y0, h: 0 }, id: 'parallel', D: D, x1: 0, x2: Lb, view: [x0 - v.ro - 1, y0 - 4 - v.W, end + v.L, D + 1.5],
         lines: [{ p: [[0, 0.12], [0, D], [Lb, D], [Lb, 0.12]], k: 'edge' }, { p: [[0.12, 0.15], [0.12, D - 0.32], [Lb - 0.12, D - 0.32], [Lb - 0.12, 0.15]], f: 'parallel.line', k: 'sensor', d: 0.08 }, { p: [[x0 - 6, 0], [0, 0]], k: 'kerb' }, { p: [[Lb, 0], [end + 12, 0]], k: 'kerb' }],
@@ -304,8 +306,8 @@
           if (f > n + 5) r.done = true;
         } };
     },
-    brake: function (cat, v, z) {
-      var w = v.W * 0.8 + 0.7, x0 = -v.L - 2, n = 62;
+    brake: function (cat, v, z, o) {
+      var w = v.W * 0.8 + 0.7, x0 = -v.L - 2, n = o && o.run || 62;
       return { start: { x: x0, y: 0, h: 0 }, lines: edges(x0 - 4, n + 20, w), view: [x0 - 2, -w - 2, 48, w + 2], arrows: [[6, 0, 0], [30, 0, 0]], labels: [], brakeTest: 1,
         path: [{ p: straight(x0, n + 18), v: 4.6, emergency: 1 }],
         begin: function (r) { r.m.sig = 13 + (r.o.rnd != null ? r.o.rnd : 0.4) * 14; },
@@ -324,8 +326,8 @@
           }
         } };
     },
-    finish: function (cat, v) {
-      var w = v.W * 1.1 + 0.6, n = 16, x0 = -v.L;
+    finish: function (cat, v, z, o) {
+      var w = v.W * 1.1 + 0.6, n = o && o.n || 16, x0 = -v.L;
       return { start: { x: x0, y: 0, h: 0 }, lines: edges(x0 - 4, n + v.L + 6, w), bars: [[n, -w, n + 0.5, w]], arrows: [[5, 0, 0], [11, 0, 0]], labels: [[n, -w - 0.7, 'FINISH']], view: [x0 - 2, -w - 2, n + v.L + 3, w + 2],
         path: [{ p: straight(x0, n + v.L + 6), v: 2.6, acts: [{ s: 2.5, left: 0, right: 1 }] }],
         check: function (r) { var s = r.s, f = front(s)[0] + v.fo; if (!r.m.in && f > n) { r.m.in = 1; if (!s.right) r.fault('finish.nosig'); if (s.left) r.fault('finish.left'); } if (s.x > n + 0.6) r.done = true; } };
@@ -408,7 +410,7 @@
   }
 
   /* ---------- training courses: ours, not part of the official test ---------- */
-  function lane(f) { return function (cat, v) { return f(v, v.W * 0.8 + 0.7, cat); }; }
+  function lane(f) { return function (cat, v, o) { return f(v, v.W * 0.8 + 0.7, cat, o); }; }
   var TRAIN = {
     bite: lane(function (v, w) {
       var n = 9 + v.L; return { start: { x: 0, y: 0, h: 0 }, lines: edges(-v.L - 2, n + 10, w), bars: [[n, -w, n + 0.3, w]], zone: rect(n - 2.2, -w, n, w), arrows: [[5, 0, 0]], labels: [], view: [-v.L, -w - 2, n + 5, w + 2],
@@ -420,10 +422,10 @@
       return { start: { x: 0, y: 0, h: 0 }, lines: edges(-v.L - 2, 3 * d + 10, w), bars: b, zones: at_.map(function (n) { return rect(n - 2, -w, n, w); }), arrows: [[6, 0, 0]], labels: [], view: [-v.L, -w - 2, 3 * d + 5, w + 2], path: q,
         check: function (r) { var s = r.s, f = s.x + v.wb + v.fo, i = r.m.i || 0; if (f > at_[i] + 0.35) { r.fault('t.over', 1); r.m.i = i + 1; r.m.st = 0; } else if (Math.abs(s.v) < 0.05 && f > at_[i] - 2) { r.m.st = (r.m.st || 0) + 1 / 60; if (r.m.st > 0.8) { r.m.i = i + 1; r.m.st = 0; r.voice('ok'); } } if ((r.m.i || 0) > 2) r.done = true; } };
     }),
-    shift: lane(function (v, w) {
-      var n = 190, m = v.move, ks = [m, m + 1, m + 2];
-      return { start: { x: 0, y: 0, h: 0 }, lines: edges(-v.L - 2, n + 20, w), bars: [[n, -w, n + 0.3, w]], zone: rect(n - 6, -w, n, w), arrows: [[20, 0, 0], [80, 0, 0], [140, 0, 0]], labels: v.auto ? [] : [[30, -w - 0.9, m + ' → ' + (m + 1) + ' → ' + (m + 2)]], view: [-v.L, -w - 2, 60, w + 2], fast: 1,
-        path: [{ p: straight(0, 55), v: 7.6, gear: m, up: m + 1 }, { p: straight(55, 125), v: 9.6, gear: m + 1, up: m + 2 }, { p: straight(125, n - v.wb - v.fo - 2), v: 6, stop: 1, wait: 1, gear: m + 1, keep: 1 }],
+    shift: lane(function (v, w, cat, o) {
+      var n = o && o.n || 190, q1 = Math.round(n * 0.29), q2 = Math.round(n * (o && o.n ? 0.55 : 0.66)), m = v.move, ks = [m, m + 1, m + 2];
+      return { start: { x: 0, y: 0, h: 0 }, lines: edges(-v.L - 2, n + 20, w), bars: [[n, -w, n + 0.3, w]], zone: rect(n - 6, -w, n, w), arrows: [[20, 0, 0], [n * 0.42, 0, 0], [n * 0.74, 0, 0]], labels: v.auto ? [] : [[30, -w - 0.9, m + ' → ' + (m + 1) + ' → ' + (m + 2)]], view: [-v.L, -w - 2, 60, w + 2], fast: 1,
+        path: [{ p: straight(0, q1), v: 7.6, gear: m, up: m + 1 }, { p: straight(q1, q2), v: 9.6, gear: m + 1, up: m + 2 }, { p: straight(q2, n - v.wb - v.fo - 2), v: 6, stop: 1, wait: 1, gear: m + 1, keep: 1 }],
         check: function (r) { var s = r.s, f = s.x + v.wb + v.fo; if (s.gear === ks[1]) r.m.b = 1; if (s.gear === ks[2]) r.m.c = 1; if (kmh(s) > 45) r.fault('t.fast', 3); if (!v.auto && rpm(s) > v.red * 0.85) r.fault('t.revs', 4); if (f > n + 0.35) { r.fault('t.over'); r.done = true; } else if (f > n - 6 && Math.abs(s.v) < 0.05) r.done = true; if (r.done && !v.auto && !(r.m.b && r.m.c)) r.fault('t.gears'); } };
     }),
     bends: lane(function (v, w) {
@@ -453,8 +455,8 @@
   var EX = null;
   function use(data) { EX = data; }
   function part(id) { var l = EX.moto.concat(EX.car); for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
-  function course(id, cat) {
-    var v = VEH[OF[cat]], c = PART[id] ? PART[id](cat, v, part(id).size) : TRAIN[id](cat, v);
+  function course(id, cat, o) {
+    var v = VEH[OF[cat]], c = PART[id] ? PART[id](cat, v, part(id).size, o) : TRAIN[id](cat, v, o);
     if (c.slope) { var w = c.wall = Math.abs(c.bars[0][1]) + 0.35; c.solid = [[[0, -w], [c.slope.end, -w]], [[0, w], [c.slope.end, w]]]; }
     c.kerbs = (c.lines || []).filter(function (l) { return l.k === 'kerb'; }).map(function (l) { return l.p; }); if (!c.kerbs.length) c.kerbs = null;
     c.id = id; c.cat = cat; if (!PART[id] && id !== 'hill') c.train = 1; return c;
