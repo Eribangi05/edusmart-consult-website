@@ -25,7 +25,7 @@ def mat(name, col, kind='plain', cls=0, em=0, k=1.):
     def times(col_, f): mx = Nd('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1; (L(col_, mx.inputs[6]) if not isinstance(col_, tuple) else setattr(mx.inputs[6], 'default_value', (*col_, 1))); L(f, mx.inputs[7]); return mx.outputs[2]
     def bump(f, s, dd): bp = Nd('ShaderNodeBump'); bp.inputs['Strength'].default_value = s; bp.inputs['Distance'].default_value = dd; L(f, bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal'])
     q = None
-    if kind == 'wall': q = times(times(times(col, noise((1.1, 1.1, 1.4), 5, .35, .7, .90, 1.04)), noise((5, 5, .45), 4, .30, .62, .88, 1.0)), noise((45, 45, 45), 3, .3, .7, .95, 1.04)); bump(noise((60, 60, 60), 3, 0, 1, 0, 1), .25, .01)
+    if kind == 'wall': q = times(times(times(times(col, noise((1.1, 1.1, 1.4), 6, .33, .68, .84, 1.05)), noise((7, 7, .40), 5, .34, .60, .86, 1.0)), noise((3.1, 3.1, 2.3), 8, .47, .53, .955, 1.0)), noise((55, 55, 55), 3, .3, .7, .92, 1.05)); bump(noise((17, 17, 17), 7, 0, 1, 0, 1), .55, .02)
     if kind == 'dirt': q = times(times(col, noise((1.7, 1.7, 1.7), 7, .3, .7, .60, 1.15)), noise((30, 30, 30), 3, .3, .7, .85, 1.1)); bump(noise((26, 26, 26), 4, 0, 1, 0, 1), .5, .02)
     if kind == 'metal': q = times(times(col, noise((3, 3, .8), 6, .30, .7, .72, 1.12)), noise((40, 40, 40), 2, .3, .7, .94, 1.05))
     if kind in ('brick', 'stone', 'tiles', 'block'):
@@ -38,6 +38,7 @@ def mat(name, col, kind='plain', cls=0, em=0, k=1.):
 M = lambda n: mat(n, *{'wall': ((.80, .80, .79), 'wall', 1), 'trim': ((.84, .84, .82), 'wall', 1), 'white': ((.78, .78, .75), 'wall'), 'conc': ((.40, .385, .355), 'dirt'), 'slab': ((.50, .48, .44), 'dirt'), 'dark': ((.05, .05, .055),), 'room': ((.42, .37, .30), 'plain', 0, .05), 'roomd': ((.16, .16, .16), 'plain', 0, .10), 'floor': ((.30, .27, .24), 'dirt'),
     'steel': ((.36, .37, .38), 'metal'), 'alu': ((.56, .58, .60), 'metal'), 'blackfr': ((.055, .058, .065), 'metal'), 'brownfr': ((.13, .065, .035), 'metal'), 'bar': ((.10, .10, .11), 'metal'), 'barw': ((.62, .62, .60), 'metal'), 'wood': ((.20, .095, .042), 'metal'), 'doorw': ((.46, .46, .45), 'metal', 3), 'doorg': ((.46, .46, .45), 'metal', 3), 'doorb': ((.46, .46, .45), 'metal', 3), 'doorr': ((.46, .46, .45), 'metal', 3), 'doorgr': ((.46, .46, .45), 'metal', 3), 'shut': ((.46, .46, .45), 'metal', 3), 'shutb': ((.46, .46, .45), 'metal', 3), 'shutr': ((.46, .46, .45), 'metal', 3),
     'glass': ((.55, .62, .62), 'plain', 2, 0, .82), 'glassb': ((.24, .44, .50), 'plain', 2, 0, .62), 'glassd': ((.22, .27, .29), 'plain', 2, 0, .70), 'span': ((.10, .22, .26), 'plain', 2, 0, 0.), 'cur1': ((.70, .64, .52),), 'cur2': ((.42, .15, .11),), 'cur3': ((.62, .66, .70),), 'cur4': ((.20, .30, .24),), 'blind': ((.68, .67, .62),),
+    'offw': ((.66, .65, .62), 'metal'), 'wall2': ((.70, .70, .695), 'wall', 1), 'gatew': ((.60, .60, .60), 'metal', 1), 'gated': ((.36, .36, .36), 'metal', 1), 'rust': ((.24, .10, .05), 'metal'),
     'brick': ((.36, .125, .062), 'brick'), 'brick2': ((.31, .12, .07), 'brick'), 'stone': ((.33, .27, .21), 'stone'), 'tile': ((.52, .49, .44), 'tiles'), 'tiled': ((.17, .15, .14), 'tiles'), 'block': ((.36, .34, .31), 'block'), 'net': ((.045, .19, .12), 'net'), 'bamboo': ((.36, .27, .13), 'metal'), 'red': ((.30, .07, .055),), 'yellow': ((.48, .34, .10),), 'blue': ((.08, .13, .24),), 'green': ((.09, .19, .10),), 'orange': ((.40, .19, .08),), 'paper': ((.72, .70, .64),), 'dirt': ((.30, .19, .12), 'dirt'), 'lampw': ((1, .95, .8), 'plain', 0, 1.2), 'grey': ((.24, .25, .27), 'wall'), 'pil': ((.52, .52, .51), 'wall', 1)}[n])
 class Bay:
     def __init__(s, cut=True): s.V, s.F, s.K, s.m, s.cut = [], [], [], [], cut      # cut: nothing crosses into the next bay, or two copies would lie in one place
@@ -79,7 +80,8 @@ class Bay:
         return s
     def bars(s, x1, z1, x2, z2, y, m='bar', step=.13, rows=2, r=.008):
         n = max(2, round((x2 - x1) / step)); [s.box((x1 + (x2 - x1) * i / n - r, y - r, z1), (x1 + (x2 - x1) * i / n + r, y + r, z2), m) for i in range(n + 1)]; [s.box((x1, y - r * 1.3, z1 + (z2 - z1) * j / (rows + 1) - r), (x2, y, z1 + (z2 - z1) * j / (rows + 1) + r), m) for j in range(rows + 2)]; return s
-    def sill(s, x1, x2, z, m='trim', o=.07, h=.07): return s.box((x1 - .07, -o, z - h), (x2 + .07, .02, z), m)
+    def sill(s, x1, x2, z, m='trim', o=.07, h=.07):
+        s.__dict__.setdefault('wet', []).append((x1 - .07, x2 + .07, z - h)); return s.box((x1 - .07, -o, z - h), (x2 + .07, .02, z), m)
     def ribs(s, x1, z1, x2, z2, y, m, p=.09, vert=False):
         n = max(1, round((x2 - x1 if vert else z2 - z1) / p))
         for i in range(n):
@@ -170,7 +172,9 @@ def rib(b, g, kinds, z1=.95, z2=2.55, fr='alu'):
         if k == 'B': b.blind(i * w, (i + 1) * w, z1, z2, .2)
 def o0(b): rib(b, 'glassb', 'bbo-B'[:4])
 def o1(b): rib(b, 'glassb', '-o-b')
-def o2(b): rib(b, 'glassb', 'Bb--')
+def o2(b):       # blind side wall: rain pipe, meter, a small grating, a patch painted later
+    b.wall(vents(b, .55, 2.3, 1.15, 2.5), d=.12); b.poly([(0, .2, 0), (W, .2, 0), (W, .2, H), (0, .2, H)], 'dark'); [b.box((2.55, -.10 - .01 * i, z), (2.66, -.0, z2), 'offw' if i == 0 else 'steel') for i, z, z2 in ((0, 0, H), (1, .6, .65), (1, 2.1, 2.15))]
+    b.box((1.62, -.12, 1.25), (1.94, 0, 1.72), 'steel'); b.box((1.66, -.13, 1.45), (1.90, -.1, 1.66), 'glassd'); b.box((1.76, -.03, 1.72), (1.79, 0, H), 'bar'); b.poly([(.35, -.004, .5), (1.25, -.004, .55), (1.2, -.004, 1.5), (.42, -.004, 1.42)], 'wall2')
 def o3(b): b.box((0, -.10, 2.6), (W, .05, H), 'white'); b.box((0, -.16, 2.6), (W, 0, 2.7), 'white'); b.room(0, W, 0, 2.6, .25, 3.2, 'room'); [b.pane(i * .8, .32, i * .8 + .8, 2.0, .08, 'alu', 'glassb', t=.035) for i in range(4)]; [b.pane(i * 1.6, 2.0, i * 1.6 + 1.6, 2.6, .08, 'alu', 'glassb', t=.035) for i in range(2)]; b.box((0, .0, 0), (W, .15, .32), 'tiled'); b.box((-.12, -.12, 0), (.12, .1, 2.6), 'white'); b.box((W - .12, -.12, 0), (W + .12, .1, 2.6), 'white')
 def o4(b): b.box((0, -.10, 2.6), (W, .05, H), 'white'); b.room(0, W, 0, 2.6, .5, 3.2, 'room'); [b.pane(i * .8, .02, i * .8 + .8, 2.15, .4, 'alu', 'glass', t=.06) for i in range(4)]; b.pane(0, 2.15, W, 2.6, .4, 'alu', 'glassb'); b.box((-.12, -.12, 0), (.14, .45, 2.6), 'white'); b.box((W - .14, -.12, 0), (W + .12, .45, 2.6), 'white'); [b.box((x, .3, .9), (x + .04, .36, 1.5), 'alu') for x in (1.5, 1.68)]
 def pil(b, op, kinds='-b'):
@@ -200,7 +204,7 @@ def b3(b): h = (.95, 0, 2.25, 2.35); b.wall([h], 'brick', .25).room(); b.door(h[
 def b4(b): h = (.7, 1.0, 2.5, 2.32); b.wall([h], 'brick', .2).room(); win(b, *h, 3, 'brownfr', cur='cur2', bars='bar', half=1); lint(b, h); b.box((0, -.03, 2.85), (W, .02, H), 'conc'); b.box((0, -.05, 0), (W, 0, .42), 'stone')
 def shed(b, holes=()): b.wall(holes, d=.14); b.box((-.15, -.10, 0), (.15, 0, H), 'wall'); b.box((W - .15, -.10, 0), (W + .15, 0, H), 'wall'); b.poly([(0, .6, 0), (W, .6, 0), (W, .6, H), (0, .6, H)], 'dark')
 def d0(b): shed(b, vents(b, .5, 2.05, 2.7, 2.65))
-def d1(b): shed(b)
+def d1(b): shed(b); b.box((.15, -.012, 0), (W - .15, 0, 1.05), 'pil'); b.box((.15, -.02, 1.05), (W - .15, 0, 1.10), 'pil')
 def d2(b): shed(b, [(.35, 0, 2.85, 2.6)]); b.ribs(.35, 0, 2.85, 2.6, .08, 'doorb', .14, True); b.box((.2, -.07, 2.58), (W - .2, .02, 2.68), 'steel'); [b.box((.35, .02, z), (2.85, .06, z + .07), 'doorb') for z in (.05, 1.25, 2.4)]; b.box((1.58, .0, 0), (1.62, .06, 2.6), 'dark')
 def d3(b): h = (.55, 1.75, 2.65, 2.5); shed(b, [h]); [b.poly([(h[0], .13, h[1] + i * .125), (h[2], .13, h[1] + i * .125), (h[2], .02, h[1] + i * .125 + .07), (h[0], .02, h[1] + i * .125 + .07)][::-1], 'glassd') for i in range(6)]; b.pane(*h, .05, 'steel', 'glassd', t=.05); b.sill(h[0], h[2], h[1], 'conc')
 def frame(b, inf, prop=0):
@@ -211,8 +215,20 @@ def u0(b): frame(b, 1)
 def u1(b): frame(b, 0, 1)
 def net(b, inf, s): frame(b, inf, not inf); r = random.Random(s); [b.box((x, -.62, 0), (x + .07, -.55, H), 'bamboo') for x in (.55, 2.15)]; b.box((0, -.68, 1.52), (W, -.62, 1.59), 'bamboo'); b.box((0, -.62, .03), (W, -.2, .07), 'wood'); n = 40; f = lambda x, z: -.80 + .05 * math.sin(x * 2 * math.pi / W * 2 + s) * (.4 + math.sin(z / H * math.pi)) + .02 * math.sin(x * 2 * math.pi / W * 7); [b.poly([(W * i / n, f(W * i / n, z), z), (W * (i + 1) / n, f(W * (i + 1) / n, z), z), (W * (i + 1) / n, f(W * (i + 1) / n, z + H / 8), z + H / 8), (W * i / n, f(W * i / n, z + H / 8), z + H / 8)], 'net') for i in range(n) for z in [H * j / 8 for j in range(8)]]
 def u2(b): net(b, 1, 0)
-def u3(b): net(b, 0, 2)
-def u4(b): frame(b, 0, 1); b.box((1.7, .2, 0), (2.9, .9, .5), 'dirt')
+def u3(b):       # side wall where the plaster has come off and the bricks show
+    b.wall(); r = random.Random(4)
+    for cx, cz, a, c in ((.95, .62, .62, .40), (2.45, 1.75, .30, .22)):
+        for m, k, y in (('conc', 1.14, -.004), ('brick', 1., -.008)): b.poly([(cx + a * k * math.cos(t) * q, y, cz + c * k * math.sin(t) * q) for t, q in ((i * math.pi / 14, r.uniform(.78, 1.12)) for i in range(28))], m)
+    b.poly([(1.6, -.004, 2.2), (2.3, -.004, 2.25), (2.28, -.004, 2.7), (1.62, -.004, 2.72)], 'wall2')
+def gate2(b, z=2.0):       # steel gate of two leaves, one with a small door; drawn 2.0 m high and stretched to the cell
+    b.poly([(0, .5, 0), (W, .5, 0), (W, .5, z), (0, .5, z)], 'dark')
+    for x in (.03, 1.62):
+        b.box((x, 0, .07), (x + 1.55, .04, 1.80), 'gatew'); [b.box((x + a, -.045, .05), (x + a + .055, 0, 1.84), 'gated') for a in (0, .75, 1.495)]; [b.box((x, -.045, q), (x + 1.55, 0, q + .055), 'gated') for q in (.05, .62, 1.28, 1.79)]
+        for j in range(2): b.ribs(x + .07 + j * .75, .12, x + .74 + j * .75, .61, -.004, 'gatew', .11, True); [b.box((x + .16 + j * .75, -.03, q), (x + .64 + j * .75, 0, q + .42), 'gatew') for q in (.76,)]; [b.box((x + .30 + j * .75, -.04, .84), (x + .50 + j * .75, 0, 1.10), 'gated')]
+        [b.box((x + .085 + i * .098, -.02, 1.33), (x + .10 + i * .098, 0, 1.80), 'gated') for i in range(15)]; b.poly([(x + .06, -.002, 1.34), (x + 1.5, -.002, 1.34), (x + 1.5, -.002, 1.78), (x + .06, -.002, 1.78)], 'dark'); [b.poly([(x + .06 + i * .098, -.02, 1.84), (x + .10 + i * .098, -.02, 1.84), (x + .08 + i * .098, -.02, 1.985)], 'gated') for i in range(15)]
+        b.box((x, -.047, .05), (x + 1.55, -.044, .10), 'rust')
+    [b.box(*q, 'dark') for q in (((2.38, -.05, .11), (2.392, -.04, 1.26)), ((1.69, -.05, 1.24), (2.38, -.04, 1.252)))]; b.box((1.74, -.09, .92), (1.80, -.03, 1.12), 'alu'); b.box((1.48, -.09, .98), (1.74, -.05, 1.02), 'alu'); [b.box((q, -.06, 1.5), (q + .05, -.02, 1.62), 'dark') for q in (.03, 3.12)]; b.V = [(x, y, q * H / z) for x, y, q in b.V]
+def u4(b): gate2(b)
 def m0(b): h = (.45, .95, 2.75, 2.4); b.wall([h], d=.2).room(); win(b, *h, 3, 'blackfr', 'glassb', cur='blind', half=.55); b.box((0, -.07, .72), (W, 0, .92), 'white'); b.box((0, -.07, 2.42), (W, 0, 2.58), 'white')
 def m1(b):       # tall window under a round arch
     n = 14; x1, x2, z0, zc = .95, 2.25, .55, 1.75; b.room(m='roomd'); R = (x2 - x1) / 2; cx = (x1 + x2) / 2; A = [(cx + R * math.cos(math.pi * i / n), zc + R * math.sin(math.pi * i / n)) for i in range(n + 1)]
@@ -224,7 +240,7 @@ def m3(b): b.wall((), 'stone')
 def m4(b): b.wall(); b.box((0, -.03, 2.86), (W, 0, 3.0), 'trim')
 KIT = [h0, h1, h2, h3, h4, h5, h6, h7, s0, s1, s2, s3, s4, s5, s6, s7, f0, f1, f2, f3, f4, f5, f6, f7, o0, o1, o2, o3, o4, p0, p1, p2, c0, c1, c2, c3, c4, b0, b1, b2, b3, b4, d0, d1, d2, d3, u0, u1, u2, u3, u4, m0, m1, m2, m3, m4]
 GROUND = {h0, h1, h2, h3, h4, h5, h6, h7, s0, s1, s2, s3, s4, s5, s6, s7, f6, f7, o3, o4, p2, c3, c4, b3, b4, d0, d1, d2, d3, u4}; BARE = {c0: 0, c1: 0, c2: 0}
-SIGNS = [('IDUKA', (.03, .13, .36), (1, 1, 1)), ('RESITORA', (.45, .035, .03), (1, .92, .7)), ('FARUMASI', (.82, .84, .82), (.02, .30, .09)), ('KOGOSHA', (.05, .05, .055), (1, .75, .15)), ('IDUKA', (.62, .36, .03), (.05, .04, .04)), ('RESITORA', (.05, .22, .10), (1, 1, .92)), ('', (.80, .79, .74), (0, 0, 0)), ('', (.10, .24, .42), (0, 0, 0))]
+SIGNS = [('IDUKA', (.03, .13, .36), (1, 1, 1)), ('RESITORA', (.45, .035, .03), (1, .92, .7)), ('FARUMASI', (.82, .84, .82), (.02, .30, .09)), ('KOGOSHA', (.05, .05, .055), (1, .75, .15)), ('IDUKA', (.62, .36, .03), (.05, .04, .04)), ('RESITORA', (.05, .22, .10), (1, 1, .92)), ('GARAGE', (.80, .79, .74), (.30, .04, .03)), ('UBUBIKO', (.10, .24, .42), (1, 1, 1))]
 def shoot(sc, name, rx, ry, w, x, z, spp, asp=1):
     c = bpy.data.cameras.new('c'); c.type = 'ORTHO'; c.ortho_scale = w; o = bpy.data.objects.new('c', c); o.location = (x, -30, z); o.rotation_euler = (math.pi / 2, 0, 0); c.clip_end = 100; sc.collection.objects.link(o); sc.camera = o; sc.render.resolution_x, sc.render.resolution_y = rx, ry; sc.render.pixel_aspect_x = asp; sc.render.pixel_aspect_y = 1
     def go(tag, n): sc.cycles.samples = n; sc.render.filepath = os.path.join(DIR, f'{name}{tag}.exr'); bpy.ops.render.render(write_still=True)
@@ -245,6 +261,18 @@ def render(i0, i1):
         print('cell', i, f.__name__, flush=True)
 def load(name):
     im = bpy.data.images.load(os.path.join(DIR, name)); w, h = im.size; a = np.empty(w * h * 4, 'f4'); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)[::-1, :, :3].copy(); bpy.data.images.remove(im); return a
+def weather(q, k, b, i, still=()):
+    """what rain does to a wall, added to the finished picture: dirty runs below every sill and below the upper edge. Only where the mask says wall (or brick), never on glass"""
+    r = np.random.default_rng(i * 7 + 3); px = (N - 2 * PAD) / W; X = (np.arange(N) - PAD + .5) / px; Z = (N - PAD - np.arange(N) - .5) / ((N - 2 * PAD) / H); D = np.zeros((N, N), 'f4'); XX, ZZ = np.meshgrid(X, Z)
+    def run(x, z, w, l, a): t = (z - ZZ) / l; w_ = w * (1 - .45 * np.clip(t, 0, 1)); np.maximum(D, a * np.clip(1 - np.abs(XX - x - .012 * np.sin(ZZ * 7 + x * 9)) / w_, 0, 1) * np.clip(1 - t, 0, 1) ** 1.3 * (t > 0) * np.clip(t * 30, 0, 1), out=D)
+    for x1, x2, z in getattr(b, 'wet', []):
+        for x in (x1 + .03, x2 - .03): run(x, z, r.uniform(.05, .08), r.uniform(.45, .85), .42)
+        for _ in range(max(2, int((x2 - x1) * 3))): run(r.uniform(x1, x2), z, r.uniform(.025, .07), r.uniform(.18, .6), r.uniform(.14, .34))
+    for _ in range(11): run(r.uniform(.12, W - .12), H - .02, r.uniform(.03, .10), r.uniform(.25, 1.1), r.uniform(.08, .22))
+    m = np.clip(k[..., :1] * 1.2, 0, 1)
+    if any(n.name.startswith('brick') for n in b.m):       # burnt clay is browner and duller than it comes out of the lamp light
+        c = np.clip((q[..., :1] / np.maximum(q[..., 2:3], .01) - 1.8) / 1.2, 0, 1) * (1 - np.clip(k.sum(-1, keepdims=True), 0, 1)); g = q.mean(-1, keepdims=True); q = q * (1 - c) + c * (g + (q - g) * .72) * np.array([1.0, 1.0, .94], 'f4') * .95; m = np.maximum(m, c * .6)
+    return q * (1 - m * D[..., None] * np.array([.80, .92, 1.0], 'f4'))
 def signs():
     for i, (t, bg, fg) in enumerate(SIGNS):
         sc = reset(); b = Bay(False); mat('sg', bg, 'metal'); mat('sf', fg); global M; M0 = M; M = lambda n: MATS[n][0] if n in MATS else M0(n); b.box((-1.98, -.05, -.48), (1.98, .05, .48), 'sg'); [b.box(*q, 'steel') for q in (((-2.2, -.09, .46), (2.2, .1, .6)), ((-2.2, -.09, -.6), (2.2, .1, -.46)), ((-2.2, -.088, -.46), (-1.96, .1, .46)), ((1.96, -.088, -.46), (2.2, .1, .46)))]
@@ -257,7 +285,7 @@ def ref():
 def sheet():
     r = load('ref.exr')[8:24, 8:24].mean((0, 1)) / .8; A = np.zeros((2048, 2048, 3), 'f4'); K = np.zeros_like(A); half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
     for i in range(len(KIT)):
-        y, x = i // 8 * N, i % 8 * N; q = lambda a: half(a); A[y:y + N, x:x + N] = q(load(f'{i:02d}.exr') / r); K[y:y + N, x:x + N] = q(load(f'{i:02d}m.exr'))
+        y, x = i // 8 * N, i % 8 * N; q = lambda a: half(a); reset(); b = Bay(); random.seed(i); KIT[i](b); k = q(load(f'{i:02d}m.exr')); A[y:y + N, x:x + N] = weather(q(load(f'{i:02d}.exr') / r), k, b, i); K[y:y + N, x:x + N] = k
     for i in range(8): y, x = 7 * N + i // 4 * 128, i % 4 * 512; A[y:y + 128, x:x + 512] = half(load(f's{i}.exr') / r)
     A = np.sqrt(np.clip(A, 0, 1)); s = A - blur(A, .8); save('facades.webp', A + s * .5, 88); k = Image.fromarray((np.clip(K, 0, 1) * 255).astype('uint8')).resize((1024, 1024), Image.BOX); save('facades-mask.webp', k, 82)
 if __name__ == '__main__':

@@ -9,7 +9,7 @@ from world_common import *
 from world_facades import Bay, W, H, N, PAD, win, surround, lint, shop, vents
 F.DIR = os.path.join(TMP, 'yards'); os.makedirs(F.DIR, exist_ok=True); F.SPP = SPP = int(os.environ.get('SPP', 14)); r0 = F.reset
 def reset(): sc = r0(); sc.render.threads = int(os.environ.get('THREADS', 1)); return sc
-NEW = {'char': ((.045, .050, .058), 'wall'), 'slat': ((.27, .135, .065), 'metal'), 'slat2': ((.21, .10, .048), 'metal'), 'mauve': ((.35, .29, .28), 'wall'), 'dbrown': ((.155, .062, .038), 'metal'), 'cream': ((.72, .66, .50), 'metal'), 'reed': ((.36, .235, .135), 'metal'), 'reed2': ((.27, .165, .092), 'metal'), 'reed3': ((.44, .31, .19), 'metal'), 'leaf': ((.055, .115, .028),), 'leaf2': ((.085, .165, .040),), 'leaf3': ((.035, .078, .020),), 'gate': ((.62, .62, .62), 'metal', 3), 'gated': ((.40, .40, .40), 'metal', 3), 'rust': ((.24, .10, .05), 'metal'), 'mura': ((.045, .16, .30), 'wall'), 'cutst': ((.30, .245, .19), 'stone'), 'cap': ((.46, .44, .40), 'dirt'), 'offw': ((.72, .70, .64), 'metal')}
+NEW = {'char': ((.045, .050, .058), 'wall'), 'slat': ((.27, .135, .065), 'metal'), 'slat2': ((.21, .10, .048), 'metal'), 'mauve': ((.35, .29, .28), 'wall'), 'dbrown': ((.155, .062, .038), 'metal'), 'cream': ((.72, .66, .50), 'metal'), 'reed': ((.36, .235, .135), 'metal'), 'reed2': ((.27, .165, .092), 'metal'), 'reed3': ((.44, .31, .19), 'metal'), 'leaf': ((.055, .115, .028),), 'leaf2': ((.085, .165, .040),), 'leaf3': ((.035, .078, .020),), 'gate': ((.62, .62, .62), 'metal', 3), 'gated': ((.40, .40, .40), 'metal', 3), 'rust': ((.24, .10, .05), 'metal'), 'mura': ((.045, .16, .30), 'wall'), 'cutst': ((.30, .245, .19), 'stone'), 'gatew': ((.60, .60, .60), 'metal', 1), 'cap': ((.46, .44, .40), 'dirt'), 'offw': ((.72, .70, .64), 'metal')}
 M0 = F.M
 def M(n): return F.mat(n, *NEW[n]) if n in NEW else M0(n)
 F.M = M
@@ -82,13 +82,7 @@ def k0(b):       # sliding gate, cream slats that turn their direction in a blac
                 if len(c) < 3: break
             if len(c) >= 3: b.poly([(x, -.012, zz) for x, zz in c], 'cream')
     zs(b)
-def k1(b):       # two leaves of steel sheet with raised panels
-    back(b)
-    for x in (.03, 1.62):
-        b.box((x, 0, .05), (x + 1.55, .04, 1.86), 'gate'); [b.box((x + a, -.04, .05), (x + a + .06, .0, 1.86), 'gated') for a in (0, .745, 1.49)]; [b.box((x, -.04, z), (x + 1.55, 0, z + .06), 'gated') for z in (.05, .74, 1.80)]
-        for j in range(2): [b.box((x + .12 + j * .75, -.022, z1), (x + .68 + j * .75, 0, z2), 'gate') for z1, z2 in ((.18, .68), (.88, 1.72))]; [b.box((x + .28 + j * .75, -.036, z1), (x + .52 + j * .75, 0, z2), 'gated') for z1, z2 in ((.30, .56), (1.05, 1.55))]
-        [b.poly([(x + .07 + i * .115, -.01, 1.86), (x + .10 + i * .115, -.01, 1.86), (x + .085 + i * .115, -.01, 1.99)], 'gated') for i in range(13)]
-    b.box((1.50, -.07, .95), (1.72, -.03, 1.0), 'alu'); zs(b)
+def k1(b): F.gate2(b)       # two leaves of steel sheet with bars above, spikes and a small door
 def k2(b):       # timber boards in a steel frame
     back(b); [b.box((.05, -.02, .07 + i * .118), (W - .05, .02, .165 + i * .118), 'slat' if (i * 7 % 5) else 'slat2') for i in range(15)]; [b.box((x - .035, -.045, .03), (x + .035, .03, 1.90), 'blackfr') for x in (.04, 1.56, 1.64, W - .04)]; [b.box((0, -.045, z), (W, .03, z + .05), 'blackfr') for z in (.03, 1.85)]; b.box((1.74, -.09, .85), (1.78, -.04, 1.25), 'alu'); zs(b)
 def k3(b):       # corrugated sheets on a frame, rusty at the foot
@@ -115,7 +109,9 @@ def render(i0, i1):
 def sheet():
     r = F.load('ref.exr')[8:24, 8:24].mean((0, 1)) / .8; A = np.zeros((1024, 2048, 3), 'f4'); K = np.zeros_like(A); half = lambda a: (a[::2, ::2] + a[1::2, ::2] + a[::2, 1::2] + a[1::2, 1::2]) / 4
     for i in range(len(KIT)):
-        if os.path.exists(os.path.join(F.DIR, f'{i:02d}m.exr')): y, x = i // 8 * N, i % 8 * N; A[y:y + N, x:x + N] = half(F.load(f'{i:02d}.exr') / r); K[y:y + N, x:x + N] = half(F.load(f'{i:02d}m.exr'))
+        if os.path.exists(os.path.join(F.DIR, f'{i:02d}m.exr')): y, x = i // 8 * N, i % 8 * N; k = half(F.load(f'{i:02d}m.exr')); q = half(F.load(f'{i:02d}.exr') / r); f = KIT[i]; K[y:y + N, x:x + N] = k
+        if f not in FLAT: reset(); b = Bay(); random.seed(i); f(b); q = F.weather(q, k, b, i + 70)
+        A[y:y + N, x:x + N] = q
     # paint: a gate takes the colour given by yards.js (red in the mask), doors of shops get one here
     for i, f in enumerate(KIT):
         y, x = i // 8 * N, i % 8 * N; q, k = A[y:y + N, x:x + N], K[y:y + N, x:x + N]
