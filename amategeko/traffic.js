@@ -2,9 +2,9 @@
    Each one follows the lanes of the real road graph and picks its own way at every junction. It keeps its distance, slows for bends, gives way
    at junctions and roundabouts, obeys the officers and reacts to the learner. How many there are, and where, is invented.
      var T = Traffic.make(world, { n: 14, rnd: Math.random, posts, signal });  T.fill(learner)  T.step(dt, learner, time)  T.list */
-(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, T = f(V); if (typeof module === 'object') module.exports = T; else window.Traffic = T; })(function (V) {
+(function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, T = f(V, typeof module === 'object' ? require('./fleet.js') : window.Fleet); if (typeof module === 'object') module.exports = T; else window.Traffic = T; })(function (V, FL) {
   'use strict';
-  var PI = Math.PI, NEAR = 90, FAR = 215, GONE = 255, COLS = ['white', 'white', 'grey', 'grey', 'blue', 'red', 'green'], LEVELS = [0, 7, 14, 24];
+  var PI = Math.PI, NEAR = 90, FAR = 215, GONE = 255, LEVELS = [0, 7, 14, 24];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
   /* distance from a point to a body: a line along its middle with half its width round it */
@@ -45,10 +45,9 @@
     function near2(x, y, r) { if (me && hyp(me.mx - x, me.my - y) < r + 3) return true; return list.some(function (q) { return hyp(q.b.mx - x, q.b.my - y) < r; }); }
     function spawn(from) {
       for (var i = 0; i < 40; i++) {
-        var e = core[Math.floor(rnd() * core.length)], mid = M.on(e, e.L / 2), z = rnd(), kind; if (hyp(mid.x - me.mx, mid.y - me.my) > FAR + e.L / 2 || rnd() > [1, 1, 1, 0.8, 0.45, 0.3][e.c]) continue;
+        var e = core[Math.floor(rnd() * core.length)], mid = M.on(e, e.L / 2), z = FL.pick(rnd, e.c, e.w, FL.few), ty = FL.TYPES[z.t], kind = ty.k; if (hyp(mid.x - me.mx, mid.y - me.my) > FAR + e.L / 2 || rnd() > [1, 1, 1, 0.8, 0.45, 0.3][e.c]) continue;
         var k = e.ow || rnd() < 0.5 ? 1 : -1, t0 = trim(M.nodes[k > 0 ? e.a : e.b], e) + 2, s = t0 + rnd() * Math.max(0, e.L - t0 - trim(M.nodes[k > 0 ? e.b : e.a], e) - 8), q = M.on(e, k > 0 ? s : e.L - s, M.lane(e, k)), d = hyp(q.x - me.mx, q.y - me.my), ahead = (q.x - me.mx) * me.c + (q.y - me.my) * me.s; if (d > FAR || d < (from || (ahead > 0 ? NEAR + 45 : NEAR))) continue; if (near2(q.x, q.y, 15)) continue;
-        kind = z < 0.45 ? 'moto' : z < 0.84 ? 'car' : e.c <= 3 ? (z < 0.94 ? 'coaster' : 'bus') : 'car'; if (kind === 'bus' && e.w < 6.4) kind = 'coaster';
-        var a = { id: ++ids, k: kind, veh: V.VEH[kind], c: COLS[Math.floor(rnd() * COLS.length)], o: 0, or: 0, pass: 0, brisk: 0.86 + rnd() * 0.22, p: [], ev: [], zb: [], j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null }; if (kind === 'moto') a.model = rnd() < 0.6 ? 'moto-red' : 'moto-gold';
+        var a = { id: ++ids, k: kind, veh: ty, t: z.t, model: z.model, c: z.c, dust: z.dust, pas: z.pas, o: 0, or: 0, pass: 0, brisk: 0.86 + rnd() * 0.22, p: [], ev: [], zb: [], j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null };
         lane(a, e, k, s); if (a.p.length < 2) continue; a.v = top(e, a) * 0.6; grow(a); stand(a); list.push(a); return a;
       } return null;
     }
