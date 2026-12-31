@@ -55,13 +55,13 @@
     var H = W.H, green = lawn(W, n), M = T.mark, TR = uv(M.track, 4), DUST = [0.42, 0.29, 0.18], EARTH = [0.5, 0.5, 0.5];
     function flat(c, ux, uz, w, l, q, al, turn) { var f = function (a, b) { var x = c.x + ux * a * l - uz * b * w, z = c.y + uz * a * l + ux * b * w; return [x, H(x, z) + 0.027, z]; }, U = [[q[0], q[3]], [q[2], q[3]], [q[2], q[1]], [q[0], q[1]]]; if (turn) U = [U[1], U[2], U[3], U[0]]; o.shade.quad(f(-0.5, -0.5), f(0.5, -0.5), f(0.5, 0.5), f(-0.5, 0.5), 0, [0, 0, 0], U, al); }
     pieces(W, n).forEach(function (p) {
-      var e = p[0], a = p[1], b = p[2], w = e.w, lanes = e.ow ? Math.max(1, Math.round(w / 3.4)) : w > 11 ? 4 : 2, lw = w / lanes, strong = e.c <= 2 ? 0.34 : e.c === 3 ? 0.26 : 0.15, i, k;
+      var e = p[0], a = p[1], b = p[2], w = e.w, lanes = e.ow ? Math.max(1, Math.round(w / 3.4)) : w > 11 ? 4 : 2, lw = w / lanes, strong = e.c <= 2 ? 0.13 : e.c === 3 ? 0.11 : 0.07, i, k;
       /* two darker ways of the wheels in every lane, not where roads meet */
       if (a > w * 0.6 && b < e.L - w * 0.6) for (i = 0; i < lanes; i++) for (k = -1; k < 2; k += 2) strip(o.shade, W, e, a, b, -w / 2 + (i + 0.5) * lw + k * 0.78, 0.62, [TR[0], TR[2]], [TR[1] + (TR[3] - TR[1]) * ((a / 21) % 1) * 0.7, 0.3], strong, 0.026);
       /* repaired places, cracks, oil */
-      var z = hash(a, e.n, 12), m = W.on(e, (a + b) / 2, (hash(a, e.n, 13) - 0.5) * (w - 2.4)), c = Math.cos(m.h), s = Math.sin(m.h); if (z < 0.05) flat(m, c, s, 1 + z * 28, 1.6 + z * 30, uv(M.patch, 4), 0.62, z * 1000 % 1 < 0.5); else if (z < 0.16) flat(m, c, s, 1.6 + z * 5, 4 + z * 8, uv(z < 0.11 ? M.crack : M.crack2, 3), 0.9, 0); else if (z < 0.24) flat(m, c, s, 1, 1.3, uv(M.oil, 3), 0.75, 0);
+      var z = hash(a, e.n, 12), m = W.on(e, (a + b) / 2, (hash(a, e.n, 13) - 0.5) * (w - 2.4)), c = Math.cos(m.h), s = Math.sin(m.h); if (z < 0.022) flat(m, c, s, 1 + z * 28, 1.6 + z * 30, uv(M.patch, 4), 0.62, z * 1000 % 1 < 0.5); else if (z < 0.09) flat(m, c, s, 1.6 + z * 5, 4 + z * 8, uv(z < 0.11 ? M.crack : M.crack2, 3), 0.9, 0); else if (z < 0.13) flat(m, c, s, 1, 1.3, uv(M.oil, 3), 0.75, 0);
       /* bare earth where the grass meets the path */
-      var f = w / 2 + (FOOT[e.c] || 0.4); [-1, 1].forEach(function (g) { var q = W.on(e, (a + b) / 2, g * (f + 0.45)); if (!green(q.x, q.y)) return; verge(o.green, W, e, a, b, g * (f - 0.3), g * (f + 0.9)); });
+      var f = w / 2 + (FOOT[e.c] || 0.4); [-1, 1].forEach(function (g) { var q = W.on(e, (a + b) / 2, g * (f + 0.45)); if (!green(q.x, q.y)) return; verge(o.green, W, e, a, b, g * (f - 0.3), g * (f + (e.c < 4 ? 1.9 : 1))); });
     });
   }
   function strip(b, W, e, s0, s1, d, wd, u, v, al, up) { var P = W.on(e, s0, d - wd / 2), Q = W.on(e, s1, d - wd / 2), R_ = W.on(e, s1, d + wd / 2), Z = W.on(e, s0, d + wd / 2), y = function (p) { return [p.x, W.H(p.x, p.y) + up, p.y]; }; b.quad(y(P), y(Q), y(R_), y(Z), 0, [0, 0, 0], [[u[0], v[0]], [u[0], v[0] + v[1] * (T.mark.track[3] / S)], [u[1], v[0] + v[1] * (T.mark.track[3] / S)], [u[1], v[0]]], al); }
@@ -70,7 +70,7 @@
 
   /* ---- a tile ---- */
   var PLANT = { 3: 1, 4: 1, 7: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1 };
-  function list(W, n) { var t = W.tile(n); return t.flora || (t.flora = t.th.filter(function (q) { return PLANT[q.k]; }).map(function (q) { var p = pick(q, W, n); p.x = q.x; p.z = q.y; p.y = W.H(q.x, q.y) + 0.06; p.s = p.h / (T.cell[p.k] || { H: 1 }).H; return p; })); }
+  function list(W, n) { var t = W.tile(n); return t.flora || (t.flora = t.th.concat(root.Yards ? root.Yards.plan(W, n).p : []).filter(function (q) { return PLANT[q.k]; }).map(function (q) { var p = pick(q, W, n); p.x = q.x; p.z = q.y; p.y = W.H(q.x, q.y) + 0.06; p.s = p.h / (T.cell[p.k] || { H: 1 }).H; return p; })); }
   function cards(l, vbuf) {
     var b = vbuf(l.length * 6), i = 0; l.forEach(function (p) { var C = T.cell[p.k], c = C.at, u = uv(c, 1), A = c[2] / c[3] / 2, f = p.w > 0.5, u1 = f ? u[2] : u[0], u2 = f ? u[0] : u[2]; [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach(function (e) { b.put(i++, p.x, p.y, p.z, e[0] * A, e[1], 0, 0, e[0] < 0 ? u1 : u2, e[1] ? u[1] : u[3], p.g * (0.96 + 0.08 * p.w), p.g, p.g * 0.94, p.h / 16); }); }); return b;
   }

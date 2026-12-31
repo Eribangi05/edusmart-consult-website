@@ -128,7 +128,26 @@
     /* cars before shops and offices, nose to the building, and now and then one behind a gate */
     var cars = 0, lim = t.b.length > 95 ? 3 : 8; t.b.forEach(function (q) { if (q.m || cars >= lim) return; var f = HS().facts(q, W, t); if (!f || !f.front || !f.free || f.gap < 6.4 || f.front.l < 6 || f.off > 48 || /house|raw|net/.test(f.kd)) return; var s = f.front, m = Math.floor((s.l - 0.6) / 2.75), r = D(f.cx, f.cy + 5), dep = Math.min(f.gap, 9); q.bays = []; for (var i = 0; i < m && i < 9; i++) { var u = 0.3 + (i + 0.5) * 2.75, d = dep - 2.75, x = s.L[0] + s.ux * u + s.nx * d, y = s.L[1] + s.uz * u + s.nz * d, a = Math.atan2(-s.nz, -s.nx); if (!rect(W, x, y, a, 2.3, 1, P, 2.3) || W.at(x, y) !== n || Math.abs(H(x + s.nx * 2, y + s.nz * 2) - H(x - s.nx * 2, y - s.nz * 2)) > 0.7) continue; q.bays.push([u, dep]); if (r() < 0.4 && cars < lim) { cars++; P.l.push({ k: 'car', x: x, y: y, a: a + (r() < 0.3 ? PI : 0), z: r(), c: r(), r: 1.2 }); P.s.push(is('car', ring(x, y, a, 2.15, 0.85))); } } });
     P.g.forEach(function (g) { if (g.r > 0.05 && g.r < 0.92 || cars > lim) return; var a = Math.atan2(-g.c * -g.side, g.s * -g.side), x = g.x + g.s * g.side * 4.4, y = g.y - g.c * g.side * 4.4; a = Math.atan2(-g.c * g.side, g.s * g.side); if (W.at(x, y) !== n || !rect(W, x, y, a, 2.4, 1, null, 2.4) || P.w.some(function (w) { return toLine(x, y, w.a, w.b) < 1.4; }) || P.l.some(function (e) { return hyp(e.x - x, e.y - y) < 2.6; })) return; cars++; g.car = 1; P.l.push({ k: 'car', x: x, y: y, a: a, z: g.r * 5 % 1, c: g.r * 9 % 1, r: 1.2 }); P.s.push(is('car', ring(x, y, a, 2.15, 0.85))); });
+    P.p = []; P.h = []; W.edges.forEach(function (e) { green(W, n, t, T, P, e, D); });
     return P;
+  }
+  /* room for a bush: green ground beside the footpath, clear of houses, walls, gates, posts and everything already standing there */
+  function low(W, t, x, y, P) {
+    var i, j, c, q; for (i = 0; i < 5; i++) { c = on(W, x + (i === 1 ? 0.5 : i === 2 ? -0.5 : 0), y + (i === 3 ? 0.5 : i === 4 ? -0.5 : 0)); if (c === 1 || c === 2) return false; } if (edge(W, x, y) < 1.9 || !noHouse(t, x, y, 0.6)) return false;
+    for (i = 0; i < t.l.length; i++) { q = t.l[i]; if (q.k < 3) continue; for (j = 1; j < q.p.length; j++) if (toLine(x, y, q.p[j - 1], q.p[j]) < 0.8) return false; }
+    for (i = 0; i < t.th.length; i++) { q = t.th[i]; if (Math.abs(q.x - x) < 0.8 && Math.abs(q.y - y) < 0.8) return false; } for (i = 0; i < P.g.length; i++) if (hyp(P.g[i].x - x, P.g[i].y - y) < 3) return false; for (i = 0; i < P.l.length; i++) if (hyp(P.l[i].x - x, P.l[i].y - y) < 0.4 + (P.l[i].r || 0.6)) return false; return true;
+  }
+  /* the planted strip behind the footpath and trees behind it, as beside Kigali's larger roads. One road keeps one manner: small conifers, clipped hedge or lilies.
+     Low plants give way to a vehicle, trunks do not. P.p: {x, y, k 12 tree 3 low, n kind}; P.h: lines for Flora.border */
+  function green(W, n, t, T, P, e, D) {
+    if (e.out || e.ring || !e.paved || e.c > 6 || e.L < 24) return; var b = e.bb; if (b && (b[0] > t.ox + T || b[2] < t.ox - T || b[1] > t.oy + T || b[3] < t.oy - T)) return;
+    var r = D(e.p[0][0] + 3.3, e.p[0][1] - e.n), main = e.c < 4, w = e.w / 2 + (FOOT[e.c] || 1.8), way = Math.floor(D((e.name || '').length * 7.1 + e.c, 5)() * 3), foot = FOOT[e.c] - 0.3;
+    [1, -1].forEach(function (sd) {
+      if (main && (sd > 0 || !e.ow)) for (var s = 6, run = null; s < e.L - 5; s += 2) { var p = null, ok = false; for (var g = 0; g < 4 && !ok; g++) { p = W.on(e, s, sd * (e.w / 2 + 2.5 + g * 0.45)); ok = W.at(p.x, p.y) === n && low(W, t, p.x, p.y, P); }
+        if (way === 0) { if (ok && Math.round(s / 2) % 2) P.p.push({ x: p.x, y: p.y, k: 3, n: Math.round(s / 4) % 4 ? 'cypress' : 'ball', a: 0, b: 0 }); }
+        else if (ok && Math.round(s / 2) % 9) { if (!run) P.h.push(run = { k: way === 1 ? 6 : 4, p: [] }); run.p.push([p.x, p.y]); } else run = null; }
+      for (var z = 5 + r() * 5; z < e.L - 6; z += main ? 6.5 + r() * 4 : 12 + r() * 9) for (var k = 0; k < (main ? 3 : 1); k++) { var q = W.on(e, z + r() * 3, sd * (w + (main ? 3.2 + k * 6.5 : 2.4) + r() * 2.6)); if (r() < (k ? 0.72 : 0.62) && W.at(q.x, q.y) === n && !(W.bare && W.bare(q.x, q.y)) && (spot(W, q.x, q.y, 1.5, P, foot) || edge(W, q.x, q.y) > 4.6 && on(W, q.x, q.y) === 3 && low(W, t, q.x, q.y, P))) { P.p.push({ x: q.x, y: q.y, k: 12, a: 0, b: 0 }); P.s.push.apply(P.s, cross(q.x, q.y, 0.16).map(is.bind(null, 'post'))); } }
+    }); P.h = P.h.filter(function (l) { return l.p.length > 1; });
   }
   /* a fictional fuel station; the place was looked for in the map: open ground beside a road */
   var STATION = [];

@@ -7,7 +7,7 @@
   var PI = Math.PI, K = Ground3D.kit, hex = K.hex, SUN = K.SUN, TREE = { 3: 3, 10: 0, 11: 1, 12: 2, 13: 3 };
   /* only when flora.webp cannot be had: royal palm, young palm, pine, conifer, wide tree and bush as the nearest kind of trees.webp */
   var PLANT = { 4: 1, 7: 1, 14: 2, 15: 2, 16: 0, 17: 3 };
-  var ASPH = hex('#5b5c5e'), SLAB = hex('#a39c90'), WHITE = hex('#f1f0ea'), REDP = hex('#b5342c'), GR = hex('#77803f'), BRICK = hex('#b07a62'), EARTH = hex('#9a6a48'), CONC = hex('#b4b0a6'), STEEL = hex('#c3c7cb'), POLE = hex('#eceff1'), DARK = hex('#5d6266'), BLUE = hex('#2c5d9c'), HEAD = hex('#f2f3ee'), PILLAR = hex('#b46a4a'), STONE = hex('#a8947a'), GATE = [hex('#7c2f2a'), hex('#2f4b6e'), hex('#3b4a3a')];
+  var ASPH = hex('#5b5c5e'), SLAB = hex('#a39c90'), WHITE = hex('#f1f0ea'), REDP = hex('#b5342c'), GR = hex('#77803f'), BRICK = hex('#a68a76'), EARTH = hex('#9a6a48'), CONC = hex('#b4b0a6'), STEEL = hex('#c3c7cb'), POLE = hex('#eceff1'), DARK = hex('#5d6266'), BLUE = hex('#2c5d9c'), HEAD = hex('#f2f3ee'), PILLAR = hex('#b46a4a'), STONE = hex('#a8947a'), GATE = [hex('#7c2f2a'), hex('#2f4b6e'), hex('#3b4a3a')];
   /* houses: [wall, roof, roof material (22 tiles, 23 iron, 0 flat), windows 0 small .. 1 wide] */
   var LOOK = [['#e6d9bf', '#a4553a', 22, 0], ['#d8c7a6', '#93492f', 22, 0], ['#c98f6b', '#7d8790', 23, 0], ['#e9e4d8', '#3f6b92', 23, 0], ['#efeae0', '#b9b5ab', 0, 0.7], ['#cfd6dc', '#a9aca9', 0, 1], ['#d9b48c', '#b5afa2', 0, 0.7], ['#b9593f', '#a8a49b', 0, 0.7], ['#efe9dc', '#b0492f', 22, 0], ['#b7765a', '#9c4a34', 22, 0], ['#d9a43c', '#a39f94', 0, 0.63], ['#e6dfcc', '#aaa79d', 0, 0.63], ['#c99aa8', '#a5a197', 0, 0.63], ['#7fa65a', '#a5a197', 0, 0.7], ['#dfe4e8', '#9ea3a6', 0, 1], ['#5f86b3', '#a0a4a8', 0, 0.7]].map(function (q) { return [hex(q[0]), hex(q[1]), q[2], q[3]]; });
 
@@ -87,6 +87,7 @@
     });
     t.b.forEach(function (q) { var lm = window.Landmarks && Landmarks.of(q); if (q.m || lm) house(lm ? o.lm : o.bld, q); });
     t.b.forEach(function (q) { if (!q.m && !(window.Landmarks && Landmarks.of(q))) Houses.draw(o, q, W, t, level); });          /* ordinary buildings: houses.js */
+    if (FL && window.Yards) Yards.plan(W, n).h.forEach(function (q) { Flora.border(o.border, q, H, level); });
     if (window.Yards) Yards.draw(o, t, W, level);                                      /* poles, cables, drains, parked cars, stalls */
     var trees = []; t.th.forEach(function (q) {
       var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o.props, o.plates, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); if (FL) return; var k = PLANT[q.k]; if (k == null) k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
