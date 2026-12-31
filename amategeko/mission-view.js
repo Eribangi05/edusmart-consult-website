@@ -46,7 +46,7 @@
     var q = MS.now(M), D = P.D(); if (!q || !now && M.on === q.id) return; M.on = q.id; M.hintT = D.time; var p = $('.ac-say p'); p.textContent = A(q.d); $('.ac-say').classList.add('is-on'); P.fold(); D.el.querySelectorAll('.is-hint').forEach(function (e) { e.classList.remove('is-hint'); }); if (q.hint && !(q.id === 'sig' || q.id === 'stop')) { var b = $(q.hint); if (b) { void b.offsetWidth; b.classList.add('is-hint'); } }
   }
   /* the small line under the name of the street */
-  function line() { var q = M && !M.done && MS.now(M); if (!q) return ''; var l = P.D().r.m.lim; return (M.d.steps.indexOf(q) + 1) + '/' + M.d.steps.length + ' ' + A(q.s) + (l ? ' · ' + l + ' km/h' : ''); }
+  function line(e) { var q = M && !M.done && MS.now(M); if (!q) return false; var l = P.D().r.m.lim, k = q.id + l + S.lang; if (e.dataset.k === k && e.firstChild && e.firstChild.nodeType === 1) return true; e.dataset.k = k; e.innerHTML = (l ? '<i class="mis-lim" aria-label="' + L('umuvuduko ntarengwa', 'limit', 'limite') + ' ' + l + ' km/h">' + l + '</i>' : '') + '<span>' + (M.d.steps.indexOf(q) + 1) + '/' + M.d.steps.length + ' ' + A(q.s) + '</span>'; return true; }
   function look(D) { var o = D.mir || {}, l = D.looks || {}; return { mirror: !!(o[-1] || o[0] || o[1] || l[-1] || l[1] || l[2]) }; }
   /* once in every step of the drive */
   function tick(r) {
@@ -62,7 +62,7 @@
   }
 
   /* ---------- an officer stops the learner: small notes, then a short text while the vehicle stands at the edge ---------- */
-  function say(id) { return id === 'junction' ? L('Si hano: rengaho mu masangano', 'Not here: clear the junction first', 'Pas ici : dégagez d’abord le carrefour') : id === 'zebra' ? L('Si hano: ni aho abantu bambukira', 'Not here: people cross here', 'Pas ici : passage pour piétons') : id === 'edge' ? L('Egera inkombe y’iburyo', 'Move closer to the right edge', 'Rapprochez-vous du bord droit') : L('Umupolisi araguhagaritse. Parika iburyo', 'The officer stops you. Park on the right', 'L’agent vous arrête. Garez-vous à droite'); }
+  function say(id) { return id === 'junction' ? L('Rengaho mu masangano', 'Clear the junction first', 'Dégagez le carrefour') : id === 'zebra' ? L('Si hano: barambuka', 'Not on a crossing', 'Pas sur un passage') : id === 'edge' ? L('Egera inkombe y’iburyo', 'Move closer to the right edge', 'Rapprochez-vous du bord droit') : L('Umupolisi: parika iburyo', 'Officer: stop on the right', 'Agent : arrêt à droite'); }
   function officer(r) {
     var D = P.D(); if (!H.film && r.t > H.q.t + 1.2) H.film = F.cut(H.id, H.q.t, r.c);
     H.ev.splice(0).forEach(function (e) { if (e === 'stand') panel(); else if (e === 'gone') { P.toast(L('Wakomeje kugenda. Umupolisi yaguhagaritse: hagarara.', 'You drove on. When an officer stops you, stop.', 'Vous avez continué. Quand un agent vous arrête, arrêtez-vous.'), 'is-mid', 'cop_'); if (M) { M.soft.push('mis.fled'); } done(); } else { H.now = e; H.wait = 0; } });
@@ -73,12 +73,12 @@
   function art(id, quote) { var q = MS.data().refs[why(id).ref]; if (!q) return ''; return '<p class="mis-law"><b>' + L('Ingingo ya ' + q.art + ' y’Iteka rya Perezida n° 85/01 (2002)', 'Article ' + q.art + ', Presidential Decree 85/01 (2002)' + (quote ? ', original Kinyarwanda' : ''), 'Article ' + q.art + ', arrêté présidentiel 85/01 (2002)' + (quote ? ', original en kinyarwanda' : '')) + '</b>' + (quote ? '<q lang="rw">' + esc(q.quote) + '</q>' : '') + '</p>'; }
   function panel() {
     var D = P.D(), s = D.r.s; H.x = s.x; H.y = s.y; $('.ac-say').classList.remove('is-on'); D.el.classList.add('is-stop'); P.E.fx('belt');
-    $('.ac-prep').innerHTML = '<div class="ac-learn mis-stop" role="status"><small>' + L('Umwitozo: uyu mupolisi si nyawe', 'Training: this officer is simulated', 'Exercice : cet agent est simulé') + '</small><h2>' + A(P.T().short[H.id] || P.T().train[H.id]) + '</h2><p>' + A(why(H.id).safe) + '</p>' + art(H.id) + '<div>' + (H.film ? '<button type="button" class="btn ghost" data-o="mis" data-v="see">' + L('Reba uko byagenze', 'See what happened', 'Voir la scène') + '</button>' : '') + '<button type="button" class="btn" data-o="mis" data-v="go">' + L('Komeza', 'Continue', 'Continuer') + '</button></div></div>';
+    $('.ac-prep').innerHTML = '<div class="ac-learn mis-stop" role="status"><small>' + L('Umwitozo: uyu mupolisi si nyawe', 'Training: this officer is simulated', 'Exercice : cet agent est simulé') + '</small><h2>' + A(P.T().short[H.id] || P.T().train[H.id]) + '</h2><p>' + A(why(H.id).safe) + '</p>' + art(H.id) + '<div>' + (H.film ? '<button type="button" class="btn ghost" data-o="mis" data-v="see">' + L('Subiramo', 'Replay', 'Revoir') + '</button>' : '') + '<button type="button" class="btn" data-o="mis" data-v="go">' + L('Komeza', 'Continue', 'Continuer') + '</button></div></div>';
   }
 
   /* ---------- the last seconds before a serious mistake, then the rule ---------- */
   function show(q) { var D = P.D(), x = F.cut(q.id, q.t, D.r.c); M.pend = null; M.films.push(x); replay(x, 1); }
-  function replay(x, then) { var D = P.D(); D.hold = true; D.was_ = { cam: D.cam, x: x, then: then }; P.replay(x); }
+  function replay(x, then) { var D = P.D(); D.hold = true; D.was_ = { cam: D.cam, x: x, then: then }; $('.ac-say').classList.remove('is-on'); $('.ac-toast').classList.remove('is-on'); P.replay(x); }
   /* each picture of the replay: the lights as they were; at the end it closes by itself */
   function rep(t, over) { var D = P.D(), W = P.W(); D.r.c.lights.forEach(function (l) { if (Math.hypot(l.x - D.r.s.x, l.y - D.r.s.y) < 320) Order.show(W, l, t); }); if (over) back(); }
   function back() { var D = P.D(), w = D.was_; D.rep = null; D.hot = 0; D.el.classList.remove('is-rep'); $('.ac-prep').innerHTML = ''; D.cam = w.cam; P.view(D.cams[w.cam]); if (w.then === 2) { finish(1); return; } explain(w.x.faults[0].id); }
