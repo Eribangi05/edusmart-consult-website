@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), { signedUp, go, fits, offline, page } = require('./_app.js');
 const A = (p, ...a) => p.evaluate((x) => { Academy.act(...x); }, a);
 const ready = async (p) => { await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); };
-const drive = async (p, cat, id, mode = 'free') => { await A(p, 'cat', cat); await A(p, 'drive', id, mode); await p.waitForSelector('#acad .ac-wheel, #acad canvas'); };
+const drive = async (p, cat, id, mode = 'free') => { await A(p, 'cat', cat); await A(p, 'drive', id, mode); await p.waitForSelector('#acad .ac-wheel, #acad canvas'); await p.waitForFunction(() => Academy.probe() && !Academy.probe().d.load, null, { timeout: 40000 }); };
 const st = (p) => p.evaluate(() => { const s = Academy.probe().r.s; return { v: s.v, gear: s.gear, on: s.on, steer: s.steer, gas: s.gas, x: s.x, left: s.left }; });
 
 test('pages in three languages: no stray text, no sideways scrolling, the disclaimer is there', async () => {

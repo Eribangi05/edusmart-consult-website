@@ -41,7 +41,7 @@
   function manoeuvres(cat) { return cat === 'A' ? ['eight', 'mzig', 'narrow'] : ['zigzag', 'round', 'parallel', 'tpark']; }
   var esc_ = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); };
   function btn(cls, txt) { return '<button type="button" class="btn ' + cls + '" ' + act.apply(null, ['academy'].concat([].slice.call(arguments, 2))) + '>' + txt + '</button>'; }
-  function badge(k) { var x = rec(k), ok = x && (x.last[0] === x.last[1] || /^t_(busanza|final)$/.test(k) && x.last[0] >= X.pass); return x ? '<span class="sm-tag ' + (ok ? 'is-ok' : 'is-mid') + '">' + (ok ? '✓ ' : '↻ ') + x.last.join('/') + '</span>' : '<span class="sm-tag">' + L('Ntarakorwa', 'Not tried yet', 'Pas encore fait') + '</span>'; }
+  function badge(k) { var x = rec(k), ok = x && (x.last[0] === x.last[1] || /^t_(busanza|final|road)$/.test(k) && x.last[0] >= X.pass); return x ? '<span class="sm-tag ' + (ok ? 'is-ok' : 'is-mid') + '">' + (ok ? '✓ ' : '↻ ') + x.last.join('/') + '</span>' : '<span class="sm-tag">' + L('Ntarakorwa', 'Not tried yet', 'Pas encore fait') + '</span>'; }
   function page(n) { return '<button type="button" class="linkish" ' + act('pxZoom', n) + '>' + L('Urupapuro ' + n, 'Page ' + n, 'Page ' + n) + '</button>'; }
   function tag(f) { return f.k === 'fail' ? '<span class="ac-tag is-bad">' + L('Uhita utsindwa', 'Fails at once', 'Échec immédiat') + '</span>' : f.k === 'minus' ? '<span class="ac-tag is-mid">' + L('Amanota aragabanywa', 'Marks taken off', 'Points retirés') + '</span>' : '<span class="ac-tag">' + L('Inama y’umwitozo', 'Training advice', 'Conseil d’entraînement') + '</span>'; }
 
@@ -198,7 +198,7 @@
   function tiltTap() { if (K.tilt.state() === 'on') { K.tilt.stop(); K.profile().tune.tilt.on = 0; K.save(); D.in.ang = 0; tiltShow(); if (D.turnlock) try { screen.orientation.unlock(); } catch (e) { } } else tiltOn(); }
   /* while the vehicle is still on its way over the internet: no half drawn car, and the clock of the drive waits. After 30 s it goes on with what there is */
   function wait_() {
-    D.full1 = 0; var b = $('.ac-load'), g = G.got ? G.got() : 1, now = Date.now(); if (g >= 1 || !G.ok) { if (D.fast) { D.load = 0; b.hidden = true; return; } } D.fast = 1; D.load = now; b.hidden = false; b.querySelector('b').textContent = D.v.moto ? L('Moto iri gutegurwa...', 'Getting the motorcycle ready...', 'Préparation de la moto...') : L('Imodoka iri gutegurwa...', 'Getting the car ready...', 'Préparation de la voiture...'); waiting();
+    D.full1 = 0; var b = $('.ac-load'), g = G.got ? G.got() : 1, now = Date.now(); if (!G.ok) { D.load = 0; b.hidden = true; return; } if (g >= 1) { if (D.fast) { D.load = 0; b.hidden = true; return; } } D.fast = 1; D.load = now; b.hidden = false; b.querySelector('b').textContent = D.v.moto ? L('Moto iri gutegurwa...', 'Getting the motorcycle ready...', 'Préparation de la moto...') : L('Imodoka iri gutegurwa...', 'Getting the car ready...', 'Préparation de la voiture...'); waiting();
   }
   function waiting() {
     var b = $('.ac-load'), g = G.got(), t = (Date.now() - D.load) / 1000; b.querySelector('u').style.width = Math.round(g * 100) + '%'; b.querySelector('small').textContent = t > 8 ? L('Interineti iragenda buhoro. Ubutaha bizahita bifunguka.', 'The connection is slow. Next time it opens at once.', 'La connexion est lente. La prochaine fois, ce sera immédiat.') : '';

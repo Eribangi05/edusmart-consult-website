@@ -16,8 +16,8 @@ for (const cat of ['B', 'BA']) test('the road test, from the seat belt to the re
   const b = await p.evaluate(() => sess().sims); assert.deepEqual(b._d_t_road.last, [100, 100]); assert.equal(b._d_t_road.h.length, 1); assert.equal(b[`_d_${cat}_roadtown`].h[0][4], 2); assert.ok(b[`_d_${cat}_roadtown`].h[0][3] > 100); assert.ok(Object.keys(b).every((k) => /^\w{1,30}$/.test(k)));
   await A(p, 'page', 'road'); assert.match(await p.innerText('#view'), /Your last attempts/); assert.deepEqual(p.problems, []); await c.close();
 });
-test('one mistake on the road is not a pass; it is shown again with the traffic that was there', async () => {
-  const { c, p } = await open(); await roadTest(p, 'B', 'r8'); assert.match(await p.innerText('#view'), /did not pass/); assert.match(await p.innerText('#view'), /No indicator within 10 metres/);
+test('one mistake on the road takes 5 marks off and still passes, as in the booklet; it is shown again with the traffic that was there', async () => {
+  const { c, p } = await open(); await roadTest(p, 'B', 'r8'); assert.match(await p.innerText('#view'), /95%\s+You passed the practice examination/); assert.match(await p.innerText('#view'), /No indicator within 10 metres/);
   await A(p, 'replay', 0); await p.waitForFunction(() => { const d = Academy.probe() && Academy.probe().d; return d && d.rep && d.rep.now === 'r8'; }, null, { timeout: 40000 }); assert.ok(await p.evaluate(() => Academy.probe().d.rep.x.recs.some((q) => q[20] && q[20].length))); assert.deepEqual(p.problems, []); await c.close();
 });
 for (const flat of [false, true]) test('every route is shown by the instructor' + (flat ? ', also without WebGL' : ''), async () => {
