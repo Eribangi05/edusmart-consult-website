@@ -77,7 +77,7 @@ Keep the speaker's written consent. Never record or imitate a real police office
 ## Listening test
 **Automatic check of the C4IR voices (31 December 2026).** A speech recogniser for Kinyarwanda (badrex/w2v-bert-2.0-kinyarwanda-asr) wrote down 6,266 of the 7,557 files, and its text was compared with ours. On average 5% of the letters differed. The 490 least clear files were made again and the best of six was kept; 97 files are still above 25%, nearly all of one or two words. This finds silence, whispering and lost words. It does not hear tone, length or naturalness, and it makes mistakes of its own, so it approves nothing.
 
-**People:** nobody has listened for approval yet, so **no voice is approved**. At least three people who speak the language from childhood, each alone, on a phone, without seeing the text first. Marks from 1 (bad) to 5 (as a careful person would say it). Approved: average 4 or more in every row, and no wrong word that changes the meaning.
+**People:** on 31 December 2026 the owner listened to one sample of each C4IR voice and approved all three ("All of them are good"), so the app may choose them by itself. The table below has not been filled in for any voice. At least three people who speak the language from childhood, each alone, on a phone, without seeing the text first. Marks from 1 (bad) to 5 (as a careful person would say it). Approved: average 4 or more in every row, and no wrong word that changes the meaning.
 
 | | Voice: | Listener 1 | Listener 2 | Listener 3 |
 |---|---|---|---|---|
