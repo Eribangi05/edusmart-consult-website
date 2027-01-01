@@ -99,7 +99,7 @@ def airport():
     a, b, n = max(edges(P), key=lambda q: math.dist(q[0], q[1]) * max(0, -q[2][1])); mid = tuple((a[i] + b[i]) / 2 for i in (0, 1)); t = (n[1], -n[0]); w = 11.5; q = lambda s, o: (mid[0] + t[0] * s + n[0] * o, mid[1] + t[1] * s + n[1] * o)
     Y = T - .6; m.wall(q(-w, 3.0), q(w, 3.0), Y, Y + 2.0, 'plain', WHITE, n, fit=(3, 1), lod='nf', glow=2); m.wall(q(-w, 2.7), q(w, 2.7), Y, Y + 2.0, 'plain', DARK, (-n[0], -n[1]), fit=(3, 1), lod='n'); word(m, 'KIGALI INTERNATIONAL AIRPORT', lambda s: (q(s, 3.02), n), Y + .55, .92, (.05, .09, .24), depth=.06, glow=0)
     # the sign where the drive leaves the avenue: two posts that lean apart and a white board, readable from both sides
-    x, z = -1004.3 - m.c[0], 32.5 - m.c[1]; y = m.D(x, z); t = (.905, -.425); n = (-.425, -.905); q = lambda s, o: (x + t[0] * s + n[0] * o, z + t[1] * s + n[1] * o)
+    x, z = -1003.3 - m.c[0], 31.5 - m.c[1]; y = m.D(x, z); t = (.34, -.94); n = (-.94, -.34); q = lambda s, o: (x + t[0] * s + n[0] * o, z + t[1] * s + n[1] * o)
     for sg in (-1, 1):
         c4 = [(sg * 2.2, 0), (sg * 3.3, 0), (sg * 4.9, 9.2), (sg * 3.7, 9.2)]
         for o in (-.45, .45): m.quad(*[(q(s, o)[0], y - .4 + v, q(s, o)[1]) for s, v in c4], 'cream', FIN, out=(n[0] * o, 0, n[1] * o), fit=(1, 2), lod='nf')

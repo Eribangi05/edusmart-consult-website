@@ -40,6 +40,10 @@ test('driving past the officer: he raises an arm, everybody waits, the learner p
   let act = null, stood = null; const a = drive('mis3', { obey: 0, hail: 1, seed: 26, after: (r, m, H) => { if (H && H.st === 'hail' && r.t - H.t > 0.5 && r.t - H.t < 3) act = H.o.act; if (H && H.ev.splice(0).includes('stand')) stood = MS.edge(r, V.VEH[r.s.type]); } });
   assert.equal(a.H.id, 'note.cop_bad'); assert.equal(act, 'up'); assert.ok(stood != null && stood < 1.3); assert.equal(a.H.st, 'stand'); assert.equal(a.r.c.after, null); assert.equal(a.st.boss, 'no');
 });
+test('who drives on after the officer is told so, and the amounts on that card are those of the law quoted beside them', () => {
+  const o = MS.plan(M, 'mis3'), r = W.run('free-map', 'B', { at: o.at, ready: true }); r.c.cops = [{ x: r.s.x + 20, y: r.s.y + 4, h: 0, P: {} }]; const H = MS.hail(r, 'note.cop_bad'); assert.ok(H); r.s.odo += 150; r.c.after(r, 0.05); assert.notEqual(H.st, 'gone'); r.s.odo += 90; r.c.after(r, 0.05); assert.equal(H.st, 'gone'); assert.ok(H.ev.includes('gone')); assert.equal(r.c.after, null);
+  const q = MS.data().law.fled, sums = t => (t.match(/\d{3}[.,]\d{3}/g) || []).map(x => x.replace(/\D/g, '')).sort().join(); assert.equal(q.art, 39); q.d.forEach(t => assert.equal(sums(t), sums(q.quote))); assert.ok(!/\d{2,}[.,]\d{3}/.test(JSON.stringify(MS.data().law.other.d)));
+});
 test('nobody is stopped where no officer stands', () => { const o = MS.plan(M, 'mis1'), r = W.run('free-map', 'B', { at: o.at, ready: true }); assert.equal(MS.hail(r, 'note.crash'), null); });
 test('parked cars stand still, others go round them, and nobody drives through them', () => {
   let near = 9, moved = 0; const a = drive('mis1', { seed: 14, stop: (r, m) => { m.park.forEach(p => { if (p.a.v) moved++; r.c.traf.list.forEach(q => { if (q === p.a || Math.hypot(q.b.mx - p.a.b.mx, q.b.my - p.a.b.my) > 9) return; const c = q.b, dx = p.a.b.mx - c.mx, dy = p.a.b.my - c.my, la = Math.abs(-dx * c.s + dy * c.c), al = Math.abs(dx * c.c + dy * c.s); if (al < 2) near = Math.min(near, la - (q.veh.W + p.a.veh.W) / 2); }); }); return false; } });

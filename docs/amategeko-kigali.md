@@ -205,5 +205,30 @@ Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city c
 ## Weather and light (`air.js`)
 Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops lie and run on the windscreen and the side windows themselves (`RAIN` in ground3d.js), so the frame and the dashboard hide them; each sweep of the wipers clears what it passes over and new drops gather behind it. At speed the wind pushes them up. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
 
+## The larger map (`regions.js`, 2027-01-01)
+
+The first map is one of twelve. The others are fetched only when somebody chooses them (2 to 11 MB each) and stay on the device for use without a connection.
+
+| Part | What it covers | Source |
+|---|---|---|
+| City centre and Nyabugogo; Nyamirambo and Gikondo; Kacyiru; Kicukiro; Kimironko, Kabeza and Kanombe | Parts of Kigali that touch each other. Where a road goes on in the next part, the app offers to go there | Overture Maps (ODbL), Copernicus GLO-30 |
+| Shyorongi, with a village and earth roads | On the road to Musanze | the same |
+| Musanze, Rwamagana, Muhanga, Kayonza, Nyamata (Bugesera) | The town and some kilometres of its main road, not the whole way from Kigali | the same |
+
+Roads, names and outlines come from the map. Widths, lines, signs, plants, people and the look of ordinary houses are made by the same rules as in the first part: they are **not** what stands there. The heights come from a 30 m grid, so some slopes of the road near Musanze are steeper than the real road.
+
+| Building with its own model | Where (metres on the map of its part) | Label |
+|---|---|---|
+| Kigali City Tower | city centre, 107 E 551 N | Place and outline from the map. 20 floors are our count from the map and a photograph; approximation |
+| Grand Pension Plaza | city centre, 176 E 203 N | Place and outline of its lower floors from the map. Size of the glass block estimated from photographs; the map says 10 floors, the photographs show more |
+| M Peace Plaza, two towers | city centre, 113 E 226 N and 105 E 197 N | Place and outline from the map. Floors and the pointed arch estimated from two photographs that do not name the building |
+| Kigali International Airport, terminal | Kanombe, 805 W 75 S | Place and outline from the map. Fins and roofs after photographs of 2006 to 2012: it may look different today. The exact place of the V-shaped sign is our choice |
+
+The photographs and their licences are listed in `amategeko-references.md`. Make a model again with `python tools/amategeko/models/world_landmarks.py tower` (or `plaza`, `airport`).
+
+Fines: the only amounts shown are those of Article 39 of Law 014/2026 (refusing to stop). The fines of ordinary mistakes are left to an Order of the Minister (Article 33), which was not found on 2027-01-01, so the app names none.
+
+Radio Rwanda plays from the address of the Rwanda Broadcasting Agency (`listen.rba.co.rw`). Its sound could not be heard from where the app was built.
+
 ## Names of places
 Within reach of a landmark (`landmarks.js`) a card gives its name, one checked sentence and how true its picture is, once in a drive.
