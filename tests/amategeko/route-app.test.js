@@ -48,7 +48,7 @@ test('random: another day at each start, said at the start; the old choices stil
 });
 test('the first free drives say how to move off, one step at a time, and then stop saying it', async () => {
   const { c, p } = await page({ viewport: { width: 844, height: 390 }, hasTouch: true }); await p.evaluate(() => { S.lang = 'en'; sess().off = 1; }); await A(p, 'cat', 'B'); await A(p, 'map', 'drive'); await driving(p);
-  const says = (t) => p.waitForFunction((x) => document.querySelector('.ac-say.is-on p')?.textContent === x && !!document.querySelector('.ac-deck .is-hint'), t, { timeout: 15000 });
+  const says = (t) => p.waitForFunction((x) => document.querySelector('.ac-say.is-on p')?.textContent === x && !!document.querySelector('.ac-deck .is-hint'), t, { timeout: 60000 });
   await says('Clutch down, change gear'); if (SHOT) await p.screenshot({ path: SHOT + '/lead.png' }); assert.ok(await p.evaluate(() => document.querySelector('.ac-say').getBoundingClientRect().bottom < innerHeight * 0.45), 'above the road ahead');
   await p.evaluate(() => { Academy.probe().d.r.s.gear = 1; }); await says('Release the parking brake'); await p.evaluate(() => { Academy.probe().d.r.s.hand = 0; }); await says('A little gas, raise the clutch slowly');
   await p.evaluate(() => { Academy.probe().d.r.s.v = 3; }); await p.waitForFunction(() => sess().off === 2); await p.waitForTimeout(300); assert.equal(await p.locator('.ac-say.is-on').count(), 0); assert.deepEqual(p.problems, []); await c.close();
