@@ -232,7 +232,7 @@
       var phone = q('cloudPhone').value.trim(), pin = q('cloudPin').value;
       if (!/^\+\d{7,15}$/.test(phone.replace(/\s/g, '')) && !/^\d{10}$/.test(phone.replace(/\D/g, '')) && !/^\+?250\d{9}$/.test(phone.replace(/\s/g, ''))) return err(t('invalid_phone'));
       if (!validPin(pin)) return err(t('invalid_pin'));
-      err(L('Tegereza...', 'Please wait...', 'Patientez...'));
+      err(L('Tegereza...', 'Please wait...', 'Patientez...')); slowWait(q('cloudErr'));
       var acc = accGet(S.currentPhone), norm = phone[0] === '+' && !/^\+\s*250/.test(phone) ? phone.replace(/[^\d+]/g, '') : phone.replace(/\D/g, '').replace(/^250(?=\d{9}$)/, '0');
       if (acc && norm !== acc.phone) return err(L('Koresha nimero ya konti ufunguye: ', 'Use the phone number of the account you have open: ', 'Utilisez le numéro du compte ouvert : ') + acc.phone);
       (create ? register(phone, (acc && acc.name) || phone, pin) : signIn(phone, pin)).then(function (j) {

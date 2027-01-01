@@ -124,10 +124,12 @@
   function api(method, path, body) { return Cloud.call(method, '/amg' + path, body); }
   function refresh(force) {
     if (!Cloud.signedIn()) return Promise.resolve(); var c = S.cloud; if (!force && c.meAt > Date.now() - 6e4) return Promise.resolve();
-    return api('GET', '/me').then(function (j) { if (!j.ok || S.cloud !== c) return; var was = nav(); c.me = { profile: j.profile, school: j.school, tasks: j.tasks, notes: j.notes, unread: j.unread, terms: j.terms }; c.meAt = Date.now(); persist(); if (S.currentPhone && was !== nav()) buildNav(); var h = $('ppHome'); if (h) h.innerHTML = homeInner(); }).catch(function () { /* offline: what was known stays */ });
+    return api('GET', '/me').then(function (j) { if (!j.ok || S.cloud !== c) return; var was = nav(); c.me = { profile: j.profile, school: j.school, tasks: j.tasks, notes: j.notes, unread: j.unread, terms: j.terms }; c.meAt = Date.now(); persist(); if (S.currentPhone && was !== nav()) buildNav(); var h = $('ppHome'), g = $('ppNudge'); if (h) h.innerHTML = homeInner(); if (g) g.innerHTML = nudgeInner(); }).catch(function () { /* offline: what was known stays */ });
   }
   var nav = function () { if (!mine() || !me()) return ''; var x = me(); return (x.school && x.school.role !== 'learner') || (x.profile && (x.profile.kind === 'school_admin' || x.profile.kind === 'instructor')) ? 'staff' : ''; };
+  /* home: what the school gave, at the top of the page. nudge: what can wait, lower down */
   function home() { return '<div id="ppHome">' + homeInner() + '</div>'; }
+  function nudge() { return '<div id="ppNudge">' + nudgeInner() + '</div>'; }
   function taskRows(l) {
     return l.map(function (x) {
       var s = x.state, a = { cats: x.cats, sims: x.sims, date: new Date(x.starts_at).getTime() }, p = sess(), go1 = x.sims.find(function (id) { return !simDone(p, a, id) && title(id); });
@@ -135,11 +137,15 @@
     }).join('');
   }
   var title = function (id) { return Play.title(id) || Academy.title(id) || SimView.title(id); }, start = function (id) { return Play.title(id) ? act('play', 'intro', id.slice(3)) : Academy.title(id) ? act('academy', 'given', id) : act('sim', 'open', id, 'guided'); };
-  function homeInner() {
-    if (isOwner()) return ''; var x = me(), out = '';
+  function nudgeInner() {
+    if (isOwner()) return ''; var x = me();
     if (!mine()) return S.cloud ? '' : hide('acc') ? '' : '<section class="card asg pp-c"><h2>☁ ' + L('Bika aho ugeze kuri interineti', 'Keep your progress online', 'Gardez vos progrès en ligne') + '</h2><p>' + L("Konti yawe iri kuri iki gikoresho gusa. Yishyire kuri interineti kugira ngo itazabura, cyangwa winjire mu ishuri.", 'Your account is only on this device. Put it online so you never lose it, or to join a school.', "Votre compte n'est que sur cet appareil. Mettez-le en ligne pour ne rien perdre ou rejoindre une école.") + '</p><div class="row"><button class="btn accent sm" ' + act('go', 'settings') + '>' + L('Yishyire kuri interineti', 'Put it online', 'Mettre en ligne') + '</button><button class="btn ghost sm" ' + act('people', 'hide', 'acc') + '>' + L('Nyuma', 'Later', 'Plus tard') + '</button></div></section>';
     if (!x) return '';
     if (!x.profile) return hide('prof') ? '' : '<section class="card asg pp-c"><h2>👤 ' + L('Uzuza umwirondoro wawe', 'Complete your profile', 'Complétez votre profil') + '</h2><p>' + L("Konti yawe n'aho ugeze biragumaho. Ongeraho aho utuye n'impamvu wiga, kandi ushobora kwinjira mu ishuri.", 'Your account and progress stay as they are. Add where you live and why you learn, and you can join a school.', "Votre compte et vos progrès restent. Ajoutez votre lieu et vos raisons ; vous pourrez rejoindre une école.") + '</p><div class="row"><button class="btn accent sm" ' + act('people', 'edit') + '>' + L('Uzuza', 'Complete', 'Compléter') + '</button><button class="btn ghost sm" ' + act('people', 'hide', 'prof') + '>' + L('Nyuma', 'Later', 'Plus tard') + '</button></div></section>';
+    return '';
+  }
+  function homeInner() {
+    var x = me(), out = ''; if (isOwner() || !mine() || !x || !x.profile) return '';
     var open = (x.tasks || []).filter(function (q) { return !q.state.complete; });
     if (open.length) { if (!SimView.data()) SimView.load(function () { var h = $('ppHome'); if (h) h.innerHTML = homeInner(); }); out += '<section class="card asg pp-c"><h2>📝 ' + L('Ibyo ishuri ryaguhaye', 'From your school', 'De votre école') + ': ' + esc(x.school.name) + '</h2>' + taskRows(open.slice(0, 3)) + '</section>'; }
     if (x.unread) out += '<button type="button" class="link pp-new" ' + act('go', 'account') + '><span class="t-ico">💬</span><span class="link-t"><b>' + L('Ufite ubutumwa bushya', 'You have new messages', 'Nouveaux messages') + ' (' + x.unread + ')</b></span></button>';
@@ -269,7 +275,7 @@
   var post = function (path, body, then) { return api('POST', path, body).then(function (j) { if (!j.ok) return toast('⚠ ' + say(j)); if (then) return then(j); }, function () { toast('⚠ ' + noNet()); }); };
   var A = {
     edit: edit, share: function () { share(); }, rate: rate, learner: learner, newtask: newTask, tab: function (x) { TAB = x; draw(); }, invite: function () { share(PT.school.code); },
-    hide: function (k) { S.ppHide = Object.assign({}, S.ppHide); S.ppHide[k] = Date.now() + 7 * 864e5; persist(); $('ppHome').innerHTML = homeInner(); },
+    hide: function (k) { S.ppHide = Object.assign({}, S.ppHide); S.ppHide[k] = Date.now() + 7 * 864e5; persist(); var g = $('ppNudge'); if (g) g.innerHTML = nudgeInner(); },
     join: function () { var c = $('ppCode').value.trim(); api('POST', '/school/join', { school_code: c }).then(function (j) { if (!j.ok) return gateErr('ppErr', say(c ? j : { error: 'school_required' }), 'ppCode'); toast('✓'); return refresh(true).then(function () { go('account'); }); }, function () { gateErr('ppErr', noNet()); }); },
     leave: function () { ask(L('Kuva mu ishuri? Ntirizongera kubona amakuru yawe. Aho ugeze haguma kuri konti yawe.', 'Leave the school? It will no longer see your data. Your progress stays in your account.', "Quitter l'école ? Elle ne verra plus vos données. Vos progrès restent dans votre compte.")).then(function (y) { if (y) post('/school/leave', {}, function () { return refresh(true).then(function () { go('account'); }); }); }); },
     member: function (id, what) { var run = function () { return post('/portal/members/' + id, { action: what }, function () { closeModal(); toast('✓'); return reload(); }); }; what === 'end' ? ask(L('Kumukura mu ishuri? Agumana konti ye n’aho ageze.', 'Remove this person from the school? They keep their account and progress.', "Retirer cette personne ? Elle garde son compte et ses progrès.")).then(function (y) { if (y) run(); }) : run(); },
@@ -277,7 +283,7 @@
     group: function () { post('/portal/groups', { name: $('ppG').value }, reload); }, endtask: function (id) { ask(L('Soza uyu mwitozo?', 'Close this assignment?', 'Clore ce devoir ?')).then(function (y) { if (y) post('/portal/tasks/' + id + '/end', {}, reload); }); }
   };
   window.People = {
-    register: register, can: function () { return !!window.Cloud && navigator.onLine !== false; }, home: home, account: account, portal: portal, act: function (f) { A[f].apply(null, [].slice.call(arguments, 1)); }, nav: nav, refresh: refresh,
+    register: register, can: function () { return !!window.Cloud && navigator.onLine !== false; }, home: home, nudge: nudge, account: account, portal: portal, act: function (f) { A[f].apply(null, [].slice.call(arguments, 1)); }, nav: nav, refresh: refresh,
     opened: function (k) { if (OF[k]) { count(k); last = Date.now(); } }, entered: function () { snap = null; if (may()) snap = tot(); refresh(true).then(function () { if (may()) snap = tot(); }); }, saved: saved, synced: function () { if (may()) snap = tot(); refresh(); }, _flush: flush
   };
 })();

@@ -53,6 +53,10 @@ Every screen was compared before and after on a phone and a computer.
 | Teacher | List only | Four totals, then learners |
 | Messages | One colour | Green for done, red for problems, longer on screen when long |
 
+## Home page and bottom bar (2 January 2027)
+
+Order: what a teacher gave, the exam panel, driving (Drive in Kigali and Busanza), three activities, the account reminder, the study plan, and the links. What can wait never stands above the exam panel: `People.home()` holds school tasks, `People.nudge()` holds reminders. The bottom bar on phones is Home, Drive, Practice, Exam and More; Play and learn is on the home page and in the menu. The page Drive in Kigali has its start button directly under the title.
+
 ## Width: phone, tablet, computer
 
 Every screen fills the space it has, up to about 1,560px. Rules are at the end of `theme.css`.
@@ -85,3 +89,10 @@ Checked on 2026-12-29: 20 screens in three languages at 13 widths from 360 to 2,
 5. Diagrams still to draw, in small checked batches: turning, lane position, crossings, parking, following distance, blind spots, visibility.
 6. A few sign pictures are scans of uneven quality (for example the hospital sign). They were kept as they are.
 7. The practical test pages are pictures of text, so they cannot be translated or read aloud.
+
+## Sideways phones, lists and waiting
+- On a phone held sideways (height up to 520 px) practice and the exam put the answers beside the question, so both are seen at once. The choices of practice go under the question. Flashcards put the card beside its settings.
+- Anything that opens and closes is at least 44 px high, and no text is under 12 px, except the letters drawn inside diagrams.
+- On phones the cards of Play and learn and of the simulator leave out "not tried yet" and use a smaller picture. The text of a card is never cut.
+- Drive in Kigali: vehicle, weather and traffic come right under the map. The places are folded, one line for each part of town.
+- `gateWait()` shows "Please wait", and after four seconds says that the server is still being reached. The free server sleeps when nobody uses it.
