@@ -19,8 +19,15 @@ test('an arrow shows exactly the ways that are open, in the right lane of its ro
   const near = P.arrows.filter(a => M.J.zebra.some(z => { const p = M.on(M.edges[z[0]], z[1]); return hyp(p.x - a.x, p.y - a.y) < 3.5; })); assert.equal(near.length, 0);
 });
 test('yellow: KN 5 Road and the larger roads for both directions, never a side street', () => {
-  M.edges.forEach(e => { if (R.yellow(e)) assert(e.paved && (e.name === 'KN 5 Road' || !e.ow && e.c <= 3)); }); assert(M.edges.filter(R.yellow).length > 200);
+  M.edges.forEach(e => { if (R.yellow(e)) assert(e.paved && (e.name === 'KN 5 Road' || !e.ow && e.c <= 2)); }); assert(M.edges.filter(R.yellow).length > 120);
 });
 test('the channel for the rain lies behind the footpath, not in a road or a house', () => {
   const k = { props: { p() {}, six() {} } }; let n = 0, big = 0; for (let i = 0; i < M.count; i += 5) { const t = M.tile(i), q = Y.plan(M, i); Y.drains(k, t, M, q); q.dr.forEach(d => { const a = d[0][1].map((v, j) => (v + d[0][2][j]) / 2); n++; assert.notEqual(Y.on(M, a[0], a[2]), 1); assert(Y.edge(M, a[0], a[2]) > 0.3); const e = M.nearest(a[0], a[2]); if (e.e.c < 4) big++; }); } assert(n > 500 && big > 30, n + ' ' + big);
+});
+test('the surface of the roads follows the ground: nothing lies over its own lines', () => {
+  const src = fs.readFileSync(A + '/world3d.js', 'utf8'), fit = new Function(src.slice(src.indexOf('  function cut('), src.indexOf('  /* a line along them')) + ';return fit')(); let bad = 0, all = 0, was = 0;
+  const area = p => Math.abs((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) - (p[1][1] - p[0][1]) * (p[2][0] - p[0][0])) / 2;
+  for (const i of [64, 88, 113, 114, 139]) M.tile(i).s.filter(q => q.k === 0).forEach(q => { const t = M.tile(i), F = fit(q, t, 4, M); for (let j = 0; j < q.i.length; j += 3) was += area([0, 1, 2].map(k => [q.v[q.i[j + k] * 2] / 100, q.v[q.i[j + k] * 2 + 1] / 100]));
+    for (let j = 0; j < F.i.length; j += 3) { const p = [0, 1, 2].map(k => F.P[F.i[j + k]]), a = area(p), h = p.reduce((o, z) => o + M.H(z[0], z[1]) / 3, 0), d = h - M.H((p[0][0] + p[1][0] + p[2][0]) / 3, (p[0][1] + p[1][1] + p[2][1]) / 3); all += a; if (Math.abs(d) > 0.016) bad += a; } });
+  assert(Math.abs(all - was) < was * 0.001, 'the area stays ' + all + ' ' + was); assert(bad < all * 0.04, 'off ' + bad / all);
 });

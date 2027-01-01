@@ -150,6 +150,19 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 ## Beside the road
 `yards.js`: gates, boundary walls, driveways, poles with cables, drains, parked cars, stalls, benches, bus shelters, guard rails and boards with words. **All of it is invented by rule**, in the manner of Kigali; only roads, outlines and hills come from the map. The names on the boards are made up; should a real shop have such a name, it is chance. The same place always gets the same things, and nothing stands on a road (`tests/amategeko/street.test.js` checks the whole map). Models `assets/world/street.bin` (`world_street.py`, then `world_parked.py` for the parked cars), pieces of wall `yards.webp` (`world_yards.py`), boards drawn as text. Without the files poles are plain and walls bare. On slow devices the walls are simpler (plaster, brick, stone and one steel gate) but stand in the same places.
 
+### Lines, arrows, guard rails and rain channels (`roadside.js`, 2027-01-01)
+
+| Part | Source | Label |
+|---|---|---|
+| Yellow dashed middle line on KN 5 Road, guard rail of steel on concrete posts between the road and the paved footpath | Two photographs of KN 5 Road on Wikimedia Commons ("A bridge 2.jpg", "A bridge home.jpg") | Seen on a photograph; not surveyed along the whole road |
+| Yellow middle line on the other avenues for both directions | In the manner of KN 5 Road | Invented |
+| White middle line on KN 3 Road, Kacyiru and the smaller roads | Photographs of 2013, 2014 and 2021 on Wikimedia Commons | Seen on photographs |
+| Where a guard rail stands: outer side of a bend (radius under 240 m) or above a drop of more than 1.5 m, never before a zebra, a bus stop or a junction | Real bends and slopes of the map, rule of ours | Invented |
+| Arrows in the lanes | Exactly the ways the map leaves open at that junction. Where a divided road also has a way to the left nothing is painted, because nobody has seen which lane may turn | Invented, but true to the map |
+| Open concrete channel behind the footpath on one side of smaller avenues, lids before gates | In the manner of photographs of Kigali | Invented |
+
+The surface of the roads is cut along the squares of the height grid (4 m; 8 m on slow devices) when a tile is drawn (`fit` in `world3d.js`). Before that it lay up to 30 cm over the hollows and hid its own lines between Gishushu and Remera. `tests/amategeko/roadside.test.js` checks all of this.
+
 ## Number plates
 
 `models/plates-own.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. Every vehicle in traffic has a number of its own: the sheet has ten rows and `ground3d.js` takes each sign from the row it needs. Only the series RAV to RAZ and, for motorcycles, RV to RZ are used. They are ahead of the issued ones (the list of the revenue authority of May 2026 reaches RAI and RJ), so no plate is that of a real vehicle. Parked cars, which are simple shapes, have blank plates. The two-line plate of motorcycles is an approximation.

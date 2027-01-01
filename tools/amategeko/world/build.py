@@ -1,4 +1,5 @@
 """Turn the map data of fetch.py into the driving world of the app.  python build.py <folder> <out: amategeko/data/world>
+A further part of town: python build.py <folder> <out> <name> <longitude of its middle> <latitude> <half width, metres> <half height> (both a multiple of 100).
 Writes kigali2.json (roads as a graph, names, places, where everything comes from) and kigali2.bin (one row of 16-bit numbers: heights,
 then the tiles: surfaces, edges, buildings, standing things). Read by amategeko/world.js.
 REAL (from the map): where the roads run, how they join, one-way, names, paved or not, limits, crossings, outlines of buildings, heights to about 30 m.
@@ -10,9 +11,9 @@ from shapely import wkb
 from shapely.geometry import LineString, MultiPolygon, Point, Polygon, box
 from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
-SRC, OUT = sys.argv[1], sys.argv[2]; random.seed(7)
-LON0, LAT0 = 30.1, -1.9548; KX, KY = 111320 * math.cos(math.radians(LAT0)), 110574.0
-XM, YM, T = 2500, 900, 200                                   # half size of the area, size of a tile (metres)
+SRC, OUT = sys.argv[1], sys.argv[2]; random.seed(7); MORE = len(sys.argv) > 3
+NAME = sys.argv[3] if MORE else 'kigali2'; LON0, LAT0 = (float(sys.argv[4]), float(sys.argv[5])) if MORE else (30.1, -1.9548); KX, KY = 111320 * math.cos(math.radians(LAT0)), 110574.0
+XM, YM, T = (int(sys.argv[6]), int(sys.argv[7]), 200) if MORE else (2500, 900, 200)                                   # half size of the area, size of a tile (metres)
 AREA = box(-XM, -YM, XM, YM)
 def loc(g): return shapely.transform(g, lambda a: np.column_stack([(a[:, 0] - LON0) * KX, -(a[:, 1] - LAT0) * KY]))
 def polys(g): return [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.geom_type == 'Polygon' and p.area > 0.02] if g.geom_type != 'GeometryCollection' else [q for p in g.geoms for q in polys(p)]
@@ -102,8 +103,8 @@ G = 4; HX, HY = XM + 8, YM + 8; gx, gy = np.arange(-HX, HX + 1, G), np.arange(-H
 tree = STRtree([e['l'] for e in edges]); pts = shapely.points(XX.ravel(), YY.ravel()); ix, dist = tree.query_nearest(pts, max_distance=26, return_distance=True, all_matches=False)
 H = base.ravel().copy(); L = np.array([edges[i]['l'] for i in ix[1]]); near = shapely.line_interpolate_point(L, shapely.line_locate_point(L, pts[ix[0]])); hr = dem(shapely.get_x(near), shapely.get_y(near)); w2 = np.array([edges[i]['w'] / 2 + 3 for i in ix[1]])
 k = np.clip((dist - w2) / 14, 0, 1); k = k * k * (3 - 2 * k); H[ix[0]] = hr * (1 - k) + H[ix[0]] * k
-H = ndimage.gaussian_filter(H.reshape(base.shape), .9); Z0 = 1358; assert H.min() > Z0 + 5                    # kept fixed: the landmarks have their heights above it
-FG, FX, FY = 60, 4200, 2700; fx, fy = np.arange(-FX, FX + 1, FG), np.arange(-FY, FY + 1, FG); FH = dem(*np.meshgrid(fx, fy))
+H = ndimage.gaussian_filter(H.reshape(base.shape), .9); Z0 = math.floor(H.min()) - 10 if MORE else 1358; assert H.min() > Z0 + 5                    # kept fixed: the landmarks have their heights above it
+FG, FX, FY = 60, math.ceil((XM + 1700) / 60) * 60, math.ceil((YM + 1800) / 60) * 60; fx, fy = np.arange(-FX, FX + 1, FG), np.arange(-FY, FY + 1, FG); FH = dem(*np.meshgrid(fx, fy))
 Hc = np.round((H - Z0) * 100).astype(int); Fc = np.clip(np.round((FH - Z0) * 100), 0, 65535).astype(int); assert Hc.min() >= 0 and Hc.max() < 65536
 def hgt(x, y): return ndimage.map_coordinates(H, [(np.asarray(y) + HY) / G, (np.asarray(x) + HX) / G], order=1)
 gr = []
@@ -132,6 +133,7 @@ F1 = two.difference(D).difference(MED).intersection(AREA); F2 = unary_union([e['
 # ---------------------------------------------------------------- buildings
 B = []; hard = D.buffer(.6); prep = shapely.prepared.prep(hard); foot = unary_union([F1, F2, MED]); prf = shapely.prepared.prep(foot)
 MARK = {'Convention Centre': 1, 'Radisson Blu': 2, 'Kigali Heights': 3, 'Parliament': 4, 'Simba Supermarket': 5}
+if MORE: MARK = {}
 def style(p, fl, near): return random.choice([0, 0, 1, 2, 3, 8, 8, 9] if fl <= 2 and not near and p.area < 420 else [4, 5, 6, 7, 10, 11, 12, 13, 14, 15] if near else [4, 5, 6, 7, 11, 12])
 mainl = STRtree([e['l'] for e in edges if e['c'] in CLS[:4]])
 for r in pq.read_table(f'{SRC}/building.parquet').to_pylist():
@@ -177,7 +179,7 @@ for c, p in cross:
     for i in et.query(p.buffer(9)):
         e = edges[i]; l = e['l']; s = l.project(p)
         if l.distance(p) > 7 or s < 3 or s > l.length - 3 or not e['paved'] or e['c'] == 'service' or any(z[0] == i and abs(z[1] - s) < 9 for z in zeb): continue
-        zeb.append((int(i), round(s, 1))); w = e['w'] / 2; red = p.distance(KIS) < 170
+        zeb.append((int(i), round(s, 1))); w = e['w'] / 2; red = not MORE and p.distance(KIS) < 170
         if red: paint[9].append(quad(l, s - 1.6, s + 1.6, -w + .1, w - .1))
         o = -w + .35
         while o < w - .5: paint[7].append(quad(l, s - 1.5, s + 1.5, o, o + .5)); o += 1.0
@@ -244,7 +246,7 @@ for e in edges:
                 elif random.random() < .6: x, y, a = side(l, s, sg * (w / 2 + FOOT[e['c']] + 1.2)); q = Point(x, y).buffer(.6); solidp.intersects(q) or len(BT.query(q, 'intersects')) or things.append((random.choice([10, 11, 11, 16, 16, 14]), x, y, random.random(), 90 + random.random() * 60))
             s += 14
 hardall = shapely.prepared.prep(unary_union([D, F1, F2, MED]).buffer(1.6)); n = 0
-while n < 35000:
+while n < 35000 * XM * YM / 2250000:
     x, y = random.uniform(-XM + 3, XM - 3), random.uniform(-YM + 3, YM - 3); q = Point(x, y); n += 1
     if hardall.contains(q) or len(BT.query(q.buffer(1.4), 'intersects')): continue
     things.append((random.choice([10, 10, 11, 12, 13, 13, 14, 15, 15, 16, 7, 17, 17]), x, y, random.random(), 70 + random.random() * 90))
@@ -367,12 +369,12 @@ for ty in range(2 * YM // T):
         th = tt[(tx, ty)]; buf.append(len(th))
         for kd, x, y, a, b in th: buf += [kd, u((x - ox) * 100), u((y - oy) * 100), u((a if kd in (1, 2, 5, 6, 8) else a) % (2 * math.pi) * 10000), u(b)]
         tiles.append([start, len(buf) - start])
-print(dict(stat), 'things', len(things)); arr = np.array(buf, dtype='<u2'); arr.tofile(f'{OUT}/kigali2.bin'); print('bin MB', round(arr.nbytes / 1e6, 2))
+print(dict(stat), 'things', len(things)); arr = np.array(buf, dtype='<u2'); arr.tofile(f'{OUT}/{NAME}.bin'); print('bin MB', round(arr.nbytes / 1e6, 2))
 ids = {n: i for i, n in enumerate(deg)}; names = sorted({e['name'] for e in edges})
 pl = [(r['names']['primary'], loc(wkb.loads(r['geometry'])).centroid) for r in pq.read_table(f'{SRC}/building.parquet', columns=['names', 'geometry']).to_pylist() if (r['names'] or {}).get('primary') in MARK]
-J = dict(v=1, id='kigali', data='Overture Maps 2026-12-16.0', dem='Copernicus DEM GLO-30', origin=[LON0, LAT0], k=[round(KX, 1), KY], half=[XM, YM], tile=T, z0=Z0,
+J = dict(v=1, id=NAME if MORE else 'kigali', data='Overture Maps 2026-12-16.0', dem='Copernicus DEM GLO-30', origin=[LON0, LAT0], k=[round(KX, 1), KY], half=[XM, YM], tile=T, z0=Z0,
     h=dict(step=G, half=[HX, HY], n=[len(gx), len(gy)]), far=dict(step=FG, half=[FX, FY], n=[len(fx), len(fy)]), tiles=tiles, names=names, cls=CLS,
     nodes=[[round(npos[n][0], 1), round(npos[n][1], 1)] for n in deg],
     edges=[[ids[e['a']], ids[e['b']], rank[e['c']], round(e['w'], 1), e['ow'], int(e['paved']), names.index(e['name']), e['lim'], e['out'] + 2 * e['ring'], [round(v, 1) for p in e['l'].simplify(.1).coords for v in p]] for e in edges],
-    zebra=zeb, give=signs, wall=[[round(v, 1) for v in w] for w in wall], places=[[n, round(p.x), round(p.y)] for n, p in pl] + [['Kisimenti', round(KIS.x), round(KIS.y)]])
-s = json.dumps(J, ensure_ascii=False, separators=(',', ':')); open(f'{OUT}/kigali2.json', 'w').write(s); print('json KB', len(s) // 1024, J['places'], 'barriers', len(bars), 'zebras', len(zeb))
+    zebra=zeb, give=signs, wall=[[round(v, 1) for v in w] for w in wall], places=[[n, round(p.x), round(p.y)] for n, p in pl] + ([] if MORE else [['Kisimenti', round(KIS.x), round(KIS.y)]]))
+s = json.dumps(J, ensure_ascii=False, separators=(',', ':')); open(f'{OUT}/{NAME}.json', 'w').write(s); print('json KB', len(s) // 1024, J['places'], 'barriers', len(bars), 'zebras', len(zeb))

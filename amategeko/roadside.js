@@ -11,8 +11,8 @@
   var PI = Math.PI, OFF = 0.46, STEP = 4, STEEL = [0.66, 0.68, 0.69], BACK = [0.6, 0.62, 0.63], POST = [0.62, 0.6, 0.56], WHITE = [0.945, 0.94, 0.918], RED = [0.62, 0.13, 0.1];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
-  /* KN 5 Road as on the photographs; roads for both directions of the larger kinds, where the line parts the directions */
-  function yellow(e) { return !!e && e.paved && !e.ring && (e.name === 'KN 5 Road' || !e.ow && e.c >= 0 && e.c <= 3); }
+  /* yellow on KN 5 Road, as on a photograph, and on the avenues for both directions; white on the smaller roads and in Kacyiru, as on photographs of 2013 and 2021 */
+  function yellow(e) { return !!e && e.paved && !e.ring && (e.name === 'KN 5 Road' || !e.ow && e.c <= 2); }
   function gap(W, e, n) { var l = W.nodes[n].e, w = 0; if (l.length < 3) return 0; l.forEach(function (x) { if (x !== e) w = Math.max(w, x.w); }); return w / 2 + 5; }
   /* ways out of a junction for somebody who comes along e: s straight, l left, r right */
   function ways(W, e, k) {
