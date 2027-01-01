@@ -758,7 +758,7 @@
     };
     /* the driving world: tiles come and go around the vehicle (world.js, world3d.js). near: everything, wide: only the houses and the land */
     var TOWN = null, REACH = { high: [620, 1500, 2], balanced: [460, 1000, 1], low: [300, 560, 1], least: [240, 380, 1] };
-    function town(W) { if (TOWN && TOWN.W !== W) { Object.keys(TOWN.t).forEach(function (n) { drop(TOWN.t[n]); }); up('land', null); TOWN = null; } if (W && (!TOWN || TOWN.gen !== X.gen)) { TOWN = { W: W, t: {}, gen: X.gen, city: 0 }; up('land', World3D.land(W)); } }
+    function town(W) { if (TOWN && TOWN.W !== W) { Object.keys(TOWN.t).forEach(function (n) { drop(TOWN.t[n]); }); up('land', null); TOWN = null; LMS = {}; } if (W && (!TOWN || TOWN.gen !== X.gen)) { TOWN = { W: W, t: {}, gen: X.gen, city: 0 }; up('land', World3D.land(W)); } }
     function drop(t) { World3D.LAYERS.forEach(function (k) { up('w' + t.n + k, null); }); }
     function grow(eye, now) {
       if (!TOWN) return; var W = TOWN.W, J = W.J, T = J.tile, tx = 2 * J.half[0] / T, r = REACH[S.level] || REACH.low, best = null, all = [], n; for (n = 0; n < W.count; n++) { var x = -J.half[0] + (n % tx + 0.5) * T, z = -J.half[1] + (Math.floor(n / tx) + 0.5) * T, d = Math.max(0, Math.sqrt((x - eye[0]) * (x - eye[0]) + (z - eye[2]) * (z - eye[2])) - T * 0.7), q = TOWN.t[n]; if (q) { q.d = d; if (d > r[1] + 260) { drop(q); delete TOWN.t[n]; } } else if (d < r[1]) all.push([d, n, x, z]); }

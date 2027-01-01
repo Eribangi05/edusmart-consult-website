@@ -66,10 +66,16 @@
   function say(id) { return id === 'junction' ? L('Rengaho mu masangano', 'Clear the junction first', 'Dégagez le carrefour') : id === 'zebra' ? L('Si hano: barambuka', 'Not on a crossing', 'Pas sur un passage') : id === 'edge' ? L('Egera inkombe y’iburyo', 'Move closer to the right edge', 'Rapprochez-vous du bord droit') : L('Umupolisi: parika iburyo', 'Officer: stop on the right', 'Agent : arrêt à droite'); }
   function officer(r) {
     var D = P.D(); if (!H.film && r.t > H.q.t + 1.2) H.film = F.cut(H.id, H.q.t, r.c);
-    H.ev.splice(0).forEach(function (e) { if (e === 'stand') panel(); else if (e === 'gone') { P.toast(L('Wakomeje kugenda. Umupolisi yaguhagaritse: hagarara.', 'You drove on. When an officer stops you, stop.', 'Vous avez continué. Quand un agent vous arrête, arrêtez-vous.'), 'is-mid', 'cop_'); if (M) { M.soft.push('mis.fled'); } done(); } else { H.now = e; H.wait = 0; } });
+    H.ev.splice(0).forEach(function (e) { if (e === 'stand') panel(); else if (e === 'gone') { P.toast(L('Wakomeje kugenda. Umupolisi yaguhagaritse: hagarara.', 'You drove on. When an officer stops you, stop.', 'Vous avez continué. Quand un agent vous arrête, arrêtez-vous.'), 'is-mid', 'cop_'); if (M) { M.soft.push('mis.fled'); } done(); fled(); } else { H.now = e; H.wait = 0; } });
     if (!H) return; if (H.st === 'hail' && r.t > H.wait) { P.small('note.cop_', say(H.now)); H.wait = r.t + 5; H.now = null; } if (H.st === 'stand' && Math.hypot(r.s.x - H.x, r.s.y - H.y) > 2) done();     /* the learner drives on: the text goes */
   }
   function done() { var D = P.D(); if (H && H.st !== 'stand') MS.free(H, D.r); H = null; if (D.el.classList.contains('is-stop')) { D.el.classList.remove('is-stop'); $('.ac-prep').innerHTML = ''; } if (M && !M.done) { M.on = null; hint(1); } }
+  /* driving on when an officer stops you: what the law itself says (data/missions.json, law). Nothing is fined here */
+  function of_(q) { return L('Ingingo ya ' + q.art + ' y’Itegeko n° 014/2026', 'Article ' + q.art + ', Law n° 014/2026', 'Article ' + q.art + ', loi n° 014/2026'); }
+  function fled() {
+    var D = P.D(), q = MS.data().law.fled; $('.ac-say').classList.remove('is-on'); $('.ac-toast').classList.remove('is-on');
+    P.over(P.card(A(q.t), '<div class="mis-w"><p>' + A(q.d) + '</p><p class="mis-law"><b>' + of_(q) + '</b><q lang="rw">' + esc(q.quote) + '</q></p><p class="muted">' + L('Uyu ni umwitozo: nta mande nyayo.', 'This is practice: no real fines.', 'C’est un exercice : pas de vraie amende.') + '</p></div>', [['mis" data-v="on', L('Komeza', 'Continue', 'Continuer'), '']])); D.paused = true;
+  }
   function why(id) { return MS.data().why[id] || {}; }
   function art(id, quote) { var q = MS.data().refs[why(id).ref]; if (!q) return ''; return '<p class="mis-law"><b>' + L('Ingingo ya ' + q.art + ' y’Iteka rya Perezida n° 85/01 (2002)', 'Article ' + q.art + ', Presidential Decree 85/01 (2002)' + (quote ? ', original Kinyarwanda' : ''), 'Article ' + q.art + ', arrêté présidentiel 85/01 (2002)' + (quote ? ', original en kinyarwanda' : '')) + '</b>' + (quote ? '<q lang="rw">' + esc(q.quote) + '</q>' : '') + '</p>'; }
   function panel() {
@@ -84,7 +90,7 @@
   function rep(t, over) { var D = P.D(), W = P.W(); D.r.c.lights.forEach(function (l) { if (Math.hypot(l.x - D.r.s.x, l.y - D.r.s.y) < 320) Order.show(W, l, t); }); if (over) back(); }
   function back() { var D = P.D(), w = D.was_; D.rep = null; D.hot = 0; D.el.classList.remove('is-rep'); $('.ac-prep').innerHTML = ''; D.cam = w.cam; P.view(D.cams[w.cam]); if (w.then === 2) { finish(1); return; } explain(w.x.faults[0].id); }
   function explain(id) {
-    var D = P.D(), T = P.T(), t = T.short[id] || T.train[id]; P.over(P.card(A(t), '<div class="mis-w"><p>' + A(T.train[id]) + '</p><p class="mis-safe"><b>' + L('Icyiza gukora', 'The safer choice', 'Le choix plus sûr') + ':</b> ' + A(why(id).safe) + '</p>' + art(id, 1) + '<p class="muted">' + L('Uyu ni umwitozo: nta mande nyayo.', 'This is practice: no real fines.', 'C’est un exercice : pas de vraie amende.') + '</p></div>', [['mis" data-v="again', AGAIN + L('Ongera urebe', 'Watch again', 'Revoir'), 'ghost'], ['mis" data-v="on', L('Komeza', 'Continue', 'Continuer'), '']])); D.paused = true;
+    var D = P.D(), T = P.T(), t = T.short[id] || T.train[id]; P.over(P.card(A(t), '<div class="mis-w"><p>' + A(T.train[id]) + '</p><p class="mis-safe"><b>' + L('Icyiza gukora', 'The safer choice', 'Le choix plus sûr') + ':</b> ' + A(why(id).safe) + '</p>' + art(id, 1) + '<p class="muted">' + L('Uyu ni umwitozo: nta mande nyayo.', 'This is practice: no real fines.', 'C’est un exercice : pas de vraie amende.') + ' ' + A(MS.data().law.other.d) + ' (' + of_(MS.data().law.other) + ')</p></div>', [['mis" data-v="again', AGAIN + L('Ongera urebe', 'Watch again', 'Revoir'), 'ghost'], ['mis" data-v="on', L('Komeza', 'Continue', 'Continuer'), '']])); D.paused = true;
   }
 
   /* ---------- the end ---------- */

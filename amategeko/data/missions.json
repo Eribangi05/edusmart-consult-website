@@ -82,5 +82,32 @@
   "note.crash": {"ref": "speed", "safe": ["Gabanya umuvuduko mbere yo gukata, urebe aho ujya.", "Slow down before you turn and look where you are going.", "Ralentissez avant de tourner et regardez où vous allez."]},
   "note.oneway": {"safe": ["Reba ibyapa mbere yo gukata. Hindukira ahantu hatekanye.", "Look at the signs before you turn. Turn round where it is safe.", "Regardez les panneaux avant de tourner. Faites demi-tour en lieu sûr."]},
   "mis.ring": {"ref": "ring", "s": ["Ntiwaretse uri muri rond-point", "You did not give way", "Priorité non cédée"], "t": ["Winjiye muri rond-point hafi cyane y’ikinyabiziga cyari kirimo.", "You entered the ring close in front of a vehicle that was already in it.", "Vous êtes entré dans l’anneau juste devant un véhicule qui s’y trouvait déjà."], "safe": ["Tegereza mbere ya rond-point, winjire habonetse umwanya uhagije.", "Wait before the ring and enter when there is enough room.", "Attendez avant l’anneau et entrez quand il y a assez de place."]}
+ },
+ "law": {
+  "about": "Law 014/2026 of 06/03/2026 governing road traffic, Official Gazette n° Special of 10/03/2026 (assets/gazette/law_014_2026.pdf). Amounts are the law's own. The fines of ordinary faults are left to an Order of the Minister (Art. 33), which was not found in the Official Gazette on 2027-01-01: no such amount is shown.",
+  "fled": {
+   "art": 39,
+   "page": 49,
+   "t": [
+    "Kwanga guhagarara",
+    "Refusing to stop",
+    "Refus de s’arrêter"
+   ],
+   "d": [
+    "Iyo umupolisi aguhagaritse, hagarara. Urukiko rushobora guhanisha uwanze ihazabu ya FRW 400.000 kugeza kuri 700.000 n’igifungo cy’amezi 3 kugeza kuri 6.",
+    "When an officer signals you to stop, stop. For a refusal a court can impose a fine of FRW 400,000 to 700,000 and prison for 3 to 6 months.",
+    "Quand un agent vous fait signe, arrêtez-vous. Pour un refus, un tribunal peut infliger une amende de 400.000 à 700.000 FRW et 3 à 6 mois de prison."
+   ],
+   "quote": "ahanishwa ihazabu itari munsi ya FRW 400.000 ariko itarenze FRW 700.000 n’igifungo kitari munsi y’amezi 3 ariko kitarengeje amezi 6."
+  },
+  "other": {
+   "art": 33,
+   "page": 41,
+   "d": [
+    "Ihazabu z’andi makosa zigenwa n’Iteka rya Minisitiri. Ntiturabona iryo teka mu Igazeti ya Leta, ni yo mpamvu tutavuga amafaranga.",
+    "The fines for other mistakes are set by a Ministerial Order. We have not found it in the Official Gazette, so we name no amount.",
+    "Les amendes des autres fautes sont fixées par un arrêté ministériel. Nous ne l’avons pas trouvé au Journal officiel : nous n’indiquons aucun montant."
+   ]
+  }
  }
 }

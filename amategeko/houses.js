@@ -39,7 +39,7 @@
   /* what kind of building: pitched styles of the file are homes; the others depend on size, floors and the road */
   function kind(q, area, gap, main, r) {
     var a = r(), p = q.s < 4 || q.s === 8 || q.s === 9, f = q.f; if (p && f < 3) return gap < 13 && main && a < 0.4 ? 'shop' : a > 0.93 ? 'brick' : 'house';
-    if (area > 650 && f < 3 && a < 0.42) return 'shed'; if (f > 4) return a < 0.3 ? 'glass' : a < 0.55 ? 'ribbon' : a < 0.75 ? 'pil' : a < 0.92 ? 'flat' : 'net';
+    if (area > 650 && f < 3 && a < 0.42) return 'shed'; if (f > 4) return a < 0.3 ? 'glass' : a < 0.55 ? 'ribbon' : a < 0.75 ? 'pil' : a < 0.97 || f > 8 ? 'flat' : 'net';
     if (f > 1) return a < 0.28 ? 'flat' : a < 0.46 ? 'ribbon' : a < 0.58 ? 'pil' : a < 0.72 ? 'band' : a < 0.8 ? 'arch' : a < 0.89 ? 'brick' : a < 0.93 ? 'glass' : a < 0.97 ? 'net' : 'raw';
     return gap < 16 ? a < 0.66 ? 'shop' : a < 0.8 ? 'brick' : a < 0.95 ? 'house' : 'raw' : a < 0.66 ? 'house' : a < 0.84 ? 'brick' : a < 0.92 ? 'raw' : 'shop';
   }

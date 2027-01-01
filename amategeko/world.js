@@ -91,7 +91,9 @@
     };
     return M;
   }
-  function load(base) { return WAIT || (WAIT = Promise.all([fetch((base || URL_) + 'json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), fetch((base || URL_) + 'bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(function (q) { return W = make(q[0], q[1]); }).then(function (w) { return YD ? YD.load().then(function () { return w; }) : w; }).catch(function (e) { WAIT = null; throw e; })); }
+  /* another part of the town (regions.js): the map that is here is let go; an answer that comes late for the old part is not taken */
+  function from(u) { URL_ = u; W = null; WAIT = null; }
+  function load(base) { var u = base || URL_, mine; return WAIT || (mine = WAIT = Promise.all([fetch(u + 'json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), fetch(u + 'bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(function (q) { var w = make(q[0], q[1]); if (WAIT === mine) W = w; return w; }).then(function (w) { return YD ? YD.load().then(function () { return w; }) : w; }).catch(function (e) { if (WAIT === mine) WAIT = null; throw e; })); }
 
   /* ---------- the drive ---------- */
   function spot(id) {
@@ -214,5 +216,5 @@
   /* where north is, now that the map turns */
   function north(c, x, y, r, a) { c.save(); c.translate(x, y); c.beginPath(); c.arc(0, 0, r * 1.25, 0, 7); c.fillStyle = 'rgba(8,16,32,.8)'; c.fill(); c.rotate(a); c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.5, 0); c.lineTo(-r * 0.5, 0); c.closePath(); c.fillStyle = '#ff6b5e'; c.fill(); c.beginPath(); c.moveTo(0, r); c.lineTo(r * 0.5, 0); c.lineTo(-r * 0.5, 0); c.closePath(); c.fillStyle = '#c9d5ea'; c.fill(); c.restore();
   }
-  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, load: load, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, side: side, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
+  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, POSTS: POSTS, load: load, from: from, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, side: side, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
 });

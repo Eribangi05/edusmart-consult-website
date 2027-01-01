@@ -84,5 +84,5 @@
     P('arena', 1738, -179, 420, ['BK Arena', 'BK Arena', 'BK Arena'], ['Iyi nzu y\u2019imikino iri iruhande rwa Sitade Amahoro.', 'This sports hall stands beside Amahoro Stadium.', 'Cette salle de sport se trouve \u00e0 c\u00f4t\u00e9 du stade Amahoro.'])];
   /* the places that count as seen from (x, y), the nearest (measured against its reach) first */
   function near(x, y) { return PLACES.map(function (p) { return [hyp(p.x - x, p.z - y) / p.r, p]; }).filter(function (q) { return q[0] <= 1; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (q) { return q[1]; }); }
-  return { PLACES: PLACES, near: near, CITY: CITY, LIST: LIST, FAR: FAR, of: of, gone: gone, things: things, lines: lines, bare: bare, cut: cut, solid: solid };
+  return { ROWS: ROWS, PLACES: PLACES, near: near, CITY: CITY, LIST: LIST, FAR: FAR, of: of, gone: gone, things: things, lines: lines, bare: bare, cut: cut, solid: solid };
 });

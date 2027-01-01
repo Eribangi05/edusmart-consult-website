@@ -1,6 +1,10 @@
 {
- "note": "Public streams, listened to on 2026-12-31. The names are those the streams give themselves. Not affiliated with the stations.",
+ "note": "Public streams, listened to on 2026-12-31. The names are those the streams give themselves. Not affiliated with the stations. Radio Rwanda: the address is the one on the station's own page (rba.co.rw/radio/1/Radio-Rwanda, read 2027-01-01); not yet listened to.",
  "stations": [
+  {
+   "t": "Radio Rwanda",
+   "url": "https://listen.rba.co.rw:8008/rwanda"
+  },
   {
    "t": "KT Radio",
    "url": "https://stream.zeno.fm/js7we659xtwtv"

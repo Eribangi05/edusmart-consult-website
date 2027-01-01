@@ -136,13 +136,23 @@ MARK = {'Convention Centre': 1, 'Radisson Blu': 2, 'Kigali Heights': 3, 'Parliam
 if MORE: MARK = {}
 def style(p, fl, near): return random.choice([0, 0, 1, 2, 3, 8, 8, 9] if fl <= 2 and not near and p.area < 420 else [4, 5, 6, 7, 10, 11, 12, 13, 14, 15] if near else [4, 5, 6, 7, 11, 12])
 mainl = STRtree([e['l'] for e in edges if e['c'] in CLS[:4]])
+# a larger map: only the piece of the roads near a house is compared with it
+def near_(g, cell=100, m=90):
+    C = {}
+    for i in range(math.floor(-XM / cell), math.ceil(XM / cell)):
+        col = shapely.clip_by_rect(g, i * cell - m, -YM - m, (i + 1) * cell + m, YM + m)
+        for j in range(math.floor(-YM / cell), math.ceil(YM / cell)): C[i, j] = shapely.make_valid(shapely.clip_by_rect(col, i * cell - m, j * cell - m, (i + 1) * cell + m, (j + 1) * cell + m))
+    def f(p):
+        x, y, X, Y = p.bounds; i, j = math.floor(x / cell), math.floor(y / cell); return C.get((i, j), g) if X < (i + 1) * cell + m and Y < (j + 1) * cell + m else g
+    return f
+HARD, FOOTP = (near_(hard), near_(foot)) if MORE else (lambda p: hard, lambda p: foot)
 for r in pq.read_table(f'{SRC}/building.parquet').to_pylist():
     g = loc(wkb.loads(r['geometry'])); nm = (r['names'] or {}).get('primary')
     for p in polys(g):
         if not AREA.contains(p): continue
         a0 = p.area; p = p.simplify(.6)
-        if prep.intersects(p): p = p.difference(hard)
-        if prf.intersects(p) and p.intersection(foot).area < .5 * p.area: p = p.difference(foot)
+        if prep.intersects(p): p = p.difference(HARD(p))
+        if prf.intersects(p) and p.intersection(FOOTP(p)).area < .5 * p.area: p = p.difference(FOOTP(p))
         p = max(polys(p), key=lambda q: q.area, default=None)
         if p is None or p.area < 14 or p.area < .5 * a0: continue
         p = Polygon(p.simplify(.3).exterior); near = len(mainl.query_nearest(p, max_distance=30)) > 0; fl = r['num_floors']; est = not fl
@@ -332,9 +342,10 @@ for q in things:
     if AREA.contains(Point(q[1], q[2])): tt[cell(q[1], q[2])].append(q)
 buf += [u(v) for v in Hc.ravel()] + [u(v) for v in Fc.ravel()]; stat = collections.Counter()
 for ty in range(2 * YM // T):
+    KR = {k: (None if g is None else shapely.intersection(g, box(-XM, -YM + ty * T, XM, -YM + ty * T + T)), st) for k, (g, st) in KG.items()} if MORE else KG      # one row of tiles first: much quicker
     for tx in range(2 * XM // T):
         x0, y0 = -XM + tx * T, -YM + ty * T; bb = (x0, y0, x0 + T, y0 + T); ox, oy = x0 + T / 2, y0 + T / 2; start = len(buf); gs = []
-        for kind, (g, st) in KG.items():
+        for kind, (g, st) in KR.items():
             if g is None: continue
             P = polys(sf(g, bb)); V, I, key = [], [], {}
             if st:
