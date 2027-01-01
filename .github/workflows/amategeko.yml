@@ -8,27 +8,28 @@ on:
 permissions:
   contents: read
 jobs:
+  # the rules, the drive and the map, without a browser
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: python3 tools/amategeko/stamp.py --check
       - run: python3 tools/amategeko/check_content.py
-      - run: node --test tests/amategeko/engine.test.js
-      - run: node --test tests/amategeko/vehicle.test.js tests/amategeko/yard.test.js tests/amategeko/busanza.test.js tests/amategeko/road.test.js tests/amategeko/world.test.js tests/amategeko/cabin.test.js tests/amategeko/rain.test.js tests/amategeko/notes.test.js tests/amategeko/street.test.js tests/amategeko/tilt.test.js tests/amategeko/impact.test.js tests/amategeko/touch.test.js tests/amategeko/bicycle.test.js tests/amategeko/flora.test.js tests/amategeko/landmarks.test.js tests/amategeko/light.test.js tests/amategeko/shops.test.js tests/amategeko/roadside.test.js tests/amategeko/traffic.test.js tests/amategeko/mission.test.js
-      - run: node --test tests/amategeko/voice.test.js
+      - run: node --test $(ls tests/amategeko/*.test.js | grep -vE '(-app|browser|menu|academy)\.test\.js')
+  # the real app in a browser, in groups that run side by side
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ['browser', 'controls-app voice-app menu update-app radio-app', 'route-app world-app', 'cars-app mission-app']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: npm install --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: node --test tests/amategeko/controls.test.js tests/amategeko/controls-app.test.js
-      - run: node --test tests/amategeko/voice-app.test.js
-      - run: node --test tests/amategeko/browser.test.js
-      - run: node --test tests/amategeko/menu.test.js
-      - run: node --test tests/amategeko/update-app.test.js
-      - run: node --test tests/amategeko/order.test.js tests/amategeko/walkers.test.js tests/amategeko/route.test.js tests/amategeko/signals3d.test.js tests/amategeko/cameras.test.js
-      - run: node --test tests/amategeko/route-app.test.js
-      - run: node --test tests/amategeko/world-app.test.js
-      - run: node --test tests/amategeko/cars-app.test.js
-      - run: node --test tests/amategeko/radio-app.test.js
-      - run: node --test tests/amategeko/mission-app.test.js
+      - run: for t in ${{ matrix.group }}; do node --test tests/amategeko/$t.test.js || exit 1; done
