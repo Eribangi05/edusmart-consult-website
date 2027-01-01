@@ -3,8 +3,10 @@
 'use strict';
 const fs = require('fs'), path = require('path'), A = path.join(__dirname, '../../amategeko/');
 const V = require(A + 'vehicle.js'), W = require(A + 'world.js'), MS = require(A + 'mission.js'), WK = require(A + 'walkers.js');
-const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), b = fs.readFileSync(A + 'assets/world/kigali2.bin');
-const M = W.make(JSON.parse(fs.readFileSync(A + 'assets/world/kigali2.json')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M); MS.use(J);
+const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), RG = require(A + 'regions.js'), MAPS = {}; let M = null;
+/* the part of the map a mission belongs to: each is made once */
+function part(id) { id = id || 'kigali'; RG.use(id); if (!MAPS[id]) { const f = A + 'assets/world/' + RG.get(id).file, b = fs.readFileSync(f + '.bin'); MAPS[id] = W.make(JSON.parse(fs.readFileSync(f + '.json')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); } M = MAPS[id]; W.set(M); return M; }
+part(); MS.use(J);
 V.use(JSON.parse(fs.readFileSync(A + 'data/practical-exam.json')));
 const hyp = Math.hypot, norm = a => Math.atan2(Math.sin(a), Math.cos(a));
 function rand(n) { return () => { n = (n * 1103515245 + 12345) & 0x7fffffff; return n / 0x7fffffff; }; }
@@ -16,13 +18,13 @@ function line(o, start) {
     for (let z = i ? Math.min(t, len / 2) : 0; z <= len - (last ? 0 : Math.min(t, len / 2 - 0.1)); z += 1.5) {
       let s = g.s0 + g.k * z, d = (g.e.w < 6 ? Math.min(1.1, Math.abs(c)) : Math.abs(c)) * g.k; const q0 = M.on(g.e, s, d);
       o.parks.forEach(k => { const a = hyp(k.x - q0.x, k.y - q0.y); if (a < 13) d = g.k * -0.75; });
-      if (g.e.w < 6 && len - z < 16 && !last) d = g.k * 0.3; if (last && len - z < 22) d = g.k * (g.e.w / 2 - 1.15); const q = M.on(g.e, s, d); p.push([q.x, q.y, g, z, i]); }
+      if (g.e.w < 6 && len - z < 16 && !last) d = g.k * (g.e.paved || !o.d.part ? 0.3 : 0.8); if (last && len - z < 22) d = g.k * (g.e.w / 2 - 1.15); const q = M.on(g.e, s, d); p.push([q.x, q.y, g, z, i]); }
   });
   /* round the corners as the other vehicles do: a smooth curve from one road into the next */
   for (let i = p.length - 1; i > 1; i--) if (p[i][4] !== p[i - 1][4] && i < p.length - 1 && hyp(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) > 3) { const a = p[i - 1], a0 = p[i - 2], b = p[i], b1 = p[i + 1], L = hyp(b[0] - a[0], b[1] - a[1]), ha = Math.atan2(a[1] - a0[1], a[0] - a0[0]), hb = Math.atan2(b1[1] - b[1], b1[0] - b[0]), g = L * 0.42, n = Math.ceil(L / 1.5), add = []; for (let k = 1; k < n; k++) { const u = k / n, w = 1 - u; add.push([w * w * w * a[0] + 3 * w * w * u * (a[0] + Math.cos(ha) * g) + 3 * w * u * u * (b[0] - Math.cos(hb) * g) + u * u * u * b[0], w * w * w * a[1] + 3 * w * w * u * (a[1] + Math.sin(ha) * g) + 3 * w * u * u * (b[1] - Math.sin(hb) * g) + u * u * u * b[1], b[2], 0, b[4]]); } p.splice(i, 0, ...add); } return p;
 }
 function drive(id, how) {
-  how = Object.assign({ belt: 1, mirror: 1, left: 1, right: 1, obey: 1, cat: 'BA', max: 420, seed: 5 }, how); const o = MS.plan(M, id), d = o.d, notes = [], ev = []; let H = null;
+  how = Object.assign({ belt: 1, mirror: 1, left: 1, right: 1, obey: 1, cat: 'BA', max: 420, seed: 5 }, how); part(MS.get(id).part); const o = MS.plan(M, id), d = o.d, notes = [], ev = []; let H = null;
   const r = W.run('free-map', how.cat, Object.assign({ traffic: how.traf == null ? d.traf : how.traf, rand: rand(how.seed), onNote: n => { notes.push([+r.t.toFixed(1), n]); MS.note(m, n); if (how.hail && !H && MS.hard(n)) H = MS.hail(r, n); } }, MS.opts(o)));
   const m = MS.begin(r, o), v = V.VEH[r.s.type], P = line(o, o.at), s = r.s, see = {}; let i = 0, stuck = 0, end = P[P.length - 1];
   if (how.watch) how.watch(r, m);
@@ -82,4 +84,4 @@ function yard(how) {
   }
   s.hand = 1; wait(2, () => { s.hand = 1; }); return { r, M: m, ev, notes, o, st: m.st };
 }
-module.exports = { yard, drive, MS, W, V, J, M, WK, A, rand };
+module.exports = { yard, drive, part, MS, W, V, J, M, WK, A, rand };

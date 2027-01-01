@@ -1,7 +1,7 @@
 /* the missions of the Kigali drive: texts and sources, and that every step follows from what is really driven (a test driver uses wheel, pedals and switches) */
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { drive, yard, MS, W, V, J, M, A } = require('./_mission.js');
+const { drive, yard, part, MS, W, V, J, A } = require('./_mission.js'), M = part(), first = J.list.filter(q => !q.part);
 const all = (o, f) => { if (Array.isArray(o)) o.forEach(x => all(x, f)); else if (o && typeof o === 'object') { f(o); Object.values(o).forEach(x => all(x, f)); } };
 const triples = o => { const l = []; (function go(x) { if (Array.isArray(x)) { if (x.length === 3 && x.every(q => typeof q === 'string') && !/^KG|^KN/.test(x[0])) l.push(x); else x.forEach(go); } else if (x && typeof x === 'object') Object.values(x).forEach(go); })(o); return l; };
 
@@ -15,8 +15,8 @@ test('every article is a quote that already stands in the data of the app, with 
   Object.keys(J.why).forEach(k => { assert.ok(MS.hard(k)); if (J.why[k].ref) assert.ok(J.refs[J.why[k].ref], k); }); MS.HARD.forEach(k => assert.ok(J.why[k], k)); assert.ok(!J.why['note.oneway'].ref, 'no article is known for this one, so none is shown');
 });
 test('the ways: found on the map, over the places the text names', () => {
-  J.list.forEach(q => { const o = MS.plan(M, q.id); assert.ok(o && o.way.len > (q.quiet ? 90 : 350) && o.way.len < 1250, q.id); assert.ok(W.is('free-map')); });
-  const a = MS.plan(M, 'mis1'), b = MS.plan(M, 'mis2'), c = MS.plan(M, 'mis3'); assert.equal(a.parks.length, 3); a.parks.forEach(p => { const q = M.nearest(p.x, p.y, p.h); assert.ok(q.e.w / 2 - q.off > 0.9, 'inside the road, at its edge'); assert.ok(q.e.w - 2 > 3.2, 'a car can still go past'); });
+  J.list.forEach(q => { const M = part(q.part), o = MS.plan(M, q.id); assert.ok(o && o.way.len > (q.quiet ? 90 : 350) && o.way.len < 1250, q.id); assert.ok(W.is('free-map')); });
+  part(); const a = MS.plan(M, 'mis1'), b = MS.plan(M, 'mis2'), c = MS.plan(M, 'mis3'); assert.equal(a.parks.length, 3); a.parks.forEach(p => { const q = M.nearest(p.x, p.y, p.h); assert.ok(q.e.w / 2 - q.off > 0.9, 'inside the road, at its edge'); assert.ok(q.e.w - 2 > 3.2, 'a car can still go past'); });
   assert.equal(b.way.steps.find(s => s.kind === 'ring').exit, 3); assert.ok(b.way.legs[b.r1].e.name === 'KN 5 Road'); assert.ok(c.zeb.length >= 1); assert.equal(MS.get('mis2').need, 'mis1'); assert.equal(MS.get('mis3').need, 'mis2');
 });
 for (const id of ['mis1', 'mis2', 'mis3']) test(id + ' can be driven to its end, and a careful driver gets three stars', () => {
@@ -24,7 +24,7 @@ for (const id of ['mis1', 'mis2', 'mis3']) test(id + ' can be driven to its end,
   l.forEach(q => { const last = q.ev[q.ev.length - 1]; assert.equal(last[1], 'done'); });
 });
 test('nothing is ticked by itself: a vehicle that stands finishes no step', () => {
-  J.list.forEach(q => { const o = MS.plan(M, q.id), r = W.run('free-map', 'BA', Object.assign({ traffic: q.traf, rand: () => 0.4 }, MS.opts(o))), m = MS.begin(r, o); for (let i = 0; i < 60 * 40; i++) { V.tick(r, 1 / 60); r.s.ev.length = 0; MS.tick(m, r, {}); } assert.ok(Object.values(m.st).every(x => !x), q.id + JSON.stringify(m.st)); assert.ok(!m.done); });
+  J.list.forEach(q => { const M = part(q.part), o = MS.plan(M, q.id), r = W.run('free-map', 'BA', Object.assign({ traffic: q.traf, rand: () => 0.4 }, MS.opts(o))), m = MS.begin(r, o); for (let i = 0; i < 60 * 40; i++) { V.tick(r, 1 / 60); r.s.ev.length = 0; MS.tick(m, r, {}); } assert.ok(Object.values(m.st).every(x => !x), q.id + JSON.stringify(m.st)); assert.ok(!m.done); }); part();
 });
 test('what is forgotten is told: belt, mirrors, signals', () => {
   const a = drive('mis1', { belt: 0, mirror: 0, left: 0, right: 0, seed: 7 }); assert.equal(a.st.belt, 'no'); assert.equal(a.st.mirror, 'no'); assert.equal(a.st.off, 'no'); assert.equal(a.st.stop, 'no'); assert.equal(MS.score(a.M).stars, 1);
@@ -61,4 +61,10 @@ test('one metre beside a motorcycle: measured while the learner goes past', () =
   [[2.5, 'ok'], [1.55, 'no']].forEach(([side, want]) => { const o = MS.plan(M, 'mis7'), r = W.run('free-map', 'BA', Object.assign({ traffic: 1, rand: () => 0.4 }, MS.opts(o))), m = MS.begin(r, o), s = r.s, v = V.VEH[s.type], c = Math.cos(s.h), n = Math.sin(s.h); r.c.traf.list.length = 0; const k = { id: 900, k: 'moto', veh: { L: 2, W: 0.7 }, h: s.h, v: 2, b: {} }; r.c.traf.list.push(k); s.v = 6;
     for (let i = 0; i < 400; i++) { const al = 14 - i * 0.07, x = s.x + c * v.wb / 2, y = s.y + n * v.wb / 2, d = side + (v.W - 1.83) / 2; k.b = { mx: x + c * al - n * (d), my: y + n * al + c * (d), c, s: n }; r.t += 1 / 60; r.m.lt = i; MS.tick(m, r, {}); }
     const gap = side - v.W / 2 - 0.35; if (want === 'no') assert.equal(m.st.metre, 'no', gap + ''); else { assert.equal(m.st.metre, ''); assert.ok(Math.abs(m.run.met - gap) < 0.1, m.run.met + ' ' + gap); } });
+});
+test('missions in the other parts: every place belongs to its part, every step is one the program measures', () => { const far = J.list.filter(q => q.part); assert.equal(far.length, 12); assert.ok(new Set(far.map(q => q.part)).size >= 11, 'every part has one'); assert.deepEqual(J.list.map(q => q.n), J.list.map((q, i) => i + 1)); far.forEach(q => assert.ok(MS.get(q.need) && !MS.get(q.need).part, 'open after one of the first missions')); });
+for (const q of J.list.filter(q => q.part)) test(q.id + ' in ' + q.part + ' can be driven to its end, and a careful driver gets three stars', () => { const l = [7, 21].map(s => drive(q.id, { seed: s })); assert.ok(l.every(z => z.M.done), JSON.stringify(l.map(z => z.st))); assert.ok(l.some(z => MS.score(z.M).stars === 3), JSON.stringify(l.map(z => [z.st, z.notes]))); part(); });
+test('too fast on the earth road and down the slope, or rolling down out of gear, is told', () => {
+  const a = drive('mis14', { seed: 21, fast: 15, blind: 1 }); assert.equal(a.st.earth, 'no', JSON.stringify(a.st)); part();
+  const roll = drive('mis16', { seed: 7, after: r => { const g = r.s, M = part('rwamagana'), h = M.grade(g.x, g.y); if (h[0] * Math.cos(g.h) + h[1] * Math.sin(g.h) < -0.035 && g.v > 4) g.gear = 'N'; else if (g.gear === 'N' && g.v < 5) g.gear = 'D'; } }); assert.equal(roll.st.down, 'no', JSON.stringify(roll.st)); part();
 });

@@ -128,7 +128,7 @@
         /* past somebody who stops at the side; on two lanes one way, past a slower one by changing lanes. Nobody may be beside or close behind in that lane */
         else if (S.who && S.who.veh && S.who !== a && S.who.k !== 'cycle' && a.k !== 'cycle' && !a.pass && !a.halt && !(a.hs[0] && a.hs[0].at - a.d < 60) && S.gap < 24 && Math.cos(S.who.h - a.h) > 0.95) {
           var ln = two(a), sl = S.who, go = sl.halt ? ln ? [-ln] : [-1.3, -1.9, -2.5, -3.1] : ln && v > 2.5 && !sl.pass && sl.v < Math.min(want, p[j].v) - 1.4 ? [-ln] : null;
-          if (go && room(S.gap + sl.veh.L, sl) && (ln || !cars(a, 80) && !(me && facing(a, me, 80)))) go.some(function (o) { if (beside(a, o)) return false; var z = scan(o, S.gap + 14); if (z.gap < 1e8) return false; a.pass = o; a.over = sl; S = scan(o, look); return true; });
+          if (go && (room(S.gap + sl.veh.L, sl) || sl.park && a.wait > 8) && (ln || !cars(a, 80) && !(me && facing(a, me, 80)))) go.some(function (o) { if (beside(a, o)) return false; var z = scan(o, S.gap + 14); if (z.gap < 1e8) return false; a.pass = o; a.over = sl; S = scan(o, look); return true; });
         }
         gap = S.gap; lv = S.lv; who = S.who; }
       /* ways that run together: where both will be in the next seconds; who is behind lets the other go first */

@@ -78,6 +78,10 @@
     ring(M, r, v, x, y, l, e, side, st); follow(M, r, v, d10); beside(M, r, v, x, y);
     /* slower in the rain, as far as the roundabout */
     if (has(M, 'calm') && !M.st.calm) { var z = R.calm || (R.calm = [0, 0]); if (R.in) end(M, 'calm', z[0] && z[1] > z[0] * 0.15 ? 'no' : 'ok', null, z[0] ? 1 - z[1] / z[0] : null); else if (M.rain && r.t - M.rain > 6) { z[0] += st; if (s.v * 3.6 > 36.5) z[1] += st; } }
+    /* earth roads: slowly all the way. Down a long slope: in gear and not too fast. Both figures are our own practice values, the texts say so */
+    if (has(M, 'earth') && !M.st.earth) { var ea = R.ea || (R.ea = [0, 0, 0]); if (!e.paved) { ea[0] += st; if (sp * 3.6 > 32) ea[1] += st; ea[2] = 0; } else if (ea[0] > 150) { ea[2] += st; if (ea[2] > 30) end(M, 'earth', ea[1] < ea[0] * 0.15 ? 'ok' : 'no', null, 1 - ea[1] / ea[0]); } }
+    if (has(M, 'down') && !M.st.down) { var gd = W.grade(x, y), dn = R.dn || (R.dn = { m: 0, fast: 0, co: 0, bad: 0, flat: 0 }), lo = gd[0] * Math.cos(s.h) + gd[1] * Math.sin(s.h); if (lo < -0.035 && s.v > 2) { dn.m += st; dn.flat = 0; if (sp * 3.6 > 52) dn.fast += st; dn.co = s.gear === 'N' || s.gear === 0 || s.clutch > 0.8 ? dn.co + d10 : 0; if (dn.co > 4) dn.bad = 1; } else if (dn.m > 60) { dn.flat += st; if (dn.flat > 40) end(M, 'down', dn.bad || dn.fast > dn.m * 0.15 ? 'no' : 'ok'); } }
+    if (m.lim) R.lim = 1;
     /* the lights: past the line, as world.js has judged it */
     if (has(M, 'light') && !M.st.light) { var g1 = m.lamp; if (g1 && !R.lamp) R.lamp = { P: g1.P, bad: m.light_.bad }; if (R.lamp && (!g1 || g1.over)) end(M, 'light', m.light_.bad > R.lamp.bad ? 'no' : 'ok'); }
     /* officers: world.js has counted when the learner went past the line */
@@ -148,6 +152,8 @@
     if (R.still > 1 && !s.hand && !R.told) { R.told = 1; M.ev.push({ k: 'say', id: g > 1.3 ? 'edge' : 'hand' }); }
     if (R.still < 0.6 || !s.hand) return; if (g > 1.3) { if (R.told !== 2) { R.told = 2; M.ev.push({ k: 'say', id: 'edge' }); } return; }
     end(M, 'stop', R.sigr && g > -0.35 ? 'ok' : 'no', null, g); if (has(M, 'gap')) end(M, 'gap', M.gap.t < 3 ? 'none' : M.gap.ok >= M.gap.t * 0.7 ? 'ok' : 'no', null, M.gap.t < 3 ? null : M.gap.ok / M.gap.t);
+    if (has(M, 'pace')) end(M, 'pace', !R.lim ? 'none' : count(M, /note\.limit/) ? 'no' : 'ok'); if (has(M, 'earth') && R.ea && R.ea[0] > 150) end(M, 'earth', R.ea[1] < R.ea[0] * 0.15 ? 'ok' : 'no', null, 1 - R.ea[1] / R.ea[0]);
+    if (has(M, 'down') && R.dn && R.dn.m > 40) end(M, 'down', R.dn.bad || R.dn.fast > R.dn.m * 0.15 ? 'no' : 'ok');
     if (has(M, 'metre') && R.met != null) end(M, 'metre', 'ok', null, R.met);
     M.d.steps.forEach(function (q) { end(M, q.id, q.none ? 'none' : 'no'); }); M.done = true; M.time = r.t - M.t0; M.way = s.odo - M.x0; M.ev.push({ k: 'done' });
   }
