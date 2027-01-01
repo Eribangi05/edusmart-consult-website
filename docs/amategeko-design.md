@@ -53,6 +53,10 @@ Every screen was compared before and after on a phone and a computer.
 | Teacher | List only | Four totals, then learners |
 | Messages | One colour | Green for done, red for problems, longer on screen when long |
 
+## Home page and bottom bar (2 January 2027)
+
+Order: what a teacher gave, the exam panel, driving (Drive in Kigali and Busanza), three activities, the account reminder, the study plan, and the links. What can wait never stands above the exam panel: `People.home()` holds school tasks, `People.nudge()` holds reminders. The bottom bar on phones is Home, Drive, Practice, Exam and More; Play and learn is on the home page and in the menu. The page Drive in Kigali has its start button directly under the title.
+
 ## Width: phone, tablet, computer
 
 Every screen fills the space it has, up to about 1,560px. Rules are at the end of `theme.css`.

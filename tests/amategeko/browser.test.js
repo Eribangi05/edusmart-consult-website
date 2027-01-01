@@ -424,7 +424,7 @@ test('activities: the officer can be seen again, slowly, and beside similar sign
 });
 
 test('activities: introduction, search, filters, redo, and a teacher gives one', async () => {
-  const { c, p } = await signedUp(); await go(p, 'home'); assert.equal(await p.locator('.pl-home .sm-card').count(), 6); assert.match(await p.innerText('#tabs'), /Play/); await go(p, 'play');
+  const { c, p } = await signedUp(); await go(p, 'home'); assert.equal(await p.locator('.pl-home .sm-card').count(), 3); assert.match(await p.innerText('#tabs'), /Drive/); await go(p, 'play');
   await p.fill('#plS', 'horn'); const list = p.locator('#plList .sm-card'), few = await list.count(); await p.fill('#plS', 'zzzz'); assert.equal(await list.count(), 0); await p.fill('#plS', ''); assert.ok(few < await list.count());
   await p.click('[data-args*=l3]'); assert.ok(await list.count() >= 3); await p.click('.pl-f [data-args*=all]');
   await p.evaluate(() => Play.act('intro', 'road')); assert.equal(await p.locator('.pl-steps li').count(), 3); assert.equal(await p.evaluate(() => Play.session()), null); await p.click('#plStart');
@@ -434,7 +434,7 @@ test('activities: introduction, search, filters, redo, and a teacher gives one',
   await p.evaluate(() => Play.act('intro', 'road')); assert.ok(await p.evaluate(() => !!Play.session()), 'played before: straight in');
   await p.evaluate(() => { S.role = 'owner'; go('dashboard'); candidateDetail(S.currentPhone); document.querySelectorAll('.asg-d').forEach((d) => { d.open = true; }); }); await p.check('.asgSim[value=_p_cop]'); await p.evaluate(() => assignDrill(S.currentPhone));
   await p.evaluate(() => candidateDetail(S.currentPhone)); assert.ok(await p.isChecked('.asgSim[value=_p_cop]'), 'kept when the teacher opens it again'); await p.evaluate(() => { closeModal(); S.role = 'candidate'; go('home'); });
-  assert.match(await p.innerText('#asgBox'), /What does the officer order/); assert.match(await p.innerText('.pl-home h2 >> nth=0'), /officer/); await p.evaluate(() => { const s = sess(); s.sims = { ...s.sims, _p_cop: { n: 1, t: Date.now() + 9, last: [8, 8], best: [8, 8] } }; go('home'); }); assert.match(await p.innerText('#asgBox'), /done/);
+  assert.match(await p.innerText('#asgBox'), /What does the officer order/); assert.match(await p.innerText('.pl-home .sm-card >> nth=0'), /officer/); await p.evaluate(() => { const s = sess(); s.sims = { ...s.sims, _p_cop: { n: 1, t: Date.now() + 9, last: [8, 8], best: [8, 8] } }; go('home'); }); assert.match(await p.innerText('#asgBox'), /done/);
   assert.ok(await fits(p)); assert.deepEqual(p.problems, []); await c.close();
 });
 test('forgotten PIN: a temporary PIN opens only the screen for a new one', async () => {
@@ -456,4 +456,12 @@ test('a report from an online account reaches the server; when that fails the em
   await p.evaluate(() => signDetail('B.2a')); await p.click('.sg-d [data-do=report]'); assert.match(await p.innerText('.modal'), /EduSmart Consult staff with your account/); await p.fill('#rpNote', 'too small'); await p.click('#rpGo'); await p.waitForFunction(() => /Sent\. Thank you/.test(document.querySelector('.modal').innerText));
   const s = await p.evaluate(() => window.sent[0]); assert.equal(s.topic, 'content'); assert.match(s.text, /B\.2a.*too small/); assert.ok(!s.text.includes('0788000001')); await p.evaluate(() => { closeModal(); window.works = false; signDetail('B.2a'); });
   await p.click('.sg-d [data-do=report]'); await p.click('#rpGo'); await p.waitForSelector('.modal a[href^="mailto:"]'); assert.equal(await p.evaluate(() => S.reports.length), 2); assert.deepEqual(p.problems, []); await c.close();
+});
+test('home: the exam, then driving, come first; driving is one tap away in the bottom bar; what can wait is lower', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 360, height: 740 } }); await go(p, 'home'); const top = (q) => p.evaluate((s) => document.querySelector(s).getBoundingClientRect().top, q);
+  assert.ok(await top('.now [data-args*=exam]') < 740, 'the exam button is on the first screen'); assert.ok(await top('.home-drive') < await top('.pl-home') && await top('.pl-home') < await top('#ppNudge'));
+  for (const l of ['rw', 'en', 'fr']) { await p.evaluate((x) => { S.lang = x; go('home'); }, l); assert.ok(await fits(p), l); assert.equal(await p.evaluate(() => [...document.querySelectorAll('.home-drive b, .home > .links b')].filter((e) => e.scrollWidth > e.clientWidth + 1).length), 0, l); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('#tabs .tab > span:last-child')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.getClientRects()[0].height > 20).map((e) => e.textContent)), [], l); }
+  await p.evaluate(() => { S.lang = 'en'; go('home'); }); await p.click('#ppNudge [data-args*=hide]'); assert.equal(await p.innerText('#ppNudge'), '');
+  await p.click('.home-drive .ac-kgl >> nth=0'); await p.waitForSelector('.km-now .btn'); assert.ok(await top('.km-now .btn') < 400); await go(p, 'home'); await p.click('.home-drive .ac-kgl >> nth=1'); await p.waitForFunction(() => Academy.at() === 'busanza');
+  await p.click('#tabs .tab >> nth=1'); await p.waitForFunction(() => Academy.at() === 'home'); assert.equal(await p.getAttribute('#tabs .tab >> nth=1', 'aria-current'), 'page'); assert.deepEqual(p.problems, []); await c.close();
 });

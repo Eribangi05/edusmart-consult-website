@@ -622,12 +622,12 @@ function buildNav(){
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
     b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
-    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play')Play.leave(); go(key); }; return b;
+    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play')Play.leave(); if(key==='academy') Academy.at('home'); go(key); }; return b;
   };
   // phones: the five places people go most, always under the thumb; everything else is in the full menu
   AutoMenu.words();
   const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
-  [['home','🏠'],['play','🧩'],['practice','🎯'],['exam','📝']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='play') b.lastChild.textContent=loc({rw:'Kina wige',en:'Play',fr:'Jouer'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
+  [['home','🏠'],['academy','🚙'],['practice','🎯'],['exam','📝']].forEach(([key,ico])=>{ const b=item(key,ico,'tab'); if(key==='academy') b.lastChild.textContent=loc({rw:'Gutwara',en:'Drive',fr:'Conduire'}); if(key==='exam') b.lastChild.textContent=loc({rw:'Ikizamini',en:'Exam',fr:'Examen'}); tabs.appendChild(b); });
   const more=document.createElement('button'); more.type='button'; more.id='tabMore'; more.className='tab'+(tabs.querySelector('.active')?'':' active'); more.setAttribute('aria-expanded','false');
   more.innerHTML=`<span class="ni-ico">☰</span><span>${loc({rw:'Ibindi',en:'More',fr:'Plus'})}</span>`; more.onclick=()=>openMenu(!document.body.classList.contains('amg-nav-open')); tabs.appendChild(more);
 }
@@ -970,6 +970,7 @@ VIEWS.home = function(){
   const groups=[
     ['g_learn',[
       ['lessons','📚',{rw:"Iga, hanyuma wisuzumishe",en:"Learn, then quiz yourself",fr:"Apprenez, puis testez-vous"}],
+      ['sim','🛞',{rw:"Hitamo icyo ukora mu muhanda",en:"Decide what to do on the road",fr:"Décidez quoi faire sur la route"}],
       ['study','🔎',{rw:"Reba ibibazo n'ibisubizo byose",en:"Browse all questions & answers",fr:"Parcourir toutes les Q&R"}],
       ['flash','🃏',{rw:"Amakarita yo kwibuka ibyapa",en:"Sign memory flashcards",fr:"Cartes mémo pour les panneaux"}],
     ]],
@@ -991,9 +992,6 @@ VIEWS.home = function(){
   view().innerHTML = `<div class="home">
     <header class="home-hi"><div><h1>${t('welcome')}${S.name?', '+esc(S.name):''}</h1><p class="muted">${t('tagline')}</p></div><button type="button" class="home-s" ${act('go','search')}><span>🔎</span> ${loc({rw:'Shakisha icyapa, itegeko, ijambo…',en:'Search signs, rules, words…',fr:'Chercher un panneau, une règle…'})}</button></header>
     ${assignmentBanner()}${window.People?People.home():''}
-    ${Play.home()}
-    ${driveCard()}
-    <h2 class="section-title">${loc({rw:'Itegure ikizamini',en:'Get ready for the exam',fr:'Préparez l\'examen'})}</h2>
     <section class="now now-pic"><div class="now-bg" aria-hidden="true">${photo('nyungwe')}</div>
       <div class="now-main">
         <h2>${loc(nx.h)}</h2><p>${loc(nx.d)}</p>
@@ -1004,6 +1002,9 @@ VIEWS.home = function(){
         <span>${loc({rw:`Ibibazo uzi neza: ${rd.known}/${rd.total}`,en:`Questions you know: ${rd.known} of ${rd.total}`,fr:`Questions acquises : ${rd.known} sur ${rd.total}`})}</span>
         <span>${loc({rw:`Ibizamini biheruka: ${rd.exams}/3`,en:`Recent exams counted: ${rd.exams} of 3`,fr:`Examens récents comptés : ${rd.exams} sur 3`})}</span></span></button>
     </section>
+    ${driveHome()}
+    ${Play.home()}
+    ${window.People?People.nudge():''}
     ${Guide.plan({mistakes:'mistakes',due:'due',new:'new',all:'first'}[nx.m])}
     <div class="home-2"><div>${coachCard(ready)}${lawNotice()}</div>${signOfDayCard()}</div>
     ${groups.map(([g,items])=>`<h2 class="section-title">${t(g)}</h2>
@@ -1091,7 +1092,14 @@ function signOfDayCard(){
 }
 window.answerSOD=function(i){ if(!SOD_STATE||SOD_STATE.pick!=null) return; SOD_STATE.pick=SOD_STATE.opts[i]; bumpDaily(); saveProgress(); go('home'); };
 
-// The way into the driving academy from the home page.
+// Driving on the home page: the streets of Kigali, large, and the examination ground beside them.
+ACTIONS.drivePage=function(at){ Academy.at(at); go('academy'); };
+function driveHome(){
+  const c=(at,img,h,d)=>`<button type="button" class="ac-kgl" ${act('drivePage',at)}><img alt="" src="assets/${img}"/><span><b>${loc(h)}</b><small>${loc(d)}</small></span></button>`;
+  return `<section class="home-drive"><div class="pl-top"><h2 class="section-title">${loc({rw:'Gutwara',en:'Driving',fr:'Conduite'})}</h2><button type="button" class="btn sm ghost" ${act('drivePage','home')}>${loc({rw:'Reba byose',en:'See all',fr:'Tout voir'})} →</button></div>
+    <div class="home-drive-g">${c('world','world/kigali-road.webp',{rw:'Tembera muri Kigali',en:'Drive in Kigali',fr:'Conduire dans Kigali'},{rw:'Gendera mu mihanda iteye nk’iyo ku ikarita nyayo.',en:'Streets laid out from the real map.',fr:'Des rues tracées d’après la vraie carte.'})}${c('busanza','play/academy.webp',{rw:'Ikizamini cya Busanza',en:'Busanza examination',fr:'Examen de Busanza'},{rw:'Itoze mu kibuga, ijwi rikuyobora.',en:'Practise on the ground, led by a voice.',fr:'Entraînez-vous sur la piste, guidé par une voix.'})}</div></section>`;
+}
+// The way into the driving academy from the page of the examination booklet.
 function driveCard(){ return `<button type="button" class="link drive-card" ${act('go','academy')}><span class="t-ico">🚙</span><span class="link-t"><b>${loc({rw:'Fata isitiyari: itoze ikizamini cy’i Busanza',en:'Take the wheel: practise the Busanza examination',fr:'Prenez le volant : l’examen de Busanza'})}</b><span>${loc({rw:'Imodoka ya manuweri, iya otomatike na moto. Ni wowe utwara, ijwi rikuyobora.',en:'Manual, automatic and motorcycle. You drive, and a voice guides you.',fr:'Manuelle, automatique et moto. Vous conduisez, une voix vous guide.'})}</span></span></button>`; }
 // Teacher assignment banner (#8): a candidate sees the topics their instructor asked them to drill.
 function assignmentBanner(){

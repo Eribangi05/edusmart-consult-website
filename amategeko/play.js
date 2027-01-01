@@ -85,11 +85,10 @@
     return out;
   }
 
-  /** The home page opens with this: the next activity, large, and the ones to do after it. */
+  /** On the home page: the three activities that fit this learner best now. The whole list is one tap away. */
   function home() {
-    var all = items().filter(function (x) { return x.g; }), a = advice(all), did = all.filter(last).length, f = a[0].x;
-    return '<section class="pl-home"><div class="sm-hero"><div class="sm-hero-t"><small class="pl-k">' + t('play') + ' · ' + L(did + ' kuri ' + all.length + ' warabikoze', did + ' of ' + all.length + ' tried', did + ' sur ' + all.length + ' essayées') + '</small><h2>' + f.title + '</h2><p>' + f.goal + '</p><div class="row"><button type="button" class="btn sign" ' + f.go + '>▶ ' + L('Tangira', 'Start', 'Commencer') + '</button><button type="button" class="btn on-ink" ' + act('go', 'sim') + '>🛞 ' + t('sim') + '</button></div></div><div class="sm-hero-p pl-pic" aria-hidden="true">' + pic(f.id, 1) + '</div></div>' +
-      '<div class="pl-top"><h2 class="section-title">' + L('Hitamo ikindi gikorwa', 'Choose another activity', 'Choisir une autre activité') + '</h2><button type="button" class="btn sm ghost" ' + act('go', 'play') + '>' + L('Reba byose', 'See all', 'Tout voir') + ' →</button></div><div class="sm-list">' + a.slice(1, 7).map(function (y) { return card(y.x); }).join('') + '</div></section>';
+    var all = items().filter(function (x) { return x.g; }), a = advice(all), did = all.filter(last).length;
+    return '<section class="pl-home"><div class="pl-top"><h2 class="section-title">' + t('play') + ' <small class="muted">' + did + '/' + all.length + '</small></h2><button type="button" class="btn sm ghost" ' + act('go', 'play') + '>' + L('Reba byose', 'See all', 'Tout voir') + ' →</button></div><div class="sm-list">' + a.slice(0, 3).map(function (y) { return card(y.x); }).join('') + '</div></section>';
   }
   /** Links to the activities about one topic, for lessons and practice results. */
   function topic(cat, n) { var b = book(); return shown().filter(function (g) { return g.cats.indexOf(cat) >= 0; }).sort(function (x, y) { return !!b[key(x)] - !!b[key(y)]; }).slice(0, n || 3).map(function (g) { return link('🧩', A(g.title), A(g.goal), act('play', 'intro', g.id)); }).join(''); }
