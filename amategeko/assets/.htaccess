@@ -1,0 +1,10 @@
+# The 3D models and the map are large and shrink to about half when the server packs them. Nothing else is set here.
+<IfModule mod_mime.c>
+  AddType model/gltf-binary .glb
+  AddType application/octet-stream .bin
+</IfModule>
+<IfModule mod_filter.c>
+  <IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE model/gltf-binary application/octet-stream application/json
+  </IfModule>
+</IfModule>

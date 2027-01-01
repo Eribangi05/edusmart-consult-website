@@ -5,8 +5,8 @@ pictures and documents in assets.json for "save everything for offline use"."""
 import hashlib, json, os, re, sys
 
 W = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "amategeko")
-CODE = ["styles.css", "web.css", "theme.css", "academy.css", "people.css", "play3d.css", "controls.css", "icons.js", "web-shim.js", "cloud.js", "engine.js", "reader.js", "officer.js", "lights.js", "diagrams.js", "drive.js", "sim.js", "simview.js", "play.js", "plays.js", "plays2.js", "plays3d.js", "vehicle.js", "yard.js", "road.js", "ground3d.js", "hands3d.js", "cockpit.js", "scene3d.js", "scene3d-views.js", "scene3d-show.js", "examiner.js", "controls.js", "controls-view.js", "academy.js", "guide.js", "qrcode.js", "people.js", "boot.js", "app.js", "manifest.webmanifest"]
-DATA = ["data/" + n + ".json" for n in ("questions", "signs", "glossary", "lessons", "gazette", "meta", "register", "sims", "practical-exam", "academy", "voice", "countries", "places", "terms")]
+CODE = ["styles.css", "web.css", "theme.css", "academy.css", "mission.css", "people.css", "play3d.css", "voice.css", "controls.css", "icons.js", "web-shim.js", "cloud.js", "engine.js", "reader.js", "officer.js", "lights.js", "diagrams.js", "drive.js", "sim.js", "simview.js", "play.js", "plays.js", "plays2.js", "plays3d.js", "vehicle.js", "yard.js", "cabin.js", "busanza.js", "busanza-view.js", "road.js", "fleet.js", "impact.js", "traffic.js", "walkers.js", "cameras.js", "landmarks.js", "shops.js", "yards.js", "roadside.js", "order.js", "world.js", "route.js", "regions.js", "figures3d.js", "signals3d.js", "light.js", "ground3d.js", "busanza3d.js", "houses.js", "flora.js", "world3d.js", "hands3d.js", "cockpit.js", "scene3d.js", "scene3d-views.js", "scene3d-show.js", "voice.js", "voice-view.js", "examiner.js", "controls.js", "controls-view.js", "air.js", "radio.js", "mission.js", "mission-view.js", "academy.js", "guide.js", "qrcode.js", "people.js", "menu.js", "boot.js", "app.js", "manifest.webmanifest"]
+DATA = ["data/" + n + ".json" for n in ("questions", "signs", "glossary", "lessons", "gazette", "meta", "register", "sims", "practical-exam", "academy", "voice", "voice-words", "countries", "places", "terms", "radio", "missions")]
 ICONS = ["assets/icons/appicon.png", "assets/icons/app-192.png", "assets/photos/road.svg", "assets/fonts/inter.woff2"]
 
 
@@ -35,9 +35,9 @@ def main():
     build = digest(CODE + DATA + ICONS, (plain + sw_plain).replace("\r\n", "\n").encode())
     out = {
         "index.html": re.sub(r"\?v=\w*", "?v=" + build, html),
-        "sw.js": re.sub(r"var FILES = \[.*?\];", lambda m: "var FILES = " + json.dumps(["./", "index.html"] + [f + "?v=" + build if f.endswith((".js", ".css")) else f for f in CODE] + DATA + ICONS) + ";",
+        "sw.js": re.sub(r"var FILES = \[.*?\];", lambda m: "var FILES = " + json.dumps(["./", "index.html"] + [f + "?v=" + build if f.endswith((".js", ".css")) else f for f in CODE] + [f + "?v=" + build for f in DATA] + ICONS) + ";",
                         re.sub(r"var VERSION = .*?;", "var VERSION = '%s', ASSETS = '%s';" % (build, acache), sw)),
-        "assets.json": json.dumps({"cache": acache, "files": [a for a in assets if not a.endswith((".idx.json.bak", "LICENSE", "README.txt"))]}, separators=(",", ":")),
+        "assets.json": json.dumps({"cache": acache, "files": [a for a in assets if "/." not in a and not a.endswith((".idx.json.bak", "LICENSE", "README.txt")) and not a.startswith("assets/voice/")]}, separators=(",", ":")),
     }
     old = [f for f, t in out.items() if not os.path.exists(os.path.join(W, f)) or read(f).decode("utf-8") != t]
     if "--check" in sys.argv:

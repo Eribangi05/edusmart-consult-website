@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), { signedUp, go, fits, offline, page } = require('./_app.js');
 const A = (p, ...a) => p.evaluate((x) => { Academy.act(...x); }, a);
 const ready = async (p) => { await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); };
-const drive = async (p, cat, id, mode = 'free') => { await A(p, 'cat', cat); await A(p, 'drive', id, mode); await p.waitForSelector('#acad .ac-wheel, #acad canvas'); };
+const drive = async (p, cat, id, mode = 'free') => { await A(p, 'cat', cat); await A(p, 'drive', id, mode); await p.waitForSelector('#acad .ac-wheel, #acad canvas'); await p.waitForFunction(() => Academy.probe() && !Academy.probe().d.load, null, { timeout: 40000 }); };
 const st = (p) => p.evaluate(() => { const s = Academy.probe().r.s; return { v: s.v, gear: s.gear, on: s.on, steer: s.steer, gas: s.gas, x: s.x, left: s.left }; });
 
 test('pages in three languages: no stray text, no sideways scrolling, the disclaimer is there', async () => {
@@ -50,10 +50,13 @@ const examWith = async (ids, at) => {
   const { c, p } = await signedUp(); await ready(p); await p.evaluate(([ids, at]) => { const t = Vehicle.tick; Vehicle.tick = (r, dt) => { if (r.c.id === at && !r.slip) { r.slip = 1; ids.forEach((i) => r.fault(i)); } return t(r, dt); }; window.SAID = []; new MutationObserver(() => { const b = document.querySelector('.ac-over:not([hidden])'); if (b) SAID.push(b.innerText); const o = document.querySelector('.ac-toast'); if (o && o.textContent) SAID.push('toast:' + o.textContent); }).observe(document.body, { childList: true, subtree: true, characterData: true }); }, [ids, at]);
   await exam(p, 'BA'); const r = { t: await p.innerText('#view'), said: await p.evaluate(() => SAID.join('\n')), last: await p.evaluate(() => sess().sims._d_t_busanza.last) }; assert.deepEqual(p.problems, []); await c.close(); return r;
 };
-test('examination at 100: one mistake that takes marks off is not a pass, and nothing is said before the report', async () => {
-  const r = await examWith(['zigzag.line'], 'zigzag'); assert.match(r.t, /did not pass/); assert.match(r.t, /needs 100 out of 100/); assert.ok(r.last[0] < 100); assert.doesNotMatch(r.said, /toast:|continuous line|Marks taken off|Work on|again/i);
+test('examination, pass mark 80 as in the booklet: four mistakes that take marks off are still a pass, and nothing is said before the report', async () => {
+  const r = await examWith(['zigzag.line', 'zigzag.late', 'c.speed', 'c.belt'], 'zigzag'); assert.match(r.t, /You passed the practice examination/); assert.deepEqual(r.last, [80, 100]); assert.doesNotMatch(r.said, /toast:|continuous line|Marks taken off|Work on|again/i);
 });
-test('examination at 100: training advice alone is still a pass with 100%', async () => {
+test('examination: below 80 is not a pass', async () => {
+  const r = await examWith(['zigzag.line', 'zigzag.late', 'c.speed', 'c.belt', 'c.stall'], 'zigzag'); assert.match(r.t, /did not pass/); assert.match(r.t, /at least 80 out of 100/); assert.deepEqual(r.last, [75, 100]);
+});
+test('examination: training advice alone is still a pass with 100%', async () => {
   const r = await examWith(['t.seat'], 'zigzag'); assert.match(r.t, /You passed the practice examination/); assert.deepEqual(r.last, [100, 100]);
 });
 test('without WebGL the ground is drawn from above and the car still drives', async () => {
@@ -122,14 +125,16 @@ test('Back works on every page', async () => {
   await A(p, 'open', 'ex', 'shift'); await p.click('.ac-head button'); assert.match(await p.innerText('#view h1'), /Learn to drive/); await p.click('.ac-head button'); assert.equal(await p.locator('.ac-head button').count(), 0); assert.deepEqual(p.problems, []); await c.close();
 });
 const view_ = (p) => p.evaluate(() => { const g = Academy.probe().g; return { yaw: g.yaw, pitch: g.pitch, near: g.near, zoom: g.zoom, cam: g.cam }; });
-test('looking: up and down, the mouse wheel, two fingers, reset, six views', async () => {
+test('looking: up and down, the mouse wheel, two fingers, reset, ten views, the view that follows the situation', async () => {
   const { c, p } = await signedUp({ isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } }); await ready(p); await drive(p, 'BA', 'bends');
+  await p.click('[data-x=cam]'); assert.equal(await p.locator('.ac-views button').count(), 11); await p.click('.ac-views [data-v=driver]'); assert.equal((await view_(p)).cam, 'driver');
   const cdp = await c.newCDPSession(p), t = (type, l) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: l.map((q, i) => ({ x: q[0], y: q[1], id: i + 1 })) });
   await t('touchStart', [[200, 180]]); await t('touchMove', [[200, 210]]); await t('touchMove', [[200, 270]]); await p.waitForTimeout(100); const up = await view_(p); assert.ok(up.pitch > 0.1 && Math.abs(up.yaw) < 0.05, JSON.stringify(up)); await t('touchEnd', []); assert.equal((await view_(p)).pitch, 0, 'the head comes back');
   await t('touchStart', [[170, 200]]); await t('touchStart', [[170, 200], [220, 200]]); await t('touchMove', [[150, 200], [240, 200]]); await t('touchMove', [[130, 200], [260, 200]]); await p.waitForTimeout(100); await t('touchEnd', []); const z = await view_(p); assert.ok(z.near < 0.8 && z.yaw === 0, JSON.stringify(z));
   await p.locator('[data-x=reset]').tap(); assert.equal((await view_(p)).near, 1); await p.waitForFunction(() => !document.querySelector('[data-x=reset]').getBoundingClientRect().width);
   await p.mouse.move(200, 200); await p.mouse.wheel(0, 200); assert.ok((await view_(p)).near > 1); await p.keyboard.press('0'); assert.equal((await view_(p)).near, 1);
-  const cams = new Set(); for (let i = 0; i < 6; i++) { cams.add((await view_(p)).cam); await p.keyboard.press('v'); await p.waitForTimeout(40); } assert.deepEqual([...cams], ['driver', 'chase', 'top', 'side', 'hood', 'tail']);
+  const cams = new Set(); for (let i = 0; i < 10; i++) { cams.add((await view_(p)).cam); await p.keyboard.press('v'); await p.waitForTimeout(40); } assert.deepEqual([...cams], ['driver', 'chase', 'top', 'side', 'hood', 'tail', 'front', 'profile', 'high', 'plan']);
+  const was = await st(p); await p.click('[data-x=cam]'); await p.click('.ac-views [data-v=auto]'); await p.waitForFunction(() => Academy.probe().g.cam === 'high'); const is = await st(p); assert.equal(is.x, was.x, 'a change of view does not move the vehicle'); assert.equal(is.gear, was.gear); await p.click('[data-x=cam]'); await p.click('.ac-views [data-v=driver]');
   await p.keyboard.down(','); assert.ok((await view_(p)).yaw < -1); await p.keyboard.up(','); assert.equal((await view_(p)).yaw, 0); assert.deepEqual(p.problems, []); await c.close();
 });
 test('in the examination only the driver sees: no outside view, by button or by key', async () => {
@@ -144,4 +149,13 @@ test('motorcycle: front and rear brake by finger, by key, and both on the seam; 
     await p.keyboard.down('g'); await p.waitForFunction(() => Academy.probe().r.s.rear > 0.5); assert.equal((await s())[0], 0); await p.keyboard.up('g');
     const out = await p.evaluate(() => [...document.querySelectorAll('#acad button, #acad .ac-ped')].filter((e) => { const q = e.getBoundingClientRect(); return q.width && getComputedStyle(e).visibility !== 'hidden' && (q.right > innerWidth + 1 || q.bottom > innerHeight + 1 || q.left < -1 || q.top < -1); }).length); assert.equal(out, 0); assert.deepEqual(p.problems, []); await c.close();
   }
+});
+test('the plan on the page, the whole way as practice with the small map, and the whole drive again after the examination', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 390, height: 844 } }); await ready(p); await A(p, 'page', 'busanza');
+  const ink = (q) => p.evaluate((q) => { const e = document.querySelector(q), d = e.getContext('2d').getImageData(0, 0, e.width, e.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4 * 97) s.add(d[i] >> 4 << 8 | d[i + 1] >> 4 << 4 | d[i + 2] >> 4); return s.size; }, q);
+  for (const cat of ['A', 'B', 'D1']) { await A(p, 'cat', cat); assert.ok(await ink('[data-ac-plan]') > 12, cat); assert.equal(await p.locator('.ac-steps li').count(), cat === 'A' ? 4 : 9); assert.ok(await fits(p)); }
+  await A(p, 'cat', 'B'); await A(p, 'route'); await p.waitForSelector('#acad .ac-map canvas'); assert.ok(await ink('.ac-map canvas') > 12); assert.ok(await p.evaluate(() => Academy.probe().d.full && Academy.probe().d.list.length === 9));
+  await p.click('.ac-map'); assert.ok(await p.evaluate(() => document.querySelector('.ac-map').getBoundingClientRect().width > innerWidth * 0.8)); await p.click('.ac-map'); await p.evaluate(() => Academy.leave('x'));
+  await exam(p, 'A'); await p.waitForSelector('.ac-rep'); await A(p, 'film'); await p.waitForSelector('.is-rep canvas'); const f = await p.evaluate(() => { const R = Academy.probe().d.rep.x.recs, g = R.map((a, i) => i ? Math.hypot(a[0] - R[i - 1][0], a[1] - R[i - 1][1]) : 0); return { n: R.length, t: R[R.length - 1][14], jump: Math.max(...g), back: R.some((a, i) => i && a[14] < R[i - 1][14] - 0.01) }; });
+  assert.ok(f.n > 5, JSON.stringify(f)); assert.ok(!f.back, JSON.stringify(f)); assert.deepEqual(p.problems, []); await c.close();
 });

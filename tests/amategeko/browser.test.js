@@ -203,7 +203,7 @@ test('library: search, filter, saved pages and last page read; signs: neighbours
 test('phone menu, icons and exam overview', async () => {
   const { c, p } = await signedUp();
   assert.equal(await p.locator('#tabs button').count(), 5); assert.ok(!(await p.isVisible('.sidebar'))); await p.click('#tabMore'); await p.waitForFunction(() => getComputedStyle(document.querySelector('.sidebar')).visibility === 'visible');
-  await p.click('#nav .navitem >> nth=2'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
+  await p.click('[data-cat=drive]'); await p.click('[data-nav=academy]'); assert.ok(!(await p.evaluate(() => document.body.classList.contains('amg-nav-open'))));
   for (const k of await p.evaluate(() => Object.keys(VIEWS).filter((x) => x !== 'dashboard'))) { await go(p, k); if (k === 'sim') await p.waitForSelector('.sm-card'); await p.waitForTimeout(k === 'sim' ? 150 : 20); assert.doesNotMatch(await p.innerText('body'), /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u, 'a symbol without its icon: ' + k); }
   await go(p, 'exam'); await p.click('#exStart'); await p.click('#exOpts .opt >> nth=0'); assert.match(await p.innerText('#exNav'), /1\/20/); await p.click('#exNav'); assert.equal(await p.locator('.modal .ex-grid .done').count(), 1); await p.click('.modal .ex-grid button >> nth=7'); assert.equal(await p.evaluate(() => EX.i), 7);
   assert.deepEqual(p.problems, []); await c.close();
@@ -339,6 +339,8 @@ test('free access: everyone gets the full content, it stays offline, and the ser
 
 const plainText = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 const LAW_PAGES = {}; const lawPage = (doc, n) => plainText((LAW_PAGES[doc] ||= JSON.parse(fs.readFileSync(path.join(ROOT, 'amategeko/assets/gazette', doc + '.idx.json'))))[n - 1]);
+/* on a phone the answer glides into view: press only once the page has come to rest, as a finger would */
+const next = async (p) => { await p.evaluate(() => new Promise((ok) => { let y = -1, n = 0; const f = () => { const b = document.getElementById('plNext'), t = b ? b.getBoundingClientRect().top : 0; n = t === y ? n + 1 : 0; y = t; if (n > 2) ok(); else requestAnimationFrame(f); }; f(); })); await p.click('#plNext', { timeout: 30000 }); };
 async function answerRound(p) {      // does whatever the round asks for, without knowing the answer
   await p.evaluate(async () => {
     const $ = (s) => document.querySelector(s), all = (s) => [...document.querySelectorAll(s)];
@@ -360,7 +362,7 @@ for (const lang of ['rw', 'en', 'fr']) test('learning activities: every activity
     await p.evaluate((i) => { const g = Play.get(i); g.quick = false; if (g.items && i !== 'sort' && !g.whole) { g.whole = true; g.make = () => g.items; } Play.act('open', i); }, id);      // every item, not a sample of them
     const n = await p.evaluate(() => Play.session().list.length); assert.ok(n >= 3, id + ' has rounds');
     for (let k = 0; k < n; k++) {
-      await answerRound(p); const text = await p.innerText('#view'); assert.ok(!/undefined|\[object|NaN|null/.test(text), `${id} ${k + 1}: ${text.slice(0, 300)}`); assert.ok(await fits(p), 'too wide: ' + id + ' ' + (k + 1)); await p.click('#plNext');
+      await answerRound(p); const text = await p.innerText('#view'); assert.ok(!/undefined|\[object|NaN|null/.test(text), `${id} ${k + 1}: ${text.slice(0, 300)}`); assert.ok(await fits(p), 'too wide: ' + id + ' ' + (k + 1)); await next(p);
     }
     const s = await p.evaluate(() => { const x = Play.session(), g = x.g; return { done: x.done, ans: x.ans.length, saved: sess().sims['_p_' + g.id].last[1], refs: [...x.ans.map((a) => a.ref), ...(g.items || []).flatMap((i) => (i.spots || []).map((q) => q.ref))].filter(Boolean) }; });
     assert.ok(s.done && s.ans === n && s.saved === n, id + ' is saved');
@@ -406,7 +408,7 @@ test('activities: pictures, recommendations with a reason, taking up a round aga
   const hero = () => p.innerText('.pl-hero .sm-next'); await p.evaluate(() => { const q = DB.questions.filter((x) => x.category === 'amatara').slice(0, 3); q.forEach((x) => { S.qstats[x.id] = { seen: 4, correct: 1, wrong: 3 }; }); go('home'); go('play'); });
   assert.match(await hero(), /You often miss questions about/); await p.evaluate(() => { sess().assignment = { cats: [], sims: ['roundabout'], date: 1 }; go('home'); go('play'); }); assert.match(await hero(), /Roundabouts[\s\S]*teacher/);
   // half-done rounds wait for the learner
-  await p.evaluate(() => { const g = Play.get('lines'); g.make = () => g.items.slice(0, 4); Play.act('open', 'lines'); }); await p.click('.pl-opts .opt'); await p.click('#plNext'); await p.click('.pl-opts .opt'); await p.evaluate(() => go('home')); await go(p, 'play');
+  await p.evaluate(() => { const g = Play.get('lines'); g.make = () => g.items.slice(0, 4); Play.act('open', 'lines'); }); await p.click('.pl-opts .opt'); await next(p); await p.click('.pl-opts .opt'); await p.evaluate(() => go('home')); await go(p, 'play');
   assert.match(await p.innerText('.pl-on'), /round 3 of 4/); await p.click('.pl-on .link'); assert.deepEqual(await p.evaluate(() => [Play.session().i, Play.session().ans.filter(Boolean).length]), [2, 2]);
   await p.evaluate(() => { SimView.act('open', 'position'); }); await p.waitForSelector('#smAsk .opt:not([disabled])', { timeout: 15000 }); await p.click('#smAsk .opt'); await p.evaluate(() => go('play')); assert.match(await p.innerText('.pl-on'), /decision 2 of 3/);
   // sound: the mute counts for the answers
@@ -426,9 +428,9 @@ test('activities: introduction, search, filters, redo, and a teacher gives one',
   await p.fill('#plS', 'horn'); const list = p.locator('#plList .sm-card'), few = await list.count(); await p.fill('#plS', 'zzzz'); assert.equal(await list.count(), 0); await p.fill('#plS', ''); assert.ok(few < await list.count());
   await p.click('[data-args*=l3]'); assert.ok(await list.count() >= 3); await p.click('.pl-f [data-args*=all]');
   await p.evaluate(() => Play.act('intro', 'road')); assert.equal(await p.locator('.pl-steps li').count(), 3); assert.equal(await p.evaluate(() => Play.session()), null); await p.click('#plStart');
-  const n = await p.evaluate(() => Play.session().list.length); for (let i = 0; i < n; i++) { await p.evaluate((k) => { const o = [...document.querySelectorAll('.pl-opts .opt')], r = Play.session().list[Play.session().i], ok = o.findIndex((b) => b.innerText.includes(r.o[r.go][1])); o[k < 2 ? (ok + 1) % 3 : ok].click(); }, i); await p.click('#plNext'); }
+  const n = await p.evaluate(() => Play.session().list.length); for (let i = 0; i < n; i++) { await p.evaluate((k) => { const o = [...document.querySelectorAll('.pl-opts .opt')], r = Play.session().list[Play.session().i], ok = o.findIndex((b) => b.innerText.includes(r.o[r.go][1])); o[k < 2 ? (ok + 1) % 3 : ok].click(); }, i); await next(p); }
   const saved = () => p.evaluate(() => JSON.stringify(sess().sims._p_road)), was = await saved(); assert.deepEqual(JSON.parse(was).last, [n - 2, n]);
-  await p.click('[data-args*=redo]'); assert.equal(await p.evaluate(() => Play.session().list.length), 2); for (let i = 0; i < 2; i++) { await answerRound(p); await p.click('#plNext'); } assert.equal(await saved(), was, 'a second look keeps the score');
+  await p.click('[data-args*=redo]'); assert.equal(await p.evaluate(() => Play.session().list.length), 2); for (let i = 0; i < 2; i++) { await answerRound(p); await next(p); } assert.equal(await saved(), was, 'a second look keeps the score');
   await p.evaluate(() => Play.act('intro', 'road')); assert.ok(await p.evaluate(() => !!Play.session()), 'played before: straight in');
   await p.evaluate(() => { S.role = 'owner'; go('dashboard'); candidateDetail(S.currentPhone); document.querySelectorAll('.asg-d').forEach((d) => { d.open = true; }); }); await p.check('.asgSim[value=_p_cop]'); await p.evaluate(() => assignDrill(S.currentPhone));
   await p.evaluate(() => candidateDetail(S.currentPhone)); assert.ok(await p.isChecked('.asgSim[value=_p_cop]'), 'kept when the teacher opens it again'); await p.evaluate(() => { closeModal(); S.role = 'candidate'; go('home'); });

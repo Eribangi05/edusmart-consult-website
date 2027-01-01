@@ -33,7 +33,25 @@
   function first(s) { return s.rounds.find(function (r) { return !r.lab; }); }
   function thumb(box, s) { var r = Object.assign({}, first(s), { flat: 1 }), p = Sim.mount(box, r, null, null); p.seek(r.ask ? r.ask.at : 7.4); p.stop(); var g = box.querySelector('svg'); if (g) g.setAttribute('preserveAspectRatio', 'xMidYMid slice'); }
   function badge(s) { var x = book()[s.id]; if (!x) return '<span class="sm-tag">' + L('Ntarakorwa', 'Not tried yet', 'Pas encore fait') + '</span>'; var all = x.last[0] === x.last[1]; return '<span class="sm-tag ' + (all ? 'is-ok' : 'is-mid') + '">' + (all ? '✓ ' : '↻ ') + x.last.join('/') + '</span>'; }
+  /* the topics of the list and of the menu. A simulation that is named nowhere is still in "all" */
+  var TOPIC = [
+    ['junction', ['Amasangano', 'Junctions and roundabouts', 'Carrefours et giratoires'], ['priority', 'roundabout', 'turning']],
+    ['road', ['Umwanya no kunyuranaho', 'Position and overtaking', 'Position et dépassement'], ['position', 'overtaking', 'meeting']],
+    ['people', ['Abanyamaguru n’amagare', 'Pedestrians and cyclists', 'Piétons et cyclistes'], ['pedestrians', 'sharing']],
+    ['signs', ['Ibyapa, amatara n’umupolisi', 'Signs, lights and officers', 'Panneaux, feux et agents'], ['signs', 'lights']],
+    ['speed', ['Umuvuduko, intera, guhagarara', 'Speed, distance and parking', 'Vitesse, distance et arrêt'], ['speed', 'distance', 'parking']],
+    ['hard', ['Imvura, ijoro n’impanuka', 'Rain, night and emergencies', 'Pluie, nuit et urgences'], ['conditions', 'emergency']],
+    ['hazard', ['Kubona ibyago hakiri kare', 'Hazard perception', 'Perception des dangers'], ['hazards', 'hazards2']]], ONLY = 'all';
+  function topic(k) { return TOPIC.find(function (x) { return x[0] === k; }); }
+  function topicChips() { return '<div class="chips sm-topics" role="group" aria-label="' + L('Ibyiciro', 'Topics', 'Thèmes') + '">' + [['all', ['Byose', 'All', 'Toutes']]].concat(TOPIC).map(function (x) { return '<button type="button" class="chip' + (x[0] === ONLY ? ' active' : '') + '" aria-pressed="' + (x[0] === ONLY) + '" ' + act('sim', 'topic', x[0]) + '>' + A(x[1]) + '</button>'; }).join('') + '</div>'; }
+  function cardOf(s) { var hz = s.rounds.some(hazard); return '<button type="button" class="sm-card" ' + act('sim', 'open', s.id) + '><span class="sm-pic pl-pic" aria-hidden="true">' + Play.pic('sim-' + s.id) + '</span><span class="sm-card-t"><b>' + loc(s.title) + '</b><span class="muted">' + loc(s.goal) + '</span><span class="sm-meta">' + badge(s) + '<span>' + s.rounds.length + ' ' + (hz ? L('videwo', 'clips', 'séquences') : L('ibyemezo', 'decisions', 'décisions')) + '</span></span></span></button>'; }
+  function topicPage() {
+    var x = topic(ONLY), l = x[2].map(get).filter(Boolean), n = l.filter(function (s) { return book()[s.id]; }).length;
+    view().innerHTML = '<div class="sm-home"><h1>' + A(x[1]) + '</h1><p class="muted">' + L('Wakoze ' + n + ' kuri ' + l.length + '.', n + ' of ' + l.length + ' done.', n + ' sur ' + l.length + ' faites.') + ' ' + L('Reba uko ibintu bimeze, hitamo icyo ukora, urebe n’icyo bitera.', 'Look at the situation, choose what to do and see what happens.', 'Observez la situation, choisissez et voyez ce qui se passe.') + '</p>' + topicChips() + '<div class="sm-list">' + l.map(cardOf).join('') + '</div></div>'; slide();
+  }
+  function slide() { var c = view().querySelector('.sm-topics'), b = c && c.querySelector('.active'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - 16; }
   function landing() {
+    if (ONLY !== 'all') return topicPage();
     var b = book(), list = DATA.sims, a = advice(), done = list.filter(function (s) { return b[s.id]; }), ok = 0, all = 0, hf = 0, ha = 0;
     list.forEach(function (s) { var x = b[s.id]; if (x) { ok += x.ok || 0; all += x.all || 0; hf += x.hf || 0; ha += x.ha || 0; } });
     var recent = done.slice().sort(function (x, y) { return b[y.id].t - b[x.id].t; }).slice(0, 3), mix = function (k) { return b[k] ? L('Ubushize: ', 'Last time: ', 'Dernière fois : ') + b[k].last.join('/') : L('Ntarakorwa', 'Not tried yet', 'Pas encore fait'); };
@@ -43,7 +61,7 @@
       '<div class="sm-stats"><div><b>' + done.length + '<small>/' + list.length + '</small></b><span>' + L('Imyitozo wakoze', 'Scenarios done', 'Scénarios faits') + '</span></div><div><b>' + (all ? pct(ok, all) + '<small>%</small>' : '0') + '</b><span>' + L('Ibyemezo bikwiye', 'Right decisions', 'Bonnes décisions') + '</span></div><div><b>' + (ha ? pct(hf, ha) + '<small>%</small>' : '0') + '</b><span>' + L('Ibyago wabonye', 'Hazards spotted', 'Dangers repérés') + '</span></div></div>' +
       '<ol class="sm-how"><li><b>' + L('Reba', 'Look', 'Observez') + '</b><span>' + L('Imodoka iragenda, igahagarara aho ugomba guhitamo.', 'The scene plays and stops where you must decide.', 'La scène avance et s’arrête au moment de décider.') + '</span></li><li><b>' + L('Hitamo', 'Decide', 'Décidez') + '</b><span>' + L('Nta gihe ntarengwa. Tekereza mbere yo gusubiza.', 'There is no time limit. Think first.', 'Sans limite de temps. Réfléchissez d’abord.') + '</span></li><li><b>' + L('Sobanukirwa', 'Understand', 'Comprenez') + '</b><span>' + L('Reba impamvu n’ingingo y’itegeko bishingiyeho.', 'See the reason and the article behind it.', 'Voyez la raison et l’article correspondant.') + '</span></li></ol>' +
       (recent.length ? '<h2 class="section-title">' + L('Ibyo uheruka gukora', 'Recently practised', 'Récemment pratiqué') + '</h2><div class="links">' + recent.map(function (s) { return '<button type="button" class="link" ' + act('sim', 'open', s.id) + '><span class="t-ico">🕘</span><span class="link-t"><b>' + loc(s.title) + '</b><span>' + L('Ubushize', 'Last time', 'Dernière fois') + ': ' + b[s.id].last.join('/') + ' · ' + L('ayo hejuru', 'best', 'meilleur') + ': ' + b[s.id].best.join('/') + '</span></span></button>'; }).join('') + '</div>' : '') +
-      [1, 2, 3].map(function (n) { return '<h2 class="section-title">' + A(LV[n]) + '</h2><div class="sm-list">' + list.filter(function (s) { return s.lvl === n; }).map(function (s) { var hz = s.rounds.some(hazard); return '<button type="button" class="sm-card" ' + act('sim', 'open', s.id) + '><span class="sm-pic pl-pic" aria-hidden="true">' + Play.pic('sim-' + s.id) + '</span><span class="sm-card-t"><b>' + loc(s.title) + '</b><span class="muted">' + loc(s.goal) + '</span><span class="sm-meta">' + badge(s) + '<span>' + s.rounds.length + ' ' + (hz ? L('videwo', 'clips', 'séquences') : L('ibyemezo', 'decisions', 'décisions')) + '</span></span></span></button>'; }).join('') + '</div>'; }).join('') +
+      topicChips() + [1, 2, 3].map(function (n) { return '<h2 class="section-title">' + A(LV[n]) + '</h2><div class="sm-list">' + list.filter(function (s) { return s.lvl === n; }).map(cardOf).join('') + '</div>'; }).join('') +
       '<h2 class="section-title">' + L('Isuzume', 'Test yourself', 'Testez-vous') + '</h2><div class="links"><button type="button" class="link" ' + act('sim', 'mix', 'test') + '><span class="t-ico">📝</span><span class="link-t"><b>' + L('Isuzuma', 'Assessment', 'Évaluation') + '</b><span>' + L('Icyemezo kimwe kuri buri mwitozo. Ibisubizo ku iherezo.', 'One situation from each scenario. Feedback at the end.', 'Une situation par scénario. Bilan à la fin.') + ' ' + mix('_test') + '</span></span></button><button type="button" class="link" ' + act('sim', 'mix', 'challenge') + '><span class="t-ico">🎯</span><span class="link-t"><b>' + L('Umwitozo ukomeye', 'Challenge', 'Défi') + '</b><span>' + L('Ibigoye n’ibyo wibeshyeho. Ubireba rimwe gusa.', 'The hard ones and those you missed. You see each once.', 'Les plus difficiles et vos erreurs. Une seule lecture.') + ' ' + mix('_challenge') + '</span></span></button></div>' +
       '<p class="muted sm-note">' + L('Iyi ni imyitozo yo kwiga. Ntisimbura umwarimu wo gutwara, kandi si icyemezo cy’uko witeguye gutwara. Amategeko akoreshwa hano ategereje gusuzumwa n’umunyamategeko.', 'This is a learning aid. It does not replace a driving instructor and does not certify that you are ready to drive. The rules used here are still waiting for a lawyer’s review.', 'Ceci est un outil d’apprentissage. Il ne remplace pas un moniteur et ne certifie pas que vous êtes prêt à conduire. Les règles utilisées attendent la relecture d’un juriste.') + '</p>' + moreLinks(['diagrams', 'signs', 'practice']) + '</div>';
   }
@@ -142,6 +160,7 @@
   function decide(x, i) {
     var r = x.r, q = r.ask, solo = SV.mode === 'solo', ord = q.type === 'order', o = SV.order[i], p = null, seq = [], opts = function () { return view().querySelectorAll('#smAsk .opt'); };
     frame(SV.list, i, '<section class="card" id="smAsk"><b id="smQ">' + loc(q.q) + '</b><div role="group" aria-labelledby="smQ">' + o.map(function (k, n) { return '<button type="button" class="opt" data-k="' + k + '"><span class="k">' + (ord ? '' : n + 1) + '</span><span>' + loc(q.o[k].x) + '</span></button>'; }).join('') + '</div>' + (ord ? '<button type="button" class="btn sm ghost" id="smClear" hidden>↻ ' + L('Tangira urutonde bundi bushya', 'Start the order again', 'Recommencer l’ordre') + '</button>' : '') + (solo ? '' : '<button type="button" class="btn sm ghost" id="smHint" aria-expanded="false">' + L('Mpa inyunganizi', 'Give me a hint', 'Un indice') + '</button><p id="smHintT" class="sm-hint" hidden>' + loc(q.hint) + '</p>') + '</section><div id="smFb" class="sm-fb" aria-live="polite"></div><div id="smGo"></div>' + (r.lab ? '<div id="smLab"></div>' : '') + '<div id="smLaw"></div>', r.lab ? '' : BAR());
+    if (!SV.ans[i]) Play.sound.fresh(); else Voice.stop();
     var a = SV.ans[i], good = function () { p = swap(null); p.seek(q.at); p.play(null, null); }, wrong = function () { p = swap(r.bad); p.seek(Math.min(q.at, r.bad.T)); p.play(null, null); };
     function swap(v) { if (p) { var i0 = P.indexOf(p); if (i0 >= 0) P.splice(i0, 1); p.stop(); } var rate = p ? p.rate : 1; p = Sim.mount($('smBox'), r, v, function (at, on) { face(on); if (!SV) return; if (SV.ans[i]) say(caption(r, at, v)); }); p.rate = rate; P.push(p); if (!v) zones(); $('smBox').classList.toggle('is-near', !!v); return p; }
     function zones() {
@@ -257,7 +276,7 @@
 
   /* ---------- the way in ---------- */
   var WAIT = null;
-  function load() { return WAIT || (WAIT = fetch('data/sims.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { DATA = d; }).catch(function (e) { WAIT = null; throw e; })); }
+  function load() { return WAIT || (WAIT = fetch(window.AMG_DATA('sims')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) { DATA = d; }).catch(function (e) { WAIT = null; throw e; })); }
   function show() {
     halt();
     if (!DATA) {
@@ -272,17 +291,19 @@
     return hazard(x.r) ? clip(x, SV.i) : decide(x, SV.i);
   }
   var DO = {
+    topic: function (k) { ONLY = topic(k) ? k : 'all'; show(); },
     open: function (id, mode) { open(id, mode); if (current !== 'sim') go('sim'); else show(); }, mix: function (k) { mix(k); show(); }, close: function () { hold(); SV = null; show(); }, resume: function () { var h = HELD; if (!h || h.who !== S.currentPhone) return; HELD = null; SV = h.s; SV.i = h.i; SV.t = 0; if (current !== 'sim') go('sim'); else show(); }, result: function () { SV.look = null; show(); }, look: function (n) { SV.look = n; show(); },
     again: function (list) { var s = SV.list; start({ key: SV.key, title: SV.title, mode: 'guided', part: true, list: list.map(function (n) { return s[n]; }) }); show(); }
   };
   window.SimView = {
+    at: function (k) { if (k) ONLY = topic(k) ? k : 'all'; return ONLY; }, topics: TOPIC, topicName: function (k) { return A(topic(k)[1]); },       // the menu (menu.js)
     data: function () { return DATA && DATA.sims; }, load: function (then) { load().then(then).catch(function () { }); },        // for the plan, search and progress
     pic: function (box, id) { box.classList.add('pl-pic'); box.innerHTML = Play.pic('sim-' + id); },
     thumb: function (box, id) { load().then(function () { var s = get(id); if (s && document.body.contains(box)) thumb(box, s); }).catch(function () { }); }, title: function (id) { var s = DATA && get(id); return s ? s.title : null; },       // a still picture of a scenario, for the lessons
     kit: { law: law, verdict: verdict, strip: strip },       // shared with the learning activities (play.js)
     show: show, act: function (name) { if (EX && !EX.done || !DATA && name !== 'open') return; DO[name].apply(null, [].slice.call(arguments, 1)); view().scrollTop = 0; },
     probe: function (id) { if (id === 't') return P[0] ? P[0].t : 0; var h = P[0] && P[0].view.hits && P[0].view.hits().find(function (q) { return q.id === id; }); return h ? [h.x + h.w / 2, h.y + h.h / 2] : null; },       // where an object is now (for the tests)
-    leave: function (key) { halt(); if (key !== 'sim' && key !== 'legal') { hold(); SV = null; } },
+    leave: function (key) { halt(); if (key !== 'sim' && key !== 'legal') { hold(); SV = null; ONLY = 'all'; } },
     held: function () { return HELD && HELD.who === S.currentPhone ? { title: HELD.s.title, i: HELD.i, n: HELD.s.list.length } : null; }
   };
 })();

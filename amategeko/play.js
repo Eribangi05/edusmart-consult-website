@@ -126,8 +126,15 @@
     a.innerHTML = chips(FILTERS.filter(function (f) { return f[0] === 'all' || f[0] === 'rec' || f[0] === F.k || all.some(f[2]); }).map(function (f) { return [f[0], f[1]]; }), F.k, 'filter');
     b.innerHTML = chips([['all', ['Ibyiciro byose', 'All sections', 'Toutes les sections']]].concat(SECT.map(function (s) { return [s[0], s[2], '<span aria-hidden="true">' + s[1] + '</span> ']; })), F.c, 'cat'); a.scrollLeft = x[0]; b.scrollLeft = x[1]; $('plList').innerHTML = lists();
   }
+  /** one section by itself, opened from the menu */
+  var ONLY = 'all';
+  function sectPage() {
+    var s = SECT.find(function (x) { return x[0] === ONLY; }); F.c = ONLY;
+    view().innerHTML = '<div class="sm-home pl-page"><div class="pl-find"><div class="chips pl-f pl-c" id="plC" role="group" aria-label="' + L('Ibyiciro', 'Sections', 'Sections') + '"></div><div class="chips pl-f" id="plF" role="group" aria-label="' + L('Hitamo ibigaragara', 'Show only', 'Afficher seulement') + '"></div></div><div id="plList" aria-live="off"></div></div>'; narrow(); var c = $('plC'), b = c.querySelector('.active'); if (b) c.scrollLeft = b.offsetLeft - c.offsetLeft - 16;
+  }
   function landing() {
     if (window.SimView && !SimView.data()) SimView.load(function () { if (current === 'play' && !PL && $('plList')) landing(); });
+    if (ONLY !== 'all') return sectPage();
     var all = items(), a = advice(all), f = a[0], did = all.filter(last), good = all.filter(well).length, on = going(), rec = did.slice().sort(function (x, y) { return last(y).t - last(x).t; }).slice(0, on ? 1 : 2), p = Math.round(did.length / all.length * 100);
     view().innerHTML = '<div class="sm-home pl-page"><section class="sm-hero pl-hero"><div class="sm-hero-p pl-pic" aria-hidden="true">' + pic(f.x.id, 1) + '</div><div class="sm-hero-t"><h1>' + L('Kina wige', 'Play and learn', 'Jouer et apprendre') + '</h1><div class="sm-next"><small>' + L('Icyo tukugira inama yo gukora', 'Recommended next', 'Conseillé maintenant') + '</small><b>' + f.x.title + '</b><span>' + f.why + '</span></div><p class="pl-facts"><span>' + A(LEVELS[f.x.lvl - 1]) + '</span><span>' + L('iminota ' + f.x.min, f.x.min + ' min', f.x.min + ' min') + '</span><span>' + f.x.n + '</span></p><button type="button" class="btn sign" ' + f.x.go + '>▶ ' + L('Tangira', 'Start', 'Commencer') + '</button></div></section>' +
       '<div class="pl-prog"><div><b>' + L('Ibikorwa wagerageje', 'Activities tried', 'Activités essayées') + ': ' + did.length + '/' + all.length + '</b><span>' + L('Ibyakozwe neza', 'Completed well', 'Réussies') + ': ' + good + '</span></div><span class="pl-bar" role="img" aria-label="' + p + '%"><i style="width:' + p + '%"></i></span></div>' +
@@ -141,19 +148,21 @@
   /* ---------- sound: a short tone for right and wrong, and the question read aloud. The volume and the mute are those of the driving academy ---------- */
   var sound = {
     panel: function () {
-      var o = window.Examiner && Examiner.opt; if (!o) return ''; var lg = o.lang || S.lang;
-      return '<details class="pl-snd"><summary aria-label="' + L('Ijwi', 'Sound', 'Son') + '">' + (o.mute ? '🔇' : '🔊') + '</summary><div><button type="button" class="btn wide" data-snd-read>▶ ' + L('Soma mu ijwi', 'Read aloud', 'Lire à voix haute') + '</button><label class="ac-sw"><input type="checkbox" data-snd="mute"' + (o.mute ? ' checked' : '') + '> ' + L('Nta jwi na rimwe', 'Mute everything', 'Couper le son') + '</label>' + [['fx', ['Amajwi y’ibisubizo', 'Answer sounds', 'Sons des réponses']], ['voice', ['Ijwi risoma', 'Reading voice', 'Voix de lecture']]].map(function (q) { return '<label class="ac-rg"><span>' + A(q[1]) + '</span><input type="range" min="0" max="1" step="0.1" value="' + o[q[0]] + '" data-snd="' + q[0] + '"></label>'; }).join('') +
-        '<p class="muted" id="sndNote" role="status">' + (lg === 'rw' ? L('Ibibazo byose biranditse. Telefone nyinshi nta jwi ry’Ikinyarwanda zigira.', 'Every question is written. Most phones have no Kinyarwanda voice.', 'Toutes les questions sont écrites. La plupart des téléphones n’ont pas de voix kinyarwanda.') : '') + '</p></div></details>';
+      var o = window.Examiner && Examiner.opt; if (!o) return '';
+      return '<details class="pl-snd"><summary aria-label="' + L('Ijwi', 'Sound', 'Son') + '">' + (o.mute ? '🔇' : '🔊') + '</summary><div><button type="button" class="btn wide" data-snd-read>▶ ' + L('Soma mu ijwi', 'Read aloud', 'Lire à voix haute') + '</button><label class="ac-sw"><input type="checkbox" data-snd="mute"' + (o.mute ? ' checked' : '') + '> ' + L('Nta jwi na rimwe', 'Mute everything', 'Couper le son') + '</label>' + [['fx', ['Amajwi y’ibisubizo', 'Answer sounds', 'Sons des réponses']], ['vol', ['Ijwi risoma', 'Reading voice', 'Voix de lecture']]].map(function (q) { return '<label class="ac-rg"><span>' + A(q[1]) + '</span><input type="range" min="0" max="1" step="0.1" value="' + (q[0] === 'vol' ? Voice.prefs().vol : o[q[0]]) + '" data-snd="' + q[0] + '"></label>'; }).join('') +
+        '<p class="muted" id="sndNote" role="status">' + (S.lang === 'rw' ? L('Ibibazo byose biranditse. Telefone nyinshi nta jwi ry’Ikinyarwanda zigira.', 'Every question is written. Most phones have no Kinyarwanda voice.', 'Toutes les questions sont écrites. La plupart des téléphones n’ont pas de voix kinyarwanda.') : '') + '</p><button type="button" class="btn wide ghost" ' + act('go', 'voice') + '>' + L('Hitamo ijwi', 'Choose the voice', 'Choisir la voix') + '</button></div></details>';
     },
     ring: function (ok) { if (window.Examiner) { Examiner.wake(); Examiner.fx(ok ? 'good' : 'bad'); } },
+    /* a new question: the last one is no longer read; the new one is, if the learner asked for that (not where every second counts) */
+    fresh: function (quick) { Voice.stop(); if (Voice.prefs().play && !quick) sound.read(); },
     read: function () {
       var fb = $('plFb') || $('smFb'), ask = $('plAsk') || $('smAsk') || $('smNow'), box = fb && fb.innerText.trim() ? fb : ask, note = $('sndNote'); if (!box) return;
-      var x = box.cloneNode(true); x.querySelectorAll('.k, [aria-hidden=true], .sm-ping').forEach(function (e) { e.remove(); }); var words = [].map.call(x.querySelectorAll('b, p, .opt, .explain, blockquote'), function (e) { return e.querySelector('p, .opt, .explain, blockquote') || e.parentNode.closest('.explain, p, .opt') ? '' : e.textContent.trim(); }).filter(Boolean).join('. ') || x.textContent.trim();
-      Examiner.has(S.lang).then(function (h) { if (h !== 'device') { if (note) note.textContent = L('Iki gikoresho nta jwi ry’uru rurimi gifite. Soma ikibazo cyanditse.', 'This device has no voice in this language. Please read the written question.', 'Cet appareil n’a pas de voix dans cette langue. Lisez la question écrite.'); return; } Examiner.wake(); Examiner.say('', words, S.lang); });
+      var x = box.cloneNode(true); x.querySelectorAll('' + (S.lang === 'rw' ? '' : '[lang=rw], ') + '.k, [aria-hidden=true], .sm-ping').forEach(function (e) { e.remove(); }); x.querySelectorAll('b, br, div, p, li, small, h2, h3').forEach(function (e) { e.parentNode.insertBefore(document.createTextNode(e.tagName === 'B' && !/:\s*$/.test(e.textContent) ? ' ' : '\n'), e); if (e.tagName !== 'B' && e.tagName !== 'BR') e.appendChild(document.createTextNode('\n')); }); var words = [].map.call(x.querySelectorAll('h2, h3, b, p, .opt, .explain, blockquote'), function (e) { return e.querySelector('p, .opt, .explain, blockquote') || e.parentNode.closest('.explain, p, .opt') ? '' : e.textContent.trim(); }).filter(Boolean).join('\n') || x.textContent.trim();
+VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.textContent = L('Iki gikoresho nta jwi ry’uru rurimi gifite. Soma ikibazo cyanditse.', 'This device has no voice in this language. Please read the written question.', 'Cet appareil n’a pas de voix dans cette langue. Lisez la question écrite.'); });
     }
   };
   document.addEventListener('click', function (e) { var c = e.target.closest; if (!c) return; if (e.target.closest('[data-snd-read]')) return sound.read(); var d = document.querySelector('.pl-snd[open]'); if (d && !d.contains(e.target)) d.open = false; });
-  document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.snd; if (!k) return; Examiner.set(k, k === 'mute' ? e.target.checked : +e.target.value); if (k === 'fx') sound.ring(true); if (k === 'mute') { var s = e.target.closest('.pl-snd').querySelector('summary'); s.textContent = e.target.checked ? '🔇' : '🔊'; } });
+  document.addEventListener('input', function (e) { var k = e.target.dataset && e.target.dataset.snd; if (!k) return; if (k === 'vol') return Voice.set('vol', +e.target.value); Examiner.set(k, k === 'mute' ? e.target.checked : +e.target.value); if (k === 'fx') sound.ring(true); if (k === 'mute') { var s = e.target.closest('.pl-snd').querySelector('summary'); s.textContent = e.target.checked ? '🔇' : '🔊'; } });
 
   /* ---------- a round ---------- */
   function dots() { return '<div class="sm-dots" role="img" aria-label="' + (PL.i + 1) + ' ' + t('of') + ' ' + PL.list.length + '">' + PL.list.map(function (_, n) { return '<i class="' + (n === PL.i ? 'on' : n < PL.i ? 'was' + (PL.ans[n] && !PL.ans[n].ok ? ' no' : '') : '') + '"></i>'; }).join('') + '<span>' + (PL.i + 1) + '/' + PL.list.length + '</span></div>'; }
@@ -172,7 +181,7 @@
         if (g.quick && ok) wait = setTimeout(on, 1100); else if (matchMedia('(max-width: 860px)').matches) $('plFb').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       }
     };
-    g.draw(r, api);
+    g.draw(r, api); sound.fresh(g.quick);
   }
   /** Answer buttons. list: [{x: text or html, ok, ic}]; pick(k) is told once. */
   function options(box, list, pick) {
@@ -202,11 +211,12 @@
     open: function (id) { var g = get(id); ready(g, function () { open(id); if (current !== 'play') go('play'); else show(); view().scrollTop = 0; }); },
     intro: function (id) { var g = get(id); if (seen(g)) return DO.open(id); PL = null; if (current !== 'play') go('play'); intro(g); view().scrollTop = 0; },
     redo: function () { var l = PL.list.filter(function (_, i) { return !PL.ans[i].ok; }); PL = { g: PL.g, list: l, i: 0, ans: [], done: false, redo: true }; show(); },       // a second look: it does not change the saved score
-    filter: function (k) { F.k = k; narrow(); }, cat: function (k) { F.c = k; narrow(); var y = $('plList'); if (y) y.scrollIntoView({ block: 'nearest' }); }, close: function () { hold(); PL = null; show(); },
+    filter: function (k) { F.k = k; narrow(); }, cat: function (k) { F.c = k; if (ONLY !== 'all') { ONLY = k; return landing(); } narrow(); var y = $('plList'); if (y) y.scrollIntoView({ block: 'nearest' }); }, close: function () { hold(); PL = null; show(); },
     resume: function () { var h = held(); if (!h) return; HELD = null; PL = h.s; PL.i = h.i; if (current !== 'play') go('play'); else show(); }
   };
   window.Play = {
+    at: function (k) { if (k) { ONLY = SECT.some(function (s) { return s[0] === k; }) ? k : 'all'; F = { q: '', k: 'all', c: ONLY }; } return ONLY; }, sectName: function (k) { return A(SECT.find(function (s) { return s[0] === k; })[2]); },       // the menu (menu.js)
     add: function (g) { GAMES.push(g); }, list: GAMES, get: get, mix: mix, options: options, show: show, home: home, topic: topic, act: function (n, id) { if (EX && !EX.done) return; DO[n](id); if (n !== 'filter' && n !== 'cat') view().scrollTop = 0; },
-    leave: function (k) { clearTimeout(wait); if (window.Examiner && k !== 'academy') Examiner.stop(); if (k !== 'play' && k !== 'legal') { hold(); PL = null; } }, session: function () { return PL; }, key: key, title: function (k) { var g = GAMES.find(function (x) { return key(x) === k; }); return g ? { rw: g.title[0], en: g.title[1], fr: g.title[2] } : null; }, shown: shown, pic: pic, sound: sound
+    leave: function (k) { clearTimeout(wait); if (window.Examiner && k !== 'academy') Examiner.stop(); if (k !== 'play' && k !== 'legal') { hold(); PL = null; if (ONLY !== 'all') ONLY = F.c = 'all'; } }, session: function () { return PL; }, key: key, title: function (k) { var g = GAMES.find(function (x) { return key(x) === k; }); return g ? { rw: g.title[0], en: g.title[1], fr: g.title[2] } : null; }, shown: shown, pic: pic, sound: sound
   };
 })();

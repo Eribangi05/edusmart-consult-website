@@ -7,7 +7,7 @@
 const I18N = {
   rw: {
     home:"Ahabanza", search:"Shakisha", practice:"Imyitozo", exam:"Ikizamini", signs:"Ibyapa by'umuhanda",
-    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", controls:"Uko utwara", account:"Konti yanjye", school:"Ishuri ryanjye ryo gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
+    markings:"Imirongo n'ibimenyetso", academy:"Iga gutwara", controls:"Uko utwara", voice:"Ijwi", account:"Konti yanjye", school:"Ishuri ryanjye ryo gutwara", practical:"Ikizamini cy'imikorere", flash:"Amakarita yo kwiga", glossary:"Amagambo",
     progress:"Aho ugeze", history:"Amateka y'ibizamini", cert:"Icyemezo cy'imyitozo", status:"Aho isuzuma rigeze", settings:"Igenamiterere",
     welcome:"Murakaza neza", tagline:"Iga amategeko y'umuhanda, witegure ikizamini.",
     start_exam:"Tangira ikizamini", start_practice:"Tangira imyitozo",
@@ -63,7 +63,7 @@ const I18N = {
   },
   en: {
     home:"Home", search:"Search", practice:"Practice", exam:"Mock exam", signs:"Road signs",
-    markings:"Markings & signals", academy:"Driving academy", controls:"Driving controls", account:"My account", school:"My driving school", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
+    markings:"Markings & signals", academy:"Driving academy", controls:"Driving controls", voice:"Voice", account:"My account", school:"My driving school", practical:"Practical test", flash:"Flashcards", glossary:"Glossary",
     progress:"Progress", history:"Exam history", cert:"Practice certificate", status:"Content review status", settings:"Settings",
     welcome:"Welcome", tagline:"Prepare for the provisional driving-licence theory test. After the first visit it also works without internet.",
     start_exam:"Start exam", start_practice:"Start practice",
@@ -119,7 +119,7 @@ const I18N = {
   },
   fr: {
     home:"Accueil", search:"Rechercher", practice:"S'entraîner", exam:"Examen blanc", signs:"Panneaux routiers",
-    markings:"Marquages et signaux", academy:"École de conduite", controls:"Commandes de conduite", account:"Mon compte", school:"Mon auto-école", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
+    markings:"Marquages et signaux", academy:"École de conduite", controls:"Commandes de conduite", voice:"Voix", account:"Mon compte", school:"Mon auto-école", practical:"Examen pratique", flash:"Cartes mémo", glossary:"Lexique",
     progress:"Progression", history:"Historique des examens", cert:"Certificat d'entraînement", status:"État de la relecture", settings:"Paramètres",
     welcome:"Bienvenue", tagline:"Préparez l'examen théorique du permis provisoire. Fonctionne hors ligne.",
     start_exam:"Démarrer l'examen", start_practice:"S'entraîner",
@@ -613,31 +613,17 @@ const AutoMenu=(()=>{
   },{passive:true});
   [top,low].forEach(x=>x.addEventListener('focusin',()=>bars(true)));
   body.classList.toggle('nav-auto',!keep);
-  return { words, close:()=>open(false), bars };
+  return { words, open, close:()=>open(false), bars, strip:()=>innerWidth>860&&!keep&&!isOpen() };
 })();
-const NAV_GROUPS = [
-  { items:[['home','🏠'],['play','🧩'],['academy','🚙'],['sim','🛞'],['search','🔎']] },
-  { label:'g_learn', items:[['lessons','📚'],['practice','🎯'],['study','📋']] },
-  { label:'g_exam', items:[['exam','📝']] },
-  { label:'g_ref', items:[['signs','🚸'],['markings','🚦'],['diagrams','🛣'],['practical','🚙'],['flash','🃏'],['glossary','📖'],['legal','⚖️']] },
-  { label:'g_me', items:[['account','👤'],['progress','📈'],['history','🕘'],['revision','🖨'],['cert','🏅'],['settings','⚙️']] },
-];
-const OWNER_GROUP = { label:'g_manage', items:[['dashboard','🏫']] };
+// The rows and categories of the menu are in menu.js.
 let current='home';
 function buildNav(){
-  const nav=document.getElementById('nav'); nav.innerHTML='';
-  const groups = NAV_GROUPS.slice();
-  if(window.People&&People.nav()) groups.splice(1, 0, {label:'g_manage',items:[['school','🏫']]});   // an instructor or school manager of the online platform
-  if(isOwner()) groups.splice(1, 0, OWNER_GROUP);   // Management group right after Home for owners
+  Menu.build();
   const item=(key,ico,cls)=>{
     const b=document.createElement('button'), on=current===key; b.type='button'; b.className=cls+(on?' active':''); if(on) b.setAttribute('aria-current','page');
-    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`; if(cls==='navitem') b.title=t(key);
-    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play') Play.leave(); go(key); }; return b;
+    b.innerHTML=`<span class="ni-ico">${ico}</span><span>${t(key)}</span>`;
+    b.onclick=()=>{ if(key==='sim') SimView.leave(); if(key==='play')Play.leave(); go(key); }; return b;
   };
-  groups.forEach(g=>{
-    if(g.label){ const h=document.createElement('div'); h.className='nav-section'; h.textContent=t(g.label); nav.appendChild(h); }
-    g.items.forEach(([key,ico])=>nav.appendChild(item(key,ico,'navitem')));
-  });
   // phones: the five places people go most, always under the thumb; everything else is in the full menu
   AutoMenu.words();
   const tabs=document.getElementById('tabs'); if(!tabs) return; tabs.innerHTML='';
@@ -648,7 +634,7 @@ function buildNav(){
 function openMenu(on){
   document.body.classList.toggle('amg-nav-open',on);
   const m=document.getElementById('tabMore'); if(m) m.setAttribute('aria-expanded',on);
-  const first=on&&document.querySelector('#nav .navitem.active, #nav .navitem'); if(first) first.focus();
+  const first=on&&Menu.first(); if(first) first.focus();
 }
 function go(key){
   // Strict exam: block navigating away while an exam is in progress - warn, save, end instead.
@@ -656,9 +642,9 @@ function go(key){
   if(key!=='legal') LEG=null;
   document.body.classList.remove('rd-full'); if(DG&&DG.m) DG.m.stop(); if(key!=='diagrams'&&key!=='legal') DG=null; if(window.SimView) SimView.leave(key); if(window.Play) Play.leave(key); if(window.Academy) Academy.leave(key);
   openMenu(false); AutoMenu.close(); AutoMenu.bars(true); current=key; buildNav(); document.getElementById('topTitle').textContent=t(key);
-  if(window.speechSynthesis) window.speechSynthesis.cancel();   // some phones have no speech engine
+  VoiceView.leave();   // nothing of the last page goes on speaking
   if(window.People) People.opened(key);
-  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view());
+  VIEWS[key] ? VIEWS[key]() : VIEWS.home(); nameFields(view()); pinEyes(view()); Menu.mark();
   document.getElementById('view').scrollTop=0;
 }
 const view=()=>document.getElementById('view');
@@ -680,13 +666,14 @@ function el(html){ const d=document.createElement('div'); d.innerHTML=html.trim(
 function toast(msg){ const el=document.getElementById('toast'); el.textContent=msg; el.className='toast show'+(/^✓/.test(msg)?' is-ok':/^[⚠❌]/.test(msg)?' is-bad':''); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('show'),Math.min(7000,(/^[⚠❌]/.test(msg)?3500:1700)+msg.length*30)); }
 // A friendly page for "nothing here yet": picture, title, one line, one button.
 function emptyState(o){ return `<div class="es${o.photo?' has-photo':''}">${o.photo?`<div class="es-pic">${photo(o.photo)}</div>`:`<span class="es-ico">${o.ic}</span>`}<div class="es-t"><h2>${o.h}</h2>${o.p?`<p>${o.p}</p>`:''}${o.extra||''}${o.btn||''}</div></div>`; }
-function speak(text){ if(!text||!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=.92; speechSynthesis.speak(u); }
+// Everything that is read aloud goes through voice.js, in the language of the app. role 'lesson': longer reading.
+function speak(text,role){ if(text) VoiceView.read(text,role); }
+function speakBtn(text,role,cls){ return `<button type="button" class="btn sm ghost ${cls||''}" aria-label="${t('listen')}" ${act('speak',text,role||'')}>🔊</button>`; }
 // Audio-first Listen mode (#5): read the stem, then each option prefixed by its letter.
 function speakQuestion(q,opts){
-  const parts=[loc(q.stem)];
-  opts.forEach((o,i)=>{ const label=(o.image?'':(o[S.lang]||o.rw||'')).trim(); if(label) parts.push(String.fromCharCode(65+i)+': '+label); });
-  speak(parts.join('. '));
+  speak(questionText(q,opts));
 }
+function questionText(q,opts){ return [loc(q.stem),...opts.map((o,i)=>{ const label=(o.image?'':(o[S.lang]||o.rw||'')).trim(); return label&&String.fromCharCode(65+i)+', '+label; })].filter(Boolean).join('\n'); }
 function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 function correctOpt(q){ return q.options.find(o=>o.correct); }
 
@@ -761,7 +748,7 @@ function ask(msg){
     document.getElementById('askYes').focus();
   });
 }
-function closeModal(){ document.getElementById('modalRoot').classList.remove('open'); }
+function closeModal(){ const r=document.getElementById('modalRoot'); if(r.classList.contains('open')) Voice.stop(); document.getElementById('modalRoot').classList.remove('open'); }
 
 // ---------- Screens before the app: photo and brand on one side, one short form on the other ----------
 let GATE=null;      // draws the current screen again, for a change of language
@@ -1154,7 +1141,7 @@ VIEWS.practice = function(){
   document.getElementById('prListen').onclick=e=>{ S.listenMode=!S.listenMode; persist();
     const b=e.currentTarget; b.className='btn '+(S.listenMode?'':'ghost'); b.setAttribute('aria-pressed',S.listenMode); b.innerHTML=listenLabel();
     if(S.listenMode){ if(PR&&PR.queue[PR.i]) speakQuestion(PR.queue[PR.i], PR._opts||Engine.orderOptions(PR.queue[PR.i])); }
-    else if(window.speechSynthesis) speechSynthesis.cancel(); };
+    else Voice.stop(); };
   document.getElementById('prCat').onchange=e=>{ PRACTICE.cat=e.target.value; startPractice(); };
   document.getElementById('prLen').onchange=e=>{ PRACTICE.len=+e.target.value; startPractice(); };
   if(KEEP_PR&&PR){ KEEP_PR=false; drawModes(); renderPractice(); } else startPractice();
@@ -1223,6 +1210,7 @@ function renderPractice(){
         <button class="btn" id="prNext" disabled>${PR.i===PR.queue.length-1?t('finish'):t('next')} →</button>
       </div>
     </article>`;
+  if(!(was||S.listenMode)) Voice.stop();
   document.getElementById('prSpeak').onclick=()=>speakQuestion(q,opts);
   document.getElementById('prReport').onclick=()=>reportQuestion(q);
   document.getElementById('prMark').onclick=e=>{ const on=toggleMark(q.id), b=e.currentTarget; b.textContent=on?'★':'☆'; b.setAttribute('aria-pressed',on); drawModes(); };
@@ -1345,7 +1333,7 @@ function startTimer(){
     const el=document.getElementById('exTimer');
     if(el){ const m=Math.floor(left/60000),s=Math.floor(left%60000/1000);
       el.textContent=`${m}:${String(s).padStart(2,'0')}`; el.classList.toggle('warn',left<120000); }
-    if(!EX.warned5 && left<=5*60*1000){ EX.warned5=true; speak(t('five_min')); toast('⏱ '+t('five_min')); }
+    if(!EX.warned5 && left<=5*60*1000){ EX.warned5=true; VoiceView.read(t('five_min'),'',true); toast('⏱ '+t('five_min')); }
     if(left<=0){ stopTimer(); submitExam(); }
   };
   TIMER=setInterval(tick,500); tick();
@@ -1436,7 +1424,7 @@ function submitExam(){
 function missedHtml(ids){
   const list=(ids||[]).map(id=>DB.questions.find(q=>q.id===id)).filter(Boolean); if(!list.length) return '';
   return `<div><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q);
-    return `<div class="card" style="margin-bottom:12px"><div style="font-weight:700;line-height:1.45">${loc(q.stem)}</div>${questionMedia(q)}
+    return `<div class="card" style="margin-bottom:12px"><div class="q-say"><div style="font-weight:700;line-height:1.45">${loc(q.stem)}</div>${speakBtn(loc(q.stem)+'\n'+loc({rw:'Igisubizo',en:'Answer',fr:'Réponse'})+': '+loc(c))}</div>${questionMedia(q)}
       <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${refHtml(q)}${diagramBtn(q)}</div>`; }).join('')}</div>`;
 }
 
@@ -1508,11 +1496,12 @@ VIEWS.diagrams = function(){
 ACTIONS.openDiagram=function(id){ if(EX&&!EX.done) return; closeModal(); const from=current==='diagrams'?null:current; DG={sc:Diagrams.get(id),from,pick:null}; go('diagrams'); };
 window.simOfficer=k=>COP_POSE[k]?COP_BACK+Officer.svg(COP_POSE[k],{inner:1}):'';
 VIEWS.status=()=>Guide.status(); VIEWS.search=()=>Guide.search(); Object.assign(ACTIONS,Guide.actions);   // guide.js: plan, search, reports
-VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>Play.act(...a);   // learning activities: play.js (screens) and plays.js (the activities)
+VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>{ Play.act(...a); Menu.mark(); };   // learning activities: play.js (screens) and plays.js (the activities)
 VIEWS.account=()=>People.account(); VIEWS.school=()=>People.portal(); ACTIONS.people=(...a)=>People.act(...a);   // the platform: people.js
+VIEWS.voice=()=>VoiceView.show();   // voices, samples and settings: voice.js and voice-view.js
 VIEWS.controls=()=>ControlsView.show();   // wheels, controllers, keys: controls.js and controls-view.js
-VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>Academy.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
-VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>SimView.act(...a);   // the road safety simulator: simview.js, sim.js and data/sims.json
+VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>{ Academy.act(...a); Menu.mark(); };   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
+VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>{ SimView.act(...a); Menu.mark(); };   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
 // Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.
 function backTo(k){ const n=LESSON_AT; go(k); if(k==='lessons'&&n!=null) openLesson(n); }
@@ -1527,7 +1516,7 @@ function drawDiagram(){
         <button type="button" class="btn" id="dgPlay"></button>
         <button type="button" class="btn ghost" id="dgNext" aria-label="${loc({rw:'Intambwe ikurikira',en:'Next step',fr:'Étape suivante'})}">→</button></div><p id="dgNow" aria-live="polite" hidden></p></div>
     <div class="dg-side"><section class="card" id="dgAsk"><b id="dgQ">${loc(a.q)}</b><div role="group" aria-labelledby="dgQ">${a.o.map((o,i)=>`<button type="button" class="opt" data-n="${i}"><span class="k">${i+1}</span><span>${loc(o)}</span></button>`).join('')}</div><div id="dgSay" aria-live="polite"></div></section>
-      <ol class="dg-steps" id="dgSteps">${d.steps.map((x,i)=>`<li data-s="${i+1}">${loc(x)}</li>`).join('')}</ol></div></div>
+      ${speakBtn(d.steps.map(loc).join('\n'),'lesson','dg-say')}<ol class="dg-steps" id="dgSteps">${d.steps.map((x,i)=>`<li data-s="${i+1}">${loc(x)}</li>`).join('')}</ol></div></div>
     <section class="card dg-law"><b>⚖️ ${loc({rw:`Ingingo ya ${d.art} y'Iteka rya Perezida n° 85/01 (2002)`,en:`Article ${d.art}, Presidential Decree 85/01 (2002), original Kinyarwanda`,fr:`Article ${d.art}, arrêté présidentiel 85/01 (2002), original en kinyarwanda`})}</b>
       <blockquote lang="rw">${esc(d.quote)}</blockquote>
       <p class="muted">${loc({rw:'Iki gishushanyo gikozwe mu magambo y\'iyi ngingo. Ntikirasuzumwa n\'umunyamategeko cyangwa umwarimu wabigenewe.',en:'This diagram was drawn from the words of this article. A lawyer or qualified instructor has not checked it yet.',fr:'Ce schéma suit le texte de cet article. Aucun juriste ou moniteur qualifié ne l\'a encore vérifié.'})}</p>
@@ -1562,7 +1551,7 @@ VIEWS.practical = function(){
         <button class="btn ghost sm" id="pxReset">${loc({rw:'Bisubize',en:'Reset',fr:'Réinit.'})}</button>
       </div>
     </div>
-    <p class="muted">${loc({rw:'Izi mpapuro ntizahinduwe: zanditsemo ko gutsinda bihera ku manota 80. Muri iyi porogaramu witoreza ku manota 100 ku 100.',en:'These pages are unchanged and print 80 as the pass mark. This app trains you for 100 out of 100.',fr:'Ces pages sont inchangées et indiquent 80 comme note de réussite. Cette application vous entraîne pour 100 sur 100.'})}</p>
+    <p class="muted">${loc({rw:'Izi mpapuro ntizahinduwe. Gutsinda bihera ku manota 80 ku 100, kandi ni ko bimeze no mu bizamini by’umwitozo byo muri iyi porogaramu.',en:'These pages are unchanged. The pass mark is 80 out of 100, and the practice examinations in this app use the same.',fr:'Ces pages sont inchangées. La note de réussite est de 80 sur 100, et les examens d’entraînement de cette application utilisent la même.'})}</p>
     <div class="doc-scroll" id="pxScroll">
       <div id="pxPages">${pages.map(n=>`
         <div class="doc-page" style="--z:${PX.zoom/100}">
@@ -1640,7 +1629,7 @@ window.openLesson=function(i){
   const title=lz(l,'title'), next=list[i+1];
   view().innerHTML=`<div class="split ls"><div>
     <button class="g-back" ${act('go','lessons')}>← ${t('lessons')}</button>
-    <div class="ls-cover">${lessonPic(l)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('. '))}>🔊 ${t('listen')}</button></div></div>
+    <div class="ls-cover">${lessonPic(l)}<div class="ls-h"><h1>${title}</h1><button class="btn sm on-ink" ${act('speak',[title,intro,...points].join('\n'),'lesson')}>🔊 ${t('listen')}</button></div></div>
     <p class="ls-intro">${intro}</p>
     <h2 class="section-title">${t('key_points')}</h2>
     <ol class="ls-points">${points.map(p=>`<li>${p}</li>`).join('')}</ol>${lessonTry(l)}${lessonLaw(l)}
@@ -1683,7 +1672,7 @@ VIEWS.study = function(){
           ${on?'<span style="color:var(--green);font-weight:800">✓</span>':''}</div>`;
       }).join('');
       return `<div class="card" style="margin-bottom:12px">
-        <div style="font-weight:700;line-height:1.4">${loc(q.stem)}</div>${media}
+        <div class="q-say"><div style="font-weight:700;line-height:1.4">${loc(q.stem)}</div>${speakBtn(loc(q.stem)+'\n'+loc({rw:'Igisubizo',en:'Answer',fr:'Réponse'})+': '+loc(correctOpt(q)))}</div>${media}
         <div style="margin-top:6px">${opts}</div>${heldNote(q)}${refHtml(q)}</div>`;
     }).join('')+(list.length>max?`<button type="button" class="btn ghost wide" ${act('studyMore')}>${loc({rw:'Erekana ibindi',en:'Show more',fr:'Afficher plus'})} (${list.length-max})</button>`:'') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
   };
@@ -2218,6 +2207,7 @@ VIEWS.settings = function(){
       <div class="row"><button class="btn ghost sm" id="fsDown">A−</button>
         <span id="fsVal" style="min-width:56px;text-align:center;font-weight:700">${Math.round((S.textScale||1)*100)}%</span>
         <button class="btn ghost sm" id="fsUp">A+</button></div></div>
+    <div class="field"><label>${t('voice')}</label><button type="button" class="btn ghost wide" ${act('go','voice')}>🔊 ${loc({rw:'Hitamo ijwi, umuvuduko n\'ingano',en:'Choose a voice, speed and volume',fr:'Choisir la voix, la vitesse et le volume'})}</button></div>
     <div class="field"><label>${t('controls')}</label><button type="button" class="btn ghost wide" ${act('go','controls')}>${loc({rw:'Isitiyari, pedali, manete na kibodi',en:'Steering wheel, pedals, controller and keyboard',fr:'Volant, pédales, manette et clavier'})}</button></div>
     <button class="btn wide" id="stSave">${t('save')}</button>
     <button class="btn ghost wide" id="stReset" style="margin-top:10px;color:var(--red)">🗑 ${t('reset')}</button>
@@ -2264,7 +2254,7 @@ VIEWS.settings = function(){
     <div class="muted" style="margin-top:10px;font-size:13px">Jean Paul Ingabire · Kigali<br>
       <a href="tel:+250786880880" style="color:var(--blue-500)">+250 786 880 880</a> ·
       <a href="mailto:eribangi@gmail.com" style="color:var(--blue-500)">eribangi@gmail.com</a></div>
-    <p class="muted" style="font-size:11px;margin-top:10px">Icons: Lucide (ISC). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
+    <p class="muted" style="font-size:11px;margin-top:10px">Icons: Lucide (ISC). Kinyarwanda voices: Kinya-Flex-TTS by C4IR Rwanda and KiNLP (CC BY 4.0). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
   </div>
   <div class="card">
     <b>📖 ${loc({rw:'Ubufasha',en:'Help',fr:'Aide'})}</b>

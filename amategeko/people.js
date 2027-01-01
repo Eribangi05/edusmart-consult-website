@@ -29,7 +29,7 @@
 
   /* ---------- lists: countries, places, terms ---------- */
   var B = null, WAIT = null;
-  function lists() { return WAIT || (WAIT = Promise.all(['countries', 'places', 'terms'].map(function (n) { return fetch('data/' + n + '.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }); })).then(function (a) { B = { c: a[0].list, p: a[1].provinces, t: a[2] }; }, function (e) { WAIT = null; throw e; })); }
+  function lists() { return WAIT || (WAIT = Promise.all(['countries', 'places', 'terms'].map(function (n) { return fetch(window.AMG_DATA(n)).then(function (r) { if (!r.ok) throw 0; return r.json(); }); })).then(function (a) { B = { c: a[0].list, p: a[1].provinces, t: a[2] }; }, function (e) { WAIT = null; throw e; })); }
   var flag = function (c) { return String.fromCodePoint(0x1F1E6 + c.charCodeAt(0) - 65, 0x1F1E6 + c.charCodeAt(1) - 65); };
   var land = function (c) { var x = B && B.c.find(function (y) { return y[0] === c; }); return x ? (S.lang === 'fr' ? x[3] : S.lang === 'rw' && x[4] ? x[4] : x[2]) : c; };
   var plain = function (s) { return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };

@@ -22,7 +22,6 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; font-weight: 700; text-w
 .brand-badge.brand-logo img { width: 100%; height: 100%; object-fit: contain; }
 .brand-title { font-size: 17px; font-weight: 700; letter-spacing: 0; }
 .brand-sub { margin: 0; opacity: 1; color: #aebad3; }
-.nav-section { padding: 18px 12px 6px; font-size: 11px; font-weight: 600; letter-spacing: .05em; color: #93a3c4; }
 #nav { gap: 1px; scrollbar-width: thin; scrollbar-color: #33456c transparent; }
 .navitem { min-height: 42px; padding: 9px 12px; border-radius: 8px; gap: 12px; font-size: 14px; font-weight: 500; color: #ced7ea; line-height: 1.3; }
 .navitem .ni-ico { width: 20px; flex: 0 0 20px; font-size: 16px; display: grid; place-items: center; }
@@ -41,6 +40,13 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; font-weight: 700; text-w
 .amg-chip.is-sample { background: var(--gold); color: #2a1f00; }
 .amg-chip.is-full { background: var(--ok-bg); color: var(--ok-text) !important; }
 .tabs { display: none; }
+/* categories of the menu that open and close (menu.js) */
+.ni-t { flex: 1; min-width: 0; } .navitem { flex: none; }
+.navcat { color: #e6ecf8; font-weight: 600; } .navcat.has-here .ni-ico { color: var(--gold); }
+.ni-a { flex: none; width: 8px; height: 8px; margin: -4px 4px 0 0; border: solid #93a3c4; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .18s ease; } .navcat[aria-expanded="true"] .ni-a { transform: rotate(225deg); margin-top: 4px; }
+.nav-sub { display: grid; gap: 1px; padding: 1px 0 8px; } .nav-sub[hidden] { display: none; } .nav-sub .navitem { padding-left: 26px; } .nav-sub .ni-ico .amg-art { width: 17px; height: 17px; }
+.sm-topics { margin: 16px 0; } @media (max-width: 860px) { .sm-topics { flex-wrap: nowrap; overflow-x: auto; margin: 14px -16px; padding: 2px 16px; scrollbar-width: none; } .sm-topics::-webkit-scrollbar { display: none; } .sm-topics .chip { flex: none; } }
+.pl-page > .pl-find:first-child { margin-top: 0; }
 /* the menu that hides itself, and the bars that step aside while reading */
 .nav-btn { display: none; } .main { overflow: hidden; }
 .topbar { transition: margin .2s ease; } .bars-off .topbar { margin-top: calc(var(--h, 60px) * -1); visibility: hidden; transition: margin .2s ease, visibility 0s .2s; }
@@ -48,16 +54,15 @@ h1, h2, h3 { line-height: 1.25; letter-spacing: -.01em; font-weight: 700; text-w
 @media (min-width: 861px) {
   .nav-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; margin: 0 10px 0 -12px; border: 0; border-radius: 10px; background: none; color: var(--text); font-size: 20px; cursor: pointer; } .nav-btn:hover { background: var(--surface-2); } .nav-btn .amg-art { width: 22px; height: 22px; }
   .topbar-title { flex: 1; } .topbar { padding-left: 24px; }
-  .sidebar { position: relative; z-index: 60; overflow: hidden; transition: width .18s ease, flex-basis .18s ease, margin .18s ease; } .sidebar > * { width: 228px; flex-shrink: 0; } .sidebar > #nav { flex-shrink: 1; min-height: 0; overflow-x: hidden; } .navitem { white-space: nowrap; }
+  .sidebar { position: relative; z-index: 60; overflow: hidden; transition: width .18s ease, flex-basis .18s ease, margin .18s ease; } .sidebar > * { width: 228px; flex-shrink: 0; } .sidebar > #nav { flex-shrink: 1; min-height: 0; overflow-x: hidden; } .ni-t { flex: none; width: 164px; } .navcat .ni-t { width: 146px; } .nav-sub .ni-t { width: 150px; }        /* a fixed width: the rows keep their height, and their place under the mouse, when the strip opens */
   .nav-auto .sidebar { width: 68px; flex-basis: 68px; } .nav-auto #nav { scrollbar-width: none; } .nav-auto #nav::-webkit-scrollbar { display: none; }
   .nav-auto .brand { padding-left: 2px; } .nav-auto .brand-badge.brand-logo { width: 40px; height: 40px; flex-basis: 40px; }
-  .nav-auto .sidebar :is(.brand-text, .nav-section, .sidebar-foot, .navitem > span:last-child) { transition: opacity .15s ease; }
-  .nav-auto:not(.nav-open) .sidebar :is(.brand-text, .sidebar-foot, .navitem > span:last-child) { opacity: 0; } .nav-auto:not(.nav-open) .navitem { width: 44px; }
-  .nav-auto:not(.nav-open) .nav-section { color: transparent; background: linear-gradient(#33456c, #33456c) 12px 60% / 20px 1px no-repeat; }
+  .nav-auto .sidebar :is(.brand-text, .sidebar-foot, .ni-t, .ni-a) { transition: opacity .15s ease; } .nav-sub .navitem { transition: padding .18s ease; }
+  .nav-auto:not(.nav-open) .sidebar :is(.brand-text, .sidebar-foot, .ni-t, .ni-a) { opacity: 0; } .nav-auto:not(.nav-open) .navitem { width: 44px; overflow: hidden; } .nav-auto:not(.nav-open) .nav-sub .navitem { padding-left: 13px; }
   .nav-open.nav-auto .sidebar { width: 252px; flex-basis: 252px; margin-right: -184px; box-shadow: 0 0 44px rgba(5, 12, 30, .42); }
 }
 @media (min-width: 861px) and (max-height: 560px) { .topbar { height: 48px; flex-basis: 48px; } .sidebar { padding-top: 8px; padding-bottom: 8px; } .brand { padding-bottom: 6px; } .navitem { min-height: 44px; } .content { padding-top: 16px; } }
-@media (prefers-reduced-motion: reduce) { .topbar, .tabs, .sidebar, .bars-off .topbar, .bars-off .tabs { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .topbar, .tabs, .sidebar, .bars-off .topbar, .bars-off .tabs, .ni-a, .nav-sub .navitem { transition: none; } }
 
 /* ---------- components ---------- */
 .card, .stat, .term, .sign-card, .tile { border-radius: var(--radius); box-shadow: var(--shadow); }

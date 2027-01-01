@@ -15,7 +15,7 @@ Built on 30 December 2026. It has two parts: **learn to drive** (9 exercises, th
 
 ## What is official and what is ours
 - Official: order of the parts, what the candidate does, the mistakes and their kind, 180 s (A) and 754 s (cars). Each shows its page in the 32-page booklet, which stays in the app unchanged.
-- Pass mark: `pass` in `practical-exam.json`, 100 by decision of the product owner (30 December 2026). The booklet prints 80 (`passBook`); the police licence page says 100% without naming Busanza. The app says both and never calls 100 confirmed by the police.
+- Pass mark: `pass` in `practical-exam.json`, 80 as the booklet prints it for motorcycles (page 8) and for cars (page 15): begin with 100, below 80 is failed. By decision of the product owner on 31 December 2026; from 30 to 31 December it was 100. The booklet does not say what one mistake costs: `minus`, 5 marks, is ours and the page says so. A mistake that fails at once still fails.
 - Practice examination: any mistake of the booklet means not passed; training advice is shown but never counted; nothing is explained until the report.
 - Ours, and labelled "training": the score (10 a part, −2 for "marks taken off", −1 for training advice, 0 for "fails at once"), stalling, clutch and kerb advice, tips, spoken wording, exercises, readiness.
 
@@ -27,8 +27,7 @@ Built on 30 December 2026. It has two parts: **learn to drive** (9 exercises, th
 5. The road test (40 rules) has no route in the booklet. Ours is invented training ground, and 8 of the 40 rules are not judged (see below).
 
 ## Voice
-A simulated examiner. It is not a recording or imitation of a police officer. Order: a recording, then the device's own voice for that language, then a chime with the written text. Kinyarwanda is never read by a voice of another language; most phones have none, so recordings are needed.
-Add one: put `rw-hello.mp3` in `amategeko/assets/voice/`, add `"hello": "rw-hello.mp3"` under `rw` in `voice.json`, run `python3 tools/amategeko/stamp.py`. Get the speaker's written consent.
+A simulated examiner. It is not a recording or imitation of a police officer. The speaking is done by the voice engine of the whole app: see `amategeko-voice.md`, which also says how to add recordings. Without a voice for the language a chime plays and the instruction is written.
 
 ## Results
 In `progress.sims`, as `_d_<category>_<part>` and `_d_t_<test>`, saved and synchronised like the simulations. Teachers give them from the candidate's page.
@@ -48,9 +47,25 @@ In `progress.sims`, as `_d_<category>_<part>` and `_d_t_<test>`, saved and synch
 - **Motorcycle brakes**: `brakes(s, front, rear)`; front 60%, rear 45%, together at most 100%. These shares are typical teaching values, not measured. A finger on the seam between the two holds both. Keys: F front, G rear, arrow down both.
 - **Views**: driver, behind, above, examiner, front, back. In the examination only the driver's seat, until the report. Drag looks around, two fingers or the mouse wheel zoom, two quick taps or 0 reset.
 
-## The joined yard (`yard.js`)
+## One examination ground (`busanza.js`, `busanza3d.js`, `busanza-view.js`, `yard.js`)
 
-The exercises of one category stand on one ground, and the learner drives from one to the next as in the exam. The booklet gives the size of each exercise but not the ways between them: those ways, and the place of the officer, are our estimate. The officer is a generic figure, with no real face, name, number or insignia.
+There is one site for all categories. `busanza.js` holds the master plan in metres (x east, y south): the ground for buses and trucks, the ground for cars and the ground for motorcycles, side by side as on page 4 of the booklet. Nothing else describes the place: the 3D ground, the plan on the page, the small map, the kerbs the vehicle hits and the replay all read this plan.
+
+- `route(cat)` gives the way of a category: every part in order, the ways between them, the officer's places. `sheet(cat)` gives the same as plain data (id, start, waypoints, heading, direction, what is allowed, what ends the part). `spot(route, id)` puts one part, or a practice exercise, on the same ground.
+- `busanza3d.js` draws the plan. `busanza-view.js` paints it from above and says which view suits the moment (`advise`).
+- `yard.js` joins the parts, follows the learner between them and notices the wrong direction. A part that was driven past is a skipped part, never a finished one.
+- Views: the automatic one follows the situation; ten can be chosen by hand. A view never touches the vehicle. In the examination only the driver's seat is open, without map.
+- After a whole drive the learner can watch all of it again (`film`).
+
+| From the booklet | Ours, an approximation |
+|---|---|
+| Which parts, their order, the sizes of each exercise | The size of the whole site and the lengths of the ways between the parts |
+| Three grounds next to each other and how islands, roundabout and bays lie (page 4, no figures) | Exact widths and corners of the islands |
+| | Gate, hall, tower, shelter, trees, lamps and colours, after the owner's photographs |
+
+Not sure in the booklet: the small writing at START and FINISH on page 4 cannot be read; the first bar of the zigzag is on another side on page 4 than on page 19 (page 19 is followed); the place of the emergency braking is not drawn. The officer is a generic figure, with no real face, name, number or insignia.
+
+Lengths driven by the test driver: B 833 m (5 min), BA 834 m, C 1140 m (7 min), D 1129 m, D1 1147 m, A 195 m.
 
 ## Motorcycle and sounds
 

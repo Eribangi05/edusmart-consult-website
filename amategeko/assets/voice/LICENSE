@@ -1,0 +1,5 @@
+The Kinyarwanda sound files in c4ir-1, c4ir-2 and c4ir-3 were made with the speech model Kinya-Flex-TTS
+of C4IR Rwanda and KiNLP (https://huggingface.co/C4IR-RW/kinya-flex-tts).
+Licence: Creative Commons Attribution 4.0 International (https://creativecommons.org/licenses/by/4.0/).
+Changes: silence cut at both ends, loudness evened, saved as MP3. Voices 1 and 2 are the model's female voices, 3 is its male voice.
+C4IR Rwanda and KiNLP have not reviewed or endorsed this app.

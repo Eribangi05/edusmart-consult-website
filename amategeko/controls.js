@@ -56,13 +56,13 @@
 
   /* ---------- what is saved: on this device only, one set of profiles for each account, and what was learned about each controller ---------- */
   var ACC = 'x', DB = null, mem = null;
-  var TUNE = { steer: { sens: 1, dead: -1, lin: 1, smooth: 0, deg: 0 }, pedal: { dead: 0.03, top: 0.02, lin: 1 }, key: { steer: 1, gas: 1 }, gear: 'auto' };
+  var TUNE = { steer: { sens: 1, dead: -1, lin: 1, smooth: 0, deg: 0 }, pedal: { dead: 0.03, top: 0.02, lin: 1 }, key: { steer: 1, gas: 1 }, gear: 'auto', tilt: { on: 0, sens: 1 } };
   function copy(x) { return x === undefined ? undefined : JSON.parse(JSON.stringify(x)); }
   function db() { if (DB) return DB; try { DB = JSON.parse(localStorage.getItem(KEY)); } catch (e) { DB = mem; } if (!DB || typeof DB !== 'object' || !DB.acc || !DB.dev) DB = { v: 1, dev: {}, acc: {} }; return DB; }
   function save() { mem = DB; try { localStorage.setItem(KEY, JSON.stringify(DB)); return true; } catch (e) { return false; } }
   function fresh(name) { return { name: name || '', preset: 'standard', keys: copy(PRESET.standard), tune: copy(TUNE), maps: {} }; }
   function me() { var d = db(), a = d.acc[ACC]; if (!a || !Array.isArray(a.list) || !a.list.length) a = d.acc[ACC] = { cur: 0, list: [fresh()] }; if (!a.list[a.cur]) a.cur = 0; return a; }
-  function cur() { var p = me().list[me().cur]; if (!p.tune || !p.tune.steer || !p.tune.pedal || !p.tune.key) p.tune = copy(TUNE); if (!p.keys) p.keys = copy(PRESET.standard); if (!p.maps) p.maps = {}; return p; }
+  function cur() { var p = me().list[me().cur]; if (!p.tune || !p.tune.steer || !p.tune.pedal || !p.tune.key) p.tune = copy(TUNE); if (!p.tune.tilt) p.tune.tilt = copy(TUNE.tilt); if (!p.keys) p.keys = copy(PRESET.standard); if (!p.maps) p.maps = {}; return p; }
   function mapOf(d) { var p = cur().maps[d.key] || db().dev[d.key]; d.saved = !!(p && p.map); d.map = d.saved ? p.map : d.def; if (p && p.kind) d.kind = p.kind; else d.kind = d.kind0; d.ok = !!(p && p.ok); d.need = d.need0 && !d.ok; return d; }
   function remember(d, map, ok) { var x = { map: copy(map), kind: d.kind, name: d.name, ok: !!ok }; cur().maps[d.key] = x; db().dev[d.key] = copy(x); save(); all().forEach(mapOf); }
 
@@ -96,6 +96,33 @@
   function shape(x, dead, top, lin) { x = clamp((x - dead) / (1 - dead - top), 0, 1); return lin === 1 ? x : Math.pow(x, lin); }
   function steerOf(d, x) { var t = cur().tune.steer, dz = t.dead < 0 ? (d.kind === 'wheel' ? 0.005 : 0.08) : t.dead; return (x < 0 ? -1 : 1) * clamp(shape(Math.abs(x), dz, 0, t.lin) * t.sens, 0, 1); }
 
+  /* ---------- a phone or tablet that is tilted like a steering wheel. Only another way to say "steer": pedals and gears stay under the fingers.
+     st: off | wait (asked, nothing heard yet) | on | none (this device has no such sensor) | no (not allowed) ---------- */
+  var FULL = 32, TL = { st: 'off', raw: null, c: null, an: 0, v: null, at: null, n: 0, f: null };
+  /* degrees that the right edge of the picture hangs lower than the left one, however the device is held: b, g from the browser, an how far the picture is turned on the device */
+  function lean(b, g, an) { var q = Math.PI / 180, B = b * q, G = g * q, a = an * q, x = Math.cos(B) * Math.sin(G), y = -Math.sin(B); return Math.asin(clamp(x * Math.cos(a) - y * Math.sin(a), -1, 1)) / q; }
+  function tilted(b, g, an) { if (b == null || g == null) return; an = ((an || 0) + 360) % 360; var x = lean(b, g, an); if (TL.an !== an) { TL.an = an; TL.c = TL.c == null ? null : 0; } TL.raw = x; TL.n++; if (TL.c == null) level(); if (TL.st === 'wait') TL.st = 'on'; }
+  /* as it is held now is straight on; held very crooked, level is straight on */
+  function level() { TL.c = TL.raw != null && Math.abs(TL.raw) <= 20 ? TL.raw : TL.raw == null ? null : 0; TL.v = null; TL.at = null; }
+  function tilt(o, dt) {
+    if (TL.st !== 'on' || TL.raw == null || o.steer != null) return; if (TL.at != null) { if (Math.abs(TL.raw - TL.at) < 4) return; TL.at = null; }
+    var d = TL.raw - TL.c, x = clamp((Math.abs(d) - 1.5) / (FULL / cur().tune.tilt.sens - 1.5), 0, 1); x = (d < 0 ? -1 : 1) * Math.pow(x, 1.45); TL.v = TL.v == null ? x : TL.v + (x - TL.v) * Math.min(1, (dt || 0.016) / 0.07); o.steer = TL.v; o.tilt = 1;
+  }
+  function turned() { try { var s = window.screen && screen.orientation; return s && s.angle != null ? s.angle : +window.orientation || 0; } catch (e) { return 0; } }
+  var tiltIn = {
+    can: function () { return typeof window !== 'undefined' && !!window.DeviceOrientationEvent && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0; },
+    state: function () { return TL.st; }, level: level, feed: tilted, lean: lean, full: FULL,
+    /** must be called from a tap (an iPhone asks for permission then). Promise of the state */
+    start: function () {
+      tiltIn.stop(); TL.st = 'wait'; if (!tiltIn.can()) return Promise.resolve(TL.st = 'none'); var E = window.DeviceOrientationEvent, ask; try { ask = E.requestPermission ? E.requestPermission() : 'granted'; } catch (e) { ask = 'denied'; }
+      return Promise.resolve(ask).catch(function () { return 'denied'; }).then(function (r) {
+        if (TL.st !== 'wait') return TL.st; if (r !== 'granted') return TL.st = 'no'; TL.f = function (e) { tilted(e.beta, e.gamma, turned()); }; window.addEventListener('deviceorientation', TL.f);
+        return new Promise(function (ok) { var n = 0; (function look() { if (TL.st !== 'wait') return ok(TL.st); if (++n > 15) { tiltIn.stop(); return ok(TL.st = 'none'); } setTimeout(look, 100); })(); });
+      });
+    },
+    stop: function () { if (TL.f) window.removeEventListener('deviceorientation', TL.f); TL.f = null; TL.st = 'off'; TL.raw = TL.c = TL.v = TL.at = null; }
+  };
+
   /** Everything the devices say now, for one frame. active: the device moved last, so it decides; a finger or a key takes over with yield().
       gas counts only after the pedal was seen released once: a wrong setting or a stuck pedal cannot start the car. */
   function read(dt) {
@@ -110,10 +137,10 @@
       if (stays && GEARS.some(function (g) { return m[g] && has(d, m[g]); })) { var g = 0; GEARS.forEach(function (q) { if (d.was[q]) g = q === 'gR' ? 'R' : +q.slice(1); }); if (g !== d.lv) { d.lv = g; d.lt = 0; } else d.lt = (d.lt || 0) + (dt || 0.016); if (d.lev === undefined || g || d.lt > 0.12) d.lev = g; o.lever = d.lev; }
       if (d.used) o.any = true;
     });
-    return o;
+    tilt(o, dt); return o;
   }
   /* a finger or a key now does this: the device waits until it moves again */
-  function yield_(f) { all().forEach(function (d) { d.on[f] = false; }); }
+  function yield_(f) { if (f === 'steer') TL.at = TL.raw; all().forEach(function (d) { d.on[f] = false; }); }
   function arm() { all().forEach(function (d) { d.arm = {}; d.used = false; d.sm = undefined; }); }
 
   /* ---------- learning one control of any device ---------- */
@@ -147,7 +174,7 @@
   function meet(a, b) { return FN[a].split('').some(function (c) { return FN[b].indexOf(c) >= 0; }); }
 
   var C = {
-    FN: FN, AX: AX, GEARS: GEARS, HOLD: HOLD, PRESET: PRESET, TUNE: TUNE, LAY: LAY, token: token, identify: identify, hat: hat, poll: poll, read: read, yield_: yield_, arm: arm, learn: learn, val: val, turn: turn, steerOf: steerOf, has: has, devices: all,
+    FN: FN, AX: AX, GEARS: GEARS, HOLD: HOLD, PRESET: PRESET, TUNE: TUNE, LAY: LAY, token: token, identify: identify, hat: hat, poll: poll, read: read, yield_: yield_, arm: arm, learn: learn, val: val, turn: turn, steerOf: steerOf, has: has, devices: all, tilt: tiltIn,
     on: function (n, f) { (HEAR[n] = HEAR[n] || []).push(f); return function () { HEAR[n] = HEAR[n].filter(function (x) { return x !== f; }); }; },
     account: function (k) { k = String(k || 'x'); if (k !== ACC) { ACC = k; all().forEach(mapOf); } },
     profile: cur, profiles: function () { return me().list; }, index: function () { return me().cur; }, save: save,
