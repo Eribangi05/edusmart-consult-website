@@ -149,7 +149,7 @@
   /* What stands on the ground is solid. A wall stops the vehicle (a hard blow is an accident), a kerb stops a slow tyre and
      throws the vehicle up when it is driven over, a cone falls over and slides away. */
   var HARD = 1.4;
-  var NOTE = { post: 'note.post', car: 'note.park', man: 'note.ped_close' };        /* what was touched, by name */
+  var NOTE = { post: 'note.post', rail: 'note.post', car: 'note.park', man: 'note.ped_close' };        /* what was touched, by name */
   function push(s, k, n) { s.ev.push('hit.' + k); s.jolt = Math.max(s.jolt, clamp(n, 0, 1)); }
   function contact(r, was, dt) {
     var s = r.s, c = r.c, i, j, q, k, sp = Math.abs(s.v);

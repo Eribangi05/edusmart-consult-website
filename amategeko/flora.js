@@ -59,7 +59,7 @@
       /* two darker ways of the wheels in every lane, not where roads meet */
       if (a > w * 0.6 && b < e.L - w * 0.6) for (i = 0; i < lanes; i++) for (k = -1; k < 2; k += 2) strip(o.shade, W, e, a, b, -w / 2 + (i + 0.5) * lw + k * 0.78, 0.62, [TR[0], TR[2]], [TR[1] + (TR[3] - TR[1]) * ((a / 21) % 1) * 0.7, 0.3], strong, 0.026);
       /* repaired places, cracks, oil */
-      var z = hash(a, e.n, 12), m = W.on(e, (a + b) / 2, (hash(a, e.n, 13) - 0.5) * (w - 2.4)), c = Math.cos(m.h), s = Math.sin(m.h); if (z < 0.022) flat(m, c, s, 1 + z * 28, 1.6 + z * 30, uv(M.patch, 4), 0.62, z * 1000 % 1 < 0.5); else if (z < 0.09) flat(m, c, s, 1.6 + z * 5, 4 + z * 8, uv(z < 0.11 ? M.crack : M.crack2, 3), 0.9, 0); else if (z < 0.13) flat(m, c, s, 1, 1.3, uv(M.oil, 3), 0.75, 0);
+      var z = hash(a, e.n, 12), m = W.on(e, (a + b) / 2, (hash(a, e.n, 13) - 0.5) * (w - 2.4)), c = Math.cos(m.h), s = Math.sin(m.h); if (z < 0.022) flat(m, c, s, 1 + z * 28, 1.6 + z * 30, uv(M.patch, 4), 0.62, z * 1000 % 1 < 0.5); else if (z < 0.09) flat(m, c, s, 1.6 + z * 5, 4 + z * 8, uv(z < 0.11 ? M.crack : M.crack2, 3), e.c < 3 ? 0.42 : 0.62, 0); else if (z < 0.13) flat(m, c, s, 1, 1.3, uv(M.oil, 3), 0.75, 0);
       /* bare earth where the grass meets the path */
       var f = w / 2 + (FOOT[e.c] || 0.4); [-1, 1].forEach(function (g) { var q = W.on(e, (a + b) / 2, g * (f + 0.45)); if (!green(q.x, q.y)) return; verge(o.green, W, e, a, b, g * (f - 0.3), g * (f + (e.c < 4 ? 1.9 : 1))); });
     });

@@ -10,6 +10,7 @@
   var IM = typeof module === 'object' ? require('./impact.js') : window.Impact;
   var SP = typeof module === 'object' ? require('./shops.js') : window.Shops;
   var YD = typeof module === 'object' ? require('./yards.js') : window.Yards;
+  var RS = typeof module === 'object' ? require('./roadside.js') : window.Roadside;
   var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali2.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
@@ -37,6 +38,9 @@
   }
   /* the order at a junction now: g the group that may go, -1 nobody, null no order (the officer rests: the ordinary rules hold) */
   function signal(P, t) { return P.lights && !P.boss ? OR.lamp(P, t) : P.now; }   /* boss: an officer directs at the lights (mission.js), and comes before them */
+
+  /* rails and arrows; after the cameras, the bus stops and the houses are known */
+  function side(M) { return M.side || (RS && YD ? RS.plan(M, { halts: SP ? SP.halts(M) : [], cams: M === W ? cams() : CM ? CM.places(M) : [], free: function (x, y) { return YD.on(M, x, y) !== 1; } }) : null); }
 
   /* ---------- reading the files ---------- */
   function make(J, buf) {
@@ -82,6 +86,7 @@
         t.l.forEach(function (q) { if (q.k === 2 || q.k > 3 && q.k < 7) return; for (var i = 1; i < q.p.length; i++) { var a = q.p[i - 1], b = q.p[i]; if (Math.min(a[0], b[0]) < x + R && Math.max(a[0], b[0]) > x - R && Math.min(a[1], b[1]) < y + R && Math.max(a[1], b[1]) > y - R) (q.k < 2 ? kerbs : solid).push([a, b]); } }); }); });
       J.wall.forEach(function (w) { if (Math.abs(w[0] - x) < R + 9 && Math.abs(w[1] - y) < R + 9) solid.push([[w[0], w[1]], [w[2], w[3]]]); }); if (LM) solid = solid.concat(LM.solid(x, y, R)); if (CM) solid = solid.concat(CM.solid(M, x, y, R));
       if (YD) solid = solid.concat(YD.solid(M, x, y, R));                /* poles, gate pillars, walls between plots, parked cars: yards.js */
+      if (RS && YD) { side(M); solid = solid.concat(RS.solid(M, x, y, R)); }      /* guard rails: roadside.js */
       return { solid: solid, kerbs: kerbs };
     };
     return M;
@@ -209,5 +214,5 @@
   /* where north is, now that the map turns */
   function north(c, x, y, r, a) { c.save(); c.translate(x, y); c.beginPath(); c.arc(0, 0, r * 1.25, 0, 7); c.fillStyle = 'rgba(8,16,32,.8)'; c.fill(); c.rotate(a); c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.5, 0); c.lineTo(-r * 0.5, 0); c.closePath(); c.fillStyle = '#ff6b5e'; c.fill(); c.beginPath(); c.moveTo(0, r); c.lineTo(r * 0.5, 0); c.lineTo(-r * 0.5, 0); c.closePath(); c.fillStyle = '#c9d5ea'; c.fill(); c.restore();
   }
-  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, load: load, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
+  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, load: load, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, side: side, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
 });
