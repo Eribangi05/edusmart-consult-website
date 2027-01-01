@@ -15,7 +15,7 @@
 
   var FOOT = { id: -1, v: 0, foot: 1, wait: 0 };
   function make(M, o) {
-    var rnd = o.rnd || Math.random, list = [], ids = 0, held = {}, posts = {}, clock = 0, me = null, core = M.edges.filter(function (e) { return !e.out && !e.ring && e.paved && e.L > 24 && e.c < 6; }), T = { list: list, n: o.n || 0 };
+    var rnd = o.rnd || Math.random, list = [], ids = 0, held = {}, beg = {}, posts = {}, clock = 0, me = null, core = M.edges.filter(function (e) { return !e.out && !e.ring && e.paved && e.L > 24 && e.c < 6; }), T = { list: list, n: o.n || 0 };
     var zeb = {}; (o.zebras || []).forEach(function (z) { (zeb[z.e.n] = zeb[z.e.n] || []).push(z); });
     var halts = {}; (o.halts || []).forEach(function (h) { (halts[h.e.n] = halts[h.e.n] || []).push(h); });
     (o.posts || []).forEach(function (P) { (P.nodes || [P.node]).forEach(function (n) { posts[n] = P; }); });
@@ -80,6 +80,9 @@
       if (ev.P && ev.leg) { var z = o.signal(ev.P, clock); a.sig = z.g === null ? null : z.g === ev.leg.g ? 'go' : 'stop'; if (z.g !== null && (z.g !== ev.leg.g || z.t < 0.7)) return false; if (z.left != null && z.left < 1.2 + dist / Math.max(3, a.v)) return false; }
       if (ev.ring && !ev.from.ring) { for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && onRing(q) && toNode(q.b, n, a.wait > 12 ? 9 : 15)) return false; } if (me && me.ring && toNode(me, n, 15)) return false; for (i = 0; i < l.length; i++) if (l[i].a !== a && clash(l[i].ev, ev) && !(a.wait > 12 && l[i].a.wait > 9)) return false; return true; }
       if (ev.ring) { for (i = 0; i < l.length; i++) if (l[i].a !== a && !l[i].ev.from.ring && clash(l[i].ev, ev) && a.wait < 5) return false; return true; }
+      /* who has waited long at a side road, or beside a stream that never ends is let in by the next one who can still stop easily */
+      var bg = beg[ev.i]; if (bg && bg.a !== a && clock - bg.t < 0.5 && a.wait < 9 && dist > (a.let_ === ev.i ? -0.5 : 1 + a.v * a.v / 4) && clash(bg.ev, ev)) { a.let_ = ev.i; return false; }
+      a.let_ = null; if (!ev.P && a.wait > 12 && a.v < 0.3 && dist < 3 && !(bg && bg.a !== a && clock - bg.t < 0.5)) beg[ev.i] = { a: a, ev: ev, t: clock };
       /* room behind the junction, or nobody can cross; and when all have stopped for long, the first who tries may go */
       if (a.wait < 14) for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && q.v < 0.6 && q.on === ev.to && q.d - q.veh.ro < (q.j0 || 0) + a.veh.L + 1.5 && q.in_ === ev.i) return false; }
       for (i = 0; i < l.length; i++) if (l[i].a !== a && clash(l[i].ev, ev) && !(a.wait > 12 && l[i].a.wait > 9)) return false;

@@ -62,11 +62,12 @@
     ball: function (c, r, col, m, s, n) { n = n || 10; s = s || [1, 1, 1]; var R = []; for (var i = 0; i <= n / 2 + 1; i++) { var f = i / (n / 2 + 1) * PI, g = []; for (var j = 0; j < n; j++) { var t = j / n * 2 * PI; g.push([c[0] + r * s[0] * Math.sin(f) * Math.cos(t), c[1] + r * s[1] * Math.cos(f), c[2] + r * s[2] * Math.sin(f) * Math.sin(t)]); } R.push(g); } return this.loft(R, col, m); },
     torus: function (c, ax, up, R, r, col, m, n, k) { n = n || 24; k = k || 7; var rg = []; for (var i = 0; i <= n; i++) { var t = i / n * 2 * PI, d = add(mul(ax, Math.cos(t)), mul(up, Math.sin(t))), nn = unit(cross(ax, up)), g = []; for (var j = 0; j < k; j++) { var a = j / k * 2 * PI; g.push(add(c, add(mul(d, R + r * Math.cos(a)), mul(nn, r * Math.sin(a))))); } rg.push(g); } for (i = 0; i < n; i++) for (j = 0; j < k; j++) this.quad(rg[i][j], rg[i][(j + 1) % k], rg[i + 1][(j + 1) % k], rg[i + 1][j], col, m); return this; },    /* smooth normals, but keep hard edges. One corner = 28 bytes: place 3 floats, normal 3 bytes + material, picture place 2 floats, colour 4 bytes */
     data: function () {
-      var map = {}, T = this.t, key = function (p) { return Math.round(p[0] * 500) + ',' + Math.round(p[1] * 500) + ',' + Math.round(p[2] * 500); }, i, j;
-      T.forEach(function (t) { t.n = cross(subt(t[1], t[0]), subt(t[2], t[0])); t.w = len(t.n); t.n = unit(t.n); for (j = 0; j < 3; j++) { var k = key(t[j]); (map[k] = map[k] || []).push(t); } });
+      /* the corners that meet at one place, found by whole numbers (words as keys took most of the time) */
+      var map = new Map(), T = this.t, i, j, L = new Array(T.length * 3);
+      T.forEach(function (t, n) { t.n = cross(subt(t[1], t[0]), subt(t[2], t[0])); t.w = len(t.n); t.n = unit(t.n); for (j = 0; j < 3; j++) { var p = t[j], x = Math.round(p[0] * 500), y = Math.round(p[1] * 500), z = Math.round(p[2] * 500), h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791), l = map.get(h), f = l; while (l && (l.x !== x || l.y !== y || l.z !== z)) l = l.m; if (!l) { l = { x: x, y: y, z: z, l: [], m: f || null }; map.set(h, l); } l.l.push(t); L[n * 3 + j] = l.l; } });
       var v = vbuf(T.length * 3), q = 0;
-      for (i = 0; i < T.length; i++) { var t = T[i], ax = Math.abs(t.n[1]) > 0.7 ? 1 : Math.abs(t.n[0]) > Math.abs(t.n[2]) ? 0 : 2; for (j = 0; j < 3; j++, q++) {
-        var s = [0, 0, 0], l = map[key(t[j])], p = t[j]; for (var g = 0; g < l.length; g++) { var d = dot(l[g].n, t.n); if (Math.abs(d) > 0.72 && l[g].w > 1e-9 && l[g][4] === t[4]) s = add(s, mul(l[g].n, (d < 0 ? -1 : 1) * l[g].w)); } s = unit(s);
+      for (i = 0; i < T.length; i++) { var t = T[i], tn = t.n, ax = Math.abs(tn[1]) > 0.7 ? 1 : Math.abs(tn[0]) > Math.abs(tn[2]) ? 0 : 2; for (j = 0; j < 3; j++, q++) {
+        var s = [0, 0, 0], l = L[q], p = t[j]; for (var g = 0; g < l.length; g++) { var o = l[g], d = dot(o.n, tn); if (Math.abs(d) > 0.72 && o.w > 1e-9 && o[4] === t[4]) { d = (d < 0 ? -1 : 1) * o.w; s[0] += o.n[0] * d; s[1] += o.n[1] * d; s[2] += o.n[2] * d; } } s = unit(s);
         v.put(q, p[0], p[1], p[2], s[0], s[1], s[2], t[4] / 127, t[5] ? t[5][j][0] : p[ax === 0 ? 2 : 0], t[5] ? t[5][j][1] : p[ax === 1 ? 2 : 1], t[3][0], t[3][1], t[3][2], t[3].length > 3 ? t[3][3] : 1); } }
       return v;
     }

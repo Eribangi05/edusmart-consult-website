@@ -37,7 +37,7 @@ test('an officer directs above the lights at Gishushu, and only in that mission'
   const r = W.run('free-map', 'BA', { at: o.at, traffic: 1, ready: true, rand: () => 0.5 }), P = r.c.lights.find(x => x.id === 'gishushu'); assert.ok(!P.boss); assert.ok(!r.c.duty.includes(P)); assert.ok('to' in W.signal(P, 0)); assert.ok(Math.hypot(P.x - 212.6, P.y + 154.9) < 1, 'the junction is where it was');
 });
 test('driving past the officer: he raises an arm, everybody waits, the learner parks at the edge and may go on', () => {
-  let act = null, stood = null; const a = drive('mis3', { obey: 0, hail: 1, seed: 23, after: (r, m, H) => { if (H && H.st === 'hail' && r.t - H.t > 0.5 && r.t - H.t < 3) act = H.o.act; if (H && H.ev.splice(0).includes('stand')) stood = MS.edge(r, V.VEH[r.s.type]); } });
+  let act = null, stood = null; const a = drive('mis3', { obey: 0, hail: 1, seed: 26, after: (r, m, H) => { if (H && H.st === 'hail' && r.t - H.t > 0.5 && r.t - H.t < 3) act = H.o.act; if (H && H.ev.splice(0).includes('stand')) stood = MS.edge(r, V.VEH[r.s.type]); } });
   assert.equal(a.H.id, 'note.cop_bad'); assert.equal(act, 'up'); assert.ok(stood != null && stood < 1.3); assert.equal(a.H.st, 'stand'); assert.equal(a.r.c.after, null); assert.equal(a.st.boss, 'no');
 });
 test('nobody is stopped where no officer stands', () => { const o = MS.plan(M, 'mis1'), r = W.run('free-map', 'B', { at: o.at, ready: true }); assert.equal(MS.hail(r, 'note.crash'), null); });
