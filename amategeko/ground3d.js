@@ -321,28 +321,32 @@
 
   /* ---------- pictures and models: read once, shared by every scene. Nothing here ever throws: what is missing stays missing ---------- */
   var BASE = 'assets/', PICS = {}, MODELS = {}, WAIT = [];
-  function settled() { var l = WAIT; WAIT = []; l.forEach(function (f) { try { f(); } catch (e) { } }); }
+  function settled() { if (FIRST.length && FIRST.every(here)) later(); var l = WAIT; WAIT = []; l.forEach(function (f) { try { f(); } catch (e) { } }); }
   function pic(url) {
     var p = PICS[url]; if (p) return p; p = PICS[url] = { st: 0, im: new Image() };
     var done = function (ok) { if (p.st) return; p.st = ok ? 1 : -1; settled(); }; p.im.onload = function () { if (p.im.decode) p.im.decode().then(function () { done(1); }, function () { done(1); }); else done(1); }; p.im.onerror = function () { done(0); }; p.im.src = BASE + url; return p;
   }
   /* moto-taxis: the same motorcycle with a coloured vest and helmet; no company name */
   var TAXI = { red: { jacket: [0.52, 0.035, 0.025, 1], strip: [0.80, 0.78, 0.10, 1], helmet: [0.55, 0.03, 0.02, 1] }, gold: { jacket: [0.70, 0.17, 0.02, 1], strip: [0.72, 0.74, 0.76, 1], helmet: [0.78, 0.50, 0.03, 1] } };
-  function model(name, dir) {
+  /* On a slow connection everything shares one line. What the learner sits in goes first, with its pictures; other vehicles, people on foot and well-known buildings wait until it is here (60 s at most) */
+  var FIRST = [], LATER = [];
+  function later() { var l = LATER; FIRST = []; LATER = []; l.forEach(function (x) { x.send(); }); }
+  function send(x) { if (FIRST.length) LATER.push(x); else x.send(); }
+  function model(name, dir, first) {
     var m = MODELS[name]; if (m) return m; m = MODELS[name] = { name: name, st: 0, pics: [] }; dir = dir || 'models/'; var fail = function () { m.st = -1; settled(); };
-    try { var x = new XMLHttpRequest(); var tn = TAXI[name.slice(5)]; if (tn && name.slice(0, 5) === 'moto-') m.tint = tn; else tn = null; x.onprogress = function (e) { m.got = e.loaded; if (e.lengthComputable && e.total) m.all = e.total; }; x.open('GET', BASE + dir + (tn ? 'moto' : name) + '.glb'); x.responseType = 'arraybuffer'; x.onload = function () { try { if (x.status && x.status !== 200 || !x.response) return fail(); glb(m, x.response, dir); m.st = 1; settled(); } catch (e) { m.why = e; fail(); } }; x.onerror = fail; x.send(); } catch (e) { fail(); }
+    try { var x = m.x = new XMLHttpRequest(); x.onloadend = function () { m.x = null; }; var tn = TAXI[name.slice(5)]; if (tn && name.slice(0, 5) === 'moto-') m.tint = tn; else tn = null; x.onprogress = function (e) { m.got = e.loaded; if (e.lengthComputable && e.total) m.all = e.total; }; x.open('GET', BASE + dir + (tn ? 'moto' : name) + '.glb'); x.responseType = 'arraybuffer'; x.onload = function () { try { if (x.status && x.status !== 200 || !x.response) return fail(); glb(m, x.response, dir); m.st = 1; settled(); } catch (e) { m.why = e; fail(); } }; x.onerror = fail; if (first) x.send(); else send(x); } catch (e) { fail(); }
     return m;
   }
   /* the files of a vehicle (as in vehicle.js): outside, inside, hands. Asked for early, while the learner still chooses, so that it is there when the drive begins */
   function outOf(v) { return v.body || (v.id === 'auto' ? 'car' : v.id); }
   function inOf(v) { return v.cab ? v.cab : v.moto ? 'cockpit-moto' : v.wb > 3 ? 'cockpit-big' : 'cockpit'; }
-  function own(v) { [inOf(v), outOf(v)].concat(v.moto ? [] : ['hand']).forEach(function (k) { model(k); }); }
+  function own(v) { [inOf(v), outOf(v)].concat(v.moto ? [] : ['hand']).forEach(function (k) { var m = model(k, null, true), i = m.x ? LATER.indexOf(m.x) : -1; if (i >= 0) LATER.splice(i, 1)[0].send(); if (here(m) === 0 && FIRST.indexOf(m) < 0) { if (!FIRST.length) setTimeout(later, 60000); FIRST.push(m); } }); }
   /* 0 still coming, 1 here with its pictures, -1 not to be had */
   function here(m) { if (m.st !== 1) return m.st; for (var i = 0; i < m.pics.length; i++) if (!m.pics[i].st) return 0; return 1; }
   /* the people on foot (figures3d.js): their file stands in the list of models, so that whoever waits for models waits for it too */
   function folkfile() {
-    var F = window.Figures3D, m = MODELS.walkers; if (m || !F) return m || null; m = MODELS.walkers = { name: 'walkers', st: 0, pics: [pic('world/walkers.webp')], parts: {}, batches: [], tris: 0 }; var fail = function () { m.st = -1; settled(); };
-    try { var x = new XMLHttpRequest(); x.open('GET', BASE + 'world/walkers.bin'); x.responseType = 'arraybuffer'; x.onload = function () { try { if (x.status && x.status !== 200 || !x.response) return fail(); F.read(x.response); m.st = 1; settled(); } catch (e) { m.why = e; fail(); } }; x.onerror = fail; x.send(); } catch (e) { fail(); } return m;
+    var F = window.Figures3D, m = MODELS.walkers; if (m || !F) return m || null; m = MODELS.walkers = { name: 'walkers', st: 0, pics: [], parts: {}, batches: [], tris: 0 }; var fail = function () { m.st = -1; settled(); };
+    try { var x = new XMLHttpRequest(); x.open('GET', BASE + 'world/walkers.bin'); x.responseType = 'arraybuffer'; x.onload = function () { try { if (x.status && x.status !== 200 || !x.response) return fail(); F.read(x.response); m.pics.push(pic('world/walkers.webp')); m.st = 1; settled(); } catch (e) { m.why = e; fail(); } }; x.onerror = fail; send(x); } catch (e) { fail(); } return m;
   }
 
   /* where a number plate sits: the outer face of its box, as four corners seen by who reads it */
@@ -754,7 +758,7 @@
       if (c.streets || c.set) { ['car', 'moto', 'coaster', 'truck', 'bus'].forEach(function (k) { if (B['n_' + k] || kinds_().indexOf(k) < 0) return; var q = MAKE[k](V().VEH[k]); up('n_' + k, q.body); up('g_' + k, q.glass); up('e_' + k, q.ext); up('w_' + k, q.wheel); up('r_' + k, q.rider); up('s_' + k, q.steer); FAR[k] = q; });
         if (!B.pd0) { for (i = 0; i < 4; i++) { var ps = person(i); up('pd' + i, ps[0]); up('pl' + i, ps[1]); } var dc_ = new Mesh(), sb = new Mesh(); for (i = 0; i < 18; i++) { var a1 = i / 9 * PI, a2 = (i + 1) / 9 * PI; dc_.tri([0, 0, 0], [0, 0.125 * Math.sin(a1), 0.125 * Math.cos(a1)], [0, 0.125 * Math.sin(a2), 0.125 * Math.cos(a2)], WHITE, 0); sb.tri([0, 0, 0], [Math.cos(a1), 0, Math.sin(a1)], [Math.cos(a2), 0, Math.sin(a2)], [0, 0, 0, 0], 0); } up('disc', dc_); var bd2 = sb.data(); for (i = 0; i < bd2.n; i += 3) new Uint8Array(bd2.b)[i * 28 + 27] = 255; up('soft', bd2); } }
       town(c.world || null); S.T = null; S.spotAt = 0; man.h = null; man.k = 'wait'; man.now = null; zones(c); S.guide(null);
-      need().forEach(function (q) { model(q[0], q[1]); }); pics_(c).forEach(function (k) { pic('world/' + k + '.webp'); });
+      if (c.world) own(veh); need().forEach(function (q) { model(q[0], q[1]); }); pics_(c).forEach(function (k) { pic('world/' + k + '.webp'); });
     };
     /* the driving world: tiles come and go around the vehicle (world.js, world3d.js). near: everything, wide: only the houses and the land */
     var TOWN = null, REACH = { high: [620, 1500, 2], balanced: [460, 1000, 1], low: [300, 560, 1], least: [240, 380, 1] };

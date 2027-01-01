@@ -105,3 +105,7 @@ Checked on 2026-12-29: 20 screens in three languages at 13 widths from 360 to 2,
 - The page loads `all.css`, `all.js` and `app.js`, made by `stamp.py`. Simulated connection of 1.6 Mbit/s with 300 ms delay and a four times slower processor: the first screen came after 24.9 s with 84 requests, now after 5.8 s with 14.
 - If the content server does not answer within 2.5 s, the app opens with the free sample and takes in the full questions when they arrive.
 - The list of signs shows the meaning beside every sign. "Learn the questions" keeps the articles folded.
+
+## What a drive in Kigali fetches first
+
+`ground3d.js` has one waiting line for models (`send`, `own`, `later`). When a drive in the city opens, the vehicle the learner sits in comes first: inside, outside, hands and their pictures. Other vehicles, people on foot and the well-known buildings are asked for when it is complete, or after 60 seconds. Simulated with 1.6 Mbit/s and 300 ms delay, compressed as on the live site, the vehicle was complete after 44 seconds; before it took 64. The map itself needs about 20 of these. `cars-app.test.js` watches the order.
