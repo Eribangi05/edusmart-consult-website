@@ -98,7 +98,7 @@
   /* ---------- the drive ---------- */
   function spot(id) {
     var q = SPOTS.find(function (z) { return z.id === id; }) || SPOTS[0], best = null, bd = 1e9; if (q.p) return q.p; if (q.cam && cams().length) return q.p = CM.start(W); if (q.zebra != null) { var y = WK.zebras(W)[q.zebra], g = W.on(y.e, y.s - Math.min(70, y.s - 6), Math.max(0, y.e.w / 2 - 1.75)); return q.p = { x: g.x, y: g.y, h: g.h, e: y.e }; } if (q.post != null) { var P = posts()[q.post], b = P.legs.filter(function (l) { return l.into && l.e.L > 60; }).sort(function (x, y) { return x.g - y.g || y.e.L - x.e.L; })[0], z = Math.min(78, b.e.L - 14), at = W.on(b.e, b.k > 0 ? b.e.L - z : z, b.k * Math.abs(W.lane(b.e, b.k))); return q.p = { x: at.x, y: at.y, h: norm(at.h + (b.k < 0 ? PI : 0)), e: b.e }; }
-    W.edges.forEach(function (e) { if (e.out || !e.paved || e.L < 45 || q.cls.indexOf(e.c) < 0) return; var p = W.on(e, e.L * 0.4), d = hyp(p.x - q.at[0], p.y - q.at[1]); if (d < bd) { bd = d; best = e; } });
+    W.edges.forEach(function (e) { if (e.out || !e.paved !== !!q.earth || e.L < 45 || q.cls.indexOf(e.c) < 0) return; var p = W.on(e, e.L * 0.4), d = hyp(p.x - q.at[0], p.y - q.at[1]); if (d < bd) { bd = d; best = e; } });
     var p = W.on(best, best.L * 0.4, best.ow ? Math.max(0, best.w / 2 - 1.75) : best.w / 4 + 0.25); return q.p = { x: p.x, y: p.y, h: p.h, e: best };
   }
   function course(id, cat, at) {

@@ -14,6 +14,7 @@ from shapely.strtree import STRtree
 SRC, OUT = sys.argv[1], sys.argv[2]; random.seed(7); MORE = len(sys.argv) > 3
 NAME = sys.argv[3] if MORE else 'kigali2'; LON0, LAT0 = (float(sys.argv[4]), float(sys.argv[5])) if MORE else (30.1, -1.9548); KX, KY = 111320 * math.cos(math.radians(LAT0)), 110574.0
 XM, YM, T = (int(sys.argv[6]), int(sys.argv[7]), 200) if MORE else (2500, 900, 200)                                   # half size of the area, size of a tile (metres)
+AWAY = sys.argv[8] if len(sys.argv) > 8 else ''            # outside Kigali: 'town' or 'rural'. Small roads whose surface the map does not give are earth there
 AREA = box(-XM, -YM, XM, YM)
 def loc(g): return shapely.transform(g, lambda a: np.column_stack([(a[:, 0] - LON0) * KX, -(a[:, 1] - LAT0) * KY]))
 def polys(g): return [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.geom_type == 'Polygon' and p.area > 0.02] if g.geom_type != 'GeometryCollection' else [q for p in g.geoms for q in polys(p)]
@@ -29,6 +30,7 @@ def width(c, ow, link, paved):
     if c == 'service': return 4.2 if ow else 5.0
     return 4.8 if ow else (6.4 if paved else 5.6)
 FOOT = {'trunk': 2.4, 'primary': 2.8, 'secondary': 2.2, 'tertiary': 2.0, 'residential': 1.4, 'unclassified': 1.4, 'living_street': 1.4, 'service': 0}
+if AWAY == 'rural': FOOT.update(trunk=0, primary=0, secondary=0, tertiary=0)             # no kerb and no footpath beside a road through the hills
 raw, use = [], collections.Counter()
 for r in pq.read_table(f'{SRC}/segment.parquet').to_pylist():
     if r['subtype'] != 'road' or r['class'] not in CLS or r['subclass'] in ('parking_aisle', 'driveway'): continue
@@ -42,7 +44,7 @@ for r, g in raw:
     dens = lambda k: next((a for a in (r[k] or [])), None)
     back = any(a['access_type'] == 'denied' and (a['when'] or {}).get('heading') == 'backward' and not (a['when'] or {}).get('mode') for a in r['access_restrictions'] or [])
     fwd = any(a['access_type'] == 'denied' and (a['when'] or {}).get('heading') == 'forward' and not (a['when'] or {}).get('mode') for a in r['access_restrictions'] or [])
-    surf = {x['value'] for x in r['road_surface'] or []}; paved = not surf & {'unpaved', 'dirt', 'gravel'} if surf - {'unknown'} else r['class'] != 'service' or True
+    surf = {x['value'] for x in r['road_surface'] or []}; paved = not surf & {'unpaved', 'dirt', 'gravel'} if surf - {'unknown'} else not AWAY or r['class'] not in ('residential', 'unclassified', 'living_street', 'service')
     lim = next((x['max_speed']['value'] for x in r['speed_limits'] or [] if x['max_speed']), 0); lim = lim if lim >= 20 else 0
     link = any('is_link' in x['values'] for x in r['road_flags'] or [])
     for a, b in zip(cut, cut[1:]):
@@ -128,7 +130,8 @@ MED = clean(dual.buffer(9).buffer(-9).difference(D), 0).intersection(AREA)
 isl = [Polygon(h) for p in polys(D) for h in p.interiors if Polygon(h).area < 1900 and 4 * math.pi * Polygon(h).area / Polygon(h).length ** 2 > .55]
 MED = unary_union([p for p in polys(MED) if p.area > 6] + isl)
 main = unary_union([e['l'].buffer(e['w'] / 2 + 3) for e in edges if e['c'] in CLS[:3]]); two = unary_union([e['l'].buffer(e['w'] / 2 + FOOT[e['c']]) for e in edges if e['c'] in CLS[:3]])
-F1 = two.difference(D).difference(MED).intersection(AREA); F2 = unary_union([e['l'].buffer(e['w'] / 2 + FOOT[e['c']]) for e in edges if e['paved'] and e['c'] not in CLS[:3] and FOOT[e['c']]]).difference(D).difference(MED).difference(F1).intersection(AREA)
+if AWAY == 'rural': two = shapely.Polygon()
+F1 = two.difference(D).difference(MED).intersection(AREA); F2 = unary_union([e['l'].buffer(e['w'] / 2 + FOOT[e['c']]) for e in edges if e['paved'] and e['c'] not in CLS[:3] and FOOT[e['c']]] or [shapely.Polygon()]).difference(D).difference(MED).difference(F1).intersection(AREA)
 
 # ---------------------------------------------------------------- buildings
 B = []; hard = D.buffer(.6); prep = shapely.prepared.prep(hard); foot = unary_union([F1, F2, MED]); prf = shapely.prepared.prep(foot)
@@ -287,6 +290,7 @@ for e in edges:
             t = min(l.length - 5, s + 9 + random.random() * 12); g = along(l, s, t, sg * o); m = g.interpolate(.5, normalized=True)
             if random.random() < .72 and not allhard.intersects(g) and not len(BT.query(g.buffer(.3), 'intersects')) and len(BT.query(m.buffer(17), 'intersects')): walls.append((3 if random.random() < .7 else 7, g))
             s = t + 3.6
+if AWAY == 'rural': strips = []; walls = [q for q in walls if random.random() < .22]; things = [q for q in things if q[0] != 1]      # no street lamps, few walls, no planted borders
 print('borders', len(strips), 'walls', len(walls))
 WT = STRtree([g for k, g in walls]); things = [q for q in things if q[0] in (5, 6) or not len(WT.query(Point(q[1], q[2]).buffer(.5), 'intersects'))]
 # name plates at the corners of the junctions, only where the map gives a name

@@ -15,7 +15,8 @@
 
   var FOOT = { id: -1, v: 0, foot: 1, wait: 0 };
   function make(M, o) {
-    var rnd = o.rnd || Math.random, list = [], ids = 0, held = {}, beg = {}, posts = {}, clock = 0, me = null, core = M.edges.filter(function (e) { return !e.out && !e.ring && e.paved && e.L > 24 && e.c < 6; }), T = { list: list, n: o.n || 0 };
+    var rnd = o.rnd || Math.random, list = [], ids = 0, held = {}, beg = {}, posts = {}, clock = 0, me = null, km = M.edges.reduce(function (q, e) { if (!e.out) q[e.paved ? 1 : 0] += e.L; return q; }, [0, 0]), EARTH = km[0] > 0.6 * km[1],   /* where most small roads are of earth the others drive there too */
+      core = M.edges.filter(function (e) { return !e.out && !e.ring && (e.paved || EARTH) && e.L > 24 && e.c < 6; }), T = { list: list, n: o.n || 0 };
     var zeb = {}; (o.zebras || []).forEach(function (z) { (zeb[z.e.n] = zeb[z.e.n] || []).push(z); });
     var halts = {}; (o.halts || []).forEach(function (h) { (halts[h.e.n] = halts[h.e.n] || []).push(h); });
     (o.posts || []).forEach(function (P) { (P.nodes || [P.node]).forEach(function (n) { posts[n] = P; }); });
@@ -23,7 +24,7 @@
     function trim(n, e) { var l = real(n); if (l.length < 3) return Math.min(0.8, e.L * 0.2); if (e.ring) return Math.min(2, e.L * 0.25); var w = 0; l.forEach(function (q) { if (q !== e) w = Math.max(w, q.w); }); return Math.min(e.L * 0.38, w / 2 + 2.4); }
     /* bicycles keep to the right edge of the road */
     function side(e, k, a) { var d = M.lane(e, k); if (a.k === 'cycle') return e.ring ? d + 0.6 * k : k * Math.max(Math.abs(d), e.w / 2 - 0.8); return d + (a.k === 'moto' ? 0.55 * k : 0); }
-    function top(e, a) { if (a.k === 'cycle') return 4.7 * a.brisk; var v = e.c <= 2 ? 11 : e.c === 3 ? 10 : 8.2; if (e.ring) v = 6.5; if (e.lim) v = Math.min(v, e.lim / 3.6); return e.cam ? Math.min(v * a.brisk, e.cam / 3.6 * 0.97) : v * a.brisk; }
+    function top(e, a) { if (a.k === 'cycle') return 4.7 * a.brisk; var v = e.c <= 2 ? 11 : e.c === 3 ? 10 : 8.2; if (e.ring) v = 6.5; if (!e.paved) v = Math.min(v, 6.9); if (e.lim) v = Math.min(v, e.lim / 3.6); return e.cam ? Math.min(v * a.brisk, e.cam / 3.6 * 0.97) : v * a.brisk; }
 
     /* ---------- the way ahead: points with the length along them, how fast they may be taken, and the junctions on it ---------- */
     function put(a, x, y, v) { var p = a.p, q = p[p.length - 1], l = q ? hyp(x - q.x, y - q.y) : 0; if (q && l < 0.05) return; p.push({ x: x, y: y, d: q ? q.d + l : 0, v: v }); }
