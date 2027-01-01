@@ -57,7 +57,7 @@
       if (LM) { t.th = LM.things(n, t.th, M.at); LM.lines(n, t.l, M.at); }
       return M.cache[n] = t;
     };
-    if (LM) M.bare = LM.bare; M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
+    if (LM) { M.bare = LM.bare; M.cut = LM.cut; } M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
     /* the roads: edges with their points, the length along them, and a net of squares to find the nearest quickly */
     M.nodes = J.nodes.map(function (p) { return { p: p, e: [] }; }); M.net = {};
     M.edges = J.edges.map(function (e, n) {
@@ -151,7 +151,7 @@
       var s = r.s, m = r.m, q = m.at, i; for (i = 0; i < c.lights.length; i++) { var P = c.lights[i]; if (hyp(s.x - P.x, s.y - P.y) < 320) OR.show(W, P, r.t); }
       if (!q || !dt) return; var P1 = null, leg = null; c.lights.forEach(function (P) { P.legs.forEach(function (l) { if (l.e === q.e && l.into && Math.cos(s.h - l.h) > 0.2) { P1 = P; leg = l; } }); });
       var K = m.lamp; if (K && (!leg || K.leg !== leg)) { if (hyp(s.x - K.P.x, s.y - K.P.y) < 40 && !K.over) over(r, K); m.lamp = null; }
-      if (!leg || P1.boss) return; var f = (leg.k > 0 ? leg.e.L - q.s : q.s) + v.wb / 2 - (v.L - v.ro) - leg.line, on = OR.shows(OR.lamp(P1, r.t), leg.g); if (f > 55 || m.off) return; K = m.lamp || (m.lamp = { P: P1, leg: leg, on: null, f: f, t: 0 }); K.t = K.on === on ? K.t + dt : 0;
+      if (!leg || P1.boss) return; var f = (leg.k > 0 ? leg.e.L - q.s : q.s) + v.wb / 2 - (v.L - v.ro) - leg.line, on = OR.shows(OR.lamp(P1, r.t), leg.g); if (f > 55 || m.off) return; K = m.lamp || (m.lamp = { P: P1, leg: leg, on: null, f: f, t: 0 }); K.f = f; K.t = K.on === on ? K.t + dt : 0;
       if (!K.over && f > 0 && on !== K.on) r.note('note.light_' + on); K.on = on; if (on === 'red' && f > -0.5 && f < 14 && Math.abs(s.v) < 0.2) K.waited = 1; if (!K.over && f < -1) over(r, K);
     }
     function over(r, K) { var m = r.m; K.over = 1; if (r.s.v < 0.4) return; if (K.on === 'red' && K.t > 0.6) { m.light_.bad++; r.last['note.light_bad'] = null; r.note('note.light_bad'); } else if (K.on === 'green' && K.waited) { m.light_.ok++; r.note('note.light_ok'); } }

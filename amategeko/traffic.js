@@ -166,6 +166,13 @@
     /* somebody who comes the other way within r metres */
     function facing(a, b, r) { var dx = b.mx - a.b.mx, dy = b.my - a.b.my, al = dx * a.b.c + dy * a.b.s, la = -dx * a.b.s + dy * a.b.c; return al > 0 && al < r && la > -7 && la < 1 && Math.cos(b.h - a.b.h) < -0.3; }
     function cars(a, r) { return list.some(function (q) { if (q === a) return false; var dx = q.b.mx - a.b.mx, dy = q.b.my - a.b.my, al = dx * a.b.c + dy * a.b.s, la = -dx * a.b.s + dy * a.b.c; return al > 0 && al < r && la > -7 && la < 1 && Math.cos(q.b.h - a.b.h) < -0.3; }); }
+    /* a rider who stands across the learner's nose pushes the motorcycle back with the feet, so that neither waits for ever */
+    function shove(a, dt) {
+      if ((a.bk || 0) > 3 || !me || me.v > 0.3 || hyp(a.b.mx - me.mx, a.b.my - me.my) > 4.5 || a.d < 2) return; stand(a); var s = 0.5 * dt, far = lat(), d0 = a.d, o0 = a.o, r0 = a.or;
+      function lat() { return Math.abs((a.b.my - me.my) * me.c - (a.b.mx - me.mx) * me.s); }
+      function ok(back) { a.d = d0 - (back ? s : 0); a.o = o0 + (back ? 0 : s); a.or = r0 + (back ? 0 : s); stand(a); return lat() > far + s * 0.3 && !list.some(function (q) { return q !== a && hyp(q.b.mx - a.b.mx, q.b.my - a.b.my) < 12 && touch(a.b, q.b, 0.3); }); }
+      if (ok(1) || ok(0)) a.bk = (a.bk || 0) + s; else { a.d = d0; a.o = o0; a.or = r0; stand(a); }
+    }
     /* where a body will be when its rear axle has come to d on its way */
     function ghost(a, d) { var r = at(a, d, 1), f = at(a, d + a.veh.wb, 1); return body({}, a.veh, r.x, r.y, Math.atan2(f.y - r.y, f.x - r.x), a.v); }
     function touch(p, q, m) { for (var z = 0; z <= p.l; z += 0.7) if (toBody(p.ax + p.c * z, p.ay + p.s * z, q) < p.hw + m) return true; return toBody(p.ax + p.c * p.l, p.ay + p.s * p.l, q) < p.hw + m; }
@@ -216,7 +223,7 @@
         var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.loose && a.loose.t > 40 && d > 45 || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { if (!a.park) { drop(a); continue; } }
         if (a.park) { if (a.loose) { a.loose.still = 0; slide(a, dt); } a.far = d; a.brake = 0; continue; }
         if (a.loose) { slide(a, dt); a.far = d; continue; }
-        if ((T.k + a.id) % 6 === 0 || a.a == null) { grow(a); think(a); } a.v = Math.max(0, a.v + a.a * dt); a.d += a.v * dt; if (a.pass || a.side || a.o || a.or) { var dz = (a.pass || a.side) - a.o, mv = a.v * dt * 0.6; a.o += Math.max(-mv, Math.min(mv, dz)); a.or += (a.o - a.or) * Math.min(1, a.v * dt / a.veh.wb); if (!a.pass && !a.side && Math.abs(a.o) < 0.01 && Math.abs(a.or) < 0.02) a.o = a.or = 0; } a.spin += a.v * dt; if (a.k === 'cycle') ride(a, dt); if (a.v > 0 || !a.box) stand(a); a.far = d; if (d < 24) box(a);
+        if ((T.k + a.id) % 6 === 0 || a.a == null) { grow(a); think(a); } a.v = Math.max(0, a.v + a.a * dt); a.d += a.v * dt; if (a.wait > 5 && a.k === 'moto' && a.who === 'me') shove(a, dt); else if (a.v > 1) a.bk = 0; if (a.pass || a.side || a.o || a.or) { var dz = (a.pass || a.side) - a.o, mv = a.v * dt * 0.6; a.o += Math.max(-mv, Math.min(mv, dz)); a.or += (a.o - a.or) * Math.min(1, a.v * dt / a.veh.wb); if (!a.pass && !a.side && Math.abs(a.o) < 0.01 && Math.abs(a.or) < 0.02) a.o = a.or = 0; } a.spin += a.v * dt; if (a.k === 'cycle') ride(a, dt); if (a.v > 0 || !a.box) stand(a); a.far = d; if (d < 24) box(a);
       }
     };
     /* a parked car at the edge of a street (mission.js): it stands, others go round it, it can be hit like the rest. k: which way the road runs there */

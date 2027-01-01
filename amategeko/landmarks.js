@@ -3,6 +3,7 @@
      id file lm-<id>.glb · x, z middle, y height of its zero (metres over the lowest point of the map, as world.H) · r how far it reaches
      own: middle (mean of the corners) of the simple houses it takes the place of · clear: circles [x, z, r] without invented plants
      trees: [kind, x, z, size in percent, turn, name] planted instead (name: one of the plants of flora.js; kinds 1 and 2: a street lamp with two arms or one)
+     cut: circles [x, z, r] of open lawn: no tree of any kind, also none of those that yards.js plants
      bare: circles [x, z, r] without the poles and cables that yards.js invents · solid: circles that a vehicle cannot pass
      wall: open or closed lines [x, z, x, z ...] that a vehicle cannot pass (edges of terraces, fences) · gone: small houses of the map that give way to the model, neither drawn nor solid
      near: up to how many metres from its edge the fine form is drawn (150) */
@@ -25,7 +26,10 @@
       trees: [[15, -937.5, -224.4, 0, 0, 'norfolk'], [15, -947.6, -233.3, 0, 0, 'norfolk'], [15, -965.6, -249.2, 0, 0, 'norfolk'], [15, -984, -265.4, 0, 0, 'norfolk'], [3, -905, -206.5, 0, 0, 'ball'], [3, -901, -209, 0, 0, 'ball'], [3, -897, -211, 0, 0, 'ball']] },
     { id: 'heights', x: -792, z: -230, y: 134, r: 82, own: [[-788.3, -217.8]], bare: [[-800, -230, 80]], clear: [[-838, -215, 12], [-822, -202, 14], [-808, -199, 12], [-797, -191, 12], [-786, -180, 12], [-778, -164, 12], [-838, -240, 11], [-838, -265, 11], [-838, -290, 11]],
       trees: [[7, -831, -204.5, 0, 0, 'young'], [7, -791.5, -182, 0, 0, 'young'], [7, -780.5, -163.5, 0, 0, 'young'], [3, -776.5, -156, 0, 0, 'boug2']] },
-    { id: 'parliament', x: -137, z: -270, y: 144, r: 82, own: [[-130.9, -273.1]], near: 220, clear: [[-113, -237, 20], [-88, -232, 16], [-60, -236, 14], [-172, -224, 24]],
+    { id: 'parliament', x: -137, z: -270, y: 144, r: 82, own: [[-130.9, -273.1]], near: 220, clear: [[-113, -237, 20], [-88, -232, 16], [-60, -236, 14], [-172, -224, 24], [-206, -189, 11], [-188, -193, 12], [-168, -195, 12], [-150, -198, 12], [-133, -200, 12], [-116, -205, 13], [-100, -212, 13], [-196, -208, 13], [-150, -212, 13], [-130, -216, 13], [-82, -219, 11]],
+      /* the open slope before it, as on the photographs: lawn with a few small round shrubs along the fence */
+      cut: [[-206, -189, 11], [-188, -190, 14], [-168, -192, 14], [-150, -194, 14], [-133, -196, 14], [-116, -201, 14], [-100, -208, 14], [-84, -214, 13], [-68, -216, 12], [-52, -217, 12], [-168, -178, 9], [-150, -180, 9], [-133, -182, 9], [-116, -186, 9], [-100, -192, 9], [-84, -198, 9], [-66, -202, 9], [-50, -204, 9], [-38, -214, 13], [-34, -202, 9]],
+      trees: [[15, -176, -185.5, 0, 0, 'ball'], [15, -164, -187, 0, 0, 'cypress'], [15, -152, -189.5, 0, 0, 'ball'], [15, -140, -192, 0, 0, 'ball'], [15, -128, -194.8, 0, 0, 'cypress'], [15, -116, -198.5, 0, 0, 'ball'], [15, -104, -205, 0, 0, 'boug2'], [15, -92, -211, 0, 0, 'ball'], [15, -80, -214.5, 0, 0, 'cypress']],
       gone: [[-133.6, -237.6], [-141.6, -223.9], [-161.9, -221.2], [-62.9, -259.3], [-90.1, -294.8]],
       wall: [[-250, -175, -232, -178, -214, -181.5, -190, -185.5, -172, -188.5, -154, -191.5, -136, -195.5, -118, -200.5, -94, -213, -76, -218, -58, -222, -40, -225.5, -22, -228, -4, -231]] },
     /* large and seen from far. see: from how far they are fetched and drawn. Roads of the map run round both, so both are seen from a few metres too */
@@ -48,11 +52,13 @@
   /* the standing things of a tile: invented plants out of the way, our own in their place. at(x, y) gives the number of a tile */
   function things(n, l, at) {
     l = l.filter(function (q) { return !(q.k === 3 || q.k === 4 || q.k === 7 || q.k >= 10) || !LIST.some(function (L) { return L.clear.some(function (c) { return hyp(q.x - c[0], q.y - c[1]) < c[2]; }); }); });
+    l = l.filter(function (q) { return q.k === 1 || q.k === 2 || q.k === 5 || q.k === 8 || !cut(q.x, q.y); });
     LIST.forEach(function (L) { (L.trees || []).forEach(function (t) { if (at(t[1], t[2]) === n) l.push({ k: t[0], x: t[1], y: t[2], b: t[3], a: t[4], n: t[5] }); }); }); return l;
   }
   /* clipped hedges (6) and rows of day lilies (4) beside the paths of the garden, drawn like those of the streets (flora.js); the model holds only their dark core */
   var ROWS = []; LIST.forEach(function (L) { if (!L.ring) return; for (var i = 0; i < 6; i++) { var a = (115 + 60 * i) * PI / 180, c = Math.cos(a), s = Math.sin(a), P = function (r, o) { return [L.x + r * c - o * s, L.z + r * s + o * c]; }; [-1, 1].forEach(function (g) { [[13.5, 27.2], [33, 44], [44, 54.4]].forEach(function (r) { ROWS.push({ k: 6, p: [P(r[0], g * 3), P(r[1], g * 3)] }); }); ROWS.push({ k: 6, p: [P(54.6, g * 2.7), P(54.6, g * 5.2)] }, { k: 4, p: [P(15, g * 5.6), P(25, g * 5.6)] }); }); } });
   function lines(n, l, at) { ROWS.forEach(function (q) { if (at((q.p[0][0] + q.p[1][0]) / 2, (q.p[0][1] + q.p[1][1]) / 2) === n) l.push({ k: q.k, p: q.p }); }); return l; }
+  function cut(x, y) { return LIST.some(function (L) { return (L.cut || []).some(function (c) { return hyp(x - c[0], y - c[1]) < c[2]; }); }); }
   function bare(x, y) { return LIST.some(function (L) { return (L.bare || []).some(function (c) { return hyp(x - c[0], y - c[1]) < c[2]; }); }); }
   function solid(x, y, R) { var o = []; LIST.forEach(function (L) { (L.solid || []).forEach(function (c) { if (hyp(x - c[0], y - c[1]) > R + c[2] + 3) return; for (var p = [], i = 0; i <= 16; i++) p.push([c[0] + c[2] * Math.cos(i * PI / 8), c[1] + c[2] * Math.sin(i * PI / 8)]); o.push(p); }); (L.wall || []).forEach(function (w) { for (var i = 2; i < w.length; i += 2) if (Math.min(w[i - 2], w[i]) < x + R && Math.max(w[i - 2], w[i]) > x - R && Math.min(w[i - 1], w[i + 1]) < y + R && Math.max(w[i - 1], w[i + 1]) > y - R) o.push([[w[i - 2], w[i - 1]], [w[i], w[i + 1]]]); }); }); return o; }
   /* for finding places: name and one sentence in Kinyarwanda, English, French; the point (x, z) and how near one must be, in metres, to have seen it.
@@ -78,5 +84,5 @@
     P('arena', 1738, -179, 420, ['BK Arena', 'BK Arena', 'BK Arena'], ['Iyi nzu y\u2019imikino iri iruhande rwa Sitade Amahoro.', 'This sports hall stands beside Amahoro Stadium.', 'Cette salle de sport se trouve \u00e0 c\u00f4t\u00e9 du stade Amahoro.'])];
   /* the places that count as seen from (x, y), the nearest (measured against its reach) first */
   function near(x, y) { return PLACES.map(function (p) { return [hyp(p.x - x, p.z - y) / p.r, p]; }).filter(function (q) { return q[0] <= 1; }).sort(function (a, b) { return a[0] - b[0]; }).map(function (q) { return q[1]; }); }
-  return { PLACES: PLACES, near: near, CITY: CITY, LIST: LIST, FAR: FAR, of: of, gone: gone, things: things, lines: lines, bare: bare, solid: solid };
+  return { PLACES: PLACES, near: near, CITY: CITY, LIST: LIST, FAR: FAR, of: of, gone: gone, things: things, lines: lines, bare: bare, cut: cut, solid: solid };
 });

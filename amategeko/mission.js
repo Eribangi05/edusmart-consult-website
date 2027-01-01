@@ -18,6 +18,8 @@
     /* a cold start: at the right edge, as a car stands that has to move off */
     if (d.cold) { var q = W.nearest(o.at.x, o.at.y, o.at.h), k = Math.cos(o.at.h - q.h) >= 0 ? 1 : -1, p = W.on(q.e, q.s, k * (q.e.w / 2 - 1.05)); o.at = { x: p.x, y: p.y, h: norm(p.h + (k < 0 ? PI : 0)) }; }
     o.parks = (d.park || []).map(function (q) { var g = l.find(function (g) { return g.e.name === q[0]; }), s = g.k > 0 ? q[1] : g.e.L - q[1], p = W.on(g.e, s, g.k * (g.e.w / 2 - 1.0)); return { x: p.x, y: p.y, h: norm(p.h + (g.k < 0 ? PI : 0)), m: q[2] }; });
+    /* a space between two parked cars, for parking backwards: [metres from the start of the road, length of the space] */
+    if (d.space) { var g0 = l[0], on = function (u, x) { var s = g0.k > 0 ? u : g0.e.L - u, p = W.on(g0.e, s, g0.k * (g0.e.w / 2 - 1.0)); return { x: p.x, y: p.y, h: norm(p.h + (g0.k < 0 ? PI : 0)), m: 5 }; }, half = V.VEH.auto.L / 2; o.space = d.space; o.parks.push(on(d.space[0] - half), on(d.space[0] + d.space[1] + half)); }
     l.forEach(function (g, i) { if ((d.narrow || []).indexOf(g.e.name) >= 0) o.nar = i; });
     for (i = 0; i < l.length; i++) if (l[i].e.ring && o.r0 == null) o.r0 = i; else if (o.r0 != null && o.r1 == null && !l[i].e.ring) o.r1 = i;
     o.zeb = WK.zebras(W).filter(function (z) { return l.some(function (g) { return g.e === z.e && (g !== l[l.length - 1] || way.len - g.at > (g.k > 0 ? z.s : z.e.L - z.s)); }); }); return o;
@@ -27,7 +29,8 @@
 
   /* ---------- the drive ---------- */
   function begin(r, o) {
-    var M = { d: o.d, o: o, r: r, st: {}, why: {}, val: {}, bad: [], soft: [], ev: [], x0: r.s.odo, t0: r.t, sig: { l: -9, r: -9, r0: 0 }, park: [], run: {}, gap: { t: 0, ok: 0 }, lane: [0, 0], nar: { m: 0, off: 0, all: 0 }, done: false }, T = r.c.traf;
+    var M = { d: o.d, o: o, r: r, st: {}, why: {}, val: {}, bad: [], soft: [], ev: [], x0: r.s.odo, t0: r.t, sig: { l: -9, r: -9, r0: 0 }, park: [], run: {}, gap: { t: 0, ok: 0 }, lane: [0, 0], nar: { m: 0, off: 0, all: 0 }, done: false, rain: 0 }, T = r.c.traf;
+    if (T && o.d.quiet) { T.list.length = 0; T.n = 0; r.npcs = (r.c.cops || []).concat(r.c.walk ? r.c.walk.list : []); }           /* room to learn: nobody else drives here */
     o.d.steps.forEach(function (q) { M.st[q.id] = ''; }); if (T) M.park = o.parks.map(function (p, i) { return { a: T.park(p.x, p.y, p.h, p.m), min: 99, seen: 0, done: 0 }; });
     if (T && o.d.lead) lead(T, o); if (T) r.npcs = r.npcs.concat(T.list.filter(function (a) { return r.npcs.indexOf(a) < 0; }));
     o.way.legs.forEach(function (g) { if ((o.d.narrow || []).indexOf(g.e.name) >= 0) M.nar.all += g.e.L; }); return M;
@@ -52,6 +55,8 @@
     if (s.left) M.sig.l = r.t; if (s.right) { M.sig.r = r.t; M.sig.r0 += dt; } else if (r.t - M.sig.r > 2) M.sig.r0 = 0;
     if (see && see.mirror && !R.go) R.mir = 1; if (sp > 0.3 && !R.go) { R.go = r.t; R.sig = r.t - M.sig.l < 4; R.belt = s.belt; }
     /* before moving off */
+    if (M.d.rain && !M.rain && s.odo - M.x0 > M.d.rain) { M.rain = r.t; M.ev.push({ k: 'rain' }); }
+    controls(M, s, see || {}, R, sp, dt, r.t); if (has(M, 'park')) yard(M, r, v, see || {}, sp, x, y, dt);
     if (!M.st.belt && has(M, 'belt')) { if (s.belt && !R.go) end(M, 'belt', 'ok'); else if (R.go) end(M, 'belt', 'no'); }
     if (R.go && sp > 1.5 && !s.belt && M.st.belt === 'ok') { M.st.belt = 'no'; M.ev.push({ k: 'no', id: 'belt' }); }     /* taken off again on the way */
     if (has(M, 'mirror')) { if (R.mir) end(M, 'mirror', 'ok'); else if (R.go) end(M, 'mirror', 'no'); }
@@ -70,12 +75,50 @@
       if (M.d.narrow.indexOf(e.name) >= 0 && !m.off) { R.nar = 1; M.nar.m += st; if (side < -0.5 && !M.park.some(function (p) { return hyp(p.a.x - x, p.a.y - y) < 24; })) M.nar.off += st; }
       else if (R.nar && R.i > M.o.nar && M.nar.m > M.nar.all * 0.75 && M.park.every(function (p) { return p.done; })) end(M, 'narrow', M.nar.off < M.nar.m * 0.25 && !count(M, /kerb|wall|crash/) ? 'ok' : 'no');
     }
-    ring(M, r, v, x, y, l, e, side, st); follow(M, r, v, d10);
+    ring(M, r, v, x, y, l, e, side, st); follow(M, r, v, d10); beside(M, r, v, x, y);
+    /* slower in the rain, as far as the roundabout */
+    if (has(M, 'calm') && !M.st.calm) { var z = R.calm || (R.calm = [0, 0]); if (R.in) end(M, 'calm', z[0] && z[1] > z[0] * 0.15 ? 'no' : 'ok', null, z[0] ? 1 - z[1] / z[0] : null); else if (M.rain && r.t - M.rain > 6) { z[0] += st; if (s.v * 3.6 > 36.5) z[1] += st; } }
+    /* the lights: past the line, as world.js has judged it */
+    if (has(M, 'light') && !M.st.light) { var g1 = m.lamp; if (g1 && !R.lamp) R.lamp = { P: g1.P, bad: m.light_.bad }; if (R.lamp && (!g1 || g1.over)) end(M, 'light', m.light_.bad > R.lamp.bad ? 'no' : 'ok'); }
     /* officers: world.js has counted when the learner went past the line */
     ['cop', 'boss'].forEach(function (k) { if (!has(M, k) || M.st[k]) return; var P = k === 'boss' ? r.c.lights.find(function (p) { return p.boss; }) : r.c.duty.find(function (p) { return !p.boss && hyp(p.x - M.d.post[0], p.y - M.d.post[1]) < 20; }), z = R[k] || (R[k] = { bad: 0 }); if (!P) return; if (m.pol && m.pol.P === P) { z.on = 1; z.bad = m.cop.bad; } else if (z.on && hyp(P.x - x, P.y - y) < 40) { end(M, k, m.cop.bad > z.bad ? 'no' : 'ok'); } });
     /* crossings on the way: gone over the last one */
-    if (has(M, 'cross') && !M.st.cross) { M.o.zeb.forEach(function (z) { if (z.e === e && (q.s - z.s) * m.k > 4 + v.L / 2) { R.z = R.z || {}; R.z[z.i] = 1; } }); if (R.z && M.o.zeb.every(function (z) { return R.z[z.i]; })) end(M, 'cross', count(M, /zeb_bad|ped_close/) ? 'no' : m.foot.ok ? 'ok' : 'none'); }
+    if (has(M, 'cross') && !M.st.cross) { M.o.zeb.forEach(function (z) { if (z.e === e && (q.s - z.s) * m.k > 4 + v.L / 2 || l.some(function (g, i) { return g.e === z.e && i < R.i; })) { R.z = R.z || {}; R.z[z.i] = 1; } }); if (R.z && M.o.zeb.every(function (z) { return R.z[z.i]; })) end(M, 'cross', count(M, /zeb_bad|ped_close/) ? 'no' : m.foot.ok ? 'ok' : 'none'); }
     stopped(M, r, v, x, y, dt);
+  }
+  /* the switches: each one has to be used while the vehicle stands (or, for lamps and wipers, when they are needed) */
+  function controls(M, s, C, R, sp, dt, t) {
+    function at(id, on, late) { if (!has(M, id) || M.st[id]) return; if (on) end(M, id, 'ok'); else if (late) end(M, id, 'no'); }
+    R.hz = s.haz ? 2 : R.hz ? 1 : 0; R.tl = s.left && !s.haz ? (R.tl || 0) + dt : 0; R.tr = s.right && !s.haz ? (R.tr || 0) + dt : 0;
+    at('engine', s.on, R.go); at('lamps', C.lights, R.go); at('wipe', C.wiper && (!M.d.rain || M.rain), M.d.rain ? M.rain && t - M.rain > 14 : R.go); at('sigl', R.tl > 0.6, R.go); at('sigr', R.tr > 0.6, R.go); at('haz', R.hz === 1, R.go); at('horn', C.horn, R.go);
+    if (M.d.wx === 'night' && M.st.lamps === 'ok' && !C.lights && sp > 2) { R.dark = (R.dark || 0) + dt; if (R.dark > 3) { M.st.lamps = 'no'; M.ev.push({ k: 'no', id: 'lamps' }); } }
+  }
+  /* reversing, parking between two cars, leaving, and moving off on a slope: measured from where the vehicle really is */
+  function yard(M, r, v, C, sp, x, y, dt) {
+    var s = r.s, R = M.run, q = r.m.at, g0 = M.o.way.legs[0], Z = M.o.space; if (!q || q.e !== g0.e) return; var u = g0.k > 0 ? q.s : q.e.L - q.s, rh = M.o.W.on(q.e, q.s).h + (g0.k < 0 ? PI : 0), dh = Math.abs(norm(s.h - rh)), hits = count(M, /crash|hit|park|wall/);
+    if (s.v < -0.15 && !M.st.look) end(M, 'look', C.mirror ? 'ok' : 'no');
+    if (!M.st.back) {
+      var b = R.back; if (s.v < -0.1 && !b) b = R.back = { x: x, y: y, h: s.h, o: s.odo, v: 0, la: 0, hits: count(M, /kerb|wall|crash|hit/) };
+      if (b) { b.v = Math.max(b.v, sp); b.la = Math.max(b.la, Math.abs(-(x - b.x) * Math.sin(b.h) + (y - b.y) * Math.cos(b.h))); var d = -((x - b.x) * Math.cos(b.h) + (y - b.y) * Math.sin(b.h)); if (d >= 11.5) { b.ok = 1; if (sp < 0.1) end(M, 'back', b.la < 0.9 && b.v < 3.1 && count(M, /kerb|wall|crash|hit/) === b.hits ? 'ok' : 'no', null, d); } if (!b.ok && s.v > 0.5) R.back = null; else if (b.ok && s.v > 0.5) end(M, 'back', 'no'); }
+      if (u > Z[0] + Z[1]) { end(M, 'look', 'no'); end(M, 'back', 'no'); }
+    }
+    if (!M.st.park) {
+      var ed = edge(r, v), In = u > Z[0] + v.L / 2 - 0.3 && u < Z[0] + Z[1] - v.L / 2 + 0.3; R.ps = sp < 0.05 && In ? (R.ps || 0) + dt : 0;
+      if (R.ps > 0.6 && s.hand) { if (ed <= 0.75 && dh < 0.15) { end(M, 'park', hits ? 'no' : 'ok', null, ed); R.pk = s.odo; } else if (R.pt !== 1) { R.pt = 1; M.ev.push({ k: 'say', id: 'edge' }); } } else if (R.ps > 3 && !s.hand && ed <= 0.75 && !R.ph) { R.ph = 1; M.ev.push({ k: 'say', id: 'hand' }); } if (sp > 0.3) R.pt = R.ph = 0;
+      if (u > Z[0] + Z[1] + v.L + 9) { end(M, 'park', 'no'); end(M, 'out', 'no'); }
+    } else if (!M.st.out && s.v > 0.3) end(M, 'out', r.t - M.sig.l < 4 ? 'ok' : 'no');
+    if (M.st.out && !M.st.hill) {
+      var gr = M.o.W.grade(x, y), up = gr[0] * Math.cos(s.h) + gr[1] * Math.sin(s.h), h = R.hill; if (up > 0.035 && sp < 0.05 && s.hand) { R.hs = (R.hs || 0) + dt; if (R.hs > 1) h = R.hill = { x: x, y: y, c: Math.cos(s.h), n: Math.sin(s.h), roll: 0 }; } else if (sp > 0.3) R.hs = 0;
+      if (h) { var f = (x - h.x) * h.c + (y - h.y) * h.n; h.roll = Math.max(h.roll, -f); if (f > 4) end(M, 'hill', h.roll < 0.5 ? 'ok' : 'no', null, h.roll); } else if (u > 0.75 * q.e.L) end(M, 'hill', 'no');
+    }
+  }
+  /* room beside motorcycles and bicycles while the learner goes past them (Art. 21: one metre) */
+  function beside(M, r, v, x, y) {
+    if (!has(M, 'metre') || M.st.metre || !r.c.traf) return; var s = r.s, c = Math.cos(s.h), n = Math.sin(s.h), R = M.run, P = R.near || (R.near = {});
+    r.c.traf.list.forEach(function (a) {
+      if (a.k !== 'moto' && a.k !== 'cycle' || a.park) return; var dx = a.b.mx - x, dy = a.b.my - y, al = dx * c + dy * n, la = Math.abs(-dx * n + dy * c), L = (v.L + a.veh.L) / 2, z = P[a.id]; if (Math.cos(a.h - s.h) < 0.8 || la > 5) { delete P[a.id]; return; }
+      if (al > L) { P[a.id] = { min: 9 }; return; } if (!z) return; if (al > -L) { if (s.v > a.v + 0.2) z.min = Math.min(z.min, la - v.W / 2 - a.veh.W / 2); return; } delete P[a.id]; if (z.min > 8) return; R.met = Math.min(R.met == null ? 9 : R.met, Math.max(0, z.min)); if (z.min < 0.85) end(M, 'metre', 'no', null, R.met);
+    });
   }
   /* the roundabout: who is in it goes first; right signal before leaving; the planned exit */
   function ring(M, r, v, x, y, l, e, side, st) {
@@ -95,7 +138,7 @@
   /* the distance to the vehicle in front, in seconds at the present speed */
   function follow(M, r, v, dt) {
     if (!has(M, 'gap') || M.st.gap) return; var s = r.s, T = r.c.traf, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, c = Math.cos(s.h), n = Math.sin(s.h), g = 99; if (!T || s.v < 3 || r.m.at.e.ring) return;
-    T.list.forEach(function (a) { if (a.park) return; var dx = a.b.mx - x, dy = a.b.my - y, al = dx * c + dy * n, la = -dx * n + dy * c; if (al > 0 && Math.abs(la) < 1.9 && Math.cos(a.h - s.h) > 0.85) g = Math.min(g, al - (v.L + a.veh.L) / 2); }); M.gap.now = g < 60 ? g / s.v : null; if (g < 60) { M.gap.t += dt; if (g / s.v >= 2) M.gap.ok += dt; }
+    T.list.forEach(function (a) { if (a.park) return; var dx = a.b.mx - x, dy = a.b.my - y, al = dx * c + dy * n, la = -dx * n + dy * c; if (al > 0 && Math.abs(la) < 1.9 && Math.cos(a.h - s.h) > 0.85) g = Math.min(g, al - (v.L + a.veh.L) / 2); }); M.gap.now = g < 60 ? g / s.v : null; if (g < 60 && (!M.d.rain || M.rain)) { M.gap.t += dt; if (g / s.v >= (M.d.secs || 2)) M.gap.ok += dt; }
   }
   /* the end: the vehicle stands at the right edge near the place shown, secured */
   function edge(r, v) { var q = r.m.at; return !q || r.m.off ? 9 : q.e.w / 2 - q.d * r.m.k - v.W / 2; }
@@ -105,6 +148,7 @@
     if (R.still > 1 && !s.hand && !R.told) { R.told = 1; M.ev.push({ k: 'say', id: g > 1.3 ? 'edge' : 'hand' }); }
     if (R.still < 0.6 || !s.hand) return; if (g > 1.3) { if (R.told !== 2) { R.told = 2; M.ev.push({ k: 'say', id: 'edge' }); } return; }
     end(M, 'stop', R.sigr && g > -0.35 ? 'ok' : 'no', null, g); if (has(M, 'gap')) end(M, 'gap', M.gap.t < 3 ? 'none' : M.gap.ok >= M.gap.t * 0.7 ? 'ok' : 'no', null, M.gap.t < 3 ? null : M.gap.ok / M.gap.t);
+    if (has(M, 'metre') && R.met != null) end(M, 'metre', 'ok', null, R.met);
     M.d.steps.forEach(function (q) { end(M, q.id, q.none ? 'none' : 'no'); }); M.done = true; M.time = r.t - M.t0; M.way = s.odo - M.x0; M.ev.push({ k: 'done' });
   }
   /* 3 stars: every step right, no serious mistake, at most one small note. 2: at most one serious mistake and two steps to repeat. 1: the end was reached */

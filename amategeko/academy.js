@@ -246,7 +246,7 @@
   }
   /* rain on the glass (air.js), drawn on the panes by ground3d.js. Once a drive we say how to clear it */
   function wet(s, dt) {
-    var w = Air.glass(D.air, D.wx, D.cab, s, D.hold || D.load ? 0 : dt); G.wetness = D.air; s.wet = D.wx === 'rain' && D.r.c.world ? 1 : 0;       /* only on the roads of Kigali: the examination ground stays as it was */
+    var w = Air.glass(D.air, D.wx, D.cab, s, D.hold || D.load ? 0 : dt); G.wetness = D.air; s.wet = /rain/.test(D.wx) && D.r.c.world ? 1 : 0;       /* only on the roads of Kigali: the examination ground stays as it was */
     if (s.skid && !D.slid && D.r.c.world) { D.slid = 1; toast_(s.skid === 2 ? L('Umuhanda utose: gabanya umuvuduko mu ikona.', 'Wet road: slow down before bends.', 'Route mouillée : ralentissez avant les virages.') : L('Umuhanda utose: guhagarara bisaba intera ndende.', 'Wet road: stopping takes longer.', 'Route mouillée : l’arrêt est plus long.')); }
     if (w > 0.9 && !D.wetsaid && !D.v.moto && s.on && !D.cab.wiper && !D.hold && D.time > 9) { D.wetsaid = 1; toast_(L('Imvura iragwa. Fungura ibihanagura ikirahuri.', 'It is raining. Switch on the wipers.', 'Il pleut. Mettez les essuie-glaces.'), '', 'rain'); }
   }
@@ -520,7 +520,7 @@
   function draw(s, npc, dt) {
     if (!D.v.moto) { var sw0 = D.cab.sw || 0; CB.step(D.cab, s, D.hold && !D.tour ? 0 : dt); if (sw0 <= 0.02 && D.cab.sw > 0.02) E.fx('wipe'); } G.wx = Air.light(D.wx, s, D.v, D.cab, D.lights, D.r.c.world ? D.r.c.world.H : flat_); wet(s, dt);
     G.size(); var m = null; faces(s, dt); if (!(D.time - D.ht < 0.12)) { D.ht = D.time; handle(); mirs(); } if (G.cam === 'driver' && Math.abs(G.yaw) < 2) { var b = G.r; m = [].map.call(D.el.querySelectorAll('.ac-mir'), function (q) { var r = q.getBoundingClientRect(); return r.width ? { x: r.left - b.left + 3, y: r.top - b.top + 3, w: r.width - 6, h: r.height - 6, side: +q.dataset.m } : null; }).filter(Boolean); if (!m.length) m = null; }
-    D.el.classList.toggle('is-look', Math.abs(G.yaw) > 2); G.draw(s, { time: D.time, dt: dt, npc: npc, npcs: others(D.r), halos: D.r.c.world ? Air.halos(D.wx, D.r.c.world, s, D.v, others(D.r)) : null, rain: D.wx === 'rain' ? 1 : 0, signal: D.r.m.light, cones: D.r.cones || null, guide: D.mode === 'guide' || D.mode === 'demo', lights: D.lights, mirrors: m, hands: E.opt.hands !== false, hot: D.hot > 0 && D.mode !== 'exam' && D.mode !== 'demo' });
+    D.el.classList.toggle('is-look', Math.abs(G.yaw) > 2); G.draw(s, { time: D.time, dt: dt, npc: npc, npcs: others(D.r), halos: D.r.c.world ? Air.halos(D.wx, D.r.c.world, s, D.v, others(D.r)) : null, rain: /rain/.test(D.wx) ? 1 : 0, signal: D.r.m.light, cones: D.r.cones || null, guide: D.mode === 'guide' || D.mode === 'demo', lights: D.lights, mirrors: m, hands: E.opt.hands !== false, hot: D.hot > 0 && D.mode !== 'exam' && D.mode !== 'demo' });
     if ((s.left || s.right || s.haz) && G.blink !== D.bl) { D.bl = G.blink; E.fx(D.bl ? 'tick' : 'tock'); }
   }
   function paint(now) {
@@ -660,7 +660,7 @@
   function dice() {
     var a = WD.is(D.list[0]) ? air_() : 'day', t = traf(), one = function (l) { return l[Math.floor(Math.random() * l.length)]; }, r = [];
     D.wx = a === 'random' ? one(G && G.ok ? Air.KIND.map(function (q) { return q[0]; }) : ['day']) : a; D.traf = t === 'random' ? one(E.opt.q === 'low' ? [1, 2] : [1, 2, 3]) : t;
-    if (a === 'random') r.push({ day: L('ku manywa', 'daylight', 'plein jour'), rain: L('imvura', 'rain', 'pluie'), fog: L('igihu', 'fog', 'brouillard'), night: L('nijoro', 'night', 'nuit') }[D.wx]); if (t === 'random') r.push(['', L('ibinyabiziga bike', 'little traffic', 'peu de circulation'), L('ibinyabiziga bisanzwe', 'normal traffic', 'circulation normale'), L('ibinyabiziga byinshi', 'much traffic', 'beaucoup de circulation')][D.traf]);
+    if (a === 'random') r.push({ day: L('ku manywa', 'daylight', 'plein jour'), rain: L('imvura', 'rain', 'pluie'), fog: L('igihu', 'fog', 'brouillard'), night: L('nijoro', 'night', 'nuit'), nightrain: L('imvura nijoro', 'rain at night', 'pluie de nuit') }[D.wx]); if (t === 'random') r.push(['', L('ibinyabiziga bike', 'little traffic', 'peu de circulation'), L('ibinyabiziga bisanzwe', 'normal traffic', 'circulation normale'), L('ibinyabiziga byinshi', 'much traffic', 'beaucoup de circulation')][D.traf]);
     D.today = r.length ? L('Uyu munsi', 'Today', 'Aujourd’hui') + ': ' + r.join(', ') + '.' : '';
     if (D.mis) MV.dice(D);
   }

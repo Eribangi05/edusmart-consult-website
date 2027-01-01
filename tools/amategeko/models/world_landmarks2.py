@@ -224,53 +224,112 @@ def arena():
             if st.free(*q, 1.2) > 0: lamp_(m, *q, 6.5, w[i])
     print('beds', beds); return m
 
+def zigzag(m, L, col):                                                             # the white fence of the Parliament: bars under a rail that goes up and down between stout posts
+    q = along(L, 4.0, False)
+    for i, a in enumerate(q):
+        ya = m.D(*a); t = np.array(q[min(i + 1, len(q) - 1)]) - np.array(q[max(0, i - 1)]); t = t / np.linalg.norm(t); m.post(*a, ya - .4, ya + 1.75, .30, 'plaster', col, t=tuple(t), scale=9, lod='nf')
+        if i + 1 == len(q): break
+        b = q[i + 1]; yb = m.D(*b); n = nrm(a, b); P = lambda u: (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u); H = lambda u: ya + (yb - ya) * u; top = lambda u: H(u) + 1.5 + .75 * (1 - abs(2 * u - 1))
+        m.beam((a[0], ya + .1, a[1]), (b[0], yb + .1, b[1]), .26, .6, 'plaster', OFF, 'd01', scale=2, lod='nf'); c = P(.5)
+        for x, z, h0, h1 in ((a, c, top(0), top(.5)), (c, b, top(.5), top(1))): m.quad((x[0], h0 - .09, x[1]), (z[0], h1 - .09, z[1]), (z[0], h1 + .09, z[1]), (x[0], h0 + .09, x[1]), 'plain', col, out=(n[0], 0, n[1]), scale=20, lod='nf')
+        for k in range(1, 8): u = k / 8; c0, c1 = P(u - .008), P(u + .008); m.wall(c0, c1, H(u) + .35, top(u), 'plain', col, n, lod='n', scale=20)
+
 def parliament():
-    """white, on its hill, in blocks of different height that follow the steps of the outline; the facade is ours (no photograph could be opened, see the docs)"""
-    q = M.house(-137, -270); m = model('parliament', -137, -270, 144.0); p = m.L(q['p']); m.thin = .3; m.rough = .12; m.home = .6; st = Site(m, 170, [tuple(np.mean(p, 0)), (3, 32), (-5, 46), (-25, 49), (74, 11), (47, -25)]); G = q['z2'] - m.base + .35; FL = 3.7; W, W2, GL = (.80, .795, .77), (.70, .70, .68), (1, 1, 1)
-    ux = np.array(p[1]) - np.array(p[0]); ux /= np.linalg.norm(ux); vx = np.array((-ux[1], ux[0])); P2 = lambda a: tuple(ux * a[0] + vx * a[1]); UV = lambda a: (float(np.dot(ux, a)), float(np.dot(vx, a))); print('corners', [tuple(round(v, 1) for v in UV(k)) for k in p]); u = [UV(k) for k in p]
-    BL = [('west', u[0][0], u[11][0], u[0][1], u[13][1], 4), ('back', u[2][0], u[3][0], u[2][1], u[0][1], 4), ('hall', u[11][0], u[5][0], u[0][1], u[10][1], 6), ('north', u[4][0], u[5][0], u[4][1], u[0][1], 5), ('east', u[5][0], u[8][0], u[6][1], u[8][1], 4)]; top = lambda f: G + f * FL
-    def high(x, y): return max([f for _, a, b, c, d, f in BL if a < x < b and c < y < d] or [0])
-    ent = None; lit = 0
-    for name, a, b, c, d, f in BL:
-        E = turnwise([P2(k) for k in ((a, c), (b, c), (b, d), (a, d))]); T = top(f); par = inset(E, -.55)
-        for s in range(4):
-            e0, e1 = E[s], E[(s + 1) % 4]; n = nrm(e0, e1); L = math.dist(e0, e1); k = max(2, round(L / 3.9)); t = ((e1[0] - e0[0]) / L, (e1[1] - e0[1]) / L); at = lambda i, o=0: shift((e0[0] + t[0] * L * i / k, e0[1] + t[1] * L * i / k), n, o); front = name == 'hall' and np.dot(n, vx) > .9; low = [high(*UV(shift(at(i + .5), n, 1.2))) for i in range(k)]
+    """After photographs from the south, the south-west, the drive and the air (sources in docs/amategeko-kigali.md): a long white block of six floors in two parts, grey concrete round it with a peaked edge over every bay, white
+    balconies that change from side to side, a narrow brown strip on its end walls, a raised storey over the joint; in front of it three stepped halls with green metal roofs, white panels with peaked tops and brown patterned ones at the doors;
+    a low wing with peaked eaves, a drive with black and white kerbs and a white fence with a zigzag top. White as since 2019; the marks of the war and the memorial on the roof are real, but are not shown.
+    The outline is the one of the map; how it is divided, heights and bays are estimated from the photographs."""
+    q = M.house(-137, -270); m = start('parliament', -137, -270, 144.0); p = m.L(q['p']); m.thin = .3; m.rough = .12; m.home = .45; st = Site(m, 170, [tuple(np.mean(p, 0)), (3, 32), (-5, 46), (-25, 49), (74, 11), (47, -25)]); G = q['z2'] - m.base + .35
+    W, W2, GR, GR2, GN, GN2, BR, BZ, GL = (.82, .82, .80), (.66, .66, .64), (.33, .345, .335), (.25, .26, .255), (.17, .36, .285), (.25, .46, .38), (.20, .058, .018), (.045, .036, .026), (1, 1, 1); r = np.random.default_rng(4)
+    ux = np.array(p[1]) - np.array(p[0]); ux /= np.linalg.norm(ux); vx = np.array((-ux[1], ux[0])); P2 = lambda a: tuple(ux * a[0] + vx * a[1]); UV = lambda a: (float(np.dot(ux, a)), float(np.dot(vx, a))); SD = dict(s=vx, n=-vx, e=ux, w=-ux)
+    def edge(R, sd): u0, u1, v0, v1 = R; return [P2(k) for k in dict(s=((u0, v1), (u1, v1)), n=((u1, v0), (u0, v0)), e=((u1, v1), (u1, v0)), w=((u0, v0), (u0, v1)))[sd]], tuple(SD[sd])
+    def at(a, b, n, t, o=0): return (a[0] + (b[0] - a[0]) * t + n[0] * o, a[1] + (b[1] - a[1]) * t + n[1] * o)
+    def gable(a, b, n, y0, y1, d, tile, col, o=.06, kind='baked', lod='nf', scale=1, **k):      # a panel with a peaked top
+        A, B, C = at(a, b, n, 0, o), at(a, b, n, 1, o), at(a, b, n, .5, o)
+        for x, z, h0, h1 in ((A, C, y1 - d, y1), (C, B, y1, y1 - d)): m.quad((x[0], y0, x[1]), (z[0], y0, z[1]), (z[0], h1, z[1]), (x[0], h0, x[1]), tile, col, out=(n[0], 0, n[1]), kind=kind, fit=(1, 1) if kind == 'lit' else None, lod=lod, scale=scale, **k)
+    def eave(a, b, n, y, h, d, o, col=GR):                                          # a grey edge, its lower side cut to a peak over the bay
+        m.wall(at(a, b, n, 0, o), at(a, b, n, 1, o), y, y + h, 'plaster', col, n, lod='nf', fit=(1, 1))
+        for t0, t1 in ((0, .5), (1, .5)): A, C = at(a, b, n, t0, o), at(a, b, n, t1, o); m.tri((A[0], y - d, A[1]), (C[0], y, C[1]), (A[0], y, A[1]), 'plaster', col, out=(n[0], 0, n[1]), lod='nf', fit=(1, 1))
+    low = lambda a, b: min(m.H(*a), m.H(*b)) - .8
+    def foot(R, sides, y=None):
+        for sd in sides: (a, b), n = edge(R, sd); m.wall(at(a, b, n, 0, .05), at(a, b, n, 1, .05), low(a, b), y or G, 'stone', (.40, .37, .33), n, lod='nf')
+    def roof(R, y, tile='gravel', col=(.42, .41, .39), g=12): m.flat(turnwise([P2(k) for k in ((R[0], R[2]), (R[1], R[2]), (R[1], R[3]), (R[0], R[3]))]), y, tile, col, lod='nf', g=g)
+    def block_(R, y0, nf, FL, sides, glazed=0):                                     # the long block: bays with balconies, closed end walls
+        T = y0 + nf * FL
+        for sd in sides:
+            (a, b), n = edge(R, sd); l = math.dist(a, b); t = ((b[0] - a[0]) / l, (b[1] - a[1]) / l)
+            if sd in 'ew':                                                         # an end wall: white sheets, a brown strip, two peaks under the grey edge
+                m.wall(a, b, y0, T + .9, 'plaster', GR, n, lod='nf')
+                for t0, t1 in ((.02, .42), (.58, .98)): gable(at(a, b, n, t0), at(a, b, n, t1), n, y0, T - .5, 1.0, 'clad', W)
+                m.wall(at(a, b, n, .43, .05), at(a, b, n, .57, .05), y0, T - .3, 'mosaic', BR, n, lod='nf', scale=3); continue
+            k = max(2, round(l / 3.9)); bk = -1.7
             for i in range(k):
-                l0 = low[i]
-                if l0 >= f: continue
-                A, B_ = at(i), at(i + 1); door = front and abs(i + .5 - k * .52) < 2.6; mute = i in (0, k - 1) and not l0
-                if door: ent = ent or []; ent.append((i, at, k, n, t))
-                y0 = top(l0) if l0 else min(m.H(*A), m.H(*B_)) - .8
-                if not l0: m.wall(shift(A, n, .12), shift(B_, n, .12), y0, G, 'stone', (.46, .45, .42), n, lod='nf')
-                for j in range(l0, f):                                                # one bay: window deep in the wall, white parapet below, thin sun roof above
-                    y = top(j)
-                    if mute: m.wall(shift(A, n, .3), shift(B_, n, .3), y, y + FL, 'plaster', W, n, lod='nf', fit=(1, 1)); continue
-                    if door and j < 2: m.wall(shift(A, n, -.9), shift(B_, n, -.9), y, y + FL, 'door', GL, n, kind='lit', fit=(1, 1), lod='nf', glow=1); continue
-                    lit += 1; m.wall(shift(A, n, -.75), shift(B_, n, -.75), y + (.8 if j else .3), y + FL - .35, 'window' if (i * 3 + j * 5 + s) % 7 < 4 else 'window2', GL, n, kind='lit', fit=(1, 1), lod='nf'); z = .16 if j else .0
-                    m.wall(shift(A, n, z), shift(B_, n, z), y - .30, y + (.8 if j else .3), 'plaster', W if j else W2, n, lod='nf', fit=(1, 1)); o = shift(A, n, z), shift(B_, n, z), shift(B_, n, -.75), shift(A, n, -.75); j or m.quad(*[(v[0], y + .3, v[1]) for v in o], 'plain', W2, out=(0, 1, 0), fit=(1, 1), lod='n'); m.quad(*[(v[0], y + FL - .30, v[1]) for v in o], 'plain', W2, out=(0, -1, 0), fit=(1, 1), lod='n')
-            seg = [i for i in range(k + 1) if min(low[max(0, i - 1)], low[min(i, k - 1)]) < f]
-            for i in seg:                                                            # white blades from the ground to the roof between the bays
-                l0 = min(low[max(0, i - 1)], low[min(i, k - 1)]); y0 = top(l0) if l0 else G - .1; c0 = at(i); hw = .17; a0, a1, b0, b1 = [shift(shift(c0, t, s_ * hw), n, o) for o in (.75, -.75) for s_ in (-1, 1)]
-                if 1 < i < k - 1 or l0: m.wall(a0, a1, y0, T, 'plain', W, n, lod='nf', scale=9); m.wall(b0, a0, y0, T, 'plaster', W, (-t[0], -t[1]), lod='nf', scale=2); m.wall(a1, b1, y0, T, 'plaster', W, t, lod='nf', scale=2)
-        # roof with a deep white edge, lit from below by night
-        for _ in (0,):
-            for s in range(4):
-                e0, e1 = par[s], par[(s + 1) % 4]; n = nrm(e0, e1); L = math.dist(e0, e1); k = max(1, round(L / 7)); g = lambda i, o=0: shift((e0[0] + (e1[0] - e0[0]) * i / k, e0[1] + (e1[1] - e0[1]) * i / k), n, o)
-                for i in range(k):
-                    if high(*UV(shift(g(i + .5), n, 1.5))) >= f: continue
-                    y = T - .05; m.wall(g(i, .35), g(i + 1, .35), y, y + 1.35, 'plaster', W, n, lod='nf', fit=(1, 1)); m.wall(g(i, .30), g(i + 1, .30), y - .16, y, 'plain', (.86, .85, .80), n, lod='nf', fit=(1, 1), glow=3); m.quad(*[(v[0], y, v[1]) for v in (g(i, .35), g(i + 1, .35), g(i + 1, -1.4), g(i, -1.4))], 'plain', W2, out=(0, -1, 0), fit=(1, 1), lod='nf'); m.quad(*[(v[0], y + 1.35, v[1]) for v in (g(i, .35), g(i + 1, .35), g(i + 1, -.1), g(i, -.1))], 'plain', W, out=(0, 1, 0), fit=(1, 1), lod='nf'); m.wall(g(i, -.1), g(i + 1, -.1), y + .3, y + 1.35, 'plaster', W2, (-n[0], -n[1]), lod='n', fit=(1, 1))
-            m.flat(E, T + .3, 'gravel', (.42, .41, .39), lod='nf', g=12)
-    # over the hall: the raised roof of the great chamber, with upright white slats
-    a, b, c, d = BL[2][1] + 9, BL[2][2] - 9, BL[2][3] + 8, BL[2][4] - 8; T = top(6) + .3; e = turnwise([P2(k) for k in ((a, c), (b, c), (b, d), (a, d))]); E = along(e, 2.0, True, [1, 2, 3])
-    for i in range(len(E)): x, y = E[i], E[(i + 1) % len(E)]; n = nrm(x, y); m.wall(x, y, T, T + 5.2, 'plain', (.13, .15, .17), n, lod='nf', fit=(1, 1)); m.post(*shift(x, n, .3), T, T + 5.2, .30, 'plain', W, t=(-n[1], n[0]), scale=9, lod='nf')
-    o = inset(e, -1.3); m.flat(o, T + 6.1, 'membrane', W, lod='nf', g=12); m.flat(o, T + 5.2, 'plain', W2, up=-1, lod='nf', g=20); [m.wall(o[i], o[(i + 1) % 4], T + 5.2, T + 6.1, 'plaster', W, nrm(o[i], o[(i + 1) % 4]), lod='nf', fit=(3, 1), glow=3) for i in range(4)]
-    for x, y, f in ((-50, 0, 4), (-30, 28, 4), (-20, -24, 4), (62, -4, 4), (20, -30, 5)): m.box((P2((x, y))[0] - 2.4, top(f) + .3, P2((x, y))[1] - 1.4), (P2((x, y))[0] + 2.4, top(f) + 2.2, P2((x, y))[1] + 1.4), 'metal', STEEL, 'd', lod='nf', fit=(1, 1))
-    # the memorial on the roof of the west wing (published): only a plinth with a few plain dark figures round a gun
-    x, y = P2((BL[0][1] + 5, BL[0][4] - 6)); T = top(4) + .3; m.box((x - 3, T, z0 := y - 2.2), (x + 3, T + 1.5, y + 2.2), 'plaster', W2, 'd', lod='n'); BZ = (.10, .085, .06); m.beam((x - .3, T + 2.2, y), (x + 1.9, T + 4.0, y), .16, .16, 'plain', BZ, scale=9, lod='n'); [m.post(x + a, y + b, T + 1.5, T + 3.2, .45, 'plain', BZ, n=4, scale=9, lod='n') for a, b in ((-1.6, -.9), (-1.2, .9), (.4, 1.2))]; m.box((x - .7, T + 1.5, y - .5), (x + .5, T + 2.1, y + .5), 'plain', BZ, 'd', lod='n', scale=9)
-    # entrance: a thin white roof on slim pillars, wide steps, lamps
-    i0, at, k, n, t = ent[0]; i1 = ent[-1][0] + 1; a, b = at(i0 - .4, .5), at(i1 + .4, .5); dp = 6.4; e = turnwise([a, shift(a, n, dp), shift(b, n, dp), b]); y = G + 2 * FL - .5; m.flat(e, y + .55, 'membrane', W, lod='nf', g=9); m.flat(e, y, 'soffit', (.72, .70, .64), up=-1, lod='nf', g=5, glow=1); [m.wall(e[i], e[(i + 1) % 4], y, y + .55, 'plaster', W, nrm(e[i], e[(i + 1) % 4]), lod='nf', scale=3) for i in range(4)]
-    for j in range(6): c_ = shift(at(i0 - .2 + (i1 - i0 + .4) * j / 5, .5), n, dp - .7); m.post(*c_, m.H(*c_) - .3, y, .42, 'plain', W, t, scale=9, lod='nf')
-    a, b = shift(at(i0 - .8), n, 3.6), shift(at(i1 + .8), n, 3.6); a_, b_ = shift(a, n, -4.4), shift(b, n, -4.4); m.flat(turnwise([a, b, b_, a_]), G, 'paving', CREAM, lod='nf', g=4.8); steps(m, a, b, n, G, .36, (.62, .60, .56)); [m.wall(*v, min(m.H(*v[0]), m.H(*v[1])) - .5, G, 'stone', STONE, s_, lod='nf') for v, s_ in (((a, a_), (-t[0], -t[1])), ((b, b_), t))]
+                A, B_ = at(a, b, n, i / k), at(a, b, n, (i + 1) / k); gz = i < glazed
+                for f in range(nf):
+                    y = y0 + f * FL; X = lambda u, o, A=A, B_=B_: at(A, B_, n, u, o)
+                    m.wall(X(0, bk), X(1, bk), y, y + FL, 'plain', W2, n, lod='nf', fit=(1, 1))
+                    if sd == 'n':                                                   # the back, seen by few: wall, windows, one rail
+                        m.wall(X(.1, bk + .05), X(.8, bk + .05), y + .5, y + 2.5, 'plain', BZ, n, kind='lit', lod='nf', fit=(1, 1)); m.wall(X(0, .1), X(1, .1), y - .25, y + 1.0, 'plaster', W, n, lod='nf', fit=(1, 1)); continue
+                    if gz: m.wall(X(0, -.35), X(1, -.35), y + .9, y + FL - .1, 'office', (.95, .70, .42), n, kind='lit', lod='nf', fit=(1, 1)); m.wall(X(0, .15), X(1, .15), y - .15, y + 1.0, 'clad', W, n, lod='nf', fit=(1, 1), uv=[(0, .3), (.8, .3), (.8, 0), (0, 0)]); continue
+                    for u0, u1 in ((.06, .40), (.62, .80)): m.wall(X(u0, bk + .05), X(u1, bk + .05), y + .1, y + 2.5, 'plain', BZ, n, kind='lit', lod='nf', fit=(1, 1))
+                    
+                    w0, w1 = ((-.02, .56) if (i // 2 + f) % 2 == 0 else (.44, 1.02)) if (i + f) % 2 == 0 else (0, 0)
+                    if not f: w0, w1 = 0, 1
+                    if w1 > w0:                                                     # a white balcony front with slanted ends, it stands out from the wall
+                        L = [(w0, .05), (w0 + .07, .72), (w1 - .07, .72), (w1, .05)]
+                        for (u0, o0), (u1, o1) in zip(L, L[1:]): c0, c1 = X(u0, o0), X(u1, o1); m.wall(c0, c1, y - .25, y + 1.0, 'plaster', W, nrm(c0, c1) if np.dot(nrm(c0, c1), n) > 0 else tuple(-np.array(nrm(c0, c1))), lod='nf' if o0 == o1 else 'n', fit=(1, 1))
+                        for h, s_ in ((y + 1.0, 1), (y - .25, -1)): m.quad(*[(X(u, o)[0], h, X(u, o)[1]) for u, o in L], 'plain', W, out=(0, s_, 0), fit=(1, 1), lod='n')
+                    m.wall(X(0, 0), X(1, 0), y + .1, y + .95, 'plain', (.10, .10, .095), n, kind='glass', lod='n', fit=(1, 1))
+                eave(A, B_, n, T - .55, 1.45, .95, .12)
+                m.quad((A[0], T - .5, A[1]), (B_[0], T - .5, B_[1]), (at(A, B_, n, 1, bk)[0], T - .5, at(A, B_, n, 1, bk)[1]), (at(A, B_, n, 0, bk)[0], T - .5, at(A, B_, n, 0, bk)[1]), 'plain', W2, out=(0, -1, 0), fit=(1, 1), lod='n')
+            for f in range(nf) if sd == 's' else ():                                # the floors of the balconies, in pieces of three bays
+                y = y0 + f * FL; K = max(1, round(k / 3))
+                for i in range(K): A, B_, C, D_ = at(a, b, n, i / K), at(a, b, n, (i + 1) / K), at(a, b, n, (i + 1) / K, -1.7), at(a, b, n, i / K, -1.7); m.quad(*[(v[0], y, v[1]) for v in (A, B_, C, D_)], 'plain', W2, out=(0, 1, 0), fit=(1, 1), lod='n'); m.quad(*[(v[0], y - .22, v[1]) for v in (A, B_, C, D_)], 'plain', W2, out=(0, -1, 0), fit=(1, 1), lod='n'); m.wall(A, B_, y - .22, y + .05, 'plain', W2, n, lod='n', fit=(1, 1))
+            for i in range(k + 1):                                                  # grey walls between the bays
+                c = at(a, b, n, i / k); hw = .13; m.wall(shift(shift(c, t, -hw), n, .14), shift(shift(c, t, hw), n, .14), y0, T, 'plain', GR, n, lod='nf', scale=9)
+                for s_ in (-1, 1) if sd != 'n' else (): e0 = shift(shift(c, t, s_ * hw), n, .14); e1 = shift(shift(c, t, s_ * hw), n, bk); m.wall(e0, e1, y0, T, 'plain', W2, (t[0] * s_, t[1] * s_), lod='n', scale=9)
+        roof(R, T + .5); (a, b), n = edge(R, 'n'); m.wall(a, b, T, T + .9, 'plaster', GR, n, lod='nf')
+    def peaks(R, sides, h, win=1, w=4.2, y0=None):                                  # a low wing: white, bronze windows, deep grey eaves with a peak over each
+        y0 = G if y0 is None else y0; foot(R, sides, y0)
+        for sd in sides:
+            (a, b), n = edge(R, sd); k = max(1, round(math.dist(a, b) / w)); m.wall(a, b, y0, y0 + h, 'clad', W, n, lod='nf')
+            for i in range(k):
+                A, B_ = at(a, b, n, i / k), at(a, b, n, (i + 1) / k); X = lambda u, o, A=A, B_=B_: at(A, B_, n, u, o)
+                if win == 2: gable(X(.05, 0), X(.95, 0), n, y0 + .1, y0 + h - 1.0, .8, 'lobby', (.80, .68, .50), .08, kind='lit')
+                else: gable(X(.06, 0), X(.94, 0), n, y0 + h - 2.0, y0 + h - 1.0, .85, 'plain', BZ, .07, kind='lit'); m.wall(X(.2, .07), X(.8, .07), y0 + 1.0, y0 + 2.1, 'plain', (.075, .055, .035), n, kind='lit', lod='nf', fit=(1, 1)); m.wall(X(.17, .05), X(.83, .05), y0 + .92, y0 + 2.18, 'plain', (.36, .25, .12), n, lod='n', fit=(1, 1))
+                eave(A, B_, n, y0 + h - 1.0, 1.25, .85, 1.1); m.wall(X(-.03, .2), X(.03, .2), y0, y0 + h - 1.0, 'plain', GR, n, lod='nf', scale=9); m.quad(*[(v[0], y0 + h - 1.0, v[1]) for v in (X(0, 1.1), X(1, 1.1), X(1, 0), X(0, 0))], 'plain', GR2, out=(0, -1, 0), fit=(1, 1), lod='n'); m.quad(*[(v[0], y0 + h + .25, v[1]) for v in (X(0, 1.1), X(1, 1.1), X(1, -.5), X(0, -.5))], 'metal', GN2, out=(0, 1, 0), fit=(1, 1), lod='n')
+        roof(R, y0 + h + .2, 'metal', (.44, .46, .45))
+    def hall_(R, h, aisle, brown, sides, y0):                                       # one of the stepped halls: a grey box with white peaked panels, a lower row of panels before it
+        u0, u1, v0, v1 = R; T = y0 + h; foot((u0, u1, v0, v1 + aisle), sides, y0)
+        for sd in sides:
+            (a, b), n = edge(R, sd); k = max(2, round(math.dist(a, b) / 4.3)); m.wall(a, b, y0, T, 'plaster', GR, n, lod='nf')
+            for i in range(k): gable(at(a, b, n, (i + .07) / k), at(a, b, n, (i + .93) / k), n, y0, T - 1.9, .9, 'clad', W)
+            m.wall(at(a, b, n, 0, .25), at(a, b, n, 1, .25), T - .15, T + .25, 'plain', GN, n, lod='nf', scale=20)
+        mid = (v0 + v1) / 2; c = [P2(k) for k in ((u0, v1 + .25), (u1, v1 + .25), (u1, mid), (u0, mid), (u0, v0), (u1, v0))]; Y = T + 1.5
+        m.quad((c[0][0], T + .2, c[0][1]), (c[1][0], T + .2, c[1][1]), (c[2][0], Y, c[2][1]), (c[3][0], Y, c[3][1]), 'metal', GN2, out=(0, 1, 0), lod='nf'); m.quad((c[3][0], Y, c[3][1]), (c[2][0], Y, c[2][1]), (c[5][0], T + .2, c[5][1]), (c[4][0], T + .2, c[4][1]), 'metal', GN2, out=(0, 1, 0), lod='nf')
+        for e0, e1, e2, o in ((c[0], c[3], c[4], -ux), (c[1], c[2], c[5], ux)): m.tri((e0[0], T, e0[1]), (e2[0], T, e2[1]), (e1[0], Y, e1[1]), 'metal', GN, out=(o[0], 0, o[1]), lod='nf', fit=(1, 1))
+        A = (u0 + .4, u1 - .4, v1, v1 + aisle); ya = y0 + h * .66; (a, b), n = edge(A, 's'); k = max(2, round(math.dist(a, b) / 4.3))
+        for i in range(k):
+            a_, b_ = at(a, b, n, i / k), at(a, b, n, (i + 1) / k); bb = i in brown; gable(a_, b_, n, y0, ya + .9, .9, 'mosaic' if bb else 'clad', BR if bb else W, 0, scale=2.4 if bb else 1)
+            if bb and i == brown[0] and h < 12 or bb and h >= 12 and i == brown[0]: m.wall(at(a_, b_, n, .25, .08), at(a_, b_, n, .75, .08), y0, y0 + 2.7, 'lobby', (.55, .58, .62), n, kind='lit', lod='nf', fit=(1, 1)); gable(at(a_, b_, n, .14, .06), at(a_, b_, n, .86, .06), n, y0, y0 + 4.1, .8, 'plaster', GR, 0)
+            m.wall(at(a_, b_, n, -.03, .12), at(a_, b_, n, .03, .12), y0, ya, 'plain', GR, n, lod='nf', scale=9); f0, f1, f2 = at(a_, b_, n, 0, .35), at(a_, b_, n, .5, .35), at(a_, b_, n, 1, .35); g0, g1, g2 = (at(a_, b_, n, t, -aisle) for t in (0, .5, 1))
+            for x0, x1, z0, z1, h0, h1 in ((f0, f1, g0, g1, 0, .9), (f1, f2, g1, g2, .9, 0)): m.quad((x0[0], ya + h0, x0[1]), (x1[0], ya + h1, x1[1]), (z1[0], ya + h1 + 1.1, z1[1]), (z0[0], ya + h0 + 1.1, z0[1]), 'metal', GN2, out=(0, 1, 0), lod='nf', fit=(1, 1)); m.quad((x0[0], ya + h0 - .25, x0[1]), (x1[0], ya + h1 - .25, x1[1]), (x1[0], ya + h1, x1[1]), (x0[0], ya + h0, x0[1]), 'plain', GN, out=(n[0], 0, n[1]), lod='nf', fit=(1, 1))
+        for sd in 'ew': (a, b), n = edge(A, sd); m.quad((a[0], y0, a[1]), (b[0], y0, b[1]), (b[0], ya + (1.1 if sd == 'e' else 0), b[1]), (a[0], ya + (0 if sd == 'e' else 1.1), a[1]), 'clad', W, out=(n[0], 0, n[1]), lod='nf')
+    FL = 3.4; RB, LB = (-6, 46, 3.5, 19), (-48, -6, -14, 1.5)
+    foot(RB, 'snew'); foot(LB, 'snw'); block_(RB, G, 6, FL, 'snew', 3); block_(LB, G, 6, FL - .22, 'snw'); T = G + 6 * FL + .5
+    PH = (-6, 13, 4.5, 18); [(lambda e: [m.wall(*e[0], T - .5, T + 4.4, 'plaster', GR, e[1], lod='nf')] + [gable(at(*e[0], e[1], (i + .08) / 5), at(*e[0], e[1], (i + .92) / 5), e[1], T, T + 3.5, .8, 'plaster', W) for i in range(5) if sd in 'sn'] + [m.wall(at(*e[0], e[1], (i + .86) / 5, .1), at(*e[0], e[1], (i + 1.0) / 5, .1), T + .6, T + 2.5, 'plain', BZ, e[1], kind='lit', lod='nf', fit=(1, 1)) for i in range(4) if sd in 'sn'])(edge(PH, sd)) for sd in 'snew']; roof(PH, T + 4.3)
+    for x, y in ((24, 10), (-30, -6), (38, 12)): c = P2((x, y)); m.box((c[0] - 2.4, T - .6, c[1] - 1.4), (c[0] + 2.4, T + 1.3, c[1] + 1.4), 'metal', STEEL, 'd', lod='nf', fit=(1, 1))
+    c = P2((4, 8)); m.post(*c, T + 4, T + 12, .12, 'plain', (.75, .75, .74), scale=30, lod='nf')
+    hall_((-64, -49, 9, 30), 7.0, 4, (), 'sw', G); hall_((-49, -31, 9, 33.5), 10.2, 4, (2, 3), 'swe', G); hall_((-31, -8.5, 9, 37), 13.4, 4.2, (0, 1), 'swe', G)
+    peaks((-64, -48, -14, 9), 'nw', 4.4); peaks((-48, -2.5, -32, -14), 'nw', 6.6); peaks((-2.5, 46, -43, 3.5), 'nwe', 6.6); peaks((46, 77.5, -12, 18.8), 'nes', 5.4, 2); roof((-48, -6, 1.5, 9), G + 6.6, 'metal', (.44, .46, .45)); peaks((9, 45, 19, 26.3), 'es', 4.5)
+    EN = (-8.4, 9, 19, 26.3); peaks(EN, 's', 5.2, 2, 4.4)
+    (a, b), n = edge((-10, 10, 19, 30.5), 's'); a_, b_ = shift(a, n, -4.4), shift(b, n, -4.4); t = tuple(ux); m.flat(turnwise([a, b, b_, a_]), G, 'paving', CREAM, lod='nf', g=4.8); steps(m, a, b, n, G, .36, (.62, .60, .56)); [m.wall(*v, min(m.H(*v[0]), m.H(*v[1])) - .5, G, 'stone', STONE, s_, lod='nf') for v, s_ in (((a, a_), (-t[0], -t[1])), ((b, b_), t))]
+    def globes(x, z):                                                               # a lamp with four white balls
+        y = m.D(x, z); m.post(x, z, y - .2, y + 3.4, .10, 'plain', (.70, .72, .71), scale=9, lod='nf')
+        for k in range(4): d = (.42 * math.cos(k * 1.571 + .5), .42 * math.sin(k * 1.571 + .5)); m.post(x + d[0], z + d[1], y + 3.25, y + 3.62, .36, 'plain', (.92, .92, .88), n=6, scale=9, lod='nf', glow=3)
+    for u, v in ((-34, 44), (-20, 47), (-8, 45), (12, 34), (28, 34), (44, 33), (60, 27)):
+        x, z = P2((u, v)); c_ = next((k for k in ((x, z + d) for d in np.arange(0, 8, .5)) if st.free(*k, 1.2) > 0), None)
+        if c_: globes(*c_)
     # ground: pale forecourt up to the drive, a paved strip round the walls, hedges, flags, lamps, and the fence towards the avenue
     out = st.outside(p); Fc = lambda x, z: min(UV((x, z))[1] - 10, UV((x, z))[0] + 7, 74 - UV((x, z))[0], 50 - UV((x, z))[1]); print('forecourt', st.ground(lambda x, z: max(min(Fc(x, z), 20 - out(x, z)), 2.4 - out(x, z)), (-80, -66, 96, 72), 'paving', (.56, .54, .50), 6.4, .85))
     for s0, s1, v in ((-60, -14, 47), (-60, -14, 52)):
@@ -291,6 +350,6 @@ def parliament():
             else: run.append([v, k, k])
         g = next((i for i, (v, a_, b_) in enumerate(run) if not v and b_ - a_ > 15 and i), None); z = 28 + run[g - 1][1] * .5 + 2.0 if g else 0
         if g and run[g - 1][2] - run[g - 1][1] > 8 and st.free(x, z, 1.5) > 0 and (not line or abs(z - line[-1][1]) < 9): line.append((x, z))
-    fence(m, line, 1.9, m.D, 6.0, foot=.5, pillar=.42, pcol=W, lod='nf'); say(m, line)
+    zigzag(m, line, W); say(m, line)
     for x in range(-40, 90, 26): c_ = next(((x, z) for z in np.arange(40, 90, 1) if st.free(x, z, 1.3) > 0 and st.road(x, z) < 3 and out(x, z) > 6), None); lamp_(m, *c_, 6.5, (0, -1)) if c_ else None
     return m

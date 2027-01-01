@@ -1,7 +1,7 @@
 /* the missions of the Kigali drive: texts and sources, and that every step follows from what is really driven (a test driver uses wheel, pedals and switches) */
 'use strict';
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
-const { drive, MS, W, V, J, M, A } = require('./_mission.js');
+const { drive, yard, MS, W, V, J, M, A } = require('./_mission.js');
 const all = (o, f) => { if (Array.isArray(o)) o.forEach(x => all(x, f)); else if (o && typeof o === 'object') { f(o); Object.values(o).forEach(x => all(x, f)); } };
 const triples = o => { const l = []; (function go(x) { if (Array.isArray(x)) { if (x.length === 3 && x.every(q => typeof q === 'string') && !/^KG|^KN/.test(x[0])) l.push(x); else x.forEach(go); } else if (x && typeof x === 'object') Object.values(x).forEach(go); })(o); return l; };
 
@@ -15,7 +15,7 @@ test('every article is a quote that already stands in the data of the app, with 
   Object.keys(J.why).forEach(k => { assert.ok(MS.hard(k)); if (J.why[k].ref) assert.ok(J.refs[J.why[k].ref], k); }); MS.HARD.forEach(k => assert.ok(J.why[k], k)); assert.ok(!J.why['note.oneway'].ref, 'no article is known for this one, so none is shown');
 });
 test('the ways: found on the map, over the places the text names', () => {
-  J.list.forEach(q => { const o = MS.plan(M, q.id); assert.ok(o && o.way.len > 350 && o.way.len < 800, q.id); assert.ok(W.is('free-map')); });
+  J.list.forEach(q => { const o = MS.plan(M, q.id); assert.ok(o && o.way.len > (q.quiet ? 90 : 350) && o.way.len < 1250, q.id); assert.ok(W.is('free-map')); });
   const a = MS.plan(M, 'mis1'), b = MS.plan(M, 'mis2'), c = MS.plan(M, 'mis3'); assert.equal(a.parks.length, 3); a.parks.forEach(p => { const q = M.nearest(p.x, p.y, p.h); assert.ok(q.e.w / 2 - q.off > 0.9, 'inside the road, at its edge'); assert.ok(q.e.w - 2 > 3.2, 'a car can still go past'); });
   assert.equal(b.way.steps.find(s => s.kind === 'ring').exit, 3); assert.ok(b.way.legs[b.r1].e.name === 'KN 5 Road'); assert.ok(c.zeb.length >= 1); assert.equal(MS.get('mis2').need, 'mis1'); assert.equal(MS.get('mis3').need, 'mis2');
 });
@@ -47,4 +47,18 @@ test('parked cars stand still, others go round them, and nobody drives through t
 });
 test('the film of the last seconds: short, and the picture of the mistake is in it', () => {
   const F = MS.film(), o = MS.plan(M, 'mis3'), r = W.run('free-map', 'BA', Object.assign({ traffic: 2, rand: () => 0.4 }, MS.opts(o))); for (let i = 0; i < 60 * 20; i++) { V.tick(r, 1 / 60); F.add(r); } assert.ok(F.l.length < 160 && F.l.length > 100); const x = F.cut('note.crash', r.t - 1, r.c); assert.ok(x.recs[0][14] <= r.t - 5.5 && x.mis); const a = x.recs[5][20].find(q => q.b); if (a) assert.ok(!r.npcs.includes(a), 'copies, not the living ones');
+});
+test('mission 4: every switch is used once while the car stands; who drives off first has to repeat them', () => {
+  const a = drive('mis4', { seed: 7 }); assert.ok(a.M.done); assert.ok(Object.values(a.st).every(x => x === 'ok'), JSON.stringify(a.st)); const b = drive('mis4', { seed: 7, lazy: 1, mirror: 0 }); ['lamps', 'wipe', 'sigr', 'haz', 'horn', 'mirror'].forEach(k => assert.equal(b.st[k], 'no', k)); assert.equal(b.st.engine, 'ok'); assert.equal(MS.score(b.M).stars, 1);
+});
+test('mission 5: backwards, between two parked cars, out, and away on the slope', () => {
+  const a = yard({}); assert.ok(a.M.done); assert.equal(MS.score(a.M).stars, 3, JSON.stringify([a.st, a.notes])); assert.ok(a.M.val.back > 11 && a.M.val.park < 0.75 && a.M.val.hill < 0.1); assert.ok(a.M.park.every(p => !p.a.loose)); assert.equal(a.r.c.traf.list.length, 2, 'nobody else drives there');
+  const b = yard({ look: 0, left: 0 }); assert.equal(b.st.look, 'no'); assert.equal(b.st.out, 'no'); assert.equal(b.st.park, 'ok'); const c = yard({ wide: 1 }); assert.equal(c.st.park, 'no', 'too far from the edge is not parked'); const d = yard({ roll: 1 }); assert.equal(d.st.hill, 'no'); assert.ok(d.M.val.hill > 0.5);
+});
+for (const id of ['mis6', 'mis7']) test(id + ' can be driven to its end, and a careful driver gets three stars', () => { const l = [7, 21].map(s => drive(id, { seed: s })); assert.ok(l.every(q => q.M.done)); assert.ok(l.some(q => MS.score(q.M).stars === 3), JSON.stringify(l.map(q => [q.st, q.notes]))); });
+test('mission 6: no lamps, no wipers and too fast in the rain are told', () => { const a = drive('mis6', { seed: 21, lamps: 0, wipers: 0, calm: 0, fast: 11.5 }); assert.equal(a.st.lamps, 'no'); assert.equal(a.st.wipe, 'no'); assert.equal(a.st.calm, 'no'); assert.ok(a.ev.some(e => e[1] === 'rain')); });
+test('one metre beside a motorcycle: measured while the learner goes past', () => {
+  [[2.5, 'ok'], [1.55, 'no']].forEach(([side, want]) => { const o = MS.plan(M, 'mis7'), r = W.run('free-map', 'BA', Object.assign({ traffic: 1, rand: () => 0.4 }, MS.opts(o))), m = MS.begin(r, o), s = r.s, v = V.VEH[s.type], c = Math.cos(s.h), n = Math.sin(s.h); r.c.traf.list.length = 0; const k = { id: 900, k: 'moto', veh: { L: 2, W: 0.7 }, h: s.h, v: 2, b: {} }; r.c.traf.list.push(k); s.v = 6;
+    for (let i = 0; i < 400; i++) { const al = 14 - i * 0.07, x = s.x + c * v.wb / 2, y = s.y + n * v.wb / 2, d = side + (v.W - 1.83) / 2; k.b = { mx: x + c * al - n * (d), my: y + n * al + c * (d), c, s: n }; r.t += 1 / 60; r.m.lt = i; MS.tick(m, r, {}); }
+    const gap = side - v.W / 2 - 0.35; if (want === 'no') assert.equal(m.st.metre, 'no', gap + ''); else { assert.equal(m.st.metre, ''); assert.ok(Math.abs(m.run.met - gap) < 0.1, m.run.met + ' ' + gap); } });
 });
