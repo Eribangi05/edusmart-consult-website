@@ -24,3 +24,13 @@ test('who is held up by the learner sounds the horn, a few times and not more', 
     const e = M.edges.filter(q => !q.out && !q.ow && q.c < 3 && q.paved && q.L > 220 && !q.ring).sort((p, q) => hy(p.p[0][0] - r.s.x, p.p[0][1] - r.s.y) - hy(q.p[0][0] - r.s.x, q.p[0][1] - r.s.y))[0], p = M.on(e, e.L / 2, M.lane(e, 1)); r.s.x = p.x; r.s.y = p.y; r.s.h = p.h; }));
   console.log(n, 'horns by', Object.keys(by).length); assert.ok(n > 0, 'somebody hooted'); Object.values(by).forEach(k => assert.ok(k <= 3)); assert.ok(n < 25);
 });
+test('cars park at the kerb of quieter streets, wait, show the left indicator and leave', () => {
+  const at = {}, gone = new Set(), blink = new Set(); let wait = 0; ['kimi', 'kisi'].forEach(p => [2, 5, 8].forEach(n => town(p, n, 120, (l, r, t) => l.forEach(a => { const k = p + n + '.' + a.id; if (a.halt && a.pk) { const q = at[k] || (at[k] = { t, e: M.nearest(a.b.mx, a.b.my, a.h) }); q.last = t; if (a.blL) blink.add(k); } else if (at[k] && a.v > 3) gone.add(k); if (!a.halt) wait = Math.max(wait, a.wait); }))));
+  const all = Object.values(at), long = all.filter(q => q.last - q.t > 15); console.log(all.length, 'parked,', gone.size, 'left again, longest wait of others', wait.toFixed(0)); assert.ok(all.length > 5); assert.ok(gone.size > 2); assert.ok(blink.size >= gone.size - 1); assert.ok(long.length > 3); assert.ok(wait < 60);
+  all.forEach(q => assert.ok(q.e && !q.e.e.ring && q.e.e.c >= 3 && q.e.off > 0.8, 'at the edge of a quiet street'));
+});
+test('on a wet road strong braking takes about 1.6 times the way, gentle braking stays as it was, and the others slow down', () => {
+  const way = (t, wet, b) => { const s = V.make(t, {}); s.wet = wet; s.v = 50 / 3.6; s.gear = V.VEH[t].auto ? 'N' : 0; s.brake = b; s.hand = 0; let n = 0; while (s.v > 0.05 && n++ < 2000) V.step(s, 1 / 60, null); return s.odo; };
+  ['car', 'auto', 'jeep', 'moto', 'bus'].forEach(t => { const d = way(t, 0, 1), w = way(t, 1, 1); assert.ok(w / d > 1.5 && w / d < 1.8, t + ' ' + d + ' ' + w); assert.ok(Math.abs(way(t, 0, 0.4) - way(t, 1, 0.4)) < 0.1); });
+  const mean = wet => { let v = 0, n = 0; town('kcc', 3, 60, (l, r, t) => { r.s.wet = wet; if (t > 15) l.forEach(a => { if (a.v > 3) { v += a.v; n++; } }); }); return v / n; }; const a = mean(0), c = mean(1); console.log('others', (a * 3.6).toFixed(0), 'km/h dry,', (c * 3.6).toFixed(0), 'wet'); assert.ok(c < a - 0.3);
+});

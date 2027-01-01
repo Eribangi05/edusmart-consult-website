@@ -32,8 +32,9 @@
     function aside(a, e, k, d0, t0, t1, d) {
       if (e.ring || !e.paved || a.k === 'cycle' || a.t === 'lorry') return; var big = a.t === 'bus' || a.t === 'coaster', z = null, off = Math.max(0, Math.min(1.1, e.w / 2 - Math.abs(d) - a.veh.W / 2 - 0.2));
       if (big) (halts[e.n] || []).forEach(function (h) { if (h.k === k && rnd() < 0.8) z = k > 0 ? h.s : e.L - h.s; }); else if (t1 - t0 > 70 && e.c > 0 && rnd() < (a.k === 'moto' ? 0.12 : 0.05)) z = t0 + 26 + rnd() * (t1 - t0 - 52);
+      var pk = !big && a.k === 'car' && e.c >= 3 && !e.ow && t1 - t0 > 70 && z == null && rnd() < 0.16; if (pk) z = t0 + 26 + rnd() * (t1 - t0 - 52);                     /* a car that parks at the kerb of a quieter street, and leaves again */
       if (z == null || z < t0 + 14 || z > t1 - 12) return; for (var i = -12; i <= 9; i += 7) if (Math.abs(norm(M.on(e, k > 0 ? z + i : e.L - z - i).h - M.on(e, k > 0 ? z : e.L - z).h)) > 0.25) return; if ((zeb[e.n] || []).some(function (q) { return Math.abs((k > 0 ? q.s : e.L - q.s) - z) < 16; })) return;
-      a.hs.push({ at: d0 + z, o: off, t: big ? 8 + rnd() * 7 : 4 + rnd() * 6 });
+      a.hs.push({ at: d0 + z, o: off, t: big ? 8 + rnd() * 7 : pk ? 22 + rnd() * 40 : 4 + rnd() * 6, pk: pk ? 1 : 0 });
     }
     function pick(a) {
       var e = a.last.e, k = a.last.k, i = k > 0 ? e.b : e.a, n = M.nodes[i], h = heading(e, k, 1), sum = 0, big = a.k === 'bus' || a.k === 'coaster', l = real(n).filter(function (q) { return q !== e && (!q.ow || q.a === i) && q.a !== q.b; }).map(function (q) { var kk = q.a === i ? 1 : -1, t = norm(heading(q, kk, 0) - h), w = 1 / (1 + q.c * (big ? 1.4 : 0.45)); if (Math.abs(t) < 0.5) w *= 2; if (Math.abs(t) > 2.5) w *= 0.02; if (!q.paved) w *= 0.1; if (e.ring) w *= q.ring ? 1.1 : 1; sum += w; return { e: q, k: kk, t: t, w: w }; });
@@ -93,6 +94,7 @@
     function think(a) {
       var v = a.v, nose = a.veh.L - a.veh.ro, front = a.d + nose, look = 9 + v * 2.6, want = 99, i, j = a.j, p = a.p, gap = 1e9, lv = 0, who = null, l = [], q;
       while (j < p.length && p[j].d < a.d - 1) j++; for (i = j; i < p.length && p[i].d < front + 32; i++) { var d0 = Math.max(0, p[i].d - a.d - a.veh.wb * 0.6), w = Math.sqrt(p[i].v * p[i].v + 2 * 1.5 * d0); if (w < want) want = w; }
+      if (T.wet) want *= 0.86;                                                /* on a wet road everybody is slower and keeps more distance */
       if (a.k === 'cycle' && M.H) { var up = (M.H(a.x + a.b.c * 9, a.y + a.b.s * 9) - M.H(a.x, a.y)) / 9; want = Math.min(want, 4.7 * a.brisk * Math.max(0.5, Math.min(1.35, 1 - up * 7))); }
       var cx = a.b.mx, cy = a.b.my, R = look + 12; for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && hyp(q.b.mx - cx, q.b.my - cy) < R && !(a.skip === q.id && clock < a.skipt && a.wait_ > 13)) l.push(q.b, q); }
       /* people on the road are as solid as cars */
@@ -138,17 +140,18 @@
       /* passengers: to the side, stop, wait, look back, go */
       while (a.hs.length && !a.halt && (a.hs[0].at < a.d - 1.5 || a.pass && a.hs[0].at - a.d < 25)) a.hs.shift(); var hs = a.hs[0], hd = hs ? hs.at - a.d : 1e9; a.side = 0;
       if (hs && hd < 8 + v * v / 2.6 + v) {
-        a.side = hs.o; line = Math.min(line, Math.max(0.01, hd)); if (!a.halt && v < 0.12 && hd < 1.6) { a.halt = 1; a.ht = hs.t; } if (a.halt) { line = 0.01; a.ht -= 0.1; if (a.ht < 0 && !beside(a, 0)) { a.halt = 0; a.hs.shift(); a.side = 0; a.out = 25; line = 1e9; } }
+        a.side = hs.o; line = Math.min(line, Math.max(0.01, hd)); if (!a.halt && v < 0.12 && hd < 1.6) { a.halt = 1; a.ht = hs.t; a.pk = hs.pk; a.h0 = hs.t; } if (a.halt) { line = 0.01; a.ht -= 0.1; if (a.ht < 0 && !beside(a, 0)) { a.halt = a.pk = 0; a.hs.shift(); a.side = 0; a.out = 25; line = 1e9; } }
       }
       /* the officer has changed the signal and there is still room to stop */
       var e1 = a.ev[0]; if (e1 && e1.go && e1.P && e1.leg && e1.stop - front > 0.4 + v * v / 5 && o.signal(e1.P, clock).g !== e1.leg.g && o.signal(e1.P, clock).g !== null) { e1.go = 0; held[e1.i] = held[e1.i].filter(function (h) { return h.a !== a; }); line = Math.min(line, e1.stop - front); }
       var acc = a.k === 'cycle' ? 0.8 : a.k === 'moto' ? 2.2 : a.k === 'car' ? 1.7 : 1.1, br = 2.4, r = v / Math.max(0.5, Math.min(want, 13)), f = acc * (1 - r * r * r * r); if (v > want + 0.3) f = Math.max(-4, -(v - want) * 2);
-      if (gap < 1e8) { var s0 = who === 'me' && !a.pass && me.v < 0.5 ? 5 : 1.8, sx = s0 + Math.max(0, v * 1.15 + v * (v - lv) / (2 * Math.sqrt(acc * br))); f = Math.min(f, gap < 1.3 && lv < 0.5 ? -6 : acc * (1 - r * r * r * r - sx * sx / (gap * gap))); }
+      if (gap < 1e8) { var s0 = who === 'me' && !a.pass && me.v < 0.5 ? 5 : 1.8, sx = s0 + Math.max(0, v * (T.wet ? 1.7 : 1.15) + v * (v - lv) / (2 * Math.sqrt(acc * br))); f = Math.min(f, gap < 1.3 && lv < 0.5 ? -6 : acc * (1 - r * r * r * r - sx * sx / (gap * gap))); }
       if (line < 1e8) { var need = v * v / (2 * Math.max(0.15, line - 0.35)); f = Math.min(f, line < 0.7 ? (v > 0.05 ? -5 : 0) : need > 1.1 ? -need : line < 2.2 ? 0.5 - v : f); if (line < 0.7 && v < 0.05) f = -1; }
       a.a = Math.max(-7, Math.min(acc, f)); a.wait = v < 0.25 && !a.halt ? a.wait + 0.1 : 0; a.who = who === 'me' ? 'me' : who ? who.id : 0; a.held_ = line < 1e8 ? 1 : 0;
       /* two that wait for each other: the older one goes first */
       if (a.wait > 5 && who && who !== 'me' && who.wait > 4 && who.who === a.id && a.id < who.id) { a.skip = who.id; a.skipt = clock + 3; a.wait_ = a.wait; }
       var e0 = a.ev[0], tn = e0 && e0.at - front < 28 ? turn(e0.t) : ''; if (e0 && e0.from.ring && e0.to.ring) tn = ''; if (e0 && e0.ring && !e0.from.ring) tn = ''; a.blL = tn === 'L'; a.blR = tn === 'R'; if (a.out) a.out--; if (a.pass < -1 && a.o - a.pass > 0.5 || a.out) { a.blL = true; a.blR = false; } else if (a.side && hd < 40 || !a.pass && a.o < -1) { a.blR = true; a.blL = false; }
+      if (a.pk) { a.blR = a.h0 - a.ht < 3; a.blL = a.ht < 3; if (a.blL) a.blR = false; }
       hoot(a, v, front); a.brake = a.a < -0.7 || v < 0.1 ? 1 : 0;
     }
     /* width of a lane when the road here has two lanes one way, or 0 */
@@ -210,11 +213,14 @@
     T.step = function (dt, s, v, q, time) {
       learner(s, v, q); clock = time; if (!dt) return; T.k = (T.k || 0) + 1; if (T.k % 12 === 0 && list.length < T.n) spawn();
       for (var i = list.length - 1; i >= 0; i--) {
-        var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.loose && a.loose.t > 40 && d > 45 || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { drop(a); continue; }
+        var a = list[i], d = hyp(a.b.mx - me.mx, a.b.my - me.my); if (d > GONE || a.loose && a.loose.t > 40 && d > 45 || a.wait > 25 && !a.held_ && a.who !== 'me' && d > 60 || list.length > T.n && d > NEAR) { if (!a.park) { drop(a); continue; } }
+        if (a.park) { if (a.loose) { a.loose.still = 0; slide(a, dt); } a.far = d; a.brake = 0; continue; }
         if (a.loose) { slide(a, dt); a.far = d; continue; }
         if ((T.k + a.id) % 6 === 0 || a.a == null) { grow(a); think(a); } a.v = Math.max(0, a.v + a.a * dt); a.d += a.v * dt; if (a.pass || a.side || a.o || a.or) { var dz = (a.pass || a.side) - a.o, mv = a.v * dt * 0.6; a.o += Math.max(-mv, Math.min(mv, dz)); a.or += (a.o - a.or) * Math.min(1, a.v * dt / a.veh.wb); if (!a.pass && !a.side && Math.abs(a.o) < 0.01 && Math.abs(a.or) < 0.02) a.o = a.or = 0; } a.spin += a.v * dt; if (a.k === 'cycle') ride(a, dt); if (a.v > 0 || !a.box) stand(a); a.far = d; if (d < 24) box(a);
       }
     };
+    /* a parked car at the edge of a street (mission.js): it stands, others go round it, it can be hit like the rest. k: which way the road runs there */
+    T.park = function (x, y, h, m) { var t = FL.few ? ['suv', 'car'][m % 2] : ['hatch', 'suv', 'car'][m % 3], ty = FL.TYPES[t], a = { id: ++ids, k: 'car', veh: ty, t: t, model: ty.model, c: ['silver', 'white', 'blue'][m % 3], dust: 0.6, park: 1, halt: 1, hs: [], side: 0, o: 0, or: 0, pass: 0, p: [], ev: [], zb: [], j: 0, d: 0, v: 0, a: 0, spin: 0, wait: 0, b: {}, max: 11, x: x, y: y, h: h }; body(a.b, ty, x, y, h, 0); box(a); list.push(a); T.n++; return a; };
     T.level = function (k) { T.n = LEVELS[k] || 0; }; T.spawn = spawn; T.core = core; return T;
   }
   return { make: make, LEVELS: LEVELS };
