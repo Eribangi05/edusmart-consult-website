@@ -91,7 +91,9 @@
       F = tc * r / v.m;
     }
     var drive = F - G * grade / Math.sqrt(1 + grade * grade);
-    var hold = 0.13 + s.brake * v.brk + (s.hand ? 3.6 : 0) + (v.auto && s.gear === 'P' ? 6 : 0);
+    /* a wet road (s.wet, 0 or 1): the tyres hold about 0.6 of what they hold on a dry one, so strong braking and fast bends gain nothing more */
+    var grip = s.wet ? 1 - 0.4 * s.wet : 1; if (s.wet) drive = clamp(drive, -5.2 * grip - G, 5.2 * grip + G); s.skid = s.wet && Math.abs(s.v) > 1 && s.brake > grip + 0.02 ? 1 : 0;
+    var hold = 0.13 + Math.min(s.brake, grip) * v.brk + (s.hand ? 3.6 : 0) + (v.auto && s.gear === 'P' ? 6 : 0);
     var drag = 0.0009 * s.v * s.v;
     if (Math.abs(s.v) < 0.02 && Math.abs(drive) <= hold) { s.v = 0; s.a = 0; }
     else {
@@ -102,7 +104,8 @@
     }
     var rate = (v.moto ? 2.6 : 1.7) * dt; s.steer += clamp(s.steerT - s.steer, -rate, rate);
     var ds = s.v * dt; s.x += Math.cos(s.h) * ds; s.y += Math.sin(s.h) * ds; s.odo += Math.abs(ds);
-    s.h = norm(s.h + ds * Math.tan(s.steer * v.max * PI / 180) / v.wb);
+    var bend = Math.tan(s.steer * v.max * PI / 180) / v.wb; if (s.wet && s.v * s.v * Math.abs(bend) > 7.5 * grip) { bend = (bend > 0 ? 1 : -1) * 7.5 * grip / (s.v * s.v); s.skid = 2; }
+    s.h = norm(s.h + ds * bend);
   }
   function step(s, dt, grade) {
     var v = VEH[s.type];
@@ -146,7 +149,7 @@
   /* What stands on the ground is solid. A wall stops the vehicle (a hard blow is an accident), a kerb stops a slow tyre and
      throws the vehicle up when it is driven over, a cone falls over and slides away. */
   var HARD = 1.4;
-  var NOTE = { post: 'note.post', car: 'note.park', man: 'note.ped_close' };        /* what was touched, by name */
+  var NOTE = { post: 'note.post', rail: 'note.post', car: 'note.park', man: 'note.ped_close' };        /* what was touched, by name */
   function push(s, k, n) { s.ev.push('hit.' + k); s.jolt = Math.max(s.jolt, clamp(n, 0, 1)); }
   function contact(r, was, dt) {
     var s = r.s, c = r.c, i, j, q, k, sp = Math.abs(s.v);

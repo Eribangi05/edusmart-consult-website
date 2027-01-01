@@ -1,7 +1,7 @@
 /* the driving world of Kigali: heights, roads, and a car that really drives on them */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
 const core = M.edges.filter(e => !e.out), hy = Math.hypot;
 test('every tile can be read to its end', () => { let n = 0; for (let i = 0; i < M.count; i++) { const t = M.tile(i); n += t.b.length; t.s.forEach(q => q.i.forEach(k => assert.ok(k < q.nv))); t.b.forEach(q => assert.ok(q.p.length > 2 && q.f > 0)); } assert.ok(n > 6000); });
 test('from any road one can reach any other, one-way roads respected', () => {
@@ -44,17 +44,17 @@ test('ordinary buildings: whole bays, the same house every time, known cells, re
 
 /* people on foot */
 const zeb = (kind, seed = 77) => {                                                      /* 'wait': stop before the crossing while somebody is there; 'push': drive on */
-  const r = W.run('free-zeb', 'BA', { ready: true, traffic: 3, rand: lcg(seed) }), s = r.s, F = r.c.walk, z = F.zebras[7], v = V.VEH[s.type], a = M.on(z.e, z.s - (kind === 'wait' ? 30 : 16), 1.95); s.x = a.x; s.y = a.y; s.h = a.h; s.hand = 0; s.gear = 'D'; let hit = 99, on = false, went = 0;
+  const r = W.run('free-zeb', 'BA', { ready: true, traffic: 3, rand: lcg(seed) }), s = r.s, F = r.c.walk, z = F.zebras[7], v = V.VEH[s.type], a = M.on(z.e, z.s - (kind === 'wait' ? 30 : 16), 1.95); s.x = a.x; s.y = a.y; s.h = a.h; s.hand = 0; s.gear = 'D'; let hit = 99, on = false, went = 0, stood = 0;
   for (let i = 0; i < 60 * 120 && !on; i++) { s.brake = 1; V.tick(r, 1 / 60); on = z.cross > 0; }
   if (kind === 'push') s.v = 6;                                              /* comes at speed while somebody has just stepped out */
-  for (let i = 0; i < 60 * 60; i++) { const g = F.gap(z, s, v.L - v.ro, v.ro), busy = z.cross || z.want, want = kind === 'wait' && busy && g != null && g > -0.2 ? Math.max(0, Math.min(6, (g - 1.6) * 0.7)) : 6; s.steerT = 0; s.gas = s.v < want ? 0.4 : 0; s.brake = s.v > want + 0.2 || want === 0 ? 0.7 : 0; V.tick(r, 1 / 60);
+  for (let i = 0; i < 60 * 60; i++) { const g = F.gap(z, s, v.L - v.ro, v.ro), busy = z.cross || z.want, want = kind === 'wait' && busy && g != null && g > -0.2 ? Math.max(0, Math.min(6, (g - 1.6) * 0.7)) : 6; s.steerT = 0; s.gas = s.v < want ? 0.4 : 0; s.brake = s.v > want + 0.2 || want === 0 ? 0.7 : 0; V.tick(r, 1 / 60); if (busy && s.v < 0.1 && g != null && g < 8) stood += 1 / 60;
     F.list.forEach(q => { const c = Math.cos(s.h), n = Math.sin(s.h), al = (q.x - s.x) * c + (q.y - s.y) * n, la = Math.abs(-(q.x - s.x) * n + (q.y - s.y) * c); if (al > -v.ro && al < v.L - v.ro) hit = Math.min(hit, la - v.W / 2); }); if (g == null || g < -7) { if (went++ > 20) break; } }
-  return { r, on, hit };
+  return { r, on, hit, stood: went > 20 ? stood : 0 };
 };
 test('who waits for the people is praised, who drives on is told, and nobody is run over', () => {
   const a = zeb('wait'), b = zeb('push'); assert.ok(a.on && b.on); assert.ok(a.r.last['note.zeb_see'] != null); assert.ok(b.r.m.foot.bad >= 1, 'driving on was not noticed'); assert.ok(a.hit > 0 && b.hit > -0.05, a.hit + ' ' + b.hit);
   /* who gives way is never blamed, whatever the people do; praised is only who had to stand (somebody may be over before he is there) */
-  let ok = 0; for (let n = 1; n <= 12; n++) { const c = zeb('wait', n * 7); assert.ok(c.on); assert.equal(c.r.m.foot.bad, 0, 'blamed for giving way, run ' + n); assert.ok(c.hit > 0); if (c.r.m.foot.ok) ok++; } assert.ok(ok >= 6, 'praised ' + ok);
+  let ok = 0, had = 0; for (let n = 1; n <= 12; n++) { const c = zeb('wait', n * 7); assert.ok(c.on); assert.equal(c.r.m.foot.bad, 0, 'blamed for giving way, run ' + n); assert.ok(c.hit > 0); if (c.r.m.foot.ok) ok++; if (c.stood > 1) { had++; assert.ok(c.r.m.foot.ok, 'stood ' + c.stood.toFixed(1) + ' s without praise, run ' + n); } } assert.ok(had >= 4, 'stood ' + had); assert.ok(ok >= had, 'praised ' + ok);
 });
 test('people keep to the footpath, cross only at a crossing, and the traffic does not touch them', () => {
   let crossed = 0, was = {}, bad = [], street = 0, n = 0; town('zeb', 70, (r, l) => r.c.walk.list.forEach(q => { n++; if (was[q.id] === 'cross' && q.st === 'walk') crossed++; was[q.id] = q.st; const e = M.nearest(q.x, q.y); if (q.st !== 'cross' && q.st !== 'back' && e && e.off < e.e.w / 2 - 0.4) street++; l.forEach(a => { const t = Math.max(0, Math.min(a.b.l, (q.x - a.b.ax) * a.b.c + (q.y - a.b.ay) * a.b.s)); if (hy(q.x - a.b.ax - a.b.c * t, q.y - a.b.ay - a.b.s * t) < a.b.hw) bad.push(q.id + '/' + a.id); }); }));

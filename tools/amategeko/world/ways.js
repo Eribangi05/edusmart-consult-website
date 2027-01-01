@@ -1,0 +1,16 @@
+/* node ways.js  : where the road goes on from one part of the map into the next. Each way is looked up in both maps, and only real ones are written into amategeko/regions.js (WAYS).
+   One way: [x, y of the barrier, heading, next part, x, y, heading in the next part]. Run it again whenever a map was built new. */
+const fs = require('fs'), path = require('path'), A = path.join(__dirname, '../../../amategeko'), W = require(A + '/world.js'), R = require(A + '/regions.js'), hy = Math.hypot, MAPS = {}, out = {}, lost = [];
+function map(id) { const f = R.get(id).file; if (!MAPS[id]) { const b = fs.readFileSync(A + '/assets/world/' + f + '.bin'); MAPS[id] = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/' + f + '.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); } return MAPS[id]; }
+const round = (v, k) => Math.round(v * k) / k;
+R.LIST.forEach(q => { const M = map(q.id), l = out[q.id] = []; R.use(q.id);
+  M.J.wall.forEach(w => { const mx = (w[0] + w[2]) / 2, my = (w[1] + w[3]) / 2, h0 = Math.atan2(w[2] - w[0], -(w[3] - w[1])); [0, Math.PI].forEach(d => {
+    const h = h0 + d, x = mx - Math.cos(h) * 8, y = my - Math.sin(h) * 8, e = M.nearest(x, y); if (!e || e.e.out || e.off > 9) return; if (l.some(z => hy(z[0] - mx, z[1] - my) < 4 && Math.cos(z[2] - h) > 0.5)) return;
+    let best = null, near = 0; for (const far of [30, 45, 60, 80, 18, 110]) { const g = R.next(mx, my, h, far); if (!g) continue; near = g.id; const N = map(g.id), cand = [];
+      N.edges.forEach(a => { if (a.out || !a.paved || a.L < 24) return; for (let s = 10; s <= a.L - 10; s += 4) { const p = N.on(a, s), o = hy(p.x - g.x, p.y - g.y); if (o > 45) continue; const k = Math.cos(p.h - h) >= 0 ? 1 : -1, turn = Math.abs(Math.sin(p.h - h)); if (a.ow && k < 0 || turn > 0.75) continue; const same = a.n === undefined ? 0 : a.name && a.name === e.e.name; if (!same && (o > 14 || e.e.name && a.name && a.name !== e.e.name && Math.abs(a.c - e.e.c) > 1)) continue; cand.push([o + turn * 12 - (same ? 20 : 0), a, s, k, p]); } });
+      if (cand.length) { cand.sort((a, b) => a[0] - b[0]); best = [g.id, cand[0]]; break; } }
+    if (best) { const [, a, s, k] = best[1], p = N_(best[0]).on(a, s, a.ow ? 0 : k * a.w / 4); l.push([round(mx, 10), round(my, 10), round(h, 1000), best[0], round(p.x, 10), round(p.y, 10), round(k > 0 ? p.h : p.h + Math.PI, 1000)]); } else if (near) lost.push(q.id + '>' + near + ' c' + e.e.c + ' ' + e.e.name); }); }); });
+function N_(id) { return map(id); }
+R.use('kigali'); const f = A + '/regions.js', s = fs.readFileSync(f, 'utf8'), line = '  var WAYS = ' + JSON.stringify(out) + ';   /* written by tools/amategeko/world/ways.js */'; if (!/^  var WAYS = .*$/m.test(s)) throw new Error('no line for WAYS'); const mb = {}; R.LIST.forEach(q => { mb[q.id] = Math.round((fs.statSync(A + '/assets/world/' + q.file + '.bin').size + fs.statSync(A + '/assets/world/' + q.file + '.json').size) / 1e6); });
+fs.writeFileSync(f, s.replace(/^  var WAYS = .*$/m, () => line).replace(/^  var MB = .*$/m, () => '  var MB = ' + JSON.stringify(mb) + ';   /* what has to be fetched, in megabytes; by ways.js too */'));
+console.log(Object.entries(out).map(q => q[0] + ' ' + q[1].length).join(', '), '| streets that end here:', lost.length, lost.filter(t => /c[0-3] /.test(t)).join('; '));

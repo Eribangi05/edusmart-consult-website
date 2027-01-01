@@ -1,7 +1,7 @@
 /* two vehicles that touch: both move, by their weight; walls stay walls; the traffic goes on afterwards */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), I = require(A + '/impact.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
 const lcg = n => () => (n = n * 16807 % 2147483647) / 2147483647, FL = require(A + '/fleet.js'), hy = Math.hypot, body = (t, x, y, h, v) => Object.assign(I.of(t, FL.TYPES[t]), { x, y, h, vx: Math.cos(h) * v, vy: Math.sin(h) * v, w: 0 });
 test('momentum is kept, energy is not made, and weight decides', () => {
   const go = (ta, tb, h, off) => { const a = body(ta, 0, 0, 0, 10), q = body(tb, 0, off || 0, h, 0); q.x = a.hl + (h ? q.hw : q.hl) - 0.1; const t = I.meet(a, q); assert.ok(t, 'they touch'); const E = () => [a, q].reduce((s, e) => s + e.m * (e.vx ** 2 + e.vy ** 2) / 2 + e.I * e.w ** 2 / 2, 0), P = () => [a.m * a.vx + q.m * q.vx, a.m * a.vy + q.m * q.vy], e0 = E(), p0 = P(); assert.ok(Math.abs(I.push(a, q, t) - 10) < 0.01); assert.ok(Math.abs(P()[0] - p0[0]) < 1 && Math.abs(P()[1] - p0[1]) < 1); assert.ok(E() < e0); return [a, q]; };

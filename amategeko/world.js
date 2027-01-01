@@ -8,8 +8,10 @@
   'use strict';
   var OR = typeof module === 'object' ? require('./order.js') : window.Order;
   var IM = typeof module === 'object' ? require('./impact.js') : window.Impact;
+  var SP = typeof module === 'object' ? require('./shops.js') : window.Shops;
   var YD = typeof module === 'object' ? require('./yards.js') : window.Yards;
-  var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali.', CELL = 40;
+  var RS = typeof module === 'object' ? require('./roadside.js') : window.Roadside;
+  var RPM = 30 / Math.PI, PI = Math.PI, W = null, WAIT = null, URL_ = 'assets/world/kigali2.', CELL = 40;
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
   /* the speed cameras: places invented for training, chosen by rule (cameras.js) */
@@ -35,7 +37,10 @@
     }));
   }
   /* the order at a junction now: g the group that may go, -1 nobody, null no order (the officer rests: the ordinary rules hold) */
-  function signal(P, t) { return P.lights ? OR.lamp(P, t) : P.now; }
+  function signal(P, t) { return P.lights && !P.boss ? OR.lamp(P, t) : P.now; }   /* boss: an officer directs at the lights (mission.js), and comes before them */
+
+  /* rails and arrows; after the cameras, the bus stops and the houses are known */
+  function side(M) { return M.side || (RS && YD ? RS.plan(M, { halts: SP ? SP.halts(M) : [], cams: M === W ? cams() : CM ? CM.places(M) : [], free: function (x, y) { return YD.on(M, x, y) !== 1; } }) : null); }
 
   /* ---------- reading the files ---------- */
   function make(J, buf) {
@@ -56,7 +61,7 @@
       if (LM) { t.th = LM.things(n, t.th, M.at); LM.lines(n, t.l, M.at); }
       return M.cache[n] = t;
     };
-    if (LM) M.bare = LM.bare; M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
+    if (LM) { M.bare = LM.bare; M.cut = LM.cut; } M.count = J.tiles.length; M.at = function (x, y) { var a = Math.floor((x + J.half[0]) / T), b = Math.floor((y + J.half[1]) / T); return a < 0 || b < 0 || a >= tx || b >= M.count / tx ? -1 : b * tx + a; };
     /* the roads: edges with their points, the length along them, and a net of squares to find the nearest quickly */
     M.nodes = J.nodes.map(function (p) { return { p: p, e: [] }; }); M.net = {};
     M.edges = J.edges.map(function (e, n) {
@@ -81,16 +86,19 @@
         t.l.forEach(function (q) { if (q.k === 2 || q.k > 3 && q.k < 7) return; for (var i = 1; i < q.p.length; i++) { var a = q.p[i - 1], b = q.p[i]; if (Math.min(a[0], b[0]) < x + R && Math.max(a[0], b[0]) > x - R && Math.min(a[1], b[1]) < y + R && Math.max(a[1], b[1]) > y - R) (q.k < 2 ? kerbs : solid).push([a, b]); } }); }); });
       J.wall.forEach(function (w) { if (Math.abs(w[0] - x) < R + 9 && Math.abs(w[1] - y) < R + 9) solid.push([[w[0], w[1]], [w[2], w[3]]]); }); if (LM) solid = solid.concat(LM.solid(x, y, R)); if (CM) solid = solid.concat(CM.solid(M, x, y, R));
       if (YD) solid = solid.concat(YD.solid(M, x, y, R));                /* poles, gate pillars, walls between plots, parked cars: yards.js */
+      if (RS && YD) { side(M); solid = solid.concat(RS.solid(M, x, y, R)); }      /* guard rails: roadside.js */
       return { solid: solid, kerbs: kerbs };
     };
     return M;
   }
-  function load(base) { return WAIT || (WAIT = Promise.all([fetch((base || URL_) + 'json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), fetch((base || URL_) + 'bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(function (q) { return W = make(q[0], q[1]); }).then(function (w) { return YD ? YD.load().then(function () { return w; }) : w; }).catch(function (e) { WAIT = null; throw e; })); }
+  /* another part of the town (regions.js): the map that is here is let go; an answer that comes late for the old part is not taken */
+  function from(u) { URL_ = u; W = null; WAIT = null; }
+  function load(base) { var u = base || URL_, mine; return WAIT || (mine = WAIT = Promise.all([fetch(u + 'json').then(function (r) { if (!r.ok) throw 0; return r.json(); }), fetch(u + 'bin').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })]).then(function (q) { var w = make(q[0], q[1]); if (WAIT === mine) W = w; return w; }).then(function (w) { return YD ? YD.load().then(function () { return w; }) : w; }).catch(function (e) { if (WAIT === mine) WAIT = null; throw e; })); }
 
   /* ---------- the drive ---------- */
   function spot(id) {
-    var q = SPOTS.find(function (z) { return z.id === id; }) || SPOTS[0], best = null, bd = 1e9; if (q.p) return q.p; if (q.cam && cams().length) return q.p = CM.start(W); if (q.zebra != null) { var y = WK.zebras(W)[q.zebra], g = W.on(y.e, y.s - Math.min(70, y.s - 6), Math.max(0, y.e.w / 2 - 1.75)); return q.p = { x: g.x, y: g.y, h: g.h, e: y.e }; } if (q.post != null) { var P = posts()[q.post], b = P.legs.filter(function (l) { return l.into && l.e.L > 60; }).sort(function (x, y) { return x.g - y.g || y.e.L - x.e.L; })[0], z = Math.min(78, b.e.L - 14), at = W.on(b.e, b.k > 0 ? b.e.L - z : z, b.k * Math.abs(W.lane(b.e, b.k))); return q.p = { x: at.x, y: at.y, h: norm(at.h + (b.k < 0 ? PI : 0)), e: b.e }; }
-    W.edges.forEach(function (e) { if (e.out || !e.paved || e.L < 45 || q.cls.indexOf(e.c) < 0) return; var p = W.on(e, e.L * 0.4), d = hyp(p.x - q.at[0], p.y - q.at[1]); if (d < bd) { bd = d; best = e; } });
+    var q = SPOTS.find(function (z) { return z.id === id; }) || SPOTS[0], best = null, bd = 1e9; if (q.p) return q.p; if (q.on) { var o = W.nearest(q.on[0], q.on[1], q.on[2], function (e) { return !e.out; }), ok = o.e.ow || Math.cos(q.on[2] - o.h) >= 0 ? 1 : -1, op = W.on(o.e, o.s, ok * Math.abs(W.lane(o.e, ok))); return q.p = { x: op.x, y: op.y, h: norm(op.h + (ok < 0 ? PI : 0)), e: o.e }; } if (q.cam && cams().length) return q.p = CM.start(W); if (q.zebra != null) { var y = WK.zebras(W)[q.zebra], g = W.on(y.e, y.s - Math.min(70, y.s - 6), Math.max(0, y.e.w / 2 - 1.75)); return q.p = { x: g.x, y: g.y, h: g.h, e: y.e }; } if (q.post != null) { var P = posts()[q.post], b = P.legs.filter(function (l) { return l.into && l.e.L > 60; }).sort(function (x, y) { return x.g - y.g || y.e.L - x.e.L; })[0], z = Math.min(78, b.e.L - 14), at = W.on(b.e, b.k > 0 ? b.e.L - z : z, b.k * Math.abs(W.lane(b.e, b.k))); return q.p = { x: at.x, y: at.y, h: norm(at.h + (b.k < 0 ? PI : 0)), e: b.e }; }
+    W.edges.forEach(function (e) { if (e.out || !e.paved !== !!q.earth || e.L < 45 || q.cls.indexOf(e.c) < 0) return; var p = W.on(e, e.L * 0.4), d = hyp(p.x - q.at[0], p.y - q.at[1]); if (d < bd) { bd = d; best = e; } });
     var p = W.on(best, best.L * 0.4, best.ow ? Math.max(0, best.w / 2 - 1.75) : best.w / 4 + 0.25); return q.p = { x: p.x, y: p.y, h: p.h, e: best };
   }
   function course(id, cat, at) {
@@ -133,9 +141,9 @@
         o.face = see ? norm(Math.atan2(see.y - o.y, see.x - o.x) - o.h) : g === null ? 0.7 * Math.sin(r.t * 0.35 + P.i) : 0; boxed(o);
         if (w) watch(P, w, o, d, r, dt, mx, my, rnd); if (!dt || !m.at) return;
         /* what the learner does with it */
-        var leg = P.legs.find(function (e) { return e.e === m.at.e; }), f = hyp(P.x - (s.x + ca * (v.L - v.ro)), P.y - (s.y + sa * (v.L - v.ro))), into = leg && Math.cos(s.h - leg.h) > 0.6 && s.v > -0.2, may = leg && g === leg.g;
-        if (into && g !== null && f < 48 && f > P.line - 1.2) { m.pol = o; m.sig = may ? 'go' : 'stop'; if (m.sigw !== P.i + m.sig) { m.sigw = P.i + m.sig; r.note(may ? 'note.cop_go' : g < 0 ? 'note.cop_all' : 'note.cop_stop'); } if (!may && Math.abs(s.v) < 0.2 && f < P.line + 14) m.waited = P.i + 1; }
-        else if (m.pol && m.pol.P === P) { if (into && f <= P.line - 1.2) { if (m.sig === 'stop' && z.t > 1.2 && s.v > 0.6) { m.cop.bad++; r.last['note.cop_bad'] = null; r.note('note.cop_bad'); } else if (m.sig === 'go' && m.waited === P.i + 1) { m.cop.ok++; r.note('note.cop_ok'); } } m.pol = null; m.sig = null; m.sigw = null; m.waited = 0; }
+        var leg = P.legs.find(function (e) { return e.e === m.at.e; }), f = hyp(P.x - (s.x + ca * (v.L - v.ro)), P.y - (s.y + sa * (v.L - v.ro))), into = leg && Math.cos(s.h - leg.h) > 0.6 && s.v > -0.2, may = leg && g === leg.g, line = leg && leg.far || P.line;
+        if (into && g !== null && f < 34 + line * 1.7 && f > line - 1.2) { m.pol = o; m.sig = may ? 'go' : 'stop'; if (m.sigw !== P.i + m.sig) { m.sigw = P.i + m.sig; r.note(may ? 'note.cop_go' : g < 0 ? 'note.cop_all' : 'note.cop_stop'); } if (!may && Math.abs(s.v) < 0.2 && f < line + 14) m.waited = P.i + 1; }
+        else if (m.pol && m.pol.P === P) { if (into && f <= line - 1.2) { if (m.sig === 'stop' && z.t > 1.2 && s.v > 0.6) { m.cop.bad++; r.last['note.cop_bad'] = null; r.note('note.cop_bad'); } else if (m.sig === 'go' && m.waited === P.i + 1) { m.cop.ok++; r.note('note.cop_ok'); } } m.pol = null; m.sig = null; m.sigw = null; m.waited = 0; }
       });
     }
     /* the second officer: stands on the footpath, looks at the traffic, walks a few metres, writes nothing and orders nothing. When the road has been empty for a while the two change places */
@@ -150,15 +158,17 @@
       var s = r.s, m = r.m, q = m.at, i; for (i = 0; i < c.lights.length; i++) { var P = c.lights[i]; if (hyp(s.x - P.x, s.y - P.y) < 320) OR.show(W, P, r.t); }
       if (!q || !dt) return; var P1 = null, leg = null; c.lights.forEach(function (P) { P.legs.forEach(function (l) { if (l.e === q.e && l.into && Math.cos(s.h - l.h) > 0.2) { P1 = P; leg = l; } }); });
       var K = m.lamp; if (K && (!leg || K.leg !== leg)) { if (hyp(s.x - K.P.x, s.y - K.P.y) < 40 && !K.over) over(r, K); m.lamp = null; }
-      if (!leg) return; var f = (leg.k > 0 ? leg.e.L - q.s : q.s) + v.wb / 2 - (v.L - v.ro) - leg.line, on = OR.shows(OR.lamp(P1, r.t), leg.g); if (f > 55 || m.off) return; K = m.lamp || (m.lamp = { P: P1, leg: leg, on: null, f: f, t: 0 }); K.t = K.on === on ? K.t + dt : 0;
+      if (!leg || P1.boss) return; var f = (leg.k > 0 ? leg.e.L - q.s : q.s) + v.wb / 2 - (v.L - v.ro) - leg.line, on = OR.shows(OR.lamp(P1, r.t), leg.g); if (f > 55 || m.off) return; K = m.lamp || (m.lamp = { P: P1, leg: leg, on: null, f: f, t: 0 }); K.f = f; K.t = K.on === on ? K.t + dt : 0;
       if (!K.over && f > 0 && on !== K.on) r.note('note.light_' + on); K.on = on; if (on === 'red' && f > -0.5 && f < 14 && Math.abs(s.v) < 0.2) K.waited = 1; if (!K.over && f < -1) over(r, K);
     }
     function over(r, K) { var m = r.m; K.over = 1; if (r.s.v < 0.4) return; if (K.on === 'red' && K.t > 0.6) { m.light_.bad++; r.last['note.light_bad'] = null; r.note('note.light_bad'); } else if (K.on === 'green' && K.waited) { m.light_.ok++; r.note('note.light_ok'); } }
-    cams(); c.near = near; c.cops = []; c.duty = []; c.lights = []; c.guards = []; c.begin = function (r) { c.duty = posts(); c.lights = OR.lights(W); c.lamps = []; c.stops = []; c.lights.forEach(function (P) { c.lamps = c.lamps.concat(OR.show(W, P, r.t)); c.stops = c.stops.concat(OR.stops(W, P)); });
+    /* an officer in the middle of a junction with lights: he stands at (a, b), and each road keeps its own stop line */
+    function boss(P, a) { P.home = P.home || [P.x, P.y]; P.x = a[0]; P.y = a[1]; P.who = 'a'; P.legs.forEach(function (l) { var q = W.on(l.e, l.k > 0 ? l.e.L - l.line : l.line); l.far = hyp(q.x - P.x, q.y - P.y); }); c.duty = c.duty.concat([P]); }
+    cams(); c.near = near; c.cops = []; c.duty = []; c.lights = []; c.guards = []; c.begin = function (r) { c.duty = posts(); c.lights = OR.lights(W); c.lights.forEach(function (P) { if (P.home) { P.x = P.home[0]; P.y = P.home[1]; } P.boss = r.o.boss && r.o.boss.id === P.id ? 1 : 0; if (P.boss) boss(P, r.o.boss.at); }); c.lamps = []; c.stops = []; c.lights.forEach(function (P) { c.lamps = c.lamps.concat(OR.show(W, P, r.t)); c.stops = c.stops.concat(OR.stops(W, P)); });
       function man(P, who, x, y, h) { return { k: 'ped', cop: 'officer-' + who, P: P, x: x, y: y, h: h, px: 0, py: 0, v: 0, walk: 0, act: 'stand', face: 0, box: [0, 1].map(function () { var l = [[0, 0], [0, 0]]; l.k = 'man'; return l; }), fa: 0.4, fb: 0.4 }; } var seconds = [];
       c.cops = c.duty.map(function (P) { OR.begin(P); P.ox = P.oy = 0; P.men = [man(P, P.who, P.x, P.y, P.axis + PI / 2)]; P.at_ = P.two && OR.corners(W, P)[0]; if (P.at_) { P.men.push(man(P, { a: 'b', b: 'c', c: 'a' }[P.who], P.at_.x, P.at_.y, 0)); seconds.push(P.men[1]); } return P.men[0]; }).concat(seconds);
       /* at the lights an officer only watches */
-      c.lights.forEach(function (P, i) { var C = OR.corners(W, P)[0]; if (!C) return; P.at_ = C; P.quiet = 0; var w = man(P, 'abc'[i % 3], C.x, C.y, 0); P.men = [w]; c.cops.push(w); c.guards.push([P, w]); }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts().concat(c.lights), zebras: WK.zebras(W), signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; r.m.cop = { ok: 0, bad: 0 }; r.m.light_ = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } duty(r, 0); };
+      c.lights.forEach(function (P, i) { var C = !P.boss && OR.corners(W, P)[0]; if (!C) return; P.at_ = C; P.quiet = 0; var w = man(P, 'abc'[i % 3], C.x, C.y, 0); P.men = [w]; c.cops.push(w); c.guards.push([P, w]); }); r.npcs = c.cops; c.cam = CM ? CM.make(W, V.kmh) : null; c.traf = r.o.traffic ? TR.make(W, { n: TR.LEVELS[r.o.traffic], rnd: r.o.rand, posts: posts().concat(c.lights), zebras: WK.zebras(W), halts: SP ? SP.halts(W) : [], signal: signal }) : null; c.walk = r.o.traffic ? WK.make(W, { n: WK.LEVELS[r.o.traffic], rnd: r.o.rand }) : null; r.m.foot = { ok: 0, bad: 0 }; r.m.cop = { ok: 0, bad: 0 }; r.m.light_ = { ok: 0, bad: 0 }; r.m.seen = {}; r.m.names = 0; near(r.s); c.look(r); if (c.traf) { c.traf.fill(r.s, v, r.m.at); c.walk.step(0, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list); } if (c.cam) { c.cam.step(0, r, v); r.npcs = r.npcs.concat(c.cam.people); } duty(r, 0); };
     /* where we are: road, side, limit. Nothing is judged here; only what helps a learner is said */
     c.look = function (r) {
       var s = r.s, m = r.m, x = s.x + Math.cos(s.h) * v.wb / 2, y = s.y + Math.sin(s.h) * v.wb / 2, q = W.nearest(x, y, s.h); m.at = q; m.off = !q || q.off > q.e.w / 2 + 1; if (!q || m.off) return;
@@ -175,8 +185,9 @@
     }
     function wall(s) { var b = V.shape(s); return c.solid.some(function (l) { return V.hits(b, l); }); }
     c.check = function (r, dt) {
-      var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
-      if (c.traf) { c.traf.step(dt, s, v, m.at, r.t); c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
+      var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.after) c.after(r, dt);   /* the officer who stops the learner: mission.js */
+      if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
+      if (c.traf) { c.traf.wet = s.wet; c.traf.step(dt, s, v, m.at, r.t); if (c.traf.honk) { r.honk = c.traf.honk; c.traf.honk = null; } c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at;
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }
@@ -205,5 +216,5 @@
   /* where north is, now that the map turns */
   function north(c, x, y, r, a) { c.save(); c.translate(x, y); c.beginPath(); c.arc(0, 0, r * 1.25, 0, 7); c.fillStyle = 'rgba(8,16,32,.8)'; c.fill(); c.rotate(a); c.beginPath(); c.moveTo(0, -r); c.lineTo(r * 0.5, 0); c.lineTo(-r * 0.5, 0); c.closePath(); c.fillStyle = '#ff6b5e'; c.fill(); c.beginPath(); c.moveTo(0, r); c.lineTo(r * 0.5, 0); c.lineTo(-r * 0.5, 0); c.closePath(); c.fillStyle = '#c9d5ea'; c.fill(); c.restore();
   }
-  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, load: load, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
+  return { cams: cams, posts: posts, signal: signal, plate: plate, rescue: rescue, paint: paint, SPOTS: SPOTS, POSTS: POSTS, load: load, from: from, make: make, set: function (w) { W = w; }, get: function () { return W; }, ready: function () { return !!W; }, is: function (id) { return /^free-/.test(id); }, spot: spot, course: course, side: side, run: run, norm: norm, list: function () { return SPOTS.map(function (q) { return 'free-' + q.id; }); } };
 });

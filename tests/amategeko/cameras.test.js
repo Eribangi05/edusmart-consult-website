@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), C = require(A + '/cameras.js');
 V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const make = () => { const b = fs.readFileSync(A + '/assets/world/kigali.bin'); return W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+const make = () => { const b = fs.readFileSync(A + '/assets/world/kigali2.bin'); return W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
 const M = make(); W.set(M); const L = W.cams(), hy = (x, y) => Math.hypot(x, y);
 
 test('eight columns, two tripods and one officer, far apart, on main roads', () => {

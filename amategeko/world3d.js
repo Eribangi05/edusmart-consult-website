@@ -1,13 +1,13 @@
 /* world3d.js: turns one tile of the driving world (world.js) into meshes for ground3d.js. A tile is 200 m; ground3d asks for the
    near ones, one a picture, and forgets the far ones. Every layer is one buffer:
-     tar asphalt, slabs, paint · green ground · med planted islands · props kerbs, paving, lamps, palms · bld houses · board signs · trees, shade, crowns
+     tar asphalt, slabs, paint · green ground · med planted islands · props kerbs, paving, lamps, palms · trim small parts of houses, seen from near only · bld houses · board signs · trees, shade, crowns
    Own shapes and colours in the manner of Kigali; no logos, no copied buildings. */
 (function () {
   'use strict';
   var PI = Math.PI, K = Ground3D.kit, hex = K.hex, SUN = K.SUN, TREE = { 3: 3, 10: 0, 11: 1, 12: 2, 13: 3 };
-  /* only when flora.webp cannot be had: royal palm, young palm, pine, conifer, wide tree and bush as the nearest kind of trees.webp */
+  /* only when flora2.webp cannot be had: royal palm, young palm, pine, conifer, wide tree and bush as the nearest kind of trees.webp */
   var PLANT = { 4: 1, 7: 1, 14: 2, 15: 2, 16: 0, 17: 3 };
-  var ASPH = hex('#5b5c5e'), SLAB = hex('#a39c90'), WHITE = hex('#f1f0ea'), REDP = hex('#b5342c'), GR = hex('#77803f'), BRICK = hex('#b07a62'), EARTH = hex('#9a6a48'), CONC = hex('#b4b0a6'), STEEL = hex('#c3c7cb'), POLE = hex('#eceff1'), DARK = hex('#5d6266'), BLUE = hex('#2c5d9c'), HEAD = hex('#f2f3ee'), PILLAR = hex('#b46a4a'), STONE = hex('#a8947a'), GATE = [hex('#7c2f2a'), hex('#2f4b6e'), hex('#3b4a3a')];
+  var ASPH = hex('#5b5c5e'), SLAB = hex('#a39c90'), WHITE = hex('#f1f0ea'), REDP = hex('#b5342c'), GR = hex('#77803f'), BRICK = hex('#a68a76'), EARTH = hex('#9a6a48'), CONC = hex('#b4b0a6'), STEEL = hex('#c3c7cb'), POLE = hex('#eceff1'), DARK = hex('#5d6266'), BLUE = hex('#2c5d9c'), HEAD = hex('#f2f3ee'), PILLAR = hex('#b46a4a'), STONE = hex('#a8947a'), GATE = [hex('#7c2f2a'), hex('#2f4b6e'), hex('#3b4a3a')];
   /* houses: [wall, roof, roof material (22 tiles, 23 iron, 0 flat), windows 0 small .. 1 wide] */
   var LOOK = [['#e6d9bf', '#a4553a', 22, 0], ['#d8c7a6', '#93492f', 22, 0], ['#c98f6b', '#7d8790', 23, 0], ['#e9e4d8', '#3f6b92', 23, 0], ['#efeae0', '#b9b5ab', 0, 0.7], ['#cfd6dc', '#a9aca9', 0, 1], ['#d9b48c', '#b5afa2', 0, 0.7], ['#b9593f', '#a8a49b', 0, 0.7], ['#efe9dc', '#b0492f', 22, 0], ['#b7765a', '#9c4a34', 22, 0], ['#d9a43c', '#a39f94', 0, 0.63], ['#e6dfcc', '#aaa79d', 0, 0.63], ['#c99aa8', '#a5a197', 0, 0.63], ['#7fa65a', '#a5a197', 0, 0.7], ['#dfe4e8', '#9ea3a6', 0, 1], ['#5f86b3', '#a0a4a8', 0, 0.7]].map(function (q) { return [hex(q[0]), hex(q[1]), q[2], q[3]]; });
 
@@ -61,21 +61,51 @@
   }
   /* surface kinds of the file: [layer, lift, material, colour] */
   var KIND = { 0: ['tar', 0, 6, ASPH], 1: ['props', 0, 26, EARTH], 2: ['props', 0.13, 24, BRICK], 3: ['tar', 0.13, 4, SLAB], 4: ['med', 0.14, 5, GR], 5: ['green', 0.1, 5, GR], 6: ['med', 0.1, 5, GR], 7: ['tar', 0.018, 7, WHITE], 9: ['tar', 0.012, 7, REDP] };
+  /* where a zebra crossing meets the kerb the stones and the paving lie low: 0 as usual .. 1 low (corners.py has cut the paving there) */
+  function crossings(W) { return W.lows || (W.lows = (W.J.zebra || []).map(function (z) { var e = W.edges[z[0]], p = W.on(e, z[1], 0); return { x: p.x, z: p.y, c: Math.cos(p.h), s: Math.sin(p.h), w: e.w / 2 }; })); }
+  function low(l, x, z) { var k = 0; for (var i = 0; i < l.length; i++) { var q = l[i], a = Math.abs((x - q.x) * q.c + (z - q.z) * q.s), b = Math.abs((z - q.z) * q.c - (x - q.x) * q.s) - q.w; if (a < 2.6 && b < 1.35 && b > -1) k = Math.max(k, Math.min(1, (2.6 - a) / 0.9) * Math.min(1, 1 - (b - 0.35))); } return k; }
+  /* a kerb line with a point wherever the stones begin to go down */
+  function dips(p, l) { var o = [p[0]]; for (var i = 1; i < p.length; i++) { var a = p[i - 1], b = p[i], t = []; l.forEach(function (q) { var u = (a[0] - q.x) * q.c + (a[1] - q.z) * q.s, v = (b[0] - q.x) * q.c + (b[1] - q.z) * q.s; if (Math.abs(v - u) > 0.05) [-2.6, -1.7, 1.7, 2.6].forEach(function (m) { var k = (m - u) / (v - u); if (k > 0.02 && k < 0.98) t.push(k); }); }); t.sort(function (x, y) { return x - y; }).forEach(function (k) { o.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]); }); o.push(b); } return o; }
+  /* metres along a road and beside its kerb: the paving follows the path. The nearest stretch counts */
+  function along(e, x, z) { var bd = 1e9, o = null; for (var i = 1; i < e.p.length; i++) { var a = e.p[i - 1], b = e.p[i], dx = b[0] - a[0], dz = b[1] - a[1], n = dx * dx + dz * dz; if (!n) continue; var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / n)), px = x - a[0] - dx * t, pz = z - a[1] - dz * t, d = px * px + pz * pz; if (d < bd) { bd = d; var r = Math.sqrt(n); o = [e.s[i - 1] + ((x - a[0]) * dx + (z - a[1]) * dz) / r, ((z - a[1]) * dx - (x - a[0]) * dz) / r]; } } o[1] -= (o[1] > 0 ? 1 : -1) * e.w / 2; return o; }
+  /* a piece of paint on the middle line of a road with a yellow line (roadside.js) */
+  var GOLD = hex('#cb8b1c');
+  function middle(W, a, b, c) { var x = (a[0] + b[0] + c[0]) / 3, z = (a[2] + b[2] + c[2]) / 3, q = W.nearest(x, z, null, paved); return !!q && Roadside.yellow(q.e) && Math.abs(q.d) < 0.14 && [a, b, c].every(function (p) { var v = along(q.e, p[0], p[2]); return q.e.w / 2 - Math.abs(v[1]) < 0.16; }); }
+  /* the flat pieces of the file follow the ground: they are cut along the squares of the height grid (4 m), within which the ground is as good as flat. Neighbours are
+     cut at the same places and meet. Without this the road lay up to 30 cm over the hollows and hid its own lines and the feet of the wheels */
+  function cut(l, k, v) { var A = [], B = []; for (var i = 0; i < l.length; i++) { var p = l[i], q = l[(i + 1) % l.length], a = p[k] - v, b = q[k] - v; if (a <= 0) A.push(p); if (a >= 0) B.push(p); if (a < 0 && b > 0 || a > 0 && b < 0) { var g = a < 0, f = g ? p : q, h = g ? q : p, t = (v - f[k]) / (h[k] - f[k]), m = [f[0] + (h[0] - f[0]) * t, f[1] + (h[1] - f[1]) * t]; m[k] = v; A.push(m); B.push(m); } } return [A, B]; }
+  function slices(l, k, o, st, out) { var a = 1e9, b = -1e9; l.forEach(function (p) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); }); for (var v = (Math.floor((a - o) / st + 1e-6) + 1) * st + o; v < b - 1e-4 && l.length > 2; v += st) { var c = cut(l, k, v); if (c[0].length > 2) out.push(c[0]); l = c[1]; } if (l.length > 2) out.push(l); }
+  function fit(q, t, st, W) {
+    if (q.fit && q.fit.st === st) return q.fit; var P = [], O = [], M = {}, ox = -W.J.h.half[0], oy = -W.J.h.half[1], V = function (i) { return [q.v[i * 2] / 100 + t.ox, q.v[i * 2 + 1] / 100 + t.oy]; }, at = function (p) { var k = Math.round(p[0] * 500) + ',' + Math.round(p[1] * 500); return M[k] === undefined ? (M[k] = P.push(p) - 1) : M[k]; };
+    for (var i = 0; i < q.i.length; i += 3) { var C = [], R = []; slices([V(q.i[i]), V(q.i[i + 1]), V(q.i[i + 2])], 0, ox, st, C); C.forEach(function (c) { slices(c, 1, oy, st, R); });
+      R.forEach(function (c) { var l = c.map(at).filter(function (n, j, w) { return n !== w[(j + 1) % w.length]; }); for (var j = 2; j < l.length; j++) O.push(l[0], l[j - 1], l[j]); }); }
+    return q.fit = { P: P, i: O, st: st };
+  }
+  /* a line along them, with a point wherever it crosses the grid */
+  function bend(l, st, W) { var o = [l[0]], O = [-W.J.h.half[0], -W.J.h.half[1]]; for (var i = 1; i < l.length; i++) { var a = l[i - 1], b = l[i], T = []; for (var k = 0; k < 2; k++) { var d = b[k] - a[k]; if (Math.abs(d) < 1e-3) continue; var lo = Math.min(a[k], b[k]), hi = Math.max(a[k], b[k]); for (var v = (Math.floor((lo - O[k]) / st + 1e-6) + 1) * st + O[k]; v < hi - 1e-3; v += st) T.push((v - a[k]) / d); } T.sort(function (x, y) { return x - y; }); var was = 0, L = len(a, b); T.forEach(function (t) { if ((t - was) * L > 0.25 && (1 - t) * L > 0.25) { o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); was = t; } }); o.push(b); } return o; }
+  function paved(e) { return e.paved && e.c < 7; }
   function tile(W, n, level) {
-    var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
+    var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
-    if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
+    if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs', 'goods'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
+    var LW = crossings(W).filter(function (q) { return Math.abs(q.x - t.ox) < 116 && Math.abs(q.z - t.oy) < 116; });
+    var LIM = level === 'low' || level === 'least' ? 8 : 4;
     t.s.forEach(function (q) {
-      var k = KIND[q.k], b = o[k[0]], P = [], N = [], i; for (i = 0; i < q.nv; i++) { var x = q.v[i * 2] / 100 + t.ox, z = q.v[i * 2 + 1] / 100 + t.oy, g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1], z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
-      for (i = 0; i < q.i.length; i++) { var e = q.i[i], p = P[e]; b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], k[3]); }
+      var k = KIND[q.k], b = o[k[0]], P = [], N = [], i, foot = q.k === 2 || q.k === 3, dip = LW.length && (foot || q.k === 4), E, v, F = fit(q, t, q.k === 5 ? LIM * 2 : LIM, W); for (i = 0; i < F.P.length; i++) { var x = F.P[i][0], z = F.P[i][1], g = W.grade(x, z), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); P.push([x, H(x, z) + k[1] - (dip ? 0.105 * low(LW, x, z) : 0), z]); N.push([-g[0] / l, 1 / l, -g[1] / l]); }
+      var col = k[3], gold = q.k === 7 && window.Roadside;
+      for (i = 0; i < F.i.length; i++) { var e = F.i[i], p = P[e]; if (gold && i % 3 === 0) col = middle(W, p, P[F.i[i + 1]], P[F.i[i + 2]]) ? GOLD : WHITE;
+        if (foot) { if (i % 3 === 0) { var p1 = P[F.i[i + 1]], p2 = P[F.i[i + 2]]; v = W.nearest((p[0] + p1[0] + p2[0]) / 3, (p[2] + p1[2] + p2[2]) / 3, null, paved); E = v && v.e; } if (E) { v = along(E, p[0], p[2]); b.v(p[0], p[1], p[2], N[e], k[2], v[0] * (q.k === 3 ? 2.6 : 1), v[1] * (q.k === 3 ? 2.6 : 1), k[3]); continue; } }
+        b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], col); }
     });
     t.l.forEach(function (q) {                                 /* the road lies on the left of the line: the stone stands on the right */
-      if (q.k >= 4 && q.k <= 6) return FL ? Flora.border(o.border, q, H) : null; if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H, W);
-      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, l = q.p, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = len(a, b) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + y, p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
+      if (q.k >= 4 && q.k <= 6) return window.Yards && Yards.wet(W, q) ? null : FL ? Flora.border(o.border, q, H, level) : null; if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H, W);
+      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, q0 = bend(q.p, LIM, W), l = LW.length ? dips(q0, LW) : q0, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], u = len(a, p) || 1, v = len(p, b) || 1, x = i && i < l.length - 1 ? (p[0] - a[0]) / u + (b[0] - p[0]) / v : b[0] - a[0], y = i && i < l.length - 1 ? (p[1] - a[1]) / u + (b[1] - p[1]) / v : b[1] - a[1], d = Math.sqrt(x * x + y * y) || 1, m = i && i < l.length - 1 ? Math.min(1.6, 2 / d) : 1; return [y / d * m, -x / d * m]; }), D = l.map(function (p) { return LW.length && w ? 1 - 0.8 * low(LW, p[0], p[1]) : 1; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + (y > 0 ? y * D[i] : y), p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
     t.b.forEach(function (q) { var lm = window.Landmarks && Landmarks.of(q); if (q.m || lm) house(lm ? o.lm : o.bld, q); });
     t.b.forEach(function (q) { if (!q.m && !(window.Landmarks && Landmarks.of(q))) Houses.draw(o, q, W, t, level); });          /* ordinary buildings: houses.js */
+    if (FL && window.Yards) Yards.plan(W, n).h.forEach(function (q) { Flora.border(o.border, q, H, level); });
+    if (window.Roadside && window.Yards) { World.side(W); Roadside.draw(Yards.TOOLS, o, t, W, level); }
     if (window.Yards) Yards.draw(o, t, W, level);                                      /* poles, cables, drains, parked cars, stalls */
     var trees = []; t.th.forEach(function (q) {
       var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o.props, o.plates, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); if (FL) return; var k = PLANT[q.k]; if (k == null) k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
@@ -86,5 +116,20 @@
   }
   /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
   function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  window.World3D = { tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs'], ears: ears };
+  /* the town goes on beyond the border: plain houses and trees in the distance, seen from far only and not taken from the map. few: for weak devices */
+  function rim(W, few) {
+    var b = new Buf(), gap = few ? 78 : 50, wide = few ? 620 : 1000, hx = W.half[0], hy = W.half[1], GREENS = ['#4f6332', '#5d7038', '#46592f', '#6b7a3c'].map(hex), R = function (i, j, k) { var n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return n - Math.floor(n); };
+    for (var i = Math.ceil(-(hx + wide) / gap); i * gap < hx + wide; i++) for (var j = Math.ceil(-(hy + wide) / gap); j * gap < hy + wide; j++) {
+      var x = (i + R(i, j, 1) * 0.8) * gap, z = (j + R(i, j, 2) * 0.8) * gap, off = Math.max(Math.abs(x) - hx, Math.abs(z) - hy); if (off < 45 || off > wide || R(i, j, 3) < off / wide * 0.35) continue; var q = W.nearest(x, z); if (q && q.off < 16) continue;
+      var y = W.far(x, z) - 1, k = R(i, j, 4), t = R(i, j, 5) * 3.14, c = Math.cos(t), n = Math.sin(t), P = function (u, v, h) { return [x + c * u - n * v, y + h, z + n * u + c * v]; };
+      if (k < 0.5) {
+        var look = LOOK[Math.floor(R(i, j, 6) * LOOK.length)], wall = typeof look[0] === 'string' ? hex(look[0]) : look[0], roof = typeof look[1] === 'string' ? hex(look[1]) : look[1], L = 4 + R(i, j, 7) * 4, D = 3.5 + R(i, j, 8) * 2, h = look[2] ? 3.2 : 3.2 * (1 + Math.floor(R(i, j, 9) * 3)), A = [P(-L, -D, -2), P(L, -D, -2), P(L, D, -2), P(-L, D, -2)], T = [P(-L, -D, h), P(L, -D, h), P(L, D, h), P(-L, D, h)];
+        for (var e = 0; e < 4; e++) b.quad(A[(e + 1) % 4], A[e], T[e], T[(e + 1) % 4], 0, wall); if (!look[2]) b.quad(T[3], T[2], T[1], T[0], 0, roof); else { var r0 = P(-L * 0.45, 0, h + 1.9), r1 = P(L * 0.45, 0, h + 1.9); b.quad(r0, r1, T[1], T[0], 0, roof); b.quad(r1, r0, T[3], T[2], 0, roof); b.tri(r0, T[0], T[3], 0, roof); b.tri(r1, T[2], T[1], 0, roof); }
+      } else for (var m = few ? 1 : 2; m; m--) {
+        var g = GREENS[Math.floor(R(i, j, 10 + m) * 4)], r = 2.6 + R(i, j, 12 + m) * 2.6, tx = (R(i, j, 14 + m) - 0.5) * 24 * (m - 1), up = P(tx, 0, r * 2.3), lo = P(tx, 0, r * 0.3), ring = [P(tx + r, 0, r), P(tx, r, r * 1.2), P(tx - r, 0, r * 0.9), P(tx, -r, r * 1.1)]; for (e = 0; e < 4; e++) { b.tri(up, ring[(e + 1) % 4], ring[e], 0, g); b.tri(lo, ring[e], ring[(e + 1) % 4], 0, g); }
+      }
+    }
+    return b.out();
+  }
+  window.World3D = { fit: fit, tile: tile, land: land, rim: rim, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
 })();

@@ -58,7 +58,9 @@ A start and a destination are chosen on the map; the shortest way by the rules (
 
 Bicycles (`traffic-bike.glb`, `tools/amategeko/models/vehicles_bike.py`, type `bike`): one, two or three at a time, depending on how much traffic there is. They ride at the right edge at about 17 km/h, slower uphill, give way and stop like the others and carry no number plate. The rider's legs are worked out from the crank (`Fleet.legs`), rest when it slows down, and one foot comes down when it stands. Cars wait behind a bicycle, or pass it with room when the road is straight, nobody comes and no junction is near. How many ride in Kigali, and where, is not known to us.
 
-Known limits: they do not change lanes, park, stop for passengers or use the horn; two vehicles touch now and then in a narrow merge (about one pair in 30 simulated minutes of busy traffic).
+Habits (invented, only the places of the bus stops come from the map): buses and coasters pull in at most of the bus stops of the map that lie on their way, for 8 to 15 seconds; now and then a moto-taxi or a car lets somebody off at the side; both show the indicator and look back before they drive on. On a road with two lanes one way they change lanes to get past a slower or standing vehicle, never when somebody is beside them or comes up fast. A driver who is held up by a learner standing still sounds the horn after about 4 seconds, at most three times, and not near a junction or a crossing. Checks: `traffic.test.js`.
+
+Known limits: they do not park at the kerb and leave; two vehicles still touch for a moment now and then when one gets past (about 2 seconds in 40 simulated minutes of busy traffic). Before this change a learner who stood just after the KCC roundabout could make a jam of several minutes; in the test runs since, nobody waited longer than 45 seconds.
 
 ## Landmarks
 Eight places have a model of their own: `landmarks.js` (where, how high, what must give way), `ground3d.js` (`marks_`, `marked`), files `assets/world/lm-*`. They are fetched within about 700 m; a simpler form is drawn beyond about 150 m from the edge. Until a model is there, or when it cannot be had, the simple house stands in its place. Collision still uses the outline of the map; the only solid thing added is the fountain.
@@ -69,10 +71,10 @@ Eight places have a model of their own: `landmarks.js` (where, how high, what mu
 | Radisson Blu (`radisson`) | Outline, ground | Number of floors, blades and colours after a photograph; court, roof, canopies (place and size) |
 | KCC roundabout (`garden`) | Centre and size from the ring road | Six paths, circular path, hedges, beds, fountain after a photograph; the photograph is older than today's garden |
 | Kigali Business Centre, map name Kigali Alliance Business Centre (`kbc`) | Outline, ground | Wave roof, columns and galleries after a photograph. That the photograph shows this building is our reading, not confirmed |
-| Kigali Heights (`heights`) | Outline, ground; two blocks, the higher one on the boulevard (published, see third round) | Seven and six floors, the whole facade, shops and terrace: we had no photograph |
-| Parliament (`parliament`) | Outline, ground; white since 2019 and lit by night, a memorial on the roof (see third round) | Number of floors in each block, the whole facade, roof, entrance, fence, flags: no photograph could be opened |
+| Kigali Heights (`heights`) | Outline, ground; two parts, the higher one on the boulevard | Rebuilt 2027-01-01 after photographs from four sides (see the sources below): blue glass with slate and yellow panes, curved wing, stone blades, pale stone base with square openings, rows of windows behind. Heights, size of the panes and depth of the parts are estimates; no names or signs of firms |
+| Parliament (`parliament`) | Outline, ground | Rebuilt 2027-01-01 after photographs from the south, the south-west, the drive, the yard and the air (see the sources below): long block of six floors in two parts, peaked grey edges, changing balconies, brown strips, three stepped halls with green roofs, low wing, drive, zigzag fence, open lawn. How the outline is divided, heights and bays are estimates. The marks of 1994 and the memorial on the roof exist, but are not shown |
 
-No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
+No photograph is used as a texture. Making them again, with a Python that has bpy, numpy and Pillow, in `tools/amategeko/models`: `python world_landmarks_atlas.py` renders the shared picture sheet `lm-atlas.webp` (window bays as small rooms behind glass, in Cycles), then `python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament` builds one model on the outline in `kigali2.bin` and works out its light (sky, sun, one bounce) at every corner by ray casting. After a new map: run them all again and check `x z y own` in `landmarks.js`. Then `stamp.py`.
 
 ## Landmarks, second round
 Rebuilt after photographs sent by the owner (looked at, never used as a picture): the dome of the Convention Centre (one band of air cushions that winds up nearly nine times, dark blue rails, white struts, dark flat roof, pale stone wall on the north side) and the hotel (narrow fins, mostly pale, over all floors).
@@ -97,7 +99,7 @@ Made by `world_landmarks2.py` (called through `python world_landmarks.py stadium
 |---|---|---|---|
 | Amahoro Stadium | Place, outline 187 x 250 m, ring road, smaller hall beside it, ground | Bronze woven shell, dark gap, folded pale roof with a rounded lip, pillars and dark hall below, name on the wall, paved ground, car parks, smaller hall in the same dress, training ground with track and floodlights, ball courts | Every height (shell about 31 m), size of the weave, where the entrances, steps and stand are, place of the name, size of the training ground |
 | BK Arena | Place, outline 138 x 112 m, ring road, ground | Crown of bronze slats with rings and zigzags, tall glass, terrace on round pillars, golden walls, pale slabs, beds, white letters (only the word ARENA: no sponsor) | Every height, that the entrance looks towards the stadium, the order of the rings |
-| Parliament | Place, stepped outline, drive, ground | none | White since 2019, at night lights all over it, visible from afar on its hill, a memorial with an anti-aircraft gun on the roof: KT Press, 30 June 2019 (https://www.ktpress.rw/2019/06/kwibohora25-does-the-new-look-of-parliament-building-symbolize-rwandas-stand-today/) and the description of an aerial view at Wikimedia Commons (https://commons.wikimedia.org/wiki/File:An_aerial_view_of_new_look_of_Rwanda_Parliament_Building_in_Kimihurura,_Kigali_on_May_16,_2019._Emmanuel_Kwizera.jpg). Only the words were read. Floors, blades, chamber roof, entrance, fence, flags, form and place of the memorial are ours. The marks of 1994 that were kept on the wall are not shown |
+| Parliament | Place, stepped outline, drive, ground | none of the owner's; pictures looked at 2027-01-01, none is in the app: Wikimedia Commons, category Rwandan Parliament Grounds ("An aerial view of new look of Rwanda Parliament Building" 16 May 2019 by Emmanuel Kwizera; "Ingoro Ya CND", "Inkotanyi muri CND", "Inteko ishinga amategeko y'u Rwanda", "CND ba yisasaho", "RwandaParliament", "Umusozi wa Jali"), KT Press 30 June 2019 (https://www.ktpress.rw/2019/06/kwibohora25-does-the-new-look-of-parliament-building-symbolize-rwandas-stand-today/) | White since 2019 (older pictures show it ochre: not used for colour). Heights, number of bays, halls behind the front row, lamps |
 
 `wall` in `landmarks.js`: lines that stop a vehicle (edges of terraces, fences). `gone`: small houses of the map that give way to the model; they are neither drawn nor solid.
 
@@ -105,7 +107,7 @@ Made by `world_landmarks2.py` (called through `python world_landmarks.py stadium
 Convention Centre, hotel, garden, KBC and Kigali Heights were rebuilt after the owner's test ("recognizable at the first sight"). What is known and from where:
 
 - Dome: more than 60 m across, 46 m high, clear skin, light in colours and lines of lamps by night; facade of the hotel "inspired by rush mats": the contractor Summa, https://summa.com.tr/en/projects/kigali-convention-center-and-hotel.htm. Steel and ETFE lattice with spiral geometry: Knippers Helbig, https://www.knippershelbig.com/en/projects/kongresszentrum/ (they give about 40 m for the height of the steel dome alone). We put the 46 m from the base of the model to the top of the shell; what the contractor measured from is not said.
-- Kigali Heights: one block of nine floors on the boulevard and one of six towards the roundabout, https://constructionreviewonline.com/2016/12/us40m-kigali-heights-in-rwanda-officially-opened ; nine floors, shops below, offices above, https://ktpress.rw/?p=34040 . We draw seven and six over the ground and take the rest for parking below it: that is a guess, as is the whole look of the facade.
+- Kigali Heights: one block of nine floors on the boulevard and one of six towards the roundabout, https://constructionreviewonline.com/2016/12/us40m-kigali-heights-in-rwanda-officially-opened ; nine floors, shops below, offices above, https://ktpress.rw/?p=34040 . Look of the building: previews of photographs at Alamy (search "Kigali Heights", views from the roundabout garden, the steps, the avenue and the yard) and The New Times 2016, looked at 2027-01-01, not copied. We draw two floors of stone with eight of glass above on the boulevard and four on the wing: counted on the pictures, may be wrong by one.
 - All else (rooms, words on the wall, porch, flag poles, beds, lamps, palms) is an approximation after the photographs of the owner, which were only looked at.
 
 What is new in the making: a third sheet `lm-atlas3.webp` (2048 x 1024, `world_landmarks_atlas3.py`) with four furnished rooms behind glass, pale stone, white sheets, clay bars, slabs, the skin of the dome, fins of the hotel and eight common words for boards (IKAWA, ISOKO, BOOKS ...). A model that uses both sheets is two draw calls more. `THRU` in `world_landmarks_lib.py` is the light that comes through the skin of the dome. The first sheet is unchanged.
@@ -136,7 +138,7 @@ To make the pictures again (about 20 minutes on two processor threads; it can be
 `python tools/amategeko/models/world_facades.py render 0 28`, `... render 28 56`, `... sheet`, then `stamp.py`. Needs Python with bpy 4.5, numpy, Pillow; photographs were looked at, none is used in a picture.
 
 ## Making it again
-`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali.json` and `kigali.bin`. Then `stamp.py`. The plants: see Plants, ground and road surface. The world files are fetched when the drive is first opened, then kept on the device.
+`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali2.json` and `kigali2.bin`. Then `stamp.py`. The plants: see Plants, ground and road surface. The world files are fetched when the drive is first opened, then kept on the device.
 
 ## Not tested yet
 Speed on a real phone. The checks ran in a browser without a graphics card.
@@ -148,13 +150,26 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 ## Beside the road
 `yards.js`: gates, boundary walls, driveways, poles with cables, drains, parked cars, stalls, benches, bus shelters, guard rails and boards with words. **All of it is invented by rule**, in the manner of Kigali; only roads, outlines and hills come from the map. The names on the boards are made up; should a real shop have such a name, it is chance. The same place always gets the same things, and nothing stands on a road (`tests/amategeko/street.test.js` checks the whole map). Models `assets/world/street.bin` (`world_street.py`, then `world_parked.py` for the parked cars), pieces of wall `yards.webp` (`world_yards.py`), boards drawn as text. Without the files poles are plain and walls bare. On slow devices the walls are simpler (plaster, brick, stone and one steel gate) but stand in the same places.
 
+### Lines, arrows, guard rails and rain channels (`roadside.js`, 2027-01-01)
+
+| Part | Source | Label |
+|---|---|---|
+| Yellow dashed middle line on KN 5 Road, guard rail of steel on concrete posts between the road and the paved footpath | Two photographs of KN 5 Road on Wikimedia Commons ("A bridge 2.jpg", "A bridge home.jpg") | Seen on a photograph; not surveyed along the whole road |
+| Yellow middle line on the other avenues for both directions | In the manner of KN 5 Road | Invented |
+| White middle line on KN 3 Road, Kacyiru and the smaller roads | Photographs of 2013, 2014 and 2021 on Wikimedia Commons | Seen on photographs |
+| Where a guard rail stands: outer side of a bend (radius under 240 m) or above a drop of more than 1.5 m, never before a zebra, a bus stop or a junction | Real bends and slopes of the map, rule of ours | Invented |
+| Arrows in the lanes | Exactly the ways the map leaves open at that junction. Where a divided road also has a way to the left nothing is painted, because nobody has seen which lane may turn | Invented, but true to the map |
+| Open concrete channel behind the footpath on one side of smaller avenues, lids before gates | In the manner of photographs of Kigali | Invented |
+
+The surface of the roads is cut along the squares of the height grid (4 m; 8 m on slow devices) when a tile is drawn (`fit` in `world3d.js`). Before that it lay up to 30 cm over the hollows and hid its own lines between Gishushu and Remera. `tests/amategeko/roadside.test.js` checks all of this.
+
 ## Number plates
 
 `models/plates-own.webp` (`world_plates.py`). Layout as published for Rwanda: black on white in front, black on yellow behind, R and two letters, three digits, one letter, 520 x 110 mm. Every vehicle in traffic has a number of its own: the sheet has ten rows and `ground3d.js` takes each sign from the row it needs. Only the series RAV to RAZ and, for motorcycles, RV to RZ are used. They are ahead of the issued ones (the list of the revenue authority of May 2026 reaches RAI and RJ), so no plate is that of a real vehicle. Parked cars, which are simple shapes, have blank plates. The two-line plate of motorcycles is an approximation.
 
 ## Plants, ground and road surface
 
-`flora.js` chooses and draws every plant of the driving world. `kigali.bin` only gives places; the kind follows from the place, always the same for the same place, so collisions do not change.
+`flora.js` chooses and draws every plant of the driving world. `kigali2.bin` only gives places; the kind follows from the place, always the same for the same place, so collisions do not change.
 
 | Part | Source | Label |
 |---|---|---|
@@ -162,9 +177,11 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 | Which kind: palms, day lilies, cypress and clipped shrubs in middle strips; jacaranda, grevillea, ficus, acacia beside streets; mango, banana, bougainvillea in gardens; eucalyptus and grevillea in open land; Norfolk pine rare | `MIX`, `STREET`, `ROW` in `flora.js`, in the manner of photographs of Kigali. Botany is approximate | Invented |
 | Worn wheel ways, repaired places, cracks, oil, bare earth beside paths | By rule | Invented |
 
-A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
+A tree farther than about 46 m (24 m on slow devices) is a standing picture that turns to the eye. Nearer it is a mesh of leaf twigs (`flora2.bin`), made from the same model and turned with its pictured side to the driver when it comes near, so that the change is hardly seen. All near trees and tufts of grass share one buffer and one draw call. They move a little in the wind, not with reduced motion or on slow devices. In the mirrors all trees are pictures. If `flora2.webp` cannot be had, `trees.webp` (training ground, lessons) serves instead.
 
-To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora.webp`, `flora.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
+To make them again, with a Python that has bpy 4.5, numpy, Pillow, in `tools/amategeko/models`, `WORLD_TMP` = a scratch folder: `python world_flora_leaves.py` (twigs with real leaves, palm leaves, borders; Cycles, about 8 minutes on one thread), `python world_flora.py trees` (trunk, limbs, twigs; pictures, shade and crowns from above; names of trees may follow), `python world_flora.py sheet` (writes `flora2.webp`, `flora2.bin` and the table in `flora.js`), `python world_flora.py old` (`trees.webp`), `python world_ground.py grass soil asphalt`. `FLORA_BLEND=<folder>` also saves each tree as a .blend file. Then `stamp.py`. No photograph is used in a picture.
+
+Street corners (`tools/amategeko/world/corners.py`): the roads, their places and their widths are the same as before. Kerbs now go round the corner in a curve, footpaths follow them, islands have rounded ends, and the kerb is lowered at the marked crossings. The radius of each corner is our estimate from the kind of road, not a measurement.
 
 ## Speed cameras
 
@@ -187,6 +204,31 @@ Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city c
 
 ## Weather and light (`air.js`)
 Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops lie and run on the windscreen and the side windows themselves (`RAIN` in ground3d.js), so the frame and the dashboard hide them; each sweep of the wipers clears what it passes over and new drops gather behind it. At speed the wind pushes them up. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
+
+## The larger map (`regions.js`, 2027-01-01)
+
+The first map is one of twelve. The others are fetched only when somebody chooses them (2 to 11 MB each) and stay on the device for use without a connection.
+
+| Part | What it covers | Source |
+|---|---|---|
+| City centre and Nyabugogo; Nyamirambo and Gikondo; Kacyiru; Kicukiro; Kimironko, Kabeza and Kanombe | Parts of Kigali that touch each other. Where a road goes on in the next part, the app offers to go there | Overture Maps (ODbL), Copernicus GLO-30 |
+| Shyorongi, with a village and earth roads | On the road to Musanze | the same |
+| Musanze, Rwamagana, Muhanga, Kayonza, Nyamata (Bugesera) | The town and some kilometres of its main road, not the whole way from Kigali | the same |
+
+Roads, names and outlines come from the map. Widths, lines, signs, plants, people and the look of ordinary houses are made by the same rules as in the first part: they are **not** what stands there. The heights come from a 30 m grid, so some slopes of the road near Musanze are steeper than the real road.
+
+| Building with its own model | Where (metres on the map of its part) | Label |
+|---|---|---|
+| Kigali City Tower | city centre, 107 E 551 N | Place and outline from the map. 20 floors are our count from the map and a photograph; approximation |
+| Grand Pension Plaza | city centre, 176 E 203 N | Place and outline of its lower floors from the map. Size of the glass block estimated from photographs; the map says 10 floors, the photographs show more |
+| M Peace Plaza, two towers | city centre, 113 E 226 N and 105 E 197 N | Place and outline from the map. Floors and the pointed arch estimated from two photographs that do not name the building |
+| Kigali International Airport, terminal | Kanombe, 805 W 75 S | Place and outline from the map. Fins and roofs after photographs of 2006 to 2012: it may look different today. The exact place of the V-shaped sign is our choice |
+
+The photographs and their licences are listed in `amategeko-references.md`. Make a model again with `python tools/amategeko/models/world_landmarks.py tower` (or `plaza`, `airport`).
+
+Fines: the only amounts shown are those of Article 39 of Law 014/2026 (refusing to stop). The fines of ordinary mistakes are left to an Order of the Minister (Article 33), which was not found on 2027-01-01, so the app names none.
+
+Radio Rwanda plays from the address of the Rwanda Broadcasting Agency (`listen.rba.co.rw`). Its sound could not be heard from where the app was built.
 
 ## Names of places
 Within reach of a landmark (`landmarks.js`) a card gives its name, one checked sentence and how true its picture is, once in a drive.
