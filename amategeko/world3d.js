@@ -116,5 +116,20 @@
   }
   /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
   function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  window.World3D = { fit: fit, tile: tile, land: land, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
+  /* the town goes on beyond the border: plain houses and trees in the distance, seen from far only and not taken from the map. few: for weak devices */
+  function rim(W, few) {
+    var b = new Buf(), gap = few ? 78 : 50, wide = few ? 620 : 1000, hx = W.half[0], hy = W.half[1], GREENS = ['#4f6332', '#5d7038', '#46592f', '#6b7a3c'].map(hex), R = function (i, j, k) { var n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return n - Math.floor(n); };
+    for (var i = Math.ceil(-(hx + wide) / gap); i * gap < hx + wide; i++) for (var j = Math.ceil(-(hy + wide) / gap); j * gap < hy + wide; j++) {
+      var x = (i + R(i, j, 1) * 0.8) * gap, z = (j + R(i, j, 2) * 0.8) * gap, off = Math.max(Math.abs(x) - hx, Math.abs(z) - hy); if (off < 45 || off > wide || R(i, j, 3) < off / wide * 0.35) continue; var q = W.nearest(x, z); if (q && q.off < 16) continue;
+      var y = W.far(x, z) - 1, k = R(i, j, 4), t = R(i, j, 5) * 3.14, c = Math.cos(t), n = Math.sin(t), P = function (u, v, h) { return [x + c * u - n * v, y + h, z + n * u + c * v]; };
+      if (k < 0.5) {
+        var look = LOOK[Math.floor(R(i, j, 6) * LOOK.length)], wall = typeof look[0] === 'string' ? hex(look[0]) : look[0], roof = typeof look[1] === 'string' ? hex(look[1]) : look[1], L = 4 + R(i, j, 7) * 4, D = 3.5 + R(i, j, 8) * 2, h = look[2] ? 3.2 : 3.2 * (1 + Math.floor(R(i, j, 9) * 3)), A = [P(-L, -D, -2), P(L, -D, -2), P(L, D, -2), P(-L, D, -2)], T = [P(-L, -D, h), P(L, -D, h), P(L, D, h), P(-L, D, h)];
+        for (var e = 0; e < 4; e++) b.quad(A[(e + 1) % 4], A[e], T[e], T[(e + 1) % 4], 0, wall); if (!look[2]) b.quad(T[3], T[2], T[1], T[0], 0, roof); else { var r0 = P(-L * 0.45, 0, h + 1.9), r1 = P(L * 0.45, 0, h + 1.9); b.quad(r0, r1, T[1], T[0], 0, roof); b.quad(r1, r0, T[3], T[2], 0, roof); b.tri(r0, T[0], T[3], 0, roof); b.tri(r1, T[2], T[1], 0, roof); }
+      } else for (var m = few ? 1 : 2; m; m--) {
+        var g = GREENS[Math.floor(R(i, j, 10 + m) * 4)], r = 2.6 + R(i, j, 12 + m) * 2.6, tx = (R(i, j, 14 + m) - 0.5) * 24 * (m - 1), up = P(tx, 0, r * 2.3), lo = P(tx, 0, r * 0.3), ring = [P(tx + r, 0, r), P(tx, r, r * 1.2), P(tx - r, 0, r * 0.9), P(tx, -r, r * 1.1)]; for (e = 0; e < 4; e++) { b.tri(up, ring[(e + 1) % 4], ring[e], 0, g); b.tri(lo, ring[e], ring[(e + 1) % 4], 0, g); }
+      }
+    }
+    return b.out();
+  }
+  window.World3D = { fit: fit, tile: tile, land: land, rim: rim, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
 })();
