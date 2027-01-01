@@ -790,7 +790,9 @@ function gateErr(id,msg,field){
   const e=document.getElementById(id); if(e){ e.setAttribute('role','alert'); e.classList.remove('is-wait'); e.textContent=msg; e.style.display=msg?'block':'none'; }
   const i=field&&document.getElementById(field); if(i){ i.setAttribute('aria-invalid','true'); i.setAttribute('aria-describedby',id); i.focus(); }
 }
-function gateWait(id,msg){ gateErr(id,msg); const e=document.getElementById(id); if(e) e.classList.add('is-wait'); }
+function gateWait(id,msg){ gateErr(id,msg); const e=document.getElementById(id); if(e){ e.classList.add('is-wait'); slowWait(e); } }
+// The free server sleeps when nobody uses it. After a few seconds the message says what the wait is, if it is still the same wait.
+function slowWait(e){ const was=e.textContent; setTimeout(()=>{ if(was&&e.isConnected&&e.textContent===was) e.textContent=loc({rw:'Turacyagerageza kugera kuri seriveri. Bishobora gufata umunota. Ntufunge iyi paji.',en:'Still reaching the server. It can take a minute. Keep this page open.',fr:'Connexion au serveur en cours. Cela peut prendre une minute. Gardez cette page ouverte.'}); },4000); }
 // The main button of a screen: Enter presses it, and a second press while it works does nothing.
 function gateGo(id,fn){
   const b=document.getElementById(id); b.dataset.main='1';
@@ -1349,7 +1351,7 @@ function startTimer(){
 function renderExam(){
   if(!EX||EX.done) return;
   const last=EX.qs.length-1;
-  const item=EX.qs[EX.i], q=item.q;
+  const item=EX.qs[EX.i], q=item.q, moved=EX.shown!==EX.i; EX.shown=EX.i;
   view().innerHTML=`
     <div class="exam-bar">
       <div class="ex-who"><b>${t('exam')}</b> <span class="muted">${esc(S.name)}</span></div>
@@ -1369,6 +1371,7 @@ function renderExam(){
       ${EX.i<last?`<button class="btn" id="exNext">${t('next')} →</button>`:`<button class="btn" id="exSubmit">${t('finish')} ✓</button>`}
     </div></article>
     <aside class="card ex-side" aria-label="${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}"><b>${loc({rw:'Ibibazo byose',en:'All questions',fr:'Toutes les questions'})}</b><div id="exGrid">${examGrid()}</div></aside></div>`;
+  if(moved) view().scrollTop=0;   // every new question starts at its top
   document.querySelectorAll('#exOpts .opt').forEach(r=>r.onclick=()=>{
     if(EX.done) return;
     item.pick=r.dataset.oid; keepExam(); document.querySelectorAll('#exOpts .opt').forEach(x=>{ x.classList.toggle('sel',x===r); x.setAttribute('aria-pressed',x===r); });
@@ -2262,7 +2265,7 @@ VIEWS.settings = function(){
     <div class="muted" style="margin-top:10px;font-size:13px">Jean Paul Ingabire · Kigali<br>
       <a href="tel:+250786880880" style="color:var(--blue-500)">+250 786 880 880</a> ·
       <a href="mailto:eribangi@gmail.com" style="color:var(--blue-500)">eribangi@gmail.com</a></div>
-    <p class="muted" style="font-size:11px;margin-top:10px">Icons: Lucide (ISC). Kinyarwanda voices: Kinya-Flex-TTS by C4IR Rwanda and KiNLP (CC BY 4.0). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
+    <p class="muted" style="font-size:12px;margin-top:10px">Icons: Lucide (ISC). Kinyarwanda voices: Kinya-Flex-TTS by C4IR Rwanda and KiNLP (CC BY 4.0). Photos: Faustin T, Payam Moin Afshari, Jean Claude Akarikumutima (Unsplash). Signs: Vienna Convention (1968). Pass mark 12/20 (theory).</p>
   </div>
   <div class="card">
     <b>📖 ${loc({rw:'Ubufasha',en:'Help',fr:'Aide'})}</b>

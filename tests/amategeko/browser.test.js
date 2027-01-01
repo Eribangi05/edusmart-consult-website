@@ -465,3 +465,16 @@ test('home: the exam, then driving, come first; driving is one tap away in the b
   await p.click('.home-drive .ac-kgl >> nth=0'); await p.waitForSelector('.km-now .btn'); assert.ok(await top('.km-now .btn') < 400); await go(p, 'home'); await p.click('.home-drive .ac-kgl >> nth=1'); await p.waitForFunction(() => Academy.at() === 'busanza');
   await p.click('#tabs .tab >> nth=1'); await p.waitForFunction(() => Academy.at() === 'home'); assert.equal(await p.getAttribute('#tabs .tab >> nth=1', 'aria-current'), 'page'); assert.deepEqual(p.problems, []); await c.close();
 });
+
+test('a phone held sideways shows the question with all its answers, in practice and in the exam', async () => {
+  for (const [w, h] of [[844, 390], [667, 375]]) {
+    const { c, p } = await signedUp({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    const seen = (box) => p.evaluate((b) => { const bar = document.querySelector('#app.exam-active .q-actions') || document.getElementById('tabs'), end = bar.getBoundingClientRect().top, q = document.getElementById('qStem').getBoundingClientRect(), o = [...document.querySelectorAll(b + ' .opt')].map((e) => e.getBoundingClientRect()); return { top: q.top >= 0, beside: o[0].left >= q.right, all: o.every((r) => r.top >= 0 && r.bottom <= end) }; }, box);
+    await p.evaluate(() => { go('practice'); PR.queue = DB.questions.filter((x) => !x.media).slice(0, 5); PR.i = 0; renderPractice(); }); assert.deepEqual(await seen('#prOpts'), { top: true, beside: true, all: true }, 'practice ' + w); assert.ok(await fits(p));
+    await go(p, 'exam'); await p.click('#exStart'); await p.waitForSelector('#exOpts'); await p.evaluate(() => { EX.qs[0].q = DB.questions.find((x) => !x.media); renderExam(); }); assert.deepEqual(await seen('#exOpts'), { top: true, beside: true, all: true }, 'exam ' + w); assert.equal(await p.evaluate(() => view().scrollTop), 0); await c.close();
+  }
+});
+test('a long wait for the server is explained, and the words of a finished wait are left alone', async () => {
+  const { c, p } = await signedUp(); await p.evaluate(() => { const a = document.createElement('div'), b = document.createElement('div'); a.id = 'wA'; b.id = 'wB'; document.body.append(a, b); gateWait('wA', 'Please wait...'); gateWait('wB', 'Please wait...'); gateErr('wB', 'Wrong PIN'); });
+  await p.waitForFunction(() => /can take a minute/.test(document.getElementById('wA').textContent), null, { timeout: 9000 }); assert.equal(await p.textContent('#wB'), 'Wrong PIN'); await c.close();
+});
