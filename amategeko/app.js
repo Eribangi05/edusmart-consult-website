@@ -1237,6 +1237,8 @@ function refHtml(q){
     <blockquote lang="rw">${esc(r.quote)}</blockquote>
     <button type="button" class="btn sm ghost" ${act('openLaw',r.doc,r.page)}>${loc({rw:'Soma mu itegeko',en:'Read in the document',fr:'Lire dans le document'})} (${t('page').toLowerCase()} ${r.page})</button></div>`;
 }
+// The same article, folded: for lists with many questions.
+function lawFold(q){ const law=refHtml(q); return law?`<details class="law-fold"><summary>${loc({rw:'Reba ingingo y\'itegeko',en:'See the article',fr:'Voir l\'article'})}</summary>${law}</details>`:''; }
 function optRow(o,i,q){
   return optBtn(o,i,`data-correct="${!!o.correct}"`,'');
 }
@@ -1447,10 +1449,10 @@ ACTIONS.redoMissed=function(){ const ids=(S.history[0]||{}).missed||[]; PR={queu
 // picks: what the learner chose, when it is still known
 function missedHtml(ids,picks){
   const list=(ids||[]).map(id=>DB.questions.find(q=>q.id===id)).filter(Boolean); if(!list.length) return '';
-  return `<div><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q), mine=picks&&(picks[q.id]?q.options.find(o=>o.id===picks[q.id]):{none:1}), law=refHtml(q);
+  return `<div><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q), mine=picks&&(picks[q.id]?q.options.find(o=>o.id===picks[q.id]):{none:1});
     return `<div class="card" style="margin-bottom:12px"><div class="q-say"><div style="font-weight:700;line-height:1.45">${loc(q.stem)}</div>${speakBtn(loc(q.stem)+'\n'+loc({rw:'Igisubizo',en:'Answer',fr:'Réponse'})+': '+loc(c))}</div>${questionMedia(q)}
       ${mine?`<div class="wrong-ans">✗ ${mine.none?loc({rw:'Ntiwasubije',en:'Not answered',fr:'Sans réponse'}):mine.image?`<img src="${assetUrl(mine.image)}" alt="" style="height:60px"/>`:loc(mine)}</div>`:''}
-      <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${law?`<details class="law-fold"><summary>${loc({rw:'Reba ingingo y\'itegeko',en:'See the article',fr:'Voir l\'article'})}</summary>${law}</details>`:''}${diagramBtn(q)}</div>`; }).join('')}</div>`;
+      <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${lawFold(q)}${diagramBtn(q)}</div>`; }).join('')}</div>`;
 }
 
 // true when every word typed is somewhere in the texts given (strings, or {rw,en,fr})
@@ -1471,7 +1473,7 @@ VIEWS.signs = function(){
       (!SIGN_FILTER.q||has(SIGN_FILTER.q,s.code,s.code.replace('.',''),s.meaning)));
     document.getElementById('sgGrid').innerHTML=list.length?list.map(s=>`
       <div class="sign-card" ${actBox('signDetail',s.code)}>
-        ${signImg(s)}<div class="code">${s.code}</div><div class="fam">${loc(s.familyLabel)}</div></div>`).join(''):`<div class="empty">-</div>`;
+        ${signImg(s)}<div class="sc-t"><div class="fam"><b class="code">${s.code}</b> · ${loc(s.familyLabel)}</div><p>${loc(s.meaning)||s.intlName||''}</p></div></div>`).join(''):`<div class="empty">-</div>`;
   };
   document.getElementById('sgSearch').oninput=e=>{ SIGN_FILTER.q=e.target.value; draw(); };
   view().querySelectorAll('#sgChips .chip').forEach(c=>c.onclick=()=>{ SIGN_FILTER.fam=c.dataset.f;
@@ -1698,7 +1700,7 @@ VIEWS.study = function(){
       }).join('');
       return `<div class="card" style="margin-bottom:12px">
         <div class="q-say"><div style="font-weight:700;line-height:1.4">${loc(q.stem)}</div>${speakBtn(loc(q.stem)+'\n'+loc({rw:'Igisubizo',en:'Answer',fr:'Réponse'})+': '+loc(correctOpt(q)))}</div>${media}
-        <div style="margin-top:6px">${opts}</div>${heldNote(q)}${refHtml(q)}</div>`;
+        <div style="margin-top:6px">${opts}</div>${heldNote(q)}${lawFold(q)}</div>`;
     }).join('')+(list.length>max?`<button type="button" class="btn ghost wide" ${act('studyMore')}>${loc({rw:'Erekana ibindi',en:'Show more',fr:'Afficher plus'})} (${list.length-max})</button>`:'') : emptyState({ic:'🔎',h:loc({rw:'Nta kibazo kibonetse',en:'No question found',fr:'Aucune question trouvée'})});
   };
   document.getElementById('stuSearch').oninput=e=>{STU.q=e.target.value;STU.max=0;clearTimeout(STU.w);STU.w=setTimeout(()=>document.getElementById('stuList')&&draw(),160);};

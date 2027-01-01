@@ -4,7 +4,9 @@
 
 After any change in `amategeko/`:
 
-1. `python tools/amategeko/stamp.py` gives the files a new build id, so visitors get the new version at once.
+1. `python tools/amategeko/stamp.py` gives the files a new build id, so visitors get the new version at once. It also writes
+   `all.css` and `all.js` from the separate files (the lists `CSS` and `JS` in `stamp.py`, in the order in which they run). The page loads
+   those two and `app.js`, so never edit them by hand, and add a new file to the list.
 2. `node --test tests/amategeko/engine.test.js` and `node --test tests/amategeko/browser.test.js` (the second needs `npm i playwright`).
 
 `amategeko/engine.js` and `src/amgEngine.js` in the cloud server must be the same file. The full questions live in the cloud server

@@ -59,7 +59,7 @@
       if (j.error === 'closed') { ls('amg_open_full', null); ls('amg_open_closed', '1'); state.free = false; }      // the content already on the screen stays until the page is opened again
     }).catch(function () { /* offline or the server is waking up: tried again at the next visit */ });
     if (saved) return null;
-    return Promise.race([ask, new Promise(function (go) { setTimeout(function () { late = true; go(); }, 5000); })]);
+    return Promise.race([ask, new Promise(function (go) { setTimeout(function () { late = true; go(); }, 2500); })]);
   }
 
   var ready = Promise.all(NAMES.concat(['meta']).map(getJSON)).then(function (all) {

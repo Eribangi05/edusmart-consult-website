@@ -486,3 +486,10 @@ test('after an exam: the missed questions again in one tap, the topic that cost 
   await p.click('.rs-next [data-do=redoMissed]'); assert.deepEqual((await p.evaluate(() => PR.queue.map((q) => q.id))).sort(), miss.slice().sort()); assert.ok(await p.isVisible('#prOpts'));
   await go(p, 'exam'); await p.click('#exStart'); await p.evaluate(() => { EX.qs.forEach((it) => { it.pick = it.q.options.find((o) => o.correct).id; }); submitExam(); }); assert.equal(await p.locator('.rs-next').count(), 0); await c.close();
 });
+test('signs are listed with their meaning, and the long list of answers keeps the articles folded', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 360, height: 740 } }); await go(p, 'signs'); const n = await p.evaluate(() => DB.signs.length); assert.equal(await p.locator('.sign-card p').count(), n); assert.ok(await p.evaluate(() => [...document.querySelectorAll('.sign-card p')].every((e, i) => e.textContent.trim().length > 5 && e.scrollWidth <= e.clientWidth + 1))); assert.ok(await fits(p));
+  await go(p, 'study'); assert.ok(await p.locator('.law-fold').count() > 5); assert.equal(await p.locator('.law-fold[open]').count(), 0); await p.click('.law-fold summary >> nth=0'); assert.match(await p.innerText('.law-fold[open] .law-ref'), /Article \d+/); await c.close();
+});
+test('the page asks for a few files only, so that the first visit is quick', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'amategeko/index.html'), 'utf8'); assert.equal((html.match(/<script /g) || []).length, 1); assert.equal((html.match(/rel="stylesheet"/g) || []).length, 1); assert.doesNotMatch(html, /appicon/);
+});

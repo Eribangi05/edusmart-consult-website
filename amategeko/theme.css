@@ -566,3 +566,9 @@ label:has(>.asgChk){min-height:44px}
 /* after an exam: what to do now, and each mistake in a few lines with its article folded */
 .rs-next h2 { font-size: 18px; margin: 0 0 12px; } .rs-next > p { margin: 14px 0 8px; } .rs-next .links { grid-template-columns: 1fr; }
 .wrong-ans { margin-top: 10px; color: var(--muted); } .law-fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--link); } .law-fold > summary::after { content: '▾'; margin-left: 8px; } .law-fold[open] > summary::after { content: '▴'; }
+/* while the app itself is still on its way */
+.boot { min-height: 60vh; display: grid; place-content: center; text-align: center; font-size: 18px; font-weight: 600; } .boot small { display: block; margin-top: 6px; font-weight: 400; color: var(--muted); }
+.vo-f a { color: var(--link); }
+/* the list of signs: every sign with its meaning beside it */
+.signs-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: stretch; }
+.sign-card { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; align-items: center; text-align: left; padding: 12px; } .sign-card :is(img, svg) { width: 92px; height: 92px; padding: 4px; } .sign-card .code { margin: 0; color: var(--text); } .sign-card p { margin: 4px 0 0; font-size: 14.5px; line-height: 1.4; overflow-wrap: anywhere; }
