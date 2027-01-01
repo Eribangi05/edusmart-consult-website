@@ -1,6 +1,6 @@
 /* The missions in the real app: the list, the briefing, the steps on the way, the controls of "know your car", the officer who stops the learner, the replay, the end. How the rules judge a whole drive is in mission.test.js. */
 const test = require('node:test'), assert = require('node:assert/strict'), { signedUp, go } = require('./_app.js'), SHOT = process.env.SHOTS;
-const open = async (o) => { const { c, p } = await signedUp(o); await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); await p.evaluate(() => { Examiner.opt.q = 'low'; Academy.act('page', 'world'); }); await p.waitForSelector('.mis-l li', { timeout: 30000 }); return { c, p }; };
+const open = async (o) => { const { c, p } = await signedUp(o); p.setDefaultTimeout(25000); await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); await p.evaluate(() => { Examiner.opt.q = 'low'; Academy.act('page', 'world'); }); await p.waitForSelector('.mis-l li', { timeout: 30000 }); return { c, p }; };
 const shot = (p, n) => SHOT && p.screenshot({ path: SHOT + '/' + n + '.png' });
 const begin = async (p, id, cat) => { await p.evaluate(([id, cat]) => Academy.act('mission', id, cat), [id, cat || 'BA']); await p.waitForFunction(() => Academy.probe() && Academy.probe().d.mm, null, { timeout: 40000 }); };
 /* nothing on the card may be cut off or lie beside the screen, and every button is high enough for a thumb */
