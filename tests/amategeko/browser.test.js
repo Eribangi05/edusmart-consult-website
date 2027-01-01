@@ -478,3 +478,11 @@ test('a long wait for the server is explained, and the words of a finished wait 
   const { c, p } = await signedUp(); await p.evaluate(() => { const a = document.createElement('div'), b = document.createElement('div'); a.id = 'wA'; b.id = 'wB'; document.body.append(a, b); gateWait('wA', 'Please wait...'); gateWait('wB', 'Please wait...'); gateErr('wB', 'Wrong PIN'); });
   await p.waitForFunction(() => /can take a minute/.test(document.getElementById('wA').textContent), null, { timeout: 9000 }); assert.equal(await p.textContent('#wB'), 'Wrong PIN'); await c.close();
 });
+test('after an exam: the missed questions again in one tap, the topic that cost most, and what the learner chose', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 390, height: 844 } }); await go(p, 'exam'); await p.click('#exStart');
+  const miss = await p.evaluate(() => { EX.qs.forEach((it, i) => { const ok = it.q.options.find((o) => o.correct).id; it.pick = i < 5 ? (i ? it.q.options.find((o) => !o.correct).id : null) : ok; }); const ids = EX.qs.slice(0, 5).map((it) => it.q.id); submitExam(); return ids; });
+  assert.match(await p.innerText('.result-hero h1'), /15 \/ 20/); assert.equal(await p.locator('.wrong-ans').count(), 5); assert.match(await p.innerText('.wrong-ans >> nth=0'), /Not answered/); assert.equal(await p.locator('.law-fold[open]').count(), 0); assert.ok(await fits(p));
+  const top = await p.evaluate((ids) => { const n = {}; ids.forEach((i) => { const k = DB.questions.find((q) => q.id === i).category; n[k] = (n[k] || 0) + 1; }); return Object.keys(n).filter((k) => n[k] === Math.max(...Object.values(n))).map(catLabel); }, miss); const said = await p.innerText('.rs-next > p b'); assert.ok(top.includes(said), said);
+  await p.click('.rs-next [data-do=redoMissed]'); assert.deepEqual((await p.evaluate(() => PR.queue.map((q) => q.id))).sort(), miss.slice().sort()); assert.ok(await p.isVisible('#prOpts'));
+  await go(p, 'exam'); await p.click('#exStart'); await p.evaluate(() => { EX.qs.forEach((it) => { it.pick = it.q.options.find((o) => o.correct).id; }); submitExam(); }); assert.equal(await p.locator('.rs-next').count(), 0); await c.close();
+});

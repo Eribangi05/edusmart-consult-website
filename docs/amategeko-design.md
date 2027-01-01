@@ -96,3 +96,7 @@ Checked on 2026-12-29: 20 screens in three languages at 13 widths from 360 to 2,
 - On phones the cards of Play and learn and of the simulator leave out "not tried yet" and use a smaller picture. The text of a card is never cut.
 - Drive in Kigali: vehicle, weather and traffic come right under the map. The places are folded, one line for each part of town.
 - `gateWait()` shows "Please wait", and after four seconds says that the server is still being reached. The free server sleeps when nobody uses it.
+
+## After an exam, and the first drives
+- After an exam with mistakes, "What to do now" stands right under the result: the missed questions again, then the lesson and one activity of the topic that cost the most marks. Each mistake shows what the learner chose; its article is folded.
+- In the first two free drives `lead()` shows one small line with the next thing to do until the vehicle moves, and lights up that control. The words are those of the demonstration (`tip` in `data/academy.json`). Missions have their own steps.

@@ -1427,16 +1427,30 @@ function submitExam(){
       ${ring(pct,'big')}
       <div><span class="pill ${passed?'pass':'fail'}">${passed?'✓ '+t('passed'):t('failed')}</span>
       <h1>${score} / ${total}</h1><p>${esc(msg)}</p><p class="muted">${loc({rw:'Amanota atsinda ni 12/20.',en:'The pass mark is 12/20.',fr:'Le seuil de réussite est 12/20.'})}</p></div>
-      <div class="row"><button class="btn" ${act('retryExam')}>↻ ${t('retry')}</button>
+      <div class="row"><button class="btn${missed.length?' ghost':''}" ${act('retryExam')}>↻ ${t('retry')}</button>
       ${passed?`<button class="btn ghost" ${act('go','cert')}>🏅 ${t('get_cert')}</button>`:''}
       <button class="btn ghost" ${act('go','history')}>🕘 ${t('history')}</button></div>
-    </section>${breakdown}</div>${missedHtml(missed)}</div>`;
+    </section>${examNext(missed)}${breakdown}</div>${missedHtml(missed,Object.fromEntries(EX.qs.map(it=>[it.q.id,it.pick])))}</div>`;
+  view().scrollTop=0;
 }
-function missedHtml(ids){
+// What to do after an exam: the missed questions again, then the lesson and one activity of the topic that cost the most marks.
+function examNext(missed){
+  if(!missed.length) return '';
+  const n={}; missed.forEach(id=>{ const q=DB.questions.find(x=>x.id===id); if(q) n[q.category]=(n[q.category]||0)+1; });
+  const top=Object.keys(n).sort((a,b)=>n[b]-n[a])[0], lesson=(DB.lessons||[]).some(l=>l.category===top);
+  return `<section class="card rs-next"><h2>${loc({rw:'Icyo wakora ubu',en:'What to do now',fr:'Que faire maintenant'})}</h2>
+    <button type="button" class="btn wide" ${act('redoMissed')}>↻ ${loc({rw:'Subiramo ibyo wibeshyeho',en:'Redo the ones I missed',fr:'Refaire mes erreurs'})} (${missed.length})</button>
+    ${lesson||Play.topic(top,1)?`<p class="muted">${loc({rw:'Aho wabuze amanota menshi',en:'Where you lost the most marks',fr:'Là où vous avez perdu le plus de points'})}: <b>${catLabel(top)}</b></p>
+    <div class="links">${lesson?`<button type="button" class="link" ${act('lessonOf',top)}><span class="t-ico">📚</span><span class="link-t"><b>${loc({rw:'Soma isomo',en:'Read the lesson',fr:'Lisez la leçon'})}</b></span></button>`:''}${Play.topic(top,1)}</div>`:''}</section>`;
+}
+ACTIONS.redoMissed=function(){ const ids=(S.history[0]||{}).missed||[]; PR={queue:ids.map(id=>DB.questions.find(q=>q.id===id)).filter(Boolean),i:0,done:{},drill:null}; KEEP_PR=true; go('practice'); };
+// picks: what the learner chose, when it is still known
+function missedHtml(ids,picks){
   const list=(ids||[]).map(id=>DB.questions.find(q=>q.id===id)).filter(Boolean); if(!list.length) return '';
-  return `<div><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q);
+  return `<div><div class="section-title">${loc({rw:'Ibibazo wibeshyeho',en:'Questions you missed',fr:'Vos erreurs'})} (${list.length})</div>${list.map(q=>{ const c=correctOpt(q), mine=picks&&(picks[q.id]?q.options.find(o=>o.id===picks[q.id]):{none:1}), law=refHtml(q);
     return `<div class="card" style="margin-bottom:12px"><div class="q-say"><div style="font-weight:700;line-height:1.45">${loc(q.stem)}</div>${speakBtn(loc(q.stem)+'\n'+loc({rw:'Igisubizo',en:'Answer',fr:'Réponse'})+': '+loc(c))}</div>${questionMedia(q)}
-      <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${refHtml(q)}${diagramBtn(q)}</div>`; }).join('')}</div>`;
+      ${mine?`<div class="wrong-ans">✗ ${mine.none?loc({rw:'Ntiwasubije',en:'Not answered',fr:'Sans réponse'}):mine.image?`<img src="${assetUrl(mine.image)}" alt="" style="height:60px"/>`:loc(mine)}</div>`:''}
+      <div class="right-ans">✓ ${c.image?`<img src="${assetUrl(c.image)}" alt="" style="height:60px"/>`:loc(c)}</div>${law?`<details class="law-fold"><summary>${loc({rw:'Reba ingingo y\'itegeko',en:'See the article',fr:'Voir l\'article'})}</summary>${law}</details>`:''}${diagramBtn(q)}</div>`; }).join('')}</div>`;
 }
 
 // true when every word typed is somewhere in the texts given (strings, or {rw,en,fr})

@@ -563,3 +563,6 @@ label:has(>.asgChk){min-height:44px}
   .sm-card .sm-tag.is-new { display: none; } .sm-card-t { padding: 11px 13px; } .sm-card .sm-meta { padding-top: 5px; }
   .sm-list .sm-card .sm-pic.pl-pic { flex-basis: 104px; min-height: 98px; }
 }
+/* after an exam: what to do now, and each mistake in a few lines with its article folded */
+.rs-next h2 { font-size: 18px; margin: 0 0 12px; } .rs-next > p { margin: 14px 0 8px; } .rs-next .links { grid-template-columns: 1fr; }
+.wrong-ans { margin-top: 10px; color: var(--muted); } .law-fold > summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--link); } .law-fold > summary::after { content: '▾'; margin-left: 8px; } .law-fold[open] > summary::after { content: '▴'; }

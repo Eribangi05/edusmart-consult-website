@@ -368,6 +368,16 @@
     var p = P.near(s.x, s.y).find(function (q) { return !(D.seen || (D.seen = {}))[q.id]; }); if (!p) return; D.seen[p.id] = 1; D.placeT = D.time; b.innerHTML = '<b>' + ic('pin') + A(p.name) + '</b><span>' + A(p.text) + '</span><small>' + A(p.acc) + '</small>' + MV.seen(p.id); b.hidden = false;
   }
   /* driving freely: the street, the way travelled and the small map */
+  /* the first two free drives: one small line says the next thing to do until the vehicle moves, and that control lights up */
+  function lead() {
+    var r = D.r, s = r.s, n = sess().off || 0, v = D.v; if (D.mis || D.rep || D.hold || D.load || D.led || n > 1 || r.t < 3) return;
+    if (Math.abs(s.v) > 1.4) { D.led = 1; sess().off = n + 1; saveProgress(); $('.ac-say').classList.remove('is-on'); return; }
+    var k = !s.on ? (v.auto ? ['engineA', 'engine'] : ['engine', 'engine']) : v.auto ? (s.gear === 'P' || s.gear === 'N' ? ['gear', s.brake < 0.2 ? 'brake' : 'gear'] : s.hand ? ['hand', 'hand'] : ['gas', 'gas']) : !s.gear ? ['shift', s.clutch < 0.7 && !s.easy ? 'clutch' : 'gear'] : s.hand ? ['hand', 'hand'] : s.easy ? ['gas', 'gas'] : ['gasready', 'clutch'], id = k.join();
+    var on = $('.ac-say').classList.contains('is-on'), now = $('.ac-say p').textContent; if (r.m.pol || on && D.leadT && now !== D.leadT) return;      /* an officer and every other note come first */
+    if (D.leadK === id && on && now === D.leadT) { D.sayT = D.time; return; }
+    if (D.leadK !== id) { D.el.querySelectorAll('.is-hint').forEach(function (e) { e.classList.remove('is-hint'); }); var b = D.el.querySelector('.ac-deck [data-c="' + k[1] + '"]'); if (b) { void b.offsetWidth; b.classList.add('is-hint'); } D.leadK = id; }
+    smallSay($('.ac-say p'), k[1], D.leadT = A(T.tip[k[0]]));
+  }
   function street(now) {
     var m = D.r.m, s = D.r.s; if (!now && D.time - D.map < 0.1) return; D.map = D.time; if (navStep()) return; border(); var b = $('.ac-name b'), t = m.off ? L('Uri hanze y’umuhanda', 'Off the road', 'Hors de la route') : m.name || L('Umuhanda udafite izina ku ikarita', 'No name on the map', 'Sans nom sur la carte'); if (b.textContent !== t) b.textContent = t;
     place(s); var nl = $('.ac-name small'); if (!(D.mis && MV.line(nl))) nl.textContent = (m.km || 0).toFixed(1) + ' km' + (m.lim ? ' · ' + L('umuvuduko', 'limit', 'limite') + ' ' + m.lim : ''); var c = $('.ac-map canvas'), big = D.bigmap, d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * d) || 260; if (c.width !== w) c.width = c.height = w; if (big) RT.paint(c.getContext('2d'), WD.get(), w / d, w / d, d, { x: s.x + Math.cos(s.h) * w / d * 0.16 / 0.3, y: s.y + Math.sin(s.h) * w / d * 0.16 / 0.3, k: 0.3, turn: -Math.PI / 2 - s.h }, { route: D.nav, done: D.nav && D.nav.f ? D.nav.f.s : 0, to: D.nav && flag(D.nav), car: s, pins: pins(), keep: [[w / d / 2 - 10, w / d - 62, w / d, w / d]] }); else WD.paint(c.getContext('2d'), w, w, s, 1.1 * w / 260, D.v, D.r.npcs);
@@ -533,7 +543,7 @@
     var st = { left: s.left, right: s.right, haz: s.haz, lights: D.lights, belt: s.belt, hand: s.hand, engine: s.on }; [].forEach.call(n.b, function (b) { var on = !!st[b.dataset.c]; b.classList.toggle('is-on', on); if (b.dataset.c !== 'horn') b.setAttribute('aria-pressed', on); });
     n.st.textContent = D.v.auto ? (!s.on ? A(T.ev.off) : s.hand ? A(T.ctl.hand) : L('moteri iraka', 'engine on', 'moteur en marche')) : !s.on ? A(T.ev.off) : s.clutch > 0.72 ? L('amburiyaje: hasi', 'clutch: down', 'embrayage : enfoncé') : s.clutch > 0.27 ? L('amburiyaje: irafata', 'clutch: biting', 'embrayage : patine') : L('amburiyaje: irekuye', 'clutch: released', 'embrayage : relâché'); n.st.className = !D.v.auto && s.on && s.clutch > 0.27 && s.clutch <= 0.72 ? 'is-bite' : '';
     if (innerHeight < 500 && D.r && Math.abs(s.v) > 0.5 && D.time - D.sayT > 9) $('.ac-say.is-long') && $('.ac-say').classList.add('is-quiet');
-    if (D.r.c.free) street(); else if (D.full && D.mode !== 'exam') yardMap(0, D.rep ? D.rep.s : D.r.s, G.T); if (D.r.c.free) { } else if (!D.rep && D.mode !== 'exam') n.sc.textContent = pts({ faults: D.r.faults }) + ' / 10';
+    if (D.r.c.free) { street(); lead(); } else if (D.full && D.mode !== 'exam') yardMap(0, D.rep ? D.rep.s : D.r.s, G.T); if (D.r.c.free) { } else if (!D.rep && D.mode !== 'exam') n.sc.textContent = pts({ faults: D.r.faults }) + ' / 10';
     var lap = D.mode === 'exam' && !D.r.c.streets, tm = lap ? Math.max(0, X.cats[D.cat].time - D.total - D.r.t + (D.r.t0 || 0)) : D.r.t - (D.r.t0 || 0); if (lap && D.prep) tm = X.cats[D.cat].time; n.t.textContent = Math.floor(tm / 60) + ':' + ('0' + Math.floor(tm % 60)).slice(-2); if (lap && tm <= 0 && !D.end && !D.hold) { D.r.fault('c.time'); D.end = 1; if (D.link != null) seam(); ended(); }
   }
 
