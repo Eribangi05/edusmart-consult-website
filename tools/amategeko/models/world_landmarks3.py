@@ -59,7 +59,7 @@ def drum(m, x, z, r, y0, y1, tile, col, n=12, a0=0, a1=2 * math.pi, cap=None, **
     if cap: m.flat(turnwise(c[:-1] if not k else c), y1, *cap, lod='nf')
     return c
 def own(m, x, z):                                                                   # outline and floor of a house of the map, which may be kept in the next tile
-    q = min((abs(area(q['p'])), i, n, q) for n in {M.at(x + i, min(z + j, 880)) for i in (-90, 0, 90) for j in (-90, 0, 90)} for i, q in enumerate(M.tile(n)[1]) if inside(q['p'], x, z))[3]; p = turnwise(m.L(q['p'])); print('own', np.round(np.mean(q['p'], 0), 1).tolist(), 'floor', round(q['z2'] - m.base + .15, 2)); return p, q['z2'] - m.base + .15
+    q = min((abs(area(q['p'])), i, n, q) for n in {M.at(x + i, min(z + j, M.half[1] - 18)) for i in (-90, 0, 90) for j in (-90, 0, 90)} for i, q in enumerate(M.tile(n)[1]) if inside(q['p'], x, z))[3]; p = turnwise(m.L(q['p'])); print('own', np.round(np.mean(q['p'], 0), 1).tolist(), 'floor', round(q['z2'] - m.base + .15, 2)); return p, q['z2'] - m.base + .15
 
 # ------------------------------------------------------------------------------------------------ Gishushu: the tall office and the one across the street
 def gishushu():

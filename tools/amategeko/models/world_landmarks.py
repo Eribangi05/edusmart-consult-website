@@ -1,9 +1,11 @@
-"""The landmark buildings of the drive in Kigali, one at a time:   python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament|stadium|arena|city|gishushu|remera|giporoso
+"""The landmark buildings of the drive in Kigali, one at a time:   python world_landmarks.py kcc|radisson|garden|kbc|heights|parliament|stadium|arena|city|gishushu|remera|giporoso|tower|plaza|airport
 Writes amategeko/assets/world/lm-<name>.glb (nodes lm_near and lm_far) for the shared picture sheet lm-atlas.webp (world_landmarks_atlas.py).
 REAL: the outline, the place and the ground come from the map files of the game. Everything above the ground is an approximation made for training:
 no survey, no logos, no names. The middle and base height of each are printed and belong into amategeko/landmarks.js.
 Run with a Python that has bpy, numpy and Pillow."""
-import math, sys, numpy as np
+import math, os, sys, numpy as np
+PARTS = dict(tower='umujyi', plaza='umujyi', airport='kanombe')                     # world_landmarks4.py: these stand on other maps
+if __name__ == '__main__': os.environ.setdefault('LM_MAP', PARTS.get(sys.argv[1], 'kigali2'))
 from world_landmarks_lib import *
 M = Map(); WHITE, OFF, STONE, CONC, DARK, STEEL, ROOF, PAVE, BRICK = (.80, .80, .78), (.66, .65, .61), (.40, .38, .345), (.46, .45, .42), (.05, .052, .056), (.52, .54, .56), (.36, .35, .33), (.42, .39, .35), (.42, .20, .125)
 def start(name, x, z, base): m = Model(name); m.c = (x, z); m.base = base; m.H = lambda a, b: M.H(a + x, b + z) - base; m.D = lambda a, b: M.drawn(a + x, b + z) - base; m.L = lambda p: [(q[0] - x, q[1] - z) for q in p]; return m
@@ -422,4 +424,4 @@ def city():
 
 NAMES = dict(kcc=kcc, radisson=radisson, garden=garden, kbc=kbc, heights=heights, city=city)       # parliament, stadium, arena: world_landmarks2.py; gishushu, remera, giporoso: world_landmarks3.py
 if __name__ == '__main__':
-    n = sys.argv[1]; m = NAMES[n]() if n in NAMES else getattr(__import__('world_landmarks3' if n in ('gishushu', 'remera', 'giporoso') else 'world_landmarks2'), n)(); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H, 190, 9) if n in ('stadium', 'arena') else m.light(m.H); m.write()
+    n = sys.argv[1]; m = NAMES[n]() if n in NAMES else getattr(__import__('world_landmarks4' if n in PARTS else 'world_landmarks3' if n in ('gishushu', 'remera', 'giporoso') else 'world_landmarks2'), n)(); print(n, 'middle', m.c, 'base', m.base, 'pieces', sum('n' in q[8] for q in m.Q), sum('f' in q[8] for q in m.Q)); m.light(m.H, 190, 9) if n in ('stadium', 'arena') else m.light(m.H); m.write()

@@ -25,6 +25,26 @@ Columns: where (neighbourhood, road), angle, date, what it teaches, whether the 
 
 **Not to be used:** the category "Nyabugogo" on Wikimedia Commons (about 40 files of 2022) belongs to Nyabugogo in Gitega Province, **Burundi**, not to Nyabugogo in Kigali. Its houses must not be taken for Kigali.
 
+## For the well-known buildings of the larger map (Wikimedia Commons)
+
+Each was matched with one building of the map before it was used. None of them gives measurements: heights and details of the models are approximations.
+
+| File | Author, licence | Where | Angle | Date | Teaches | Used for |
+|---|---|---|---|---|---|---|
+| Kigali City Tower.jpg | Arsene Tuyisenge, CC BY-SA 3.0 | Nyarugenge, about 340 m east of the tower (place given on the page) | pedestrian | 31 July, year of the camera uncertain | Curved blue glass, top that rises to the north, slits below the rim, lattice mast | `tower`, place |
+| Kigali2018Cropped.jpg | Adrien K, CC BY 2.0 | Skyline of the city centre | elevated | 2018-05-28 | How high the towers stand beside each other | `tower`, `plaza`, heights only |
+| Buildings in Kigali CBD, Rwanda 1.jpg and 2.jpg | Schlawgclart, CC0 | Nyarugenge, near the central roundabout | driver | 2025-07-26 | Grand Pension Plaza: white frame, green glass, small square windows, white lattice mast | `plaza`, place |
+| ACCESS BANK RWANDA.jpg | Nshimiyimana Jean de Dieu, CC BY-SA 4.0 | Nyarugenge | pedestrian | 2022-03-21 | The same building from another side | `plaza`, place |
+| Kigali car free zone.jpg | Niyigenachristian, CC BY-SA 4.0 | Nyarugenge, car free zone | pedestrian | 2019-02-16 | The same building from the south-west | `plaza`, place |
+| Buildings in Kigali CBD, Rwanda.jpg; Buildings near the car free zone in Kigali, Rwanda.jpg | Schlawgclart, CC0 | Nyarugenge, near the car free zone | driver | 2025-07-26 | White panels, deep blue glass, pointed arch. That this is M Peace Plaza is our reading; the page does not name it | `plaza`, place likely |
+| KigaliAirport.jpg | SteveRwanda, CC BY-SA 3.0 | Kanombe, entrance of the airport | driver | 2006-03-05 | V-shaped sign, terminal on its slope | `airport`, place (older state) |
+| Kigali International Airport - Flickr - askmeaks.jpg | Abhishek Singh, CC BY-SA 2.0 | Kanombe, before the terminal | pedestrian | 2011-01-04 | White slanting fins, brown roof edge, stub beams | `airport`, place (older state) |
+| Kigali International Airport.jpg | Fanny Schertzer, CC BY-SA 3.0 | Kanombe, before the terminal | pedestrian | 2007-07-30 | The long front, the board over the entrance | `airport`, place (older state) |
+| Kigali airport - Flickr - Dave Proffer.jpg and (1).jpg | Dave Proffer, CC BY 2.0 | Kanombe, entrance | driver | 2007-03 | The sign from near, the front from the road | `airport`, place (older state) |
+| Kigali international airport.JPG | Egidemugande, CC BY-SA 3.0 | Kanombe, entrance | driver | 2012-12-17 | Where the sign stands beside the drive | `airport`, place (older state) |
+
+Left out on purpose: the church of Sainte-Famille and the memorial at Nyamata are places of remembrance and get no model. Pele stadium has too few photographs from the road.
+
 ## Newspapers and picture agencies (rights reserved: looked at only)
 
 Kigali Heights and Parliament: see the sources under "Landmarks" in `amategeko-kigali.md`.

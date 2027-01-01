@@ -38,10 +38,11 @@
   function start(id, cat) { if (!cat) return brief(id); closeModal(); P.world(MS.get(id).part || 'kigali', function () { var o = MS.plan(P.W(), id); if (o) P.open({ cat: cat, list: ['free-map'], mode: 'free', from: o.at, to: null, mis: o }); }); }
 
   /* places seen: kept beside the results, on this device */
-  function known() { var s = sess().places, l = window.Landmarks ? Landmarks.PLACES : []; return s ? l.filter(function (q) { return s[q.id]; }) : []; }
-  function seen(id) { var s = sess(); if (!s.places) s.places = {}; if (s.places[id]) return ''; s.places[id] = Date.now(); saveProgress(); return '<small class="mis-new">' + L('Hongewe ku rutonde rwawe', 'Added to your list', 'Ajouté à votre liste') + ': ' + known().length + ' / ' + Landmarks.PLACES.length + '</small>'; }
+  function every() { return window.Regions ? Regions.seen() : window.Landmarks ? Landmarks.PLACES : []; }
+  function known() { var s = sess().places, l = every(); return s ? l.filter(function (q) { return s[q.id]; }) : []; }
+  function seen(id) { var s = sess(); if (!s.places) s.places = {}; if (s.places[id]) return ''; s.places[id] = Date.now(); saveProgress(); return '<small class="mis-new">' + L('Hongewe ku rutonde rwawe', 'Added to your list', 'Ajouté à votre liste') + ': ' + known().length + ' / ' + every().length + '</small>'; }
   function places() {
-    if (!window.Landmarks) return ''; var l = known(), n = Landmarks.PLACES.length; return '<section class="card mis-p"><h2>' + L('Ahantu wabonye', 'Places you have seen', 'Lieux que vous avez vus') + ' <span class="sm-tag' + (l.length ? ' is-ok' : '') + '">' + l.length + ' / ' + n + '</span></h2>' + (l.length ? '<ul>' + l.map(function (q) { return '<li><b>' + A(q.name) + '</b><small>' + A(q.acc) + '</small></li>'; }).join('') + '</ul>' : '<p class="muted">' + L('Nunyura ku nyubako izwi bwa mbere, izajya hano.', 'When you pass a well-known building for the first time, it is listed here.', 'Quand vous passez devant un bâtiment connu pour la première fois, il s’ajoute ici.') + '</p>') + '</section>';
+    if (!window.Landmarks) return ''; var l = known(), n = every().length; return '<section class="card mis-p"><h2>' + L('Ahantu wabonye', 'Places you have seen', 'Lieux que vous avez vus') + ' <span class="sm-tag' + (l.length ? ' is-ok' : '') + '">' + l.length + ' / ' + n + '</span></h2>' + (l.length ? '<ul>' + l.map(function (q) { return '<li><b>' + A(q.name) + '</b><small>' + A(q.acc) + '</small></li>'; }).join('') + '</ul>' : '<p class="muted">' + L('Nunyura ku nyubako izwi bwa mbere, izajya hano.', 'When you pass a well-known building for the first time, it is listed here.', 'Quand vous passez devant un bâtiment connu pour la première fois, il s’ajoute ici.') + '</p>') + '</section>';
   }
 
   /* ---------- in the drive ---------- */

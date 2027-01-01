@@ -13,9 +13,9 @@ from world_landmarks_atlas3 import TILES3
 SUN = np.array([-.42, .8, .36]); SUN /= np.linalg.norm(SUN); SUNK = np.array([2.95, 2.72, 2.30]); SKY, GND = np.array([.56, .70, .96]), np.array([.30, .28, .235])
 rnd = np.random.default_rng(7)
 
-class Map:                                                                          # kigali2.json + kigali2.bin, as in world.js
-    def __init__(s):
-        s.J = json.load(open(OUT + '/kigali2.json')); b = open(OUT + '/kigali2.bin', 'rb').read(); s.U = np.frombuffer(b[:len(b) // 2 * 2], '<u2'); s.I = np.frombuffer(b[:len(b) // 2 * 2], '<i2'); h = s.J['h']; s.G = s.U[:h['n'][0] * h['n'][1]].reshape(h['n'][1], h['n'][0]) / 100.; s.half, s.step = h['half'], h['step']; f = s.J['far']; a = h['n'][0] * h['n'][1]; s.F = s.U[a:a + f['n'][0] * f['n'][1]].reshape(f['n'][1], f['n'][0]) / 100.; s.f = f
+class Map:                                                                          # kigali2.json + kigali2.bin, as in world.js; LM_MAP names another part of the larger map
+    def __init__(s, file=None):
+        file = file or os.environ.get('LM_MAP', 'kigali2'); s.J = json.load(open(OUT + f'/{file}.json')); b = open(OUT + f'/{file}.bin', 'rb').read(); s.U = np.frombuffer(b[:len(b) // 2 * 2], '<u2'); s.I = np.frombuffer(b[:len(b) // 2 * 2], '<i2'); h = s.J['h']; s.G = s.U[:h['n'][0] * h['n'][1]].reshape(h['n'][1], h['n'][0]) / 100.; s.half, s.step = h['half'], h['step']; f = s.J['far']; a = h['n'][0] * h['n'][1]; s.F = s.U[a:a + f['n'][0] * f['n'][1]].reshape(f['n'][1], f['n'][0]) / 100.; s.f = f
     def H(s, x, y):
         if abs(x) >= s.half[0] - 4 or abs(y) >= s.half[1] - 4: f = s.f; return s.grid(s.F, f['half'], f['step'], min(max(x, -f['half'][0]), f['half'][0] - 1), min(max(y, -f['half'][1]), f['half'][1] - 1))
         return s.grid(s.G, s.half, s.step, x, y)

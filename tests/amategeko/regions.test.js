@@ -8,7 +8,17 @@ const more = R.LIST.filter(q => q.id !== 'kigali');
 
 test('changing the part changes every list, and coming back brings the first lists back', () => {
   const OR = require(A + '/order.js'), LM = require(A + '/landmarks.js'), all = () => JSON.stringify([RT.PLACES, W.SPOTS.map(s => Object.assign({}, s, { p: 0 })), W.POSTS, OR.PLACES, LM.LIST, LM.PLACES]), a = all(); assert.equal(R.now(), 'kigali'); assert.ok(more.length >= 5);
-  more.forEach(q => { assert.ok(R.use(q.id)); assert.equal(R.now(), q.id); assert.deepEqual(W.SPOTS.map(s => s.id), q.spots.map(s => s.id)); assert.equal(RT.PLACES.length, q.places.length); assert.ok(!LM.LIST.length, 'no landmark of the first part stands here'); }); R.use('kigali'); assert.equal(all(), a);
+  more.forEach(q => { assert.ok(R.use(q.id)); assert.equal(R.now(), q.id); assert.deepEqual(W.SPOTS.map(s => s.id), q.spots.map(s => s.id)); assert.equal(RT.PLACES.length, q.places.length); assert.ok(!LM.LIST.some(k => k.id === 'kcc' || k.id === 'stadium'), 'no landmark of the first part stands here'); }); R.use('kigali'); assert.equal(all(), a);
+});
+test('the known buildings of the other parts stand on their map, keep off the roads and are small files', () => {
+  const LM = require(A + '/landmarks.js'); let sum = 0, n = 0; const all = R.seen(); assert.equal(new Set(all.map(p => p.id)).size, all.length); assert.equal(all.length, 14);
+  all.forEach(p => { [p.name, p.text, p.acc].forEach(t => { assert.equal(t.length, 3); t.forEach(x => assert.ok(x && x.trim() === x)); }); assert.match(p.acc[1], /approximation/); });
+  more.forEach(q => { const M = go(q.id); LM.LIST.forEach(L => {
+    n++; const b = fs.readFileSync(A + '/assets/world/lm-' + L.id + '.glb'), J = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))), o = 28 + b.readUInt32LE(12); sum += b.length; assert.ok(J.nodes.some(k => k.name === 'lm_both'));
+    L.own.forEach(w => { const l = []; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) l.push(...M.tile(M.at(w[0] + i * 90, w[1] + j * 90)).b); assert.ok(l.some(h => LM.of(h) === L.id && Math.hypot(h.p.reduce((a, c) => a + c[0], 0) / h.p.length - w[0], h.p.reduce((a, c) => a + c[1], 0) / h.p.length - w[1]) < 3), L.id + ' ' + w); });
+    const bad = []; J.nodes.filter(k => k.name !== 'lm_far').forEach(k => J.meshes[k.mesh].primitives.forEach(p => { const P = J.accessors[p.attributes.POSITION], v = J.bufferViews[P.bufferView], f = k.scale[0]; for (let i = 0; i < P.count; i++) { const a = o + (v.byteOffset || 0) + i * v.byteStride, x = L.x + b.readInt16LE(a) * f, y = L.y + b.readInt16LE(a + 2) * f, z = L.z + b.readInt16LE(a + 4) * f; if (y - M.H(x, z) > 4.2) continue; const r = M.nearest(x, z); if (r && r.off < r.e.w / 2 - 0.3) bad.push([Math.round(x), Math.round(z)]); } })); assert.deepEqual(bad.slice(0, 5), [], L.id);
+    LM.PLACES.forEach(p => assert.ok(M.J.nodes.some(k => Math.hypot(k[0] - p.x, k[1] - p.z) <= p.r + 40), p.id)); }); });
+  R.use('kigali'); assert.equal(n, 3); assert.ok(sum < 1.2e6, 'bytes ' + sum);
 });
 test('every name has three languages, every number is its own, and each place to start has a picture', () => {
   const ids = []; R.LIST.forEach(q => { [q.t, ...(q.areas || []).map(a => a[1]), ...(q.places || []).map(p => p.t), ...(q.spots || []).map(s => s.t)].forEach(t => { if (!Array.isArray(t)) return; assert.equal(t.length, 3); t.forEach(x => assert.ok(x && x.length > 1)); }); ids.push(...(q.spots || []).map(s => s.id), ...(q.places || []).map(s => s.id)); });
