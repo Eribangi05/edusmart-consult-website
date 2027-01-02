@@ -112,6 +112,7 @@
     var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H, ax = Math.round(t.ox / 1e4) * 1e4, az = Math.round(t.oy / 1e4) * 1e4; ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
     if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs', 'goods'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
+    o.gare = Houses.fast(Buf);                                                           /* the boards of the bus stations: terminal.js */
     o.names = [];
     var LW = crossings(W).filter(function (q) { return Math.abs(q.x - t.ox) < 116 && Math.abs(q.z - t.oy) < 116; });
     var LIM = level === 'low' || level === 'least' ? 8 : 4;
@@ -163,5 +164,5 @@
     }
     return b.out();
   }
-  window.World3D = { fit: fit, tile: tile, land: land, rim: rim, plates: plates, free: free, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
+  window.World3D = { fit: fit, tile: tile, land: land, rim: rim, plates: plates, free: free, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods', 'gare'], ears: ears };
 })();
