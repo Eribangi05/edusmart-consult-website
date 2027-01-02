@@ -28,7 +28,7 @@
   function pick(q, W, n) {
     var x = q.x, y = q.y, r = hash(x, y, 1), near = W.nearest(x, y), d = near ? near.off - near.e.w / 2 : 99, free = room(W, n, x, y), k, e = near ? near.e.n : 0, big = near && near.e.c <= 3;
     var park = root.Landmarks && Landmarks.LIST.some(function (L) { return L.ring && Math.abs(L.x - x) < 55 && Math.abs(L.z - y) < 55; });
-    if (q.k === 4 || q.k === 7 && d < 9 && big) { k = ROW[Math.floor(hash(e, 3, 2) * 5)]; if (q.k === 4 && /^KN 5 /.test(near.e.name)) k = r < 0.72 ? 'royal2' : 'date';       /* the line of palms in the middle of this avenue: KIG-PAR-ROAD-001 to -003, KIG-PAR-LMK-003 */
+    if (q.k === 4 || q.k === 7 && d < 9 && big) { k = ROW[Math.floor(hash(e, 3, 2) * 5)]; if (q.k === 4 && /^KN 5 /.test(near.e.name)) k = r < 0.3 ? 'royal' : r < 0.74 ? 'royal2' : 'date';       /* the line of palms in the middle of this avenue: KIG-PAR-ROAD-001 to -003, KIG-PAR-LMK-003 */
       else if (q.k === 7 && k !== 'young') k = r < 0.7 ? 'young' : 'young2'; else if (r > 0.86) k = 'young2'; }
     else if (q.k === 3) k = of(MIX.low, r);
     else if (q.k === 7) k = r < 0.55 ? 'young' : r < 0.8 ? 'date' : 'royal2';
@@ -38,7 +38,7 @@
     if (KIND[q.n]) { k = q.n; free = 99; }                               /* asked for by name: landmarks.js */
     var K = KIND[k], C = T.cell[k], u = hash(x, y, 7), h = K[0] + (K[1] - K[0]) * u, lim = Math.min(free + 0.9, d > 0 ? d + 2.6 : 9), R = C ? C.R / C.H : 0.4;
     if (KIND[q.n] && q.b) h *= q.b / 100;
-    if (h * R > lim) { h = Math.max(K[0] * 0.8, lim / R); if (h * R > lim + 0.7) { k = of(MIX.small, hash(x, y, 8)); K = KIND[k]; h = K[0] + (K[1] - K[0]) * u * 0.6; } }
+    if (h * R > lim) { h = Math.max(K[0] * 0.8, lim / R); if (h * R > lim + 0.7) { k = q.k === 4 ? 'young2' : of(MIX.small, hash(x, y, 8)); K = KIND[k]; h = K[0] + (K[1] - K[0]) * u * 0.6; } }
     return { k: k, h: h, a: hash(x, y, 9), g: 0.86 + 0.16 * hash(x, y, 10), w: hash(x, y, 11) };
   }
 
