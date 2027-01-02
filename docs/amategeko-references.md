@@ -61,6 +61,11 @@ The roundabout before the City Hall of Kigali (30.06098, -1.94839), built 2027-0
 | Ingagi za Roundpoint yo ku mujyi wa Kigali.jpg; Ingagi z'imbere y'inzu y'umujyi wa Kigali.jpg | EmmysonB, CC0 | west; north | `ingagi`: the three gorillas, the stones on the rim |
 | Ingagi mu mujyi wa Kigali.jpg; Inzu y'umujyi wa Kigali Ingagi.jpg | EmmysonB, CC0 | east | `cityhall`: round front, glass, name, clock, wings |
 | Kigali city gorilla monument.jpg | Schlawgclart, CC0 | car, 2025-07-26 | `ingagi`: still grey |
+| Cow monument.jpg | Umuhozagentille1994, CC BY-SA 4.0 | the front | `inka` (Kayonza, main roundabout, 30.50726, -1.90208): cow, base. Which way it looks is our choice |
+| Kayonza District monument.jpg | IGANZE, CC BY-SA 4.0 | the side | `inka`: horns, colours, base |
+| Muhanga Business City Monument.jpg | Muhirehussein12, CC BY-SA 4.0 | the front | `umucukuzi`: the miner, pan, rocks, wall. The name of a bank on the wall is left out |
+| Monument Muhanga 03.jpg, 05.jpg | IGANZE, CC BY-SA 4.0 | the sides | `umucukuzi`: small pillars with ore (KORUTA, ORUFRAM), helmet |
+| Muhanga monument.jpg; Muhanga round About.jpg | Puerta25; Giseletuy, CC BY-SA 4.0 | the street | `umucukuzi`: black drum, size. Place NOT proven: no photograph names it; put on the small roundabout in the town centre, 29.75078, -2.08404, until the owner confirms |
 
 Found while matching: the roundabout between the Convention Centre and Kigali Heights was demolished (The New Times, 2025-01-08) and is a public square since 2025 (2025-12-25). The app still shows the garden of before; the square needs photographs from several sides. Giticyinyoni is a junction with small traffic islands in the open map data, so it has no monument.
 
