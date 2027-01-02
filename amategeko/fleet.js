@@ -24,7 +24,7 @@
   /* paint as light (0 to 1, linear) and its share; the big ones keep their own white */
   var COATS = { white: [0.80, 0.81, 0.81, 30], silver: [0.45, 0.465, 0.48, 20], grey: [0.135, 0.145, 0.155, 14], black: [0.012, 0.013, 0.015, 11], blue: [0.014, 0.038, 0.115, 9], red: [0.135, 0.010, 0.012, 6], beige: [0.42, 0.355, 0.255, 6], green: [0.022, 0.060, 0.040, 4] };
   /* vest and helmets of the moto-taxis: colours only, no company */
-  var VESTS = { red: [0.50, 0.022, 0.018, 45], gold: [0.72, 0.38, 0.02, 40], lime: [0.36, 0.62, 0.05, 15] };
+  var VESTS = { red: [0.50, 0.022, 0.018, 45], gold: [0.72, 0.38, 0.02, 40], lime: [0.36, 0.62, 0.05, 15], plain: [0.045, 0.050, 0.062, 0] };
   /* paint of the motorcycles */
   var TANKS = [[0.30, 0.012, 0.014], [0.010, 0.011, 0.013], [0.012, 0.045, 0.24], [0.012, 0.012, 0.014]];
   /* bicycles: shirt and helmet, frame */
@@ -43,7 +43,8 @@
   function pick(rnd, c, w, few) {
     var z = rnd(), t = z < 0.43 ? 'moto' : c <= 3 && z > 0.90 ? (z > 0.96 && w >= 6.4 ? 'bus' : 'coaster') : null, l = {}, id; if (t === 'bus' && few) t = 'coaster';
     if (!t) { for (id in TYPES) if (TYPES[id].w && (!few || TYPES[id].few)) l[id] = TYPES[id]; t = draw(l, rnd()); } var a = { t: t, model: TYPES[t].model, dust: 0.25 + 0.75 * rnd() };
-    if (t === 'moto') { a.c = draw(VESTS, rnd()); a.pas = rnd() < 0.5; } else a.c = t === 'coaster' || t === 'bus' ? 'white' : t === 'lorry' ? (rnd() < 0.7 ? 'white' : 'blue') : draw(COATS, rnd()); return a;
+    /* pas: what rides along. true: somebody behind the rider; 'case': a delivery rider with a box there; 'box': a lorry with a closed body, otherwise it has drop sides */
+    if (t === 'moto') { a.c = draw(VESTS, rnd()); z = rnd(); a.pas = z < 0.5 || z > 0.86 && 'case'; if (a.pas === 'case') a.c = 'plain'; } else if (t === 'lorry') { z = rnd(); a.c = z < 0.7 ? 'white' : 'blue'; a.pas = z * 10 % 1 < 0.5 && 'box'; } else a.c = t === 'coaster' || t === 'bus' ? 'white' : draw(COATS, rnd()); return a;
   }
   /* which form: 0 near, 1 middle, 2 far; d metres from the eye */
   var MID = { high: 130, balanced: 90, low: 62, least: 42 };

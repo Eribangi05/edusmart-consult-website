@@ -11,7 +11,7 @@ WORK2 = os.environ.get('CARS_WORK', '/tmp/cars-work'); os.makedirs(WORK2, exist_
 CELL = (1024, 682); KINDS = ['suv', 'wagon', 'pickup', 'carrier', 'hatch', 'lorry']
 for k, v in dict(bed=dict(kind='lit', color=(.36, .37, .385), rough=.22, metal=.85), skin=dict(kind='lit', color=(.052, .026, .016), rough=.6), shirt=dict(kind='lit', color=(.10, .13, .19), rough=.9), clad=dict(kind='lit', color=(.040, .042, .045), rough=.62),
                  tyre2=dict(kind='lit', color=(.017, .017, .018), rough=.86), glass2=dict(kind='glass', color=(.010, .014, .016), rough=.02, alpha=.80), tail2=dict(kind='lamp', lamp='tail', color=(.80, .05, .035), rough=.25), load=dict(kind='lit', color=(.13, .035, .022), rough=.55),
-                 deck=dict(kind='lit', color=(.10, .085, .07), rough=.9), frame_=dict(kind='lit', color=(.018, .019, .021), rough=.7)).items(): MATS[k] = v
+                 deck=dict(kind='lit', color=(.10, .085, .07), rough=.9), frame_=dict(kind='lit', color=(.018, .019, .021), rough=.7), boxw=dict(kind='lit', color=(.70, .71, .70), rough=.42)).items(): MATS[k] = v
 MATS['alloy'] = dict(kind='lit', color=(.40, .41, .42), rough=.34, metal=.55); MATS['paint']['map'] = 'traffic-ao.webp'; MATS['paint2'].pop('map', None); MATS['paint2']['color'] = MATS['paint']['color'] = (.78, .79, .80)
 
 # ---------------------------------------------------------------- distance fields
@@ -384,6 +384,17 @@ def hatch():
                  ('t', [(3.10, 0), (3.07, .25), (2.98, .42)]), ('t', [(2.96, .44), (2.75, .60), (2.45, .69), (2.2, .715)]), ('r', [(0, .60), (.45, .60), (.56, .64), (.575, .69)]), ('r', [(.52, 1.06), (.455, 1.35), (.40, 1.39), (0, 1.40)]), ('s', [(-.20, .72), (-.20, .83), (-.31, .83), (-.31, .72), (-.20, .72)], .004, False)]
     return q
 
+def closed(D, xa, xb, W, z):
+    """The closed body of a delivery lorry, in place of the drop sides: smooth white walls, metal edges, two doors with their bars. No words on it."""
+    zt = 2.86; xm = (xa + xb) / 2; l = xb - xa; o = [box((xm, 0, (z + zt) / 2), (l, 2 * W, zt - z), 0, 1, 'boxw')]
+    if D == 2: return o
+    o += [box((xm, y * W, h), (l + .02, .045, .07), 0, 1, 'steel') for y in (1, -1) for h in (z + .02, zt - .025)] + [box((x, y * W, (z + zt) / 2), (.06, .045, zt - z), 0, 1, 'steel') for y in (1, -1) for x in (xa + .02, xb - .02)] + [box((x, 0, h), (.045, 2 * W, .07), 0, 1, 'steel') for x in (xa, xb) for h in (z + .02, zt - .025)]
+    if D == 1: return o + [box((xa - .004, 0, (z + zt) / 2), (.012, .03, zt - z - .1), 0, 1, 'black')]
+    o += [box((xa - .002, 0, (z + zt) / 2), (.012, .016, zt - z - .12), 0, 1, 'black')] + [cyl((xa - .035, y, z + .03), (xa - .035, y, zt - .05), .014, seg=6, mat='steel') for y in (.16, -.16, .62, -.62)]      # the gap and the closing bars
+    o += [box((xa - .030, y, h), (.03, .07, .05), 0, 1, 'frame_') for y in (.16, -.16, .62, -.62) for h in (z + .12, z + .95, zt - .16)] + [box((xa - .045, y + s * .09, z + .62), (.014, .22, .03), 0, 1, 'steel') for y, s in ((.16, 1), (-.16, -1), (.62, 1), (-.62, -1))] + [box((xa - .012, y, h), (.03, .05, .11), 0, 1, 'steel') for y in (.975, -.975) for h in (z + .25, z + .95, z + 1.6)]
+    o += [box((xb - .004 + .012, y, zt - .09), (.02, .09, .035), 0, 1, 'left') for y in (.85, -.85)] + [box((x, y * (W + .014), z + .03), (.10, .012, .035), 0, 1, 'left') for x in (xa + .5, xm, xb - .5) for y in (1, -1)]         # small lamps on the edges
+    return o
+
 def lorry():
     q = dict(L=5.90, W=2.00, H=2.17, wb=3.30, ro=1.45, R=.375, rim=.215, belt=1.32, style='steel', tw=.195, lean=.07, bulge=0, warp=(.10, .0), noarch=1, tris=(800, 260, 110), AR=.465, track=.80, trr=.86, dual=1, crown=.06)
     q['side'] = [(2.74, .62, .05), (2.72, 1.38, .05), (4.38, 1.38, .06), (4.425, .95, .3), (4.44, .60, .06), (4.42, .42, .06), (4.05, .40, .05), (3.0, .60, .05)]
@@ -401,24 +412,26 @@ def lorry():
     def tags(sh, D):
         sh.patch('rlamp') if (sh.tag == 'rlamp').any() else None
     def more(q, sh, D):
-        o = []; ex = []; xa, xb = -1.45, 2.60; W = 1.0; z = .98; m = lambda *a, **k: box(*a, **k)
-        ex += [box(((xa + xb) / 2, 0, z - .03), (xb - xa, 2 * W - .04, .06), 0, 1, 'deck'), box((.6, 0, z - .115), (xb - xa + 1.0 if D == 0 else 4, .70, .15), 0, 1, 'frame_')]
+        o = []; ex = []; xa, xb = -1.45, 2.60; W = 1.0; z = .98
+        ex += [box((.6, 0, z - .115), (xb - xa + 1.0 if D == 0 else 4, .70, .15), 0, 1, 'frame_')]
+        bed = [box(((xa + xb) / 2, 0, z - .03), (xb - xa, 2 * W - .04, .06), 0, 1, 'deck')]
         for y in (1, -1):                                          # drop sides: frame and boards
-            ex.append(box(((xa + xb) / 2, y * (W - .02), z + .20), (xb - xa, .035, .40), 0, 1, 'load'))
-            if D == 0: ex += [box(((xa + xb) / 2, y * (W - .002), z + h), (xb - xa, .018, .028), 0, 1, 'load') for h in (.02, .14, .26, .385)] + [box((x, y * (W + .004), z + .19), (.05, .030, .44), 0, 1, 'frame_') for x in (xa + .03, xa + 1.36, xa + 2.70, xb - .03)] + [box((x, y * (W + .008), z + .33), (.09, .02, .035), 0, 1, 'steel') for x in (xa + .16, xa + 1.24, xa + 1.48, xb - .16)]
-        ex.append(box((xa + .02, 0, z + .20), (.035, 2 * W - .06, .40), 0, 1, 'load')); ex.append(box((xb - .02, 0, z + .20), (.04, 2 * W - .06, .40), 0, 1, 'load'))
+            bed.append(box(((xa + xb) / 2, y * (W - .02), z + .20), (xb - xa, .035, .40), 0, 1, 'load'))
+            if D == 0: bed += [box(((xa + xb) / 2, y * (W - .002), z + h), (xb - xa, .018, .028), 0, 1, 'load') for h in (.02, .14, .26, .385)] + [box((x, y * (W + .004), z + .19), (.05, .030, .44), 0, 1, 'frame_') for x in (xa + .03, xa + 1.36, xa + 2.70, xb - .03)] + [box((x, y * (W + .008), z + .33), (.09, .02, .035), 0, 1, 'steel') for x in (xa + .16, xa + 1.24, xa + 1.48, xb - .16)]
+        bed.append(box((xa + .02, 0, z + .20), (.035, 2 * W - .06, .40), 0, 1, 'load')); bed.append(box((xb - .02, 0, z + .20), (.04, 2 * W - .06, .40), 0, 1, 'load'))
         if D == 0:
-            ex += [box((xa - .002, 0, z + h), (.02, 2 * W - .06, .028), 0, 1, 'load') for h in (.02, .14, .26, .385)] + [box((xa - .004, y, z + .33), (.02, .09, .035), 0, 1, 'steel') for y in (.82, -.82)]
-            ex += [cyl((xb - .02, y, z), (xb - .02, y, 2.02), .022, seg=6, mat='frame_') for y in (.90, .45, 0, -.45, -.90)] + [cyl((xb - .02, -.92, h), (xb - .02, .92, h), .022, seg=6, mat='frame_') for h in (1.70, 2.02)]
+            bed += [box((xa - .002, 0, z + h), (.02, 2 * W - .06, .028), 0, 1, 'load') for h in (.02, .14, .26, .385)] + [box((xa - .004, y, z + .33), (.02, .09, .035), 0, 1, 'steel') for y in (.82, -.82)]
+            bed += [cyl((xb - .02, y, z), (xb - .02, y, 2.02), .022, seg=6, mat='frame_') for y in (.90, .45, 0, -.45, -.90)] + [cyl((xb - .02, -.92, h), (xb - .02, .92, h), .022, seg=6, mat='frame_') for h in (1.70, 2.02)]
             ex += [cyl((1.35, -.62, .66), (2.25, -.62, .66), .20, seg=14, mat='steel', bevel=.02), box((1.75, .72, .66), (.62, .30, .30), .02, 1, 'black'), box((0, 0, .375), (.24, .30, .26), .06, 1, 'frame_'), cyl((0, -.75, .375), (0, .75, .375), .06, seg=7, mat='frame_'), cyl((3.3, -.7, .375), (3.3, .7, .375), .05, seg=6, mat='frame_'), box((xa + .05, 0, .60), (.06, 1.7, .09), .01, 1, 'frame_'), box((3.1, 0, .72), (.9, 1.1, .26), 0, 1, 'under')]
             ex += [box((x, y, .52), (.012, .42, .44), 0, 1, 'rubber') for x in (-.50,) for y in (.76, -.76)] + [box((.02, y, z - .085), (1.02, .46, .012), 0, 1, 'black') for y in (.76, -.76)]
         else: ex += [box((1.75, 0, .66), (.7, 1.6, .26), 0, 1, 'black')]
-        if D < 2: ex += [box((xb - .02, 0, 1.70), (.04, 1.84, .04), 0, 1, 'frame_')] * (D == 1) + [box((xa - .004, 0, .72), (.016, .56, .15), 0, 1, 'black')]
+        if D == 1: bed.append(box((xb - .02, 0, 1.70), (.04, 1.84, .04), 0, 1, 'frame_'))
+        if D < 2: ex += [box((xa - .004, 0, .72), (.016, .56, .15), 0, 1, 'black')]
         for s in (1, -1):                                          # lamp boxes
             y = s * .72; l = 'left' if s > 0 else 'right'
             if D == 0: ex += [box((xa + .0, y, .80), (.05, .40, .13), .008, 1, 'black')] + [box((xa - .028, y + s * a, .80), (.012, .115, .10), .004, 1, b) for a, b in ((.13, l), (0, 'tail'), (-.13, 'reverse'))]
             else: ex.append(box((xa - .01, y, .80), (.03, .36, .11), 0, 1, 'tail'))
-        return o, ex
+        return o, ex + [g.on('bed') for g in flat(bed)] + [g.on('box') for g in flat(closed(D, xa, xb, W, z))]
     q['more'] = more; q['tags'] = tags; q['nolamp'] = 1; return q
 
 # ---------------------------------------------------------------- file
@@ -451,7 +464,7 @@ def write(path, forms, piv):
                 if mp: at['TEXCOORD_0'] = put(uv[idx], 34962, 5123, 'VEC2', True)
                 prims.append(dict(attributes=at, indices=put(tri.reshape(-1).astype('<u2'), 34963, 5123, 'SCALAR'), material=mi[m]))
             nm = 'lod%d' % lod if n == 'body' else n; meshes.append(dict(name=nm, primitives=prims)); d = dict(name=nm, mesh=len(meshes) - 1, translation=(GL @ pv).round(5).tolist(), scale=[sc] * 3)
-            if n == 'body' or n.startswith('pas'): d['extras'] = dict(axis=[0, 0, 1])
+            if n == 'body' or n[:3] in ('pas', 'bed', 'box', 'cas'): d['extras'] = dict(axis=[0, 0, 1])
             nodes.append(d)
             for w, turned in (('wheel_rl', 0), ('wheel_fr', 1), ('wheel_rr', 1)):
                 if n == 'wheel_fl' and w in piv: nodes.append(dict(name=w, mesh=len(meshes) - 1, translation=(GL @ np.array(piv[w], float)).round(5).tolist(), scale=[sc] * 3, **(dict(rotation=[0, 1, 0, 0]) if turned else {}))); tris[lod] = tris.get(lod, 0) + tc
@@ -496,12 +509,14 @@ def make(kind, bake=True):
                 def one(): s = th(); s.render.threads = 1; return s
                 VL.reset = one; pm.bake(half, [half[0].mirrored()] + oth + [g for g in flat(ex)], 'ao-%s.png' % kind, lines, samples=20); VL.OUT = was; VL.reset = th; reset()
         for g in half: g.uv = (g.uv * CELL + [cx, cy]) / 2048
-        gr = gather(both(half) + oth + ex); sd = ao_colors(gr, (), rays=(24, 12, 8)[D]); out = {}
+        gr = gather(both(half) + oth + ex); sd = {}; out = {}
+        for no, yes in (('box', 'bed'), ('bed', 'box')): sd.update({k: v for k, v in ao_colors({k: v for k, v in gr.items() if k[0] != no}, (), rays=(24, 12, 8)[D]).items() if yes == 'bed' or k[0] == yes})      # the two bodies never shade each other
         for (n, m), (P, N, U) in gr.items():
             c = sd[(n, m)]; du = dusty(P, q); mm = m
+            if m == 'boxw': c = np.where(P[:, 2] > 2, 1., .80)                              # its corners lie under the metal edges and would all be dark
             if m == 'paint2': mm = 'paint'; U = np.tile([(cx + 1020) / 2048, (cy + 676) / 2048], (len(P), 1))
             elif MATS[m]['kind'] == 'lit' and P[:, 2].min() < .7: pass
-            key = (n if D == 0 else 'body', mm); e = (P, N, U, c, du); out[key] = e if key not in out else tuple(np.concatenate([a, b]) for a, b in zip(out[key], e))
+            key = (n + str(D) if n in ('bed', 'box') else n if D == 0 else 'body', mm); e = (P, N, U, c, du); out[key] = e if key not in out else tuple(np.concatenate([a, b]) for a, b in zip(out[key], e))
         if os.environ.get('CARS_COUNT'): print(D, sorted(((len(v[0]) // 3, k[1], k[0][:7]) for k, v in out.items()), reverse=True))
         forms.append(merge(out))
     write(os.path.join(OUT, 'traffic-%s.glb' % kind), forms, piv); pickle.dump((forms, piv), open(WORK2 + '/%s.pkl' % kind, 'wb')); return forms, piv
