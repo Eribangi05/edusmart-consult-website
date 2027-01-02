@@ -7,10 +7,10 @@
   function canvas(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function font(c, px, w) { c.font = (w || 600) + ' ' + px + 'px Inter, "Segoe UI", sans-serif'; }
 
-  /* the engine warms up while it runs and burns fuel by its work; it cools slowly when it is off */
+  /* the engine warms up while it runs and cools slowly when it is off. e.real: the fuel comes from the real tank of the drive (fuel-view.js) */
   function life(e, s, dt) {
     e = e || { fuel: 0.62, temp: 24 }; var r = V().rpm(s);
-    if (s.on) { e.temp += (90 - e.temp) * dt / (75 / (0.6 + r / 2500)); e.fuel = Math.max(0, e.fuel - dt * (0.8 + 7 * (s.gas || 0) * r / 3000) / 3600 / 60); } else e.temp += (24 - e.temp) * dt / 900;
+    if (s.on) { e.temp += (90 - e.temp) * dt / (75 / (0.6 + r / 2500)); if (!e.real) e.fuel = Math.max(0, e.fuel - dt * (0.8 + 7 * (s.gas || 0) * r / 3000) / 3600 / 60); } else e.temp += (24 - e.temp) * dt / 900;
     return e;
   }
   function scale(v) { return v.moto ? { v: 140, vs: 20, r: 12, rs: 2, k: 1000, u: '×1000' } : v.red > 5000 ? { v: 220, vs: 20, r: 8, rs: 1, k: 1000, u: '×1000' } : v.red > 3000 ? { v: 160, vs: 20, r: 5, rs: 1, k: 1000, u: '×1000' } : { v: 120, vs: 20, r: 30, rs: 5, k: 100, u: '×100' }; }
@@ -44,7 +44,7 @@
     var g = s.gear === 0 ? 'N' : String(s.gear); font(c, 54, 800); c.fillStyle = s.gear === 'R' ? '#ffb703' : '#6fb1ff'; c.fillText(g, 512, 246); if (s.rng) { font(c, 26, 800); c.fillStyle = '#ffb703'; c.fillText('4L', 590, 246); } font(c, 18, 600); c.fillStyle = '#8f9cb2'; c.fillText((s.odo || 0).toFixed(0) + ' m', 512, 290);
     if ((s.left || s.haz) && o.blink) path(c, P.left, 452, 60, 2, '#25d366'); if ((s.right || s.haz) && o.blink) path(c, P.right, 572, 60, 2, '#25d366');
     /* a lamp is lit only while its reason is true */
-    var L = []; if (s.hand) L.push(['hand', '#ff4438']); if (!v.moto && !s.belt) L.push(['belt', '#ff4438']); if (!s.on) L.push(['battery', '#ff4438'], ['oil', '#ff4438']); if (o.lights) L.push(['lights', '#25d366']); if (o.cab && o.cab.fog) L.push(['fog', '#25d366']); if (e.fuel < 0.1) L.push(['fuel', '#ffb703']);
+    var L = []; if (s.hand) L.push(['hand', '#ff4438']); if (!v.moto && !s.belt) L.push(['belt', '#ff4438']); if (!s.on) L.push(['battery', '#ff4438'], ['oil', '#ff4438']); if (o.lights) L.push(['lights', '#25d366']); if (o.cab && o.cab.fog) L.push(['fog', '#25d366']); if (e.real ? e.low : e.fuel < 0.1) L.push(['fuel', '#ffb703']);
     L.forEach(function (l, i) { path(c, P[l[0]], 512 + (i - (L.length - 1) / 2) * 37, 336, 1.35, l[1]); });
     [[266, 'fuel', e.fuel, 0, 0.1], [758, 'temp', (e.temp - 24) / 100, 0.86, 2]].forEach(function (q) { var x = q[0]; c.fillStyle = '#2a3342'; c.fillRect(x - 34, 316, 68, 7); c.fillStyle = q[1] === 'fuel' && q[2] < q[4] || q[1] === 'temp' && q[2] > q[3] ? '#ff4438' : '#dfe8f7'; c.fillRect(x - 34, 316, 68 * Math.max(0.03, Math.min(1, q[2])), 7); path(c, P[q[1]], x - 52, 319, 1.05, '#c4cfe0'); });
   }

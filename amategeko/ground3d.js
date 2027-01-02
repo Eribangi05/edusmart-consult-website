@@ -694,7 +694,7 @@
     var O3 = [0, 0, 0], t3 = new Float64Array(16), t4 = new Float64Array(16), LM = new Float64Array(16);
     function set3(o, x, y, z) { o.set(ID); o[12] = x; o[13] = y; o[14] = z; return o; }
     function ry2(o, a, p) { var c = Math.cos(a), s = Math.sin(a); o.set(ID); o[0] = c; o[2] = -s; o[8] = s; o[10] = c; o[12] = p[0]; o[13] = p[1]; o[14] = p[2]; return o; }
-    function needle(k, p, s) { var e = p.ex, f = k === 'needle_speed' ? Math.abs(s.v) * 3.6 / (e.max || 220) : k === 'needle_rpm' ? V().rpm(s) / (e.max || 8000) : k === 'needle_fuel' ? 0.7 : 0.5, a = e.a0 != null ? e.a0 + (e.a1 - e.a0) * f : f * 4.2; last[k] = (last[k] == null ? a : last[k]) + (a - (last[k] || 0)) * 0.25; return -last[k]; }
+    function needle(k, p, s) { var e = p.ex, f = k === 'needle_speed' ? Math.abs(s.v) * 3.6 / (e.max || 220) : k === 'needle_rpm' ? V().rpm(s) / (e.max || 8000) : k === 'needle_fuel' ? s.tank != null ? s.tank : 0.7 : 0.5, a = e.a0 != null ? e.a0 + (e.a1 - e.a0) * f : f * 4.2; last[k] = (last[k] == null ? a : last[k]) + (a - (last[k] || 0)) * 0.25; return -last[k]; }
     /* the lever leans to the place of the gear: rows across, forwards and backwards; the automatic one slides along its slot */
     function lever(s, piv, auto) {
       var g = s.gear, fw = 0, si = 0; if (auto) fw = ({ P: 1.5, R: 0.5, N: -0.5, D: -1.5 }[g] || 0) * 0.085; else if (g) { var top = veh.k ? veh.k.length - 1 : 5, n = g === 'R' ? (top % 2 ? top + 1 : top + 2) : g, row = Math.ceil(n / 2), rows = Math.ceil((top + 1) / 2); fw = (n % 2 ? 1 : -1) * 0.15; si = (row - (rows + 1) / 2) * 0.13; }
