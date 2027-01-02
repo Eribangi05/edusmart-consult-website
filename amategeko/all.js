@@ -8411,6 +8411,9 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       var G = S.G, m = S.inside && G && G.inn, n = m && (m.m.nodes[name] || m.m.parts[name]); if (!n || n.lo[0] > n.hi[0]) return null; var pt = n.part || n, M = pt.M && pt.M[15] ? pt.M : S.M, x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9, v = S.vi; for (var i = 0; i < 8; i++) { var q = xf(M, [i & 1 ? n.hi[0] : n.lo[0], i & 2 ? n.hi[1] : n.lo[1], i & 4 ? n.hi[2] : n.lo[2]]), w = v[3] * q[0] + v[7] * q[1] + v[11] * q[2] + v[15]; if (w < 0.03) return null; var x = ((v[0] * q[0] + v[4] * q[1] + v[8] * q[2] + v[12]) / w * 0.5 + 0.5) * S.r.width, y = (0.5 - (v[1] * q[0] + v[5] * q[1] + v[9] * q[2] + v[13]) / w * 0.5) * S.r.height; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
       return x2 < 0 || y2 < 0 || x1 > S.r.width || y1 > S.r.height ? null : { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
     };
+    /* the same places in the space of the cockpit (x forwards, y up, z right, metres): the middle of a part as it stands now, or a place of the touch screen */
+    S.place = function (name) { var G = S.G, m = S.inside && G && G.inn, n = m && (m.m.nodes[name] || m.m.parts[name]); if (!n || n.lo[0] > n.hi[0] || !S.M) return null; var pt = n.part || n, c = mul(add(n.lo, n.hi), 0.5); return pt.M && pt.M[15] ? inv(S.M, xf(pt.M, c)) : c; };
+    S.placeOn = function (u, v) { var G = S.G, m = S.inside && G && G.inn, n = m && m.m.nodes.screen, f = n && n.flat; return f ? add(add(f.o, mul(f.u, u)), mul(f.v, v)) : null; };
     S.wheelAngle = wheelAngle; S.names = function () { var G = S.G, m = G && G.inn; return m ? Object.keys(m.m.nodes) : []; };
     /* a still picture right after S.ready: everything goes to the graphics card at once */
     S.jump = function () { cams.from = null; cams.t = 1; };
@@ -12572,7 +12575,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   }
   /* a switch that only the screen or the close-up has, or a knob: returns 'ok' or why not */
   function work(k, to) {
-    var r, own = { deg: 1, fan: 1, ac: 1, defrost: 1, dir: 1, rec: 1, auto: 1, rdef: 1, high: 1, wash: 1 }; if (!own[k] || D.v.dnr && (k === 'high' || k === 'wash')) { P.knob(k); return 'ok'; } r = CB.set(D.cab, k, D.r.s, D.v, to); if (r !== 'ok') P.why(r); else P.E.fx(k === 'wash' ? 'wipe' : 'click'); P.list(); return r;
+    var r, own = { deg: 1, fan: 1, ac: 1, defrost: 1, dir: 1, rec: 1, auto: 1, rdef: 1, high: 1, wash: 1 }; if (!own[k] || D.v.dnr && (k === 'high' || k === 'wash')) { P.knob(k); return 'ok'; } r = CB.set(D.cab, k, D.r.s, D.v, to); if (r !== 'ok') P.why(r); else used(k); if (r === 'ok') P.E.fx(k === 'wash' ? 'wipe' : 'click'); P.list(); return r;
   }
 
   /* ---- what the screen shows ---- */
@@ -12648,7 +12651,11 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   }
   function move(e) { var t = TOUCH[e.pointerId]; if (!t) return; e.stopPropagation(); var q = at(e), ids = Object.keys(TOUCH); if (!q || !t.map) return; if (ids.length > 1) { var o = TOUCH[ids.find(function (i) { return i !== String(e.pointerId); })], a = Math.hypot(t.q[0] - o.q[0], t.q[1] - o.q[1]), b = Math.hypot(q[0] - o.q[0], q[1] - o.q[1]); if (o.map && a > 0.03 && b > 0.03) HU.zoom(H, b / a); } else if (Math.hypot(q[0] - t.q[0], q[1] - t.q[1]) > 0.004) HU.drag(H, X, q[0] - t.q[0], q[1] - t.q[1]); t.q = q; H.now = 1; }
   function lift(e) { var t = TOUCH[e.pointerId]; if (!t) return; delete TOUCH[e.pointerId]; if (!live()) return; e.stopPropagation(); if (e.type !== 'pointerup' || !t.b) return; var q = at(e), b = q && HU.hit(H, q[0], q[1]); if (b && b.id === t.b.id) act(b.id); }
-  function act(id) { HU.press(H, id, context(D.r.s)); H.now = 1; }
+  function act(id) { var r = H.regs.find(function (q) { return q.id === id; }); BUSY = 1; try { HU.press(H, id, context(D.r.s)); } finally { BUSY = 0; } H.now = 1; if (r && (!B || B.k === 'screen')) { var u = (r.x + r.w / 2) / 1024, v = (r.y + r.h / 2) / 576; told(id, 'screen', [u, v]); } else told(id, B && B.k === 'wheel' ? 'steering' : 'screen', null); }
+  /* who wants to know that a control was used (the hands of the driver): DashView.heed(function (e) {}) with e = { id, node, at: [x, y, z] in the space of the cockpit or null, uv: place on the touch screen or null }. Each use is told once, after it has worked */
+  var HEED = [], BUSY = 0, NODE = { left: 'stalk_left', right: 'stalk_left', lights: 'stalk_left', high: 'stalk_left', wash: 'stalk_right', wiper: 'stalk_right', haz: 'hazard', belt: 'belt', hand: 'handbrake', horn: 'horn_pad', engine: 'switch_start' };
+  function told(id, node, uv) { if (!G || !HEED.length) return; var e = { id: id, node: node, at: uv ? G.placeOn(uv[0], uv[1]) : node ? G.place(node) : null, uv: uv }; HEED.forEach(function (f) { f(e); }); }
+  function used(id) { if (BUSY || !G || !HEED.length) return; var l = G.names(), p = CB.S[id] && [].concat(CB.S[id].p) || [], n = p.concat('switch_' + id, NODE[id] || []).find(function (q) { return l.indexOf(q) >= 0; }); told(id, n || null, null); }
   /* a tap on a screen that is too small to hit its buttons: come closer */
   function small(x, y) {
     var k = B && DB.keysOf(D.v), l, id = null; if (!k) return null; if (B.k === 'wheel' && k.wheel) id = G.spot(x, y, 'steering', k.wheel.map(function (q) { return [q[0], q[1], q[2], q[4] || 0.0085, q[3]]; })); if (!id && k.at) id = G.spot(x, y, 'cab_dash', k.at.map(function (q) { return [q[0], q[1], q[2], q[4] || 0.0115, q[3]]; }));
@@ -12663,7 +12670,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     if (e.key === 'Enter' || e.key === ' ' && inBar) { if (inBar) { e.stopPropagation(); return true; } e.preventDefault(); if (B.k === 'screen' && H.regs[H.sel]) act(H.regs[H.sel].id); else if (B.i >= 0) fire(B.i); return true; }
     if (e.key === 'Tab') { if (B.k === 'screen' && !inBar) { e.preventDefault(); HU.tab(H, e.shiftKey ? -1 : 1); H.now = 1; } return true; } if (ar && D.r.s.gear !== 'R') { e.preventDefault(); if (B.k === 'screen') { HU.move(H, ar[0], ar[1]); H.now = 1; } else pick(B.i + (ar[0] || ar[1])); return true; } return false;
   }
-  window.DashView = { wire: function (p) { P = p; }, begin: begin, end: end, tick: tick, screen: screen, holds: holds, on: function () { return !!B; }, part: function () { return B && B.k; }, enter: enter, leave: leave, down: down, tap: tap, wheel: wheel, key: key, head: function () { return H; }, drive: function () { return D; }, fresh: function () { if (B) paint(1); else hint(); }, say: function (k) { P.E.fx(k); }, told: function (a, b) { if (!B) P.toast(A(a) + ': ' + A(b), 'is-ok'); }, hint: hint, act: act, fire: fire, controls: function () { return B ? controls() : []; }, small: small, parts: parts };
+  window.DashView = { wire: function (p) { P = p; }, begin: begin, end: end, tick: tick, screen: screen, holds: holds, on: function () { return !!B; }, part: function () { return B && B.k; }, enter: enter, leave: leave, down: down, tap: tap, wheel: wheel, key: key, head: function () { return H; }, drive: function () { return D; }, used: used, heed: function (f) { HEED.push(f); return function () { HEED = HEED.filter(function (q) { return q !== f; }); }; }, fresh: function () { if (B) paint(1); else hint(); }, say: function (k) { P.E.fx(k); }, told: function (a, b) { if (!B) P.toast(A(a) + ': ' + A(b), 'is-ok'); }, hint: hint, act: act, fire: fire, controls: function () { return B ? controls() : []; }, small: small, parts: parts };
 })();
 
 ;
@@ -12925,7 +12932,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   function radio() { var b = $('.ac-radio'); $('.ac-cabin').hidden = true; b.hidden = false; b.gone = function () { if (D) { $('[data-x="cabin"]').classList.remove('is-on'); $('[data-x="cabin"]').focus({ preventScroll: true }); } }; Radio.show(b, A); }
   function knob(k) {
     if (k === 'radio') return D && D.mode !== 'exam' && D.mode !== 'demo' && !D.rep && radio();
-    if (!D || D.mode === 'demo' || D.rep || D.ctl) return; var r = CB.turn(D.cab, k, D.r.s, D.v); if (r === 'none') return; if (r !== 'ok') { toast_(A(WHY[r]), 'is-mid', r); E.fx('bad'); return; }
+    if (!D || D.mode === 'demo' || D.rep || D.ctl) return; var r = CB.turn(D.cab, k, D.r.s, D.v); if (r === 'none') return; if (r !== 'ok') { toast_(A(WHY[r]), 'is-mid', r); E.fx('bad'); return; } DV.used(k);
     var took = D.v.dnr && D.r.o && D.r.o.onBus && D.r.o.onBus(k); if (k === 'announce') { if (!took) announce(); return cabinList(); } if (k === 'wash') setTimeout(function () { if (D) cabinList(); }, 4200); E.fx(/^door|^kneel|^stop$/.test(k) ? 'air' : k === 'wash' ? 'wipe' : /^win/.test(k) ? 'glass' : k === 'lock' || k === 'glove' ? 'lock' : k === 'range' ? 'gear' : 'click'); if (k === 'light') D.lights = D.cab.light === 2; if (/^door/.test(k) && !D.cab[k]) setTimeout(function () { if (D) E.fx('lock'); }, 1700); toast_(A(CB.S[k].t) + ': ' + A(CB.word(D.cab, k)), 'is-ok', /mirror|seat|light/.test(k) ? k : 0); cabinList(); paint(true);
   }
   function cabinList(flip) {
@@ -13116,7 +13123,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
 
   /* ---------- what the learner does ---------- */
   function press(k) {
-    if (!D || D.mode === 'demo' || D.rep) return; if (D.tour) return tour(0, { left: 'stalkL', right: 'stalkL', haz: 'haz', hand: 'hand' }[k]); if (D.ctl) return ctrlHit(k); var s = D.r.s;
+    if (!D || D.mode === 'demo' || D.rep) return; if (D.tour) return tour(0, { left: 'stalkL', right: 'stalkL', haz: 'haz', hand: 'hand' }[k]); if (D.ctl) return ctrlHit(k); var s = D.r.s; DV.used(k);
     if (k === 'left' || k === 'right') { var on = !s[k]; s.left = s.right = false; s[k] = on; E.fx('tick'); } else if (k === 'haz') { s.haz = !s.haz; E.fx('tick'); } else if (k === 'lights') { D.lights = !D.lights; D.cab.light = D.lights ? 2 : 0; E.fx('click'); cabinList(); }
     else if (k === 'belt') { s.belt = !s.belt; E.fx('belt'); if (D.prep) { D.prep.d.belt = s.belt ? 1 : 0; prepDraw(); } } else if (k === 'hand') { s.hand = s.hand ? 0 : 1; E.fx('hand'); } else if (k === 'horn') { E.fx('horn'); D.cab.press = 'horn'; setTimeout(function () { if (D) D.cab.press = null; }, 350); if (D.prep && D.v.moto) prepDo('horn'); }
     else if (k === 'engine') { if (s.on) { V.engine(s, false); E.fx('belt'); } else { if (D.v.auto || s.clutch > 0.7 || !s.gear) E.fx('start'); if (V.engine(s, true)) { D.boot = 0.5; } events(); } if (D.prep) { D.prep.d.engine = s.on ? 1 : 0; prepDraw(); } }

@@ -255,7 +255,7 @@
   function radio() { var b = $('.ac-radio'); $('.ac-cabin').hidden = true; b.hidden = false; b.gone = function () { if (D) { $('[data-x="cabin"]').classList.remove('is-on'); $('[data-x="cabin"]').focus({ preventScroll: true }); } }; Radio.show(b, A); }
   function knob(k) {
     if (k === 'radio') return D && D.mode !== 'exam' && D.mode !== 'demo' && !D.rep && radio();
-    if (!D || D.mode === 'demo' || D.rep || D.ctl) return; var r = CB.turn(D.cab, k, D.r.s, D.v); if (r === 'none') return; if (r !== 'ok') { toast_(A(WHY[r]), 'is-mid', r); E.fx('bad'); return; }
+    if (!D || D.mode === 'demo' || D.rep || D.ctl) return; var r = CB.turn(D.cab, k, D.r.s, D.v); if (r === 'none') return; if (r !== 'ok') { toast_(A(WHY[r]), 'is-mid', r); E.fx('bad'); return; } DV.used(k);
     var took = D.v.dnr && D.r.o && D.r.o.onBus && D.r.o.onBus(k); if (k === 'announce') { if (!took) announce(); return cabinList(); } if (k === 'wash') setTimeout(function () { if (D) cabinList(); }, 4200); E.fx(/^door|^kneel|^stop$/.test(k) ? 'air' : k === 'wash' ? 'wipe' : /^win/.test(k) ? 'glass' : k === 'lock' || k === 'glove' ? 'lock' : k === 'range' ? 'gear' : 'click'); if (k === 'light') D.lights = D.cab.light === 2; if (/^door/.test(k) && !D.cab[k]) setTimeout(function () { if (D) E.fx('lock'); }, 1700); toast_(A(CB.S[k].t) + ': ' + A(CB.word(D.cab, k)), 'is-ok', /mirror|seat|light/.test(k) ? k : 0); cabinList(); paint(true);
   }
   function cabinList(flip) {
@@ -446,7 +446,7 @@
 
   /* ---------- what the learner does ---------- */
   function press(k) {
-    if (!D || D.mode === 'demo' || D.rep) return; if (D.tour) return tour(0, { left: 'stalkL', right: 'stalkL', haz: 'haz', hand: 'hand' }[k]); if (D.ctl) return ctrlHit(k); var s = D.r.s;
+    if (!D || D.mode === 'demo' || D.rep) return; if (D.tour) return tour(0, { left: 'stalkL', right: 'stalkL', haz: 'haz', hand: 'hand' }[k]); if (D.ctl) return ctrlHit(k); var s = D.r.s; DV.used(k);
     if (k === 'left' || k === 'right') { var on = !s[k]; s.left = s.right = false; s[k] = on; E.fx('tick'); } else if (k === 'haz') { s.haz = !s.haz; E.fx('tick'); } else if (k === 'lights') { D.lights = !D.lights; D.cab.light = D.lights ? 2 : 0; E.fx('click'); cabinList(); }
     else if (k === 'belt') { s.belt = !s.belt; E.fx('belt'); if (D.prep) { D.prep.d.belt = s.belt ? 1 : 0; prepDraw(); } } else if (k === 'hand') { s.hand = s.hand ? 0 : 1; E.fx('hand'); } else if (k === 'horn') { E.fx('horn'); D.cab.press = 'horn'; setTimeout(function () { if (D) D.cab.press = null; }, 350); if (D.prep && D.v.moto) prepDo('horn'); }
     else if (k === 'engine') { if (s.on) { V.engine(s, false); E.fx('belt'); } else { if (D.v.auto || s.clutch > 0.7 || !s.gear) E.fx('start'); if (V.engine(s, true)) { D.boot = 0.5; } events(); } if (D.prep) { D.prep.d.engine = s.on ? 1 : 0; prepDraw(); } }

@@ -1300,6 +1300,9 @@
       var G = S.G, m = S.inside && G && G.inn, n = m && (m.m.nodes[name] || m.m.parts[name]); if (!n || n.lo[0] > n.hi[0]) return null; var pt = n.part || n, M = pt.M && pt.M[15] ? pt.M : S.M, x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9, v = S.vi; for (var i = 0; i < 8; i++) { var q = xf(M, [i & 1 ? n.hi[0] : n.lo[0], i & 2 ? n.hi[1] : n.lo[1], i & 4 ? n.hi[2] : n.lo[2]]), w = v[3] * q[0] + v[7] * q[1] + v[11] * q[2] + v[15]; if (w < 0.03) return null; var x = ((v[0] * q[0] + v[4] * q[1] + v[8] * q[2] + v[12]) / w * 0.5 + 0.5) * S.r.width, y = (0.5 - (v[1] * q[0] + v[5] * q[1] + v[9] * q[2] + v[13]) / w * 0.5) * S.r.height; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }
       return x2 < 0 || y2 < 0 || x1 > S.r.width || y1 > S.r.height ? null : { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
     };
+    /* the same places in the space of the cockpit (x forwards, y up, z right, metres): the middle of a part as it stands now, or a place of the touch screen */
+    S.place = function (name) { var G = S.G, m = S.inside && G && G.inn, n = m && (m.m.nodes[name] || m.m.parts[name]); if (!n || n.lo[0] > n.hi[0] || !S.M) return null; var pt = n.part || n, c = mul(add(n.lo, n.hi), 0.5); return pt.M && pt.M[15] ? inv(S.M, xf(pt.M, c)) : c; };
+    S.placeOn = function (u, v) { var G = S.G, m = S.inside && G && G.inn, n = m && m.m.nodes.screen, f = n && n.flat; return f ? add(add(f.o, mul(f.u, u)), mul(f.v, v)) : null; };
     S.wheelAngle = wheelAngle; S.names = function () { var G = S.G, m = G && G.inn; return m ? Object.keys(m.m.nodes) : []; };
     /* a still picture right after S.ready: everything goes to the graphics card at once */
     S.jump = function () { cams.from = null; cams.t = 1; };

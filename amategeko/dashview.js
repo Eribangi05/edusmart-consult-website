@@ -48,7 +48,7 @@
   }
   /* a switch that only the screen or the close-up has, or a knob: returns 'ok' or why not */
   function work(k, to) {
-    var r, own = { deg: 1, fan: 1, ac: 1, defrost: 1, dir: 1, rec: 1, auto: 1, rdef: 1, high: 1, wash: 1 }; if (!own[k] || D.v.dnr && (k === 'high' || k === 'wash')) { P.knob(k); return 'ok'; } r = CB.set(D.cab, k, D.r.s, D.v, to); if (r !== 'ok') P.why(r); else P.E.fx(k === 'wash' ? 'wipe' : 'click'); P.list(); return r;
+    var r, own = { deg: 1, fan: 1, ac: 1, defrost: 1, dir: 1, rec: 1, auto: 1, rdef: 1, high: 1, wash: 1 }; if (!own[k] || D.v.dnr && (k === 'high' || k === 'wash')) { P.knob(k); return 'ok'; } r = CB.set(D.cab, k, D.r.s, D.v, to); if (r !== 'ok') P.why(r); else used(k); if (r === 'ok') P.E.fx(k === 'wash' ? 'wipe' : 'click'); P.list(); return r;
   }
 
   /* ---- what the screen shows ---- */
@@ -124,7 +124,11 @@
   }
   function move(e) { var t = TOUCH[e.pointerId]; if (!t) return; e.stopPropagation(); var q = at(e), ids = Object.keys(TOUCH); if (!q || !t.map) return; if (ids.length > 1) { var o = TOUCH[ids.find(function (i) { return i !== String(e.pointerId); })], a = Math.hypot(t.q[0] - o.q[0], t.q[1] - o.q[1]), b = Math.hypot(q[0] - o.q[0], q[1] - o.q[1]); if (o.map && a > 0.03 && b > 0.03) HU.zoom(H, b / a); } else if (Math.hypot(q[0] - t.q[0], q[1] - t.q[1]) > 0.004) HU.drag(H, X, q[0] - t.q[0], q[1] - t.q[1]); t.q = q; H.now = 1; }
   function lift(e) { var t = TOUCH[e.pointerId]; if (!t) return; delete TOUCH[e.pointerId]; if (!live()) return; e.stopPropagation(); if (e.type !== 'pointerup' || !t.b) return; var q = at(e), b = q && HU.hit(H, q[0], q[1]); if (b && b.id === t.b.id) act(b.id); }
-  function act(id) { HU.press(H, id, context(D.r.s)); H.now = 1; }
+  function act(id) { var r = H.regs.find(function (q) { return q.id === id; }); BUSY = 1; try { HU.press(H, id, context(D.r.s)); } finally { BUSY = 0; } H.now = 1; if (r && (!B || B.k === 'screen')) { var u = (r.x + r.w / 2) / 1024, v = (r.y + r.h / 2) / 576; told(id, 'screen', [u, v]); } else told(id, B && B.k === 'wheel' ? 'steering' : 'screen', null); }
+  /* who wants to know that a control was used (the hands of the driver): DashView.heed(function (e) {}) with e = { id, node, at: [x, y, z] in the space of the cockpit or null, uv: place on the touch screen or null }. Each use is told once, after it has worked */
+  var HEED = [], BUSY = 0, NODE = { left: 'stalk_left', right: 'stalk_left', lights: 'stalk_left', high: 'stalk_left', wash: 'stalk_right', wiper: 'stalk_right', haz: 'hazard', belt: 'belt', hand: 'handbrake', horn: 'horn_pad', engine: 'switch_start' };
+  function told(id, node, uv) { if (!G || !HEED.length) return; var e = { id: id, node: node, at: uv ? G.placeOn(uv[0], uv[1]) : node ? G.place(node) : null, uv: uv }; HEED.forEach(function (f) { f(e); }); }
+  function used(id) { if (BUSY || !G || !HEED.length) return; var l = G.names(), p = CB.S[id] && [].concat(CB.S[id].p) || [], n = p.concat('switch_' + id, NODE[id] || []).find(function (q) { return l.indexOf(q) >= 0; }); told(id, n || null, null); }
   /* a tap on a screen that is too small to hit its buttons: come closer */
   function small(x, y) {
     var k = B && DB.keysOf(D.v), l, id = null; if (!k) return null; if (B.k === 'wheel' && k.wheel) id = G.spot(x, y, 'steering', k.wheel.map(function (q) { return [q[0], q[1], q[2], q[4] || 0.0085, q[3]]; })); if (!id && k.at) id = G.spot(x, y, 'cab_dash', k.at.map(function (q) { return [q[0], q[1], q[2], q[4] || 0.0115, q[3]]; }));
@@ -139,5 +143,5 @@
     if (e.key === 'Enter' || e.key === ' ' && inBar) { if (inBar) { e.stopPropagation(); return true; } e.preventDefault(); if (B.k === 'screen' && H.regs[H.sel]) act(H.regs[H.sel].id); else if (B.i >= 0) fire(B.i); return true; }
     if (e.key === 'Tab') { if (B.k === 'screen' && !inBar) { e.preventDefault(); HU.tab(H, e.shiftKey ? -1 : 1); H.now = 1; } return true; } if (ar && D.r.s.gear !== 'R') { e.preventDefault(); if (B.k === 'screen') { HU.move(H, ar[0], ar[1]); H.now = 1; } else pick(B.i + (ar[0] || ar[1])); return true; } return false;
   }
-  window.DashView = { wire: function (p) { P = p; }, begin: begin, end: end, tick: tick, screen: screen, holds: holds, on: function () { return !!B; }, part: function () { return B && B.k; }, enter: enter, leave: leave, down: down, tap: tap, wheel: wheel, key: key, head: function () { return H; }, drive: function () { return D; }, fresh: function () { if (B) paint(1); else hint(); }, say: function (k) { P.E.fx(k); }, told: function (a, b) { if (!B) P.toast(A(a) + ': ' + A(b), 'is-ok'); }, hint: hint, act: act, fire: fire, controls: function () { return B ? controls() : []; }, small: small, parts: parts };
+  window.DashView = { wire: function (p) { P = p; }, begin: begin, end: end, tick: tick, screen: screen, holds: holds, on: function () { return !!B; }, part: function () { return B && B.k; }, enter: enter, leave: leave, down: down, tap: tap, wheel: wheel, key: key, head: function () { return H; }, drive: function () { return D; }, used: used, heed: function (f) { HEED.push(f); return function () { HEED = HEED.filter(function (q) { return q !== f; }); }; }, fresh: function () { if (B) paint(1); else hint(); }, say: function (k) { P.E.fx(k); }, told: function (a, b) { if (!B) P.toast(A(a) + ': ' + A(b), 'is-ok'); }, hint: hint, act: act, fire: fire, controls: function () { return B ? controls() : []; }, small: small, parts: parts };
 })();
