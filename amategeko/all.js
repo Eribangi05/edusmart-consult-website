@@ -4938,6 +4938,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
    the parked cars, the form of the station. No name and no mark of a company.
      PARK   outlines, x, y, x, y ... in metres of the whole map · FUEL   middle and direction of a canopy (drawn by yards.js), metres to the edge of the road
      Lots.inside(x, y, m)      on a car park, or within m metres of its edge (landmarks.js keeps trees, poles and grass away)
+     Lots.lanes(i)             the two lanes beside the pumps of station FUEL[i]: line, free width, and for whom
      Lots.plan(A, W, n, P)     the cars of tile n · Lots.draw(A, o, t, W, level)   the surface, the lines and the edge. A: Yards.TOOLS */
 (function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Lots = T; })(function () {
   'use strict';
@@ -4946,6 +4947,10 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   function hash(x, y, k) { var v = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453; return v - Math.floor(v); }
   function within(p, x, y) { var c = false; for (var i = 0, j = p.length - 1; i < p.length; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
   function away(p, x, y) { var b = 1e9; for (var i = 0, j = p.length - 1; i < p.length; j = i++) { var dx = p[i][0] - p[j][0], dy = p[i][1] - p[j][1], n = dx * dx + dy * dy, t = n ? Math.max(0, Math.min(1, ((x - p[j][0]) * dx + (y - p[j][1]) * dy) / n)) : 0; b = Math.min(b, Math.sqrt(Math.pow(x - p[j][0] - dx * t, 2) + Math.pow(y - p[j][1] - dy * t, 2))); } return b; }
+  /* beside the pumps of each station, road side and behind: metres free, a car gets in and out, a bus of 9.6 m gets in and out. Worked out by tools/amategeko/world/lots_lanes.js */
+  var LANE = [[[10.2,1,1],[5.5,1,0]],[[7.7,1,0],[5.5,1,0]],[[10,1,0],[5,1,0]],[[9,1,1],[5.5,1,0]],[[8.7,1,1],[5.5,1,0]],[[4.5,1,0],[5.6,1,0]]];
+  /* the two lanes of station i: a b the line to drive along, past both pumps (metres of the whole map); w free width; car, bus: whether one gets in and out forwards without leaving the slab and the road */
+  function lanes(i) { var f = FUEL[i], c = Math.cos(f[2]), s = Math.sin(f[2]), k = f[3] < 0 ? -1 : 1; return LANE[i].map(function (q, n) { var v = (n ? -1 : 1) * k * 2.15, P = function (u) { return [f[0] + c * u - s * v, f[1] + s * u + c * v]; }; return { a: P(-5), b: P(5), w: q[0], car: !!q[1], bus: !!q[2], side: n ? 'behind' : 'road' }; }); }
   /* the forecourt of a petrol station: from behind its canopy to the edge of the road. d: metres from the middle of the canopy to that edge, below 0 on the other side */
   var YARD = FUEL.map(function (f) { var c = Math.cos(f[2]), s = Math.sin(f[2]), k = f[3] < 0 ? -1 : 1, o = []; [[-9, -6.2 * k], [9, -6.2 * k], [11.5, f[3] + 0.3 * k], [-11.5, f[3] + 0.3 * k]].forEach(function (p) { o.push(f[0] + p[0] * c - p[1] * s, f[1] + p[0] * s + p[1] * c); }); return o; });
   /* the model of the stadium brings its own surface and lines (bays() in world_landmarks2.py): there only cars are added, in its bays. Middle, then start, direction, rows, number of pictures of four bays */
@@ -4956,7 +4961,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     p.forEach(function (s, k) { var e = p[(k + 1) % p.length], l = Math.sqrt(Math.pow(e[0] - s[0], 2) + Math.pow(e[1] - s[1], 2)); A += s[0] * e[1] - e[0] * s[1]; if (l > far) { far = l; a = Math.atan2(e[1] - s[1], e[0] - s[0]); } }); if (A < 0) p.reverse();
     var L = { p: p, b: b, a: a, area: Math.abs(A / 2), fuel: no >= PARK.length && no < PARK.length + YARD.length, own: no >= PARK.length + YARD.length, model: b[0] + b[2] < OWN.x * 2 && Math.pow((b[0] + b[2]) / 2 - OWN.x, 2) + Math.pow((b[1] + b[3]) / 2 - OWN.z, 2) < OWN.r * OWN.r, brick: hash(b[0], b[1], 1) < 0.35 }; for (var x = Math.floor((b[0] - 5) / CELL); x <= Math.floor((b[2] + 5) / CELL); x++) for (var y = Math.floor((b[1] - 5) / CELL); y <= Math.floor((b[3] + 5) / CELL); y++) (NET[x + ',' + y] = NET[x + ',' + y] || []).push(L); return L;
   });
-  function of(x, y, m) { var l = NET[Math.floor(x / CELL) + ',' + Math.floor(y / CELL)]; m = m || 0; if (l) for (var i = 0; i < l.length; i++) { var q = l[i], b = q.b; if (x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m && (within(q.p, x, y) || m && away(q.p, x, y) < m)) return q; } return null; }
+  function of(x, y, m) { var l = NET[Math.floor(x / CELL) + ',' + Math.floor(y / CELL)], r = null; m = m || 0; if (l) for (var i = 0; i < l.length; i++) { var q = l[i], b = q.b; if (x > b[0] - m && x < b[2] + m && y > b[1] - m && y < b[3] + m && (within(q.p, x, y) || m && away(q.p, x, y) < m)) { if (q.fuel) return q; r = r || q; } } return r; }       /* a petrol station on a car park is a petrol station */
   function inside(x, y, m) { return !!of(x, y, m); }
   function touching(t) { return LIST.filter(function (q) { return q.b[0] < t.ox + 100 && q.b[2] > t.ox - 100 && q.b[1] < t.oy + 100 && q.b[3] > t.oy - 100; }); }
   /* the bays of a car park: two rows with their noses together, then a way of 6 m. Each 2.5 by 5 m: middle, direction; only where all of it is on the car park and off the road */
@@ -4996,7 +5001,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       q.p.forEach(function (a, i) { var e = q.p[(i + 1) % q.p.length], dx = e[0] - a[0], dy = e[1] - a[1], L = Math.sqrt(dx * dx + dy * dy), n = Math.max(1, Math.round(L / 2)); if (L < 0.5) return; var c = dx / L, s = dy / L; for (var j = 0; j < n; j++) { var x = a[0] + dx * (j + 0.5) / n, y = a[1] + dy * (j + 0.5) / n; if (W.at(x, y) !== t.n || A.edge(W, x, y) < 2.4 || A.on(W, x, y) || inside(x + s * 0.6, y - c * 0.6) && inside(x - s * 0.6, y + c * 0.6)) continue; var h = L / n / 2, G = function (u, d, z) { var X = x + c * u - s * d, Y = y + s * u + c * d; return [X, H(X, Y) + z, Y]; }, v = [0, 0, h * 2, 0.15]; A.face(o.props, G(-h, -0.07, 0.22), G(h, -0.07, 0.22), G(h, 0.07, 0.22), G(-h, 0.07, 0.22), [0, 1, 0], 8, EDGE, v); [-1, 1].forEach(function (k) { A.face(o.props, G(-h, 0.07 * k, 0), G(h, 0.07 * k, 0), G(h, 0.07 * k, 0.22), G(-h, 0.07 * k, 0.22), [-s * k, 0, c * k], 8, EDGE, v); }); } });
     });
   }
-  return { LIST: LIST, FUEL: FUEL, within: within, of: of, inside: inside, bays: bays, plan: plan, draw: draw };
+  return { LIST: LIST, FUEL: FUEL, lanes: lanes, within: within, of: of, inside: inside, bays: bays, plan: plan, draw: draw };
 });
 
 ;
