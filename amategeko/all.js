@@ -10325,6 +10325,8 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     if (d.space) { var g0 = l[0], on = function (u, x) { var s = g0.k > 0 ? u : g0.e.L - u, p = W.on(g0.e, s, g0.k * (g0.e.w / 2 - 1.0)); return { x: p.x, y: p.y, h: norm(p.h + (g0.k < 0 ? PI : 0)), m: 5 }; }, half = V.VEH.auto.L / 2; o.space = d.space; o.parks.push(on(d.space[0] - half), on(d.space[0] + d.space[1] + half)); }
     l.forEach(function (g, i) { if ((d.narrow || []).indexOf(g.e.name) >= 0) o.nar = i; });
     for (i = 0; i < l.length; i++) if (l[i].e.ring && o.r0 == null) o.r0 = i; else if (o.r0 != null && o.r1 == null && !l[i].e.ring) o.r1 = i;
+    /* a small ring where one only turns back into the same road is not the one the mission is about: the next one is */
+    if (o.r1 != null && o.r0 > 0 && l[o.r0 - 1].e === l[o.r1].e) { var r2 = null, r3 = null; for (i = o.r1; i < l.length; i++) if (l[i].e.ring && r2 == null) r2 = i; else if (r2 != null && r3 == null && !l[i].e.ring) r3 = i; if (r3 != null) { o.r0 = r2; o.r1 = r3; } }
     o.zeb = WK.zebras(W).filter(function (z) { return l.some(function (g) { return g.e === z.e && (g !== l[l.length - 1] || way.len - g.at > (g.k > 0 ? z.s : z.e.L - z.s)); }); }); return o;
   }
   /* what world.js needs for the start: where, and the officer who directs above the lights */

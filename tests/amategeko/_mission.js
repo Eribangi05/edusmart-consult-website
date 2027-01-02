@@ -3,9 +3,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), A = path.join(__dirname, '../../amategeko/');
 const V = require(A + 'vehicle.js'), W = require(A + 'world.js'), MS = require(A + 'mission.js'), WK = require(A + 'walkers.js');
-const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), RG = require(A + 'regions.js'), TM = require('./_map.js'), MAPS = {}; let M = null;
-/* the part of the map a mission belongs to: each is made once */
-function part(id) { id = id || 'kigali'; RG.use(id); M = MAPS[id] || (MAPS[id] = TM.town(id)); W.set(M); return M; }
+const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), RG = require(A + 'regions.js'), TM = require('./_map.js'), DONE = {}; let M = null;
+/* the part of the map a mission belongs to: all lie on one map; the ground of each is read once */
+function part(id) { id = id || 'kigali'; RG.use(id); M = M || TM.map(); if (!DONE[id]) { TM.town(id, M); DONE[id] = 1; } W.set(M); return M; }
 part(); MS.use(J);
 V.use(JSON.parse(fs.readFileSync(A + 'data/practical-exam.json')));
 const hyp = Math.hypot, norm = a => Math.atan2(Math.sin(a), Math.cos(a));
