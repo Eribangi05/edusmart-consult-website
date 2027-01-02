@@ -1,15 +1,17 @@
-/* air.js: the weather and the light of a free drive: morning, day, clouds, rain, fog, evening, night. The light itself is worked out in ground3d.js (WX) and was first
+/* air.js: the weather and the light of a free drive: morning, day, clouds, light and heavy rain, fog, evening, night. The light itself is worked out in ground3d.js (WX) and was first
    made for the lessons (scene3d.js); here it follows the learner's own lamps. At night only what is lit can be seen, so the switch matters. */
 (function () {
   'use strict';
-  var KIND = [['day', ['Ku manywa', 'Day', 'Jour']], ['morning', ['Mu gitondo', 'Morning', 'Matin']], ['cloud', ['Ibicu', 'Cloudy', 'Nuageux']], ['rain', ['Imvura', 'Rain', 'Pluie']], ['fog', ['Igihu', 'Fog', 'Brouillard']], ['dusk', ['Umugoroba', 'Evening', 'Soir']], ['night', ['Nijoro', 'Night', 'Nuit']], ['nightrain', ['Imvura nijoro', 'Rain at night', 'Pluie la nuit']]], OLD = {}, LAMPS = [], AT = null;
+  var KIND = [['day', ['Ku manywa', 'Day', 'Jour']], ['morning', ['Mu gitondo', 'Morning', 'Matin']], ['cloud', ['Ibicu', 'Cloudy', 'Nuageux']], ['lightrain', ['Imvura nke', 'Light rain', 'Pluie fine']], ['rain', ['Imvura nyinshi', 'Heavy rain', 'Forte pluie']], ['fog', ['Igihu', 'Fog', 'Brouillard']], ['dusk', ['Umugoroba', 'Evening', 'Soir']], ['night', ['Nijoro', 'Night', 'Nuit']], ['nightrain', ['Imvura nijoro', 'Rain at night', 'Pluie la nuit']]], OLD = {}, LAMPS = [], AT = null;
   /* a quarter of an hour after sunset: blue light from the sky, a warm edge in the west, no shadows, lamps and shops on. Night: a town, so never quite black */
   var DUSK = { amb: [0.66, 0.66, 0.80], sun: [0.10, 0.07, 0.06], fogc: [0.43, 0.44, 0.53], haze: [30, 0.0030, 0.8, 0], sky: [1, 1, 1, 0], hills: [0.30, 0.31, 0.44, 0.34], cab: [0.55, 0.55, 0.62], cabsun: [0.05, 0.05, 0.05], face: 2, dusk: 1 }, NIGHT = { amb: [0.085, 0.105, 0.165], fogc: [0.060, 0.066, 0.098], haze: [30, 0.0045, 0.7, 0] };
   /* morning: warm sun through thin haze that lies in the valleys. Clouds: an even sky, soft light, no shadows, dry road */
   var MORN = { amb: [0.80, 0.84, 0.94], sun: [0.98, 0.80, 0.55], fogc: [0.87, 0.81, 0.73], haze: [45, 0.0026, 0.86, 0], sky: [1.02, 0.95, 0.86, 0.22], hills: [0.98, 0.90, 0.80, 0.40], cab: [0.92, 0.88, 0.84], cabsun: [0.9, 0.72, 0.5] }, CLOUD = { amb: [1.16, 1.12, 1.04], sun: [0.24, 0.24, 0.23], fogc: [0.77, 0.785, 0.80], haze: [30, 0.0034, 0.84, 0], sky: [0.88, 0.87, 0.85, 0.80], hills: [0.78, 0.82, 0.86, 0.36], cab: [0.86, 0.88, 0.92], cabsun: [0.16, 0.16, 0.16] };
+  /* light rain: thin drops under an even sky, one sees further than in heavy rain, and the road is wet all the same */
+  var DRIZZLE = { amb: [1.02, 1.01, 0.98], sun: [0.08, 0.08, 0.08], fogc: [0.72, 0.74, 0.765], haze: [20, 0.0052, 0.9, 0.35], sky: [0.80, 0.80, 0.80, 0.90], hills: [0.72, 0.76, 0.80, 0.46], cab: [0.78, 0.80, 0.84], cabsun: [0.08, 0.08, 0.08], rain: 0.4 };
   /* what the picture needs now. s: the vehicle, v: its measures, C: the switches (cabin.js), on: headlamps, H: height of the ground */
   function light(kind, s, v, C, on, H) {
-    if (!kind || kind === 'day' || !window.Scene3D) return null; var w = OLD[kind] || (OLD[kind] = kind === 'morning' || kind === 'cloud' ? Object.assign(Scene3D.weather({ wx: 'rain' }, {}), kind === 'cloud' ? CLOUD : MORN) : kind === 'dusk' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), DUSK) : kind === 'night' || kind === 'nightrain' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), NIGHT, kind === 'nightrain' ? { haze: [14, 0.0085, 0.8, 0.5] } : {}) : Scene3D.weather({ wx: kind }, {})), c = Math.cos(s.h), n = Math.sin(s.h), f = v.wb + v.fo, x = s.x + c * f, y = s.y + n * f, fog = C && C.fog && s.on !== false;
+    if (!kind || kind === 'day' || !window.Scene3D) return null; var w = OLD[kind] || (OLD[kind] = kind === 'morning' || kind === 'cloud' ? Object.assign(Scene3D.weather({ wx: 'rain' }, {}), kind === 'cloud' ? CLOUD : MORN) : kind === 'lightrain' ? Object.assign(Scene3D.weather({ wx: 'rain' }, {}), DRIZZLE) : kind === 'dusk' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), DUSK) : kind === 'night' || kind === 'nightrain' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), NIGHT, kind === 'nightrain' ? { haze: [14, 0.0085, 0.8, 0.5] } : {}) : Scene3D.weather({ wx: kind }, {})), c = Math.cos(s.h), n = Math.sin(s.h), f = v.wb + v.fo, x = s.x + c * f, y = s.y + n * f, fog = C && C.fog && s.on !== false;
     if (kind === 'rain') w.haze = [12, 0.0085, 0.96, 0.5]; w.street = 0; w.wp = [x, H(x, y) + (v.wb > 3 ? 0.9 : 0.72), y, on ? 58 : 20]; var g = H(x + c * 6, y + n * 6) - H(x, y); w.wd = [c, g / 6 - 0.055, n, on ? /^night/.test(kind) ? 1.25 : kind === 'dusk' ? 0.8 : 0.25 : fog ? 0.7 : C && C.light === 1 ? 0.22 : 0]; return w;
   }
   /* the lamps along the street, near the vehicle */
@@ -33,9 +35,9 @@
      they were last switched on, rest how long they have stood since, old how wet it was before that, run how far the drops have run down the glass (at
      speed the wind pushes them up). Returns how wet the driver's view is, 0 to 1 */
   function glass(A, kind, C, s, dt) {
-    if (kind !== 'rain' && kind !== 'nightrain') { A.P = 0; A.wet = 0; return 0; } if (A.old == null) { A.old = 2; A.P = A.rest = A.run = A.w = A.t = 0; }
-    var w = C && C.m && C.m.w || 0, d = w - A.w, sp = C && C.wiper === 2 ? 1.25 : 0.75; if (d < -1e-6) d += 1; A.w = w; A.t += dt;
-    if (d > 0) { if (A.rest > 0) { A.old = A.P > 0 ? A.rest : A.old + A.rest; A.P = A.rest = 0; } A.P += d; A.old += dt; A.sp = sp; } else A.rest += dt;
+    if (kind !== 'rain' && kind !== 'nightrain' && kind !== 'lightrain') { A.P = 0; A.wet = 0; return 0; } if (A.old == null) { A.old = 2; A.P = A.rest = A.run = A.w = A.t = 0; }
+    var w = C && C.m && C.m.w || 0, d = w - A.w, sp = C && C.wiper === 2 ? 1.25 : 0.75, g = dt * (kind === 'lightrain' ? 0.4 : 1);       /* light rain: the glass takes longer to fill */ if (d < -1e-6) d += 1; A.w = w; A.t += dt;
+    if (d > 0) { if (A.rest > 0) { A.old = A.P > 0 ? A.rest : A.old + A.rest; A.P = A.rest = 0; } A.P += d; A.old += g; A.sp = sp; } else A.rest += g;
     A.up = Math.abs(s.v) > 10; A.run += dt * Math.max(-0.10, 0.045 - Math.abs(s.v) * 0.0045);
     return A.wet = Math.min(1, (A.P > 0.5 ? (d > 0 ? 0.7 : 0.3 + A.rest) : A.old + A.rest) / 7);
   }

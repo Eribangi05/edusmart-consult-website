@@ -59,6 +59,7 @@ def slim(kind):
     for D, g in enumerate(forms):
         r = {}
         for (n, m), (P, N, U, c, du) in g.items():
+            if n[:3] == 'box': r[(n, m)] = (P, N, U, c, du); continue                        # few and plain already
             k = (.28, .30, .55)[D] if m in ('dark', 'gloss', 'chrome', 'steel', 'bed', 'alloy') else (.86, .7, .8)[D]; z = thin(P, U, c, k, (.02, .05, .1)[D] if m != "paint" else 0, 50); r[(n, m)] = (*z, np.zeros(len(z[0]))) if z else None
         new.append({k: v for k, v in r.items() if v})
     T.write(os.path.join(OUT, 'traffic-%s.glb' % kind), new, piv)
@@ -109,6 +110,14 @@ def spoked(R, W, rim, D):
     for i in range(m): a = 2 * math.pi * i / m; b = a + (.35 if i % 2 else -.35); s = .035 if i % 4 < 2 else -.035; p, q = V3(.05 * math.cos(b), s, .05 * math.sin(b)), V3((rim - .01) * math.cos(a), 0, (rim - .01) * math.sin(a)); t = unit(np.cross(q - p, (0, 1, 0))) * (.0022, .004)[D]; o.append(Geo(np.array([p - t, p + t, q + t, q - t]), [(0, 1, 2, 3), (3, 2, 1, 0)], 'steel', 180))
     return o
 
+def case(D):
+    """The box of a delivery rider on a rack behind the seat, in place of the passenger: plain, no name on it."""
+    MATS['case'] = dict(kind='lit', color=(.42, .045, .030), rough=.55); MATS['caseb'] = dict(kind='lit', color=(.55, .56, .56), rough=.5); x, z = -.17, 1.135; o = [box((x, 0, z), (.44, .46, .44), .03 if D == 0 else 0, 1, 'case')]
+    if D == 2: return o
+    o += [box((x, 0, z + .135), (.452, .472, .022), 0, 1, 'black'), box((x - .222, 0, z - .03), (.006, .36, .05), 0, 1, 'caseb'), box((x + .04, 0, z - .235), (.44, .26, .025), 0, 1, 'black')]
+    if D == 0: o += [box((x, y * .231, z - .03), (.34, .006, .05), 0, 1, 'caseb') for y in (1, -1)] + [box((x - .228, 0, z + .135), (.02, .07, .05), 0, 1, 'steel')]
+    return o
+
 def moto():
     import vehicles_moto as M
     gs, piv = M.moto(); gs = [g for g in flat(gs) if g.mat not in ('disc4', 'white') and not g.node.startswith('wheel')]; next(g for g in gs if g.node == 'rider' and g.mat == 'jacket').mat = 'vest'      # the body of the rider without collar and sleeves; no number on the tank
@@ -146,6 +155,7 @@ def moto():
         for nm, R, w, rim, x in (('wheel_f', M.RF, .078, .262, 1.35), ('wheel_r', M.R, .104, .222, 0)):
             w_ = gather([p.move(x, 0, R) for p in spoked(R, w, rim, D)]); sd2 = ao_colors(w_, (), rays=8)
             for k, (P, N, U) in w_.items(): e = (nm if D == 0 else 'body', k[1]); v = (P, N, U * 0, sd2[k]); out[e] = v if e not in out else tuple(np.concatenate([x_, y_]) for x_, y_ in zip(out[e], v))
+        for (n, m), (P, N, U) in gather(case(D)).items(): out[('case%d' % D, m)] = (P, N, U * 0, ao_colors({(n, m): (P, N, U)}, (), rays=8)[(n, m)])
         forms.append(pack(out, q)); print(D, {k: len(v[0]) // 3 for k, v in forms[-1].items()})
     MATS['paint2'].pop('map', None); T.write(os.path.join(OUT, 'traffic-moto.glb'), forms, {k: v for k, v in piv.items() if k.startswith('wheel')})
 def sst_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
