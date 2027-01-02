@@ -53,3 +53,13 @@ Simplified on purpose: working days are counted as calendar days; a review looks
 ## Not simulated, because the map has no data or the world no model
 
 Changing lanes, unbroken lines, stop signs, bus lanes, emergency vehicles, breakdowns of others, roadworks.
+
+## Events on the way (events.js, props3d.js)
+
+Free drives with traffic and career jobs only; never in a mission, an examination or the demonstration. A switch in the setup of a drive turns them off (on by default).
+
+- `stall`: a broken-down vehicle at the right edge, all indicators on, a warning triangle 32 m behind it. `works`: a works vehicle with cones and the sign A.15 about 60 m before it. `brake`: the vehicle ahead brakes hard for about 3 seconds.
+- Where: a straight piece of a paved road at least 6 m wide, 170 to 300 m ahead, away from junctions, crossings, officers, lights, cameras, bus stops and bridges. First after 350 to 700 m, then after another 600 to 1,200 m (sudden braking can come a little earlier). Where and when is invented.
+- Judged: less than 0.55 m beside it or a cone or the triangle touched, more than 43 km/h beside it, being on the other half of the road while somebody comes and is near, less than 1 m to the one who brakes. These are practice values of the app, not values from the law; no fine belongs to them. The costs in the mark are in `data/curriculum.json`, the texts in `data/academy.json` (`note.ev_*`).
+- While somebody passes the place, the note "keep right" and the share of driving on the wrong side stay silent.
+- Limits: no people work at the road works, and nobody directs the traffic there.

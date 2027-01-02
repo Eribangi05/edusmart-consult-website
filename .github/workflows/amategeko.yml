@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: ['browser', 'controls-app voice-app menu update-app radio-app', 'route-app world-app', 'cars-app mission-app', 'regions-app', 'career-app']
+        group: ['browser', 'controls-app voice-app menu update-app radio-app', 'route-app world-app', 'cars-app mission-app', 'regions-app', 'career-app events-app']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
