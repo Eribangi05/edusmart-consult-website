@@ -2,15 +2,15 @@
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), Y = require(A + '/yards.js'), FL = require(A + '/fleet.js'), WK = require(A + '/walkers.js');
 V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json')));
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const M = require('./_map.js').town('kigali');
 const size = d => fs.statSync(path.join(A, 'assets', d)).size, sum = l => l.reduce((n, f) => n + size(f), 0);
 test('gates, poles, parked cars and stalls stand beside the road, never on it', () => {
   const kinds = {}, bad = []; let n = 0;
-  for (let t = 0; t < M.count; t++) { const P = Y.plan(M, t); P.l.forEach(q => { n++; kinds[q.k] = (kinds[q.k] || 0) + 1; const e = M.nearest(q.x, q.y); if (e && e.off < e.e.w / 2) bad.push(q.k + ' ' + q.x.toFixed() + ',' + q.y.toFixed()); }); P.s.forEach(s => s.forEach(p => { const e = M.nearest(p[0], p[1]); if (e && e.off < e.e.w / 2 - 0.05) bad.push('wall ' + p[0].toFixed() + ',' + p[1].toFixed()); })); }
+  for (const t of M.own) { const P = Y.plan(M, t); P.l.forEach(q => { n++; kinds[q.k] = (kinds[q.k] || 0) + 1; const e = M.nearest(q.x, q.y); if (e && e.off < e.e.w / 2) bad.push(q.k + ' ' + q.x.toFixed() + ',' + q.y.toFixed()); }); P.s.forEach(s => s.forEach(p => { const e = M.nearest(p[0], p[1]); if (e && e.off < e.e.w / 2 - 0.05) bad.push('wall ' + p[0].toFixed() + ',' + p[1].toFixed()); })); }
   assert.ok(n > 1000, 'things ' + n + ' ' + JSON.stringify(kinds)); assert.deepEqual(bad, []);
 });
 test('no gate reaches over a road, on the whole map', () => {
-  const bad = []; let n = 0; for (let t = 0; t < M.count; t++) M.tile(t).l.forEach(q => { if (q.k !== 3 && q.k !== 7) return; const g = Y.gateOf(M, q); if (!g) return; n++; for (let z = 0; z <= 3.5; z += 0.25) if (Y.edge(M, g.b[0] + g.c * z, g.b[1] + g.s * z) < 0.3) { bad.push(g.x.toFixed() + ',' + g.y.toFixed()); break; } });
+  const bad = []; let n = 0; for (const t of M.own) M.tile(t).l.forEach(q => { if (q.k !== 3 && q.k !== 7) return; const g = Y.gateOf(M, q); if (!g) return; n++; for (let z = 0; z <= 3.5; z += 0.25) if (Y.edge(M, g.b[0] + g.c * z, g.b[1] + g.s * z) < 0.3) { bad.push(g.x.toFixed() + ',' + g.y.toFixed()); break; } });
   assert.ok(n > 3000, n + ' gates'); assert.deepEqual(bad, []);
 });
 test('the same place always gets the same things', () => { const a = JSON.stringify(Y.plan(M, 40).l.map(q => [q.k, q.x, q.y])); M.yards = null; assert.equal(JSON.stringify(Y.plan(M, 40).l.map(q => [q.k, q.x, q.y])), a); });
@@ -26,7 +26,7 @@ test('ten looks, all of them seen in a crowd, always the same for the same perso
 /* the ordinary houses, drawn without a screen */
 const draws = (level, each) => {
   const src = fs.readFileSync(A + '/world3d.js', 'utf8'), ears = new Function(src.slice(src.indexOf('function ears'), src.indexOf('function convex')) + 'return ears;')(), old = global.window; global.window = { World3D: { ears }, Yards: Y }; delete require.cache[require.resolve(A + '/houses.js')]; const H = require(A + '/houses.js');
-  try { for (let i = 0; i < M.count; i++) { const t = M.tile(i); if (!t.b.length) continue; Y.plan(M, i); const o = {}; ['bld', 'props', 'trim', 'shade', ...(level === 'high' ? ['yard', 'signs'] : [])].forEach(k => { o[k] = H.fast(null); }); t.b.forEach(q => { if (!q.m) H.draw(o, q, M, t, level); }); each(o, t); Object.values(o).forEach(b => b.out()); } } finally { global.window = old; }
+  try { for (const i of M.own) { const t = M.tile(i); if (!t.b.length) continue; Y.plan(M, i); const o = {}; ['bld', 'props', 'trim', 'shade', ...(level === 'high' ? ['yard', 'signs'] : [])].forEach(k => { o[k] = H.fast(null); }); t.b.forEach(q => { if (!q.m) H.draw(o, q, M, t, level); }); each(o, t); Object.values(o).forEach(b => b.out()); } } finally { global.window = old; }
 };
 test('houses: many looks, neighbours differ, and nothing of them stands on a road', () => {
   const looks = {}, bad = new Set(); let n = 0, same = 0, pairs = 0, small = 0;

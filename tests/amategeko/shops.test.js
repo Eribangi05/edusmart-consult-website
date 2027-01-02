@@ -2,8 +2,8 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), Y = require(A + '/yards.js'), S = require(A + '/shops.js');
 V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json'))); const cut = b => b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
-const M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json')), cut(fs.readFileSync(A + '/assets/world/kigali2.bin'))); W.set(M); S.use(cut(fs.readFileSync(A + '/assets/world/shops.bin')));
-const all = []; for (let n = 0; n < M.count; n++) all.push(Y.plan(M, n));
+const M = require('./_map.js').town('kigali'); S.use(cut(fs.readFileSync(A + '/assets/world/shops.bin')));
+const all = []; for (const n of M.own) all.push(Y.plan(M, n));
 const things = all.flatMap(P => P.l.filter(q => q.k === 'goods' || q.k === 'stop')), bays = all.flatMap(P => P.sh.flatMap(F => F.l.map(b => ({ F, b }))));
 
 test('there is life at the roadside, and every model of it is in the file', () => {

@@ -66,7 +66,7 @@ def island(m, R, Y, rise=.16, pave=(.33, .25, .19)):                            
 def ingagi():
     """after Commons: Cok gorilla monument 1, Cok gorilla right side (J. Niyigena), Gorilla statues, Gorilla statues in Kigali city (Rosemura250), Ingagi mu mujyi wa Kigali,
     Ingagi za Roundpoint (EmmysonB), Kigali city gorilla monument (Schlawgclart). Painted grey, as on the pictures of 2024 and 2025; yellow, green and blue in 2022"""
-    X, Z = 259.3, -7.6; m = start('ingagi', X, Z, round(M.H(X, Z), 2)); Y = m.D; m.thin = .05; m.rough = .3; m.sheen = .36; R = 5.2; T = island(m, R, Y)
+    X, Z = 259.3, -7.6; m = start('ingagi', X, Z, round(M.H(X, Z), 2)); Y = m.D = lambda a, b: -.0080 * a + .0300 * b; m.thin = .05; m.rough = .3; m.sheen = .36; R = 5.2; T = island(m, R, Y)
     F = max(Y(4.2 * math.cos(k), 4.2 * math.sin(k)) for k in range(7)) + .24; P = lambda r, a, o=0: (r * math.cos(a) - o * math.sin(a), r * math.sin(a) + o * math.cos(a))
     around(m, 3.85, 3.85, lambda a, b: Y(a, b) - .1, F, 'concrete', (.10, .10, .105)); around(m, .9, 3.85, F, F, 'concrete', (.25, .225, .205), up=(0, 1, 0))
     # the drum of dark pebbles, its grey band and the bowl
@@ -106,7 +106,8 @@ def ingagi():
 def cityhall():
     """after Commons: Ingagi mu mujyi wa Kigali, Inzu y'umujyi wa Kigali Ingagi (EmmysonB): a round front of ochre plaster with small windows, a tall field of blue glass in its
     middle, a drum and a tower with a clock on the roof, wings of blue glass. The outline is the one of the map; the back is ours"""
-    m = begin('cityhall', 189, -5, 31.0, [(259, -8), (250, -60), (262, 45), (225, -6)]); m.rough = .09; m.home = .3; P, G = own(m, 180, -5); G = round(G, 2); O = (.60, .385, .135); OC = ('plaster', O); BL = (.30, .56, .74); fh = 3.85; T = G + 5 * fh; n_ = len(P); LINE = tuple(v * .72 for v in O)
+    m = begin('cityhall', 189, -5, 31.0, [(259, -8), (250, -60), (262, 45), (225, -6)]); old, drawn = m.H, m.D; lean = lambda a, b: .0230 * a + .0195 * b; m.H = lambda a, b: old(a, b) + lean(a, b); m.D = lambda a, b: drawn(a, b) + lean(a, b)   # the ground of the joined road network (net.json) lies a little differently from the old part map
+    m.rough = .09; m.home = .3; P, G = own(m, 180, -5); G = round(G + .45, 2); print('floor above the ground at the door', round(G - m.H(18, -3), 2), 'before', round(G - .45 - old(18, -3), 2)); O = (.60, .385, .135); OC = ('plaster', O); BL = (.30, .56, .74); fh = 3.85; T = G + 5 * fh; n_ = len(P); LINE = tuple(v * .72 for v in O)
     plinth(m, P, G, 'plaster', tuple(v * .8 for v in O)); E = edges(P); front = {6, 7, 8, 12, 13}; wing = {5, 14}; W5 = G + 4.55 * fh
     def punched(a, b, n, y0, nf, w=2.3, ww=1.25, wh=1.75):                             # plaster with single windows set into it
         L = math.dist(a, b); k = max(1, round(L / w)); t = ((b[0] - a[0]) / L, (b[1] - a[1]) / L); u = lambda s, d=0.: (a[0] + t[0] * s + n[0] * d, a[1] + t[1] * s + n[1] * d)
@@ -150,7 +151,7 @@ def cityhall():
 # ------------------------------------------------------------------------------------------------ the cow on the main roundabout of Kayonza (30.50727, -1.90208)
 def inka():
     """after Commons: Cow monument (Umuhozagentille1994), Kayonza District monument (IGANZE). Which way she looks is our choice: the photographs do not tell it"""
-    X, Z = -82.0, 341.0; m = start('inka', X, Z, round(M.H(X, Z), 2)); Y = lambda a, b: m.D(a, b) + .12; m.thin = .05; m.sheen = .45; BLUE = (.016, .042, .22); KB = lambda i: (.80, .80, .77) if i % 2 else (.030, .030, .032)
+    X, Z = -82.0, 341.0; m = start('inka', X, Z, round(M.H(X, Z), 2)); m.D = lambda a, b: -.0170 * a + .0010 * b; Y = lambda a, b: m.D(a, b) + .12; m.thin = .05; m.sheen = .45; BLUE = (.016, .042, .22); KB = lambda i: (.80, .80, .77) if i % 2 else (.030, .030, .032)
     T = lambda a, b: Y(a, b) + .16; n = 46; around(m, 4.6, 4.6, lambda a, b: Y(a, b) - .2, T, 'plain', KB, n, smooth=False); around(m, 4.44, 4.6, T, T, 'plain', KB, n, up=(0, 1, 0)); around(m, 2.7, 4.44, lambda a, b: T(a, b) - .03, lambda a, b: T(a, b) - .03, 'grass', (.060, .085, .018), 30, up=(0, 1, 0))
     F = max(T(2.7 * math.cos(k), 2.7 * math.sin(k)) for k in range(7)) + .22; around(m, 2.7, 2.7, lambda a, b: Y(a, b), F, 'concrete', (.50, .25, .12), 30); around(m, 2.5, 2.7, F, F, 'concrete', (.50, .25, .12), 30, up=(0, 1, 0)); around(m, 0, 2.5, F - .03, F - .03, 'grass', (.060, .085, .018), 24, up=(0, 1, 0))
     tn = math.radians(62); solid(m, cow(), .016, 2400, (1.0, 1.0, 1200), hide, (.25 * math.sin(tn), F - .05, .25 * math.cos(tn)), 1.18, tn, 500)
@@ -200,7 +201,8 @@ def clipped(m, Y, L, w, h, col=(.115, .165, .026), lod='nf'):                   
 def isoko():
     """after Commons: Kigali city roundabout (Doltography, 2019) and KIG-OTH-JCT-002 of the photo library: a low white round basin, jets of water, lawns between clipped hedges, yuccas, white lamps
     with three globes, round trees. The name of a company on the basin is left out. The plan of the hedges is free: no photograph shows it from above"""
-    X, Z = 200.0, -272.9; m = start('isoko', X, Z, round(M.H(X, Z), 2)); Y = m.D; m.thin = .06; m.alpha = .34; P = lambda r, a, o=0: (r * math.cos(a) - o * math.sin(a), r * math.sin(a) + o * math.cos(a)); WH = (.80, .80, .78); HY = (.190, .215, .028); HG = (.080, .135, .026); arc = lambda r, a, b: [P(r, a + (b - a) * i / max(2, round(abs(b - a) * r / 2.2))) for i in range(max(2, round(abs(b - a) * r / 2.2)) + 1)]; A0 = math.radians(28); Q = math.pi / 2
+    X, Z = 200.0, -272.9; m = start('isoko', X, Z, round(M.H(X, Z), 2)); Y = m.D = lambda a, b: -.0186 * a + .0316 * b;      # the even, leaning island of the joined road network (net.json), not the old part map
+    m.thin = .06; m.alpha = .34; P = lambda r, a, o=0: (r * math.cos(a) - o * math.sin(a), r * math.sin(a) + o * math.cos(a)); WH = (.80, .80, .78); HY = (.190, .215, .028); HG = (.080, .135, .026); arc = lambda r, a, b: [P(r, a + (b - a) * i / max(2, round(abs(b - a) * r / 2.2))) for i in range(max(2, round(abs(b - a) * r / 2.2)) + 1)]; A0 = math.radians(28); Q = math.pi / 2
     over = lambda up: lambda a, b: Y(a, b) + up
     around(m, 20.35, 21.95, over(.10), over(.10), 'paving', (.235, .165, .115), 56, up=(0, 1, 0)); around(m, 20.35, 20.35, over(-.05), over(.10), 'plain', (.3, .28, .25), 56, lod='n')
     for k in range(4):                                                               # four paths; between them hedges that follow the circle and turn in beside the path

@@ -1,7 +1,7 @@
 /* people on foot in the Kigali drive: what they do with vehicles, walls and each other (walkers.js) */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), WK = require(A + '/walkers.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const M = require('./_map.js').town('kigali');
 const hy = Math.hypot, lcg = n => () => (n = n * 16807 % 2147483647) / 2147483647;
 const line = (x, y, a, c) => { const dx = c[0] - a[0], dy = c[1] - a[1], n = dx * dx + dy * dy, t = n ? Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / n)) : 0; return hy(x - a[0] - t * dx, y - a[1] - t * dy); };
 const toBody = (x, y, B) => { const t = Math.max(0, Math.min(B.l, (x - B.ax) * B.c + (y - B.ay) * B.s)); return hy(x - B.ax - B.c * t, y - B.ay - B.s * t) - B.hw; };

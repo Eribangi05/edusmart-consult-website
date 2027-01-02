@@ -1,8 +1,8 @@
 /* route.js: the way from any place to any other on the real road graph, what is said on it, and a car that really drives it */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), R = require(A + '/route.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
-const hy = Math.hypot, spots = W.SPOTS.map(q => Object.assign({ id: q.id }, (({ x, y, h }) => ({ x, y, h }))(W.spot(q.id)))), all = R.PLACES.concat(spots), core = M.edges.filter(e => !e.out && e.L > 40);
+const M = require('./_map.js').town('kigali');
+const hy = Math.hypot, spots = W.SPOTS.map(q => Object.assign({ id: q.id }, (({ x, y, h }) => ({ x, y, h }))(W.spot(q.id)))), mine = q => M.own.includes(M.at(q.x, q.y)), HERE = R.PLACES.filter(mine), all = HERE.concat(spots.filter(mine)), core = M.edges.filter(e => !e.out && e.L > 40 && mine(M.on(e, e.L / 2)));      /* the first map; the ways between all towns: network.test.js */
 const first = l => l.k > 0 ? l.e.a : l.e.b, last = l => l.k > 0 ? l.e.b : l.e.a;
 /* a way that may be driven: one-way roads their way, no closed road, every piece joined to the next, no turning on the spot where another way is open */
 function check(r, name) {
@@ -12,7 +12,7 @@ function check(r, name) {
 }
 test('from every place every other place can be reached, by the rules', () => { let n = 0; all.forEach(a => all.forEach(c => { if (a === c) return; const r = R.plan(M, a, c); check(r, (a.id) + ' to ' + c.id); assert.ok(r.len < 9000, a.id + ' to ' + c.id + ' ' + r.len); n++; })); assert.equal(n, all.length * (all.length - 1)); });
 test('from any road to any road', () => { let s = 5; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647, pick = () => { const e = core[Math.floor(rnd() * core.length)], p = M.on(e, e.L * rnd()); return { x: p.x, y: p.y, h: rnd() < 0.5 ? undefined : p.h }; }; for (let i = 0; i < 400; i++) { const a = pick(), c = pick(); check(R.plan(M, a, c), JSON.stringify([a, c])); } });
-test('one starts in the right-hand lane, on the road, looking along the way', () => { R.PLACES.forEach(a => R.PLACES.forEach(c => { if (a === c) return; const r = R.plan(M, a, c), s = r.start, q = M.nearest(s.x, s.y, s.h), k = Math.cos(s.h - q.h) > 0 ? 1 : -1; assert.ok(q.off < q.e.w / 2, a.id + ' starts beside the road'); if (q.e.ow) assert.equal(k, 1); else assert.ok(q.d * k > 0, a.id + ' starts on the left'); assert.ok(r.start.e.L >= 34); })); });
+test('one starts in the right-hand lane, on the road, looking along the way', () => { HERE.forEach(a => HERE.forEach(c => { if (a === c) return; const r = R.plan(M, a, c), s = r.start, q = M.nearest(s.x, s.y, s.h), k = Math.cos(s.h - q.h) > 0 ? 1 : -1; assert.ok(q.off < q.e.w / 2, a.id + ' starts beside the road'); if (q.e.ow) assert.equal(k, 1); else assert.ok(q.d * k > 0, a.id + ' starts on the left'); assert.ok(r.start.e.L >= 34); })); });
 test('the exits of the roundabout are counted from the entrance', () => {
   const ring = R.rings(M); assert.ok(Object.keys(ring).length > 15); let seen = 0;
   all.forEach(a => all.forEach(c => { if (a === c) return; const r = R.plan(M, a, c); r.steps.filter(s => s.kind === 'ring').forEach(s => { seen++; let i = r.legs.findIndex(l => Math.abs(l.at - s.at) < 0.01), n = 0; assert.ok(ring[r.legs[i].e.n]); for (; i < r.legs.length && ring[r.legs[i].e.n]; i++) if (M.nodes[r.legs[i].e.b].e.some(f => !ring[f.n] && (f.a === r.legs[i].e.b || !f.ow))) n++; assert.equal(s.exit, n); }); })); assert.ok(seen > 40, 'roundabouts ' + seen);

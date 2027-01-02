@@ -1,7 +1,7 @@
 /* the habits of the others: bus stops, passengers, lanes, horns, and no jam behind a learner who stands still */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), SP = require(A + '/shops.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const M = require('./_map.js').town('kigali');
 const lcg = n => () => (n = n * 16807 % 2147483647) / 2147483647, hy = Math.hypot;
 function town(spot, seed, secs, see, place) { const r = W.run('free-' + spot, 'BA', { ready: true, traffic: 3, rand: lcg(seed) }); if (place) place(r); for (let i = 0; i < secs * 60; i++) { V.tick(r, 1 / 60); if (i % 6 === 0) see(r.c.traf.list, r, i / 60); } return r; }
 

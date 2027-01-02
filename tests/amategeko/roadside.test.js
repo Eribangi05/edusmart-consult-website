@@ -1,8 +1,8 @@
 /* roadside.js: yellow lines, lane arrows, guard rails; the open channel of yards.js */
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), W = require(A + '/world.js'), Y = require(A + '/yards.js'), R = require(A + '/roadside.js'), S = require(A + '/shops.js');
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
-const P = W.side(M), hyp = Math.hypot;
+const M = require('./_map.js').town('kigali');
+const own = e => { const p = M.on(e, e.L / 2); return M.own.includes(M.at(p.x, p.y)); }, P = { rails: R.rails(M, 0, 0, 3000).filter(r => own(r.e)), arrows: M.edges.filter(own).flatMap(e => R.arrows(M, e).map(a => Object.assign({ e }, a))) }, hyp = Math.hypot; P.len = P.rails.reduce((a, r) => a + r.b - r.a, 0);
 test('guard rails stand between the road and the footpath, never in a road, before a zebra or at a bus stop', () => {
   assert(P.rails.length > 25 && P.len > 700, P.rails.length + ' ' + P.len);
   P.rails.forEach(r => { r.p.forEach(p => { assert.notEqual(Y.on(M, p[0], p[1]), 1, 'rail of road ' + r.e.n); assert(Y.edge(M, p[0], p[1]) > 0.25); });
@@ -22,7 +22,7 @@ test('yellow: KN 5 Road and the larger roads for both directions, never a side s
   M.edges.forEach(e => { if (R.yellow(e)) assert(e.paved && (e.name === 'KN 5 Road' || !e.ow && e.c <= 2)); }); assert(M.edges.filter(R.yellow).length > 120);
 });
 test('the channel for the rain lies behind the footpath, not in a road or a house', () => {
-  const k = { props: { p() {}, six() {} } }; let n = 0, big = 0; for (let i = 0; i < M.count; i += 5) { const t = M.tile(i), q = Y.plan(M, i); Y.drains(k, t, M, q); q.dr.forEach(d => { const a = d[0][1].map((v, j) => (v + d[0][2][j]) / 2); n++; assert.notEqual(Y.on(M, a[0], a[2]), 1); assert(Y.edge(M, a[0], a[2]) > 0.3); const e = M.nearest(a[0], a[2]); if (e.e.c < 4) big++; }); } assert(n > 500 && big > 30, n + ' ' + big);
+  const k = { props: { p() {}, six() {} } }; let n = 0, big = 0; for (const i of M.own.filter(k => k % 5 === 0)) { const t = M.tile(i), q = Y.plan(M, i); Y.drains(k, t, M, q); q.dr.forEach(d => { const a = d[0][1].map((v, j) => (v + d[0][2][j]) / 2); n++; assert.notEqual(Y.on(M, a[0], a[2]), 1); assert(Y.edge(M, a[0], a[2]) > 0.3); const e = M.nearest(a[0], a[2]); if (e.e.c < 4) big++; }); } assert(n > 500 && big > 30, n + ' ' + big);
 });
 test('the surface of the roads follows the ground: nothing lies over its own lines', () => {
   const src = fs.readFileSync(A + '/world3d.js', 'utf8'), fit = new Function(src.slice(src.indexOf('  function cut('), src.indexOf('  /* a line along them')) + ';return fit')(); let bad = 0, all = 0, was = 0;

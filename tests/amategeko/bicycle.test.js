@@ -1,7 +1,7 @@
 /* bicycles in the Kigali drive: few, at the edge of the road, stopping like the others; cars go past with room; the rider's feet stay on the pedals */
 const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), I = require(A + '/impact.js'), FL = require(A + '/fleet.js'); V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const M = require('./_map.js').town('kigali');
 const lcg = n => () => (n = n * 16807 % 2147483647) / 2147483647, cyc = a => a.k === 'cycle', hy = Math.hypot;
 const at = a => { const g = I.of(a.t, a.veh); return { x: a.x + Math.cos(a.h) * g.mid, y: a.y + Math.sin(a.h) * g.mid, h: a.h, hl: g.hl, hw: g.hw }; };
 test('a few are on the road, at the right edge, never fast and never through somebody', () => {
