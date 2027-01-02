@@ -14,3 +14,4 @@ The car follows three photographs of the Busanza test cars given by the product 
 
 ## Known limits
 Checked with software drawing only, not on real phones. Quality steps down by itself on a slow device; Settings can fix it. The hands slide on the rim instead of crossing. The big cockpit serves truck, coaster and bus. First opening loads about 4 MB for a car; after that it works offline.
+- The touch screen, the reversing camera and the close-up of the controls: see `amategeko-dashboards.md`. The screen that `cockpit.js` paints is now only for the practice examination and the demonstrations.
