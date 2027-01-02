@@ -22,7 +22,12 @@
       { id: 'school', ic: 'school', go: 'school', when: function () { return !!(window.People && People.nav()); } }] },
     { id: 'drive', ic: 'car', t: ['Iga gutwara', 'Driving academy', 'École de conduite'], rows: [
       { id: 'academy', ic: 'grid', go: 'academy', at: 'home', t: ['Ahabanza ho gutwara', 'Overview', 'Vue d’ensemble'] },
-      { id: 'kigali', ic: 'compass', go: 'academy', at: 'world', t: ['Tembera muri Kigali', 'Drive in Kigali', 'Conduire dans Kigali'] },
+      { id: 'missions', ic: 'target', go: 'academy', at: 'mis', t: ['Ubutumwa', 'Missions', 'Missions'] },
+      { id: 'kigali', ic: 'compass', go: 'academy', at: 'world', t: ['Gutwara wisanzuye', 'Free Roam', 'Conduite libre'] },
+      { id: 'career', ic: 'medal', go: 'academy', at: 'career', t: ['Umwuga', 'Career', 'Carrière'] },
+      { id: 'garage', ic: 'car', go: 'academy', at: 'garage', t: ['Igaraje', 'Garage', 'Garage'] },
+      { id: 'fines', ic: 'scale', go: 'academy', at: 'fines', t: ['Amande n’amakosa', 'Fines and violations', 'Amendes et fautes'] },
+      { id: 'drives', ic: 'chart', go: 'academy', at: 'stats', t: ['Aho ugeze mu gutwara', 'Driving progress', 'Progrès en conduite'] },
       { id: 'steps', ic: 'grad', go: 'academy', at: 'learn', t: ['Iga intambwe ku ntambwe', 'Learn step by step', 'Apprendre pas à pas'] },
       { id: 'busanza', ic: 'flag', go: 'academy', at: 'busanza', t: ['Ikizamini cya Busanza', 'Busanza examination', 'Examen de Busanza'] },
       { id: 'road', ic: 'route', go: 'academy', at: 'road', t: ['Ikizamini cyo mu muhanda', 'Road test', 'Épreuve sur route'] },

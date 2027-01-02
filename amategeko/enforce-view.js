@@ -17,7 +17,7 @@
   function all() { var l = sess() && sess().police; return Array.isArray(l) ? l : []; }
   function keep(C) {
     var l = all().slice(-MOST + 1), q = { id: (l.length ? l[l.length - 1].id : 0) + 1, d: Date.now(), s: Math.round(C.t), r: C.r, by: C.by, rd: C.road || '', out: C.out, pts: C.pts || 0, n: C.n || 1 }; ['v', 'lim', 'gap'].forEach(function (k) { if (C[k] != null) q[k] = C[k]; }); if (C.ref && C.ref !== R(C.r).ref) q.ref = C.ref; if (C.more && C.more.length) q.more = C.more.slice(0, 4);
-    l.push(q); sess().police = l; saveProgress(); return last = q;
+    l.push(q); sess().police = l; var f = P.filed ? P.filed(q) : 0; if (f) q.rwf = f; saveProgress(); return last = q;
   }
   function seen(q) { if (q.ok) return; q.ok = 1; saveProgress(); }
   function find(id) { return all().find(function (q) { return q.id === +id; }); }
@@ -25,7 +25,8 @@
   function clock(s) { return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function how(q) { return T('by_' + q.by); }
   function out(q) { return q.out === 'fled' ? L('Ntiwahagaze', 'You did not stop', 'Vous ne vous êtes pas arrêté') : T('o_' + q.out); }
-  function pts(q) { return q.pts ? q.pts + ' ' + T('pts') : ''; }
+  function pts(q) { return q.rwf ? CareerView.rwf(q.rwf) : q.pts ? q.pts + ' ' + T('pts') : ''; }
+  function money(q) { return q.rwf ? L('Iyi mande ni iy’umukino mu Mwuga. Si amafaranga nyayo.', 'This fine belongs to the game in Career Mode. It is not real money.', 'Cette amende fait partie du jeu, en mode Carrière. Ce n’est pas de l’argent réel.') : T('money'); }
   function proof(q) {
     if (q.r === 'speed' && q.v != null) return q.v + ' km/h, ' + L('ntarengwa', 'limit', 'limite') + ' ' + q.lim + ' km/h'; if (q.r === 'metre') return L('Metero ', 'About ', 'Environ ') + q.gap + L(' gusa iruhande rw’igare', ' m beside the bicycle', ' m à côté du vélo'); if (q.r === 'gap') return L('Metero ' + q.gap + ' inyuma y’ikiri imbere, kuri ' + q.v + ' km/h', q.gap + ' m behind the vehicle ahead, at ' + q.v + ' km/h', q.gap + ' m derrière le véhicule, à ' + q.v + ' km/h');
     if (R(q.r).park) return L('Ikinyabiziga cyahagaze aho kitemerewe', 'The vehicle stood where this is not allowed', 'Le véhicule stationnait à un endroit interdit'); return q.v ? L('Byabaye ugenda kuri ', 'It happened at ', 'Faute commise à ') + q.v + ' km/h' : L('Byabonywe mu mwitozo', 'Seen during the practice', 'Constaté pendant l’exercice');
@@ -35,7 +36,7 @@
   function detail(q) {
     var r = R(q.r), row = function (a, b) { return b ? '<div><dt>' + a + '</dt><dd>' + esc(b) + '</dd></div>' : ''; }, man = q.by === 'foot' || q.by === 'moto' || q.by === 'car' || q.by === 'rad';
     return '<div class="enf-d"><p class="enf-sim">' + (man ? T('sim') : L('Umwitozo: iyi nyandiko si iya nyayo.', 'Training: this notice is simulated.', 'Exercice : cet avis est simulé.')) + '</p><dl>' + row(L('Umuhanda', 'Road', 'Route'), q.rd || L('Umuhanda udafite izina ku ikarita', 'A road without a name on the map', 'Route sans nom sur la carte')) + row(L('Igihe', 'Time', 'Heure'), when(q.d) + ' (' + L('umunota wa ', 'drive time ', 'temps de conduite ') + clock(q.s) + ')') + row(L('Uko byabonetse', 'Recorded by', 'Constaté par'), how(q)) + row(L('Ikimenyetso', 'Evidence', 'Élément constaté'), proof(q)) + (man && q.out !== 'fled' ? row(L('Umupolisi', 'Officer', 'Agent'), T('w_' + q.out)) : '') +
-      row(L('Icyemezo', 'Outcome', 'Suite'), out(q) + (q.pts ? ': ' + pts(q) : '')) + row(L('Andi makosa', 'Also seen', 'Aussi constaté'), (q.more || []).map(function (k) { return A(R(k).t); }).join(', ')) + '</dl><h3>' + L('Impamvu ari ikosa', 'Why it is a violation', 'Pourquoi c’est une faute') + '</h3><p>' + A(r.why) + '</p>' + law(q) + '<p class="mis-safe"><b>' + L('Icyiza gukora', 'What to do instead', 'Ce qu’il faut faire') + ':</b> ' + A(r.do) + '</p>' + (q.n > 1 ? '<p>' + T('again') + '</p>' : '') + '<p class="muted">' + T('money') + '</p></div>';
+      row(L('Icyemezo', 'Outcome', 'Suite'), out(q) + (q.pts ? ': ' + pts(q) : '')) + row(L('Andi makosa', 'Also seen', 'Aussi constaté'), (q.more || []).map(function (k) { return A(R(k).t); }).join(', ')) + '</dl><h3>' + L('Impamvu ari ikosa', 'Why it is a violation', 'Pourquoi c’est une faute') + '</h3><p>' + A(r.why) + '</p>' + law(q) + '<p class="mis-safe"><b>' + L('Icyiza gukora', 'What to do instead', 'Ce qu’il faut faire') + ':</b> ' + A(r.do) + '</p>' + (q.n > 1 ? '<p>' + T('again') + '</p>' : '') + '<p class="muted">' + money(q) + '</p></div>';
   }
 
   /* ---------- the history ---------- */
@@ -50,7 +51,7 @@
   function slot(id) { setTimeout(function () { var h = document.getElementById(id); if (!h) return; if (J()) { h.innerHTML = card(); return; } load().then(function () { h = document.getElementById(id); if (h) h.innerHTML = card(); }); }, 0); return '<div id="' + id + '"></div>'; }
 
   /* ---------- how often ---------- */
-  function level() { var k = P && P.E.opt.pol; return EF.LEVELS[k] !== undefined ? k : 'mid'; }
+  function level() { if (P && P.D() && P.D().job) return 'mid'; var k = P && P.E.opt.pol; return EF.LEVELS[k] !== undefined ? k : 'mid'; }
   var NAMES = { off: ['Nta bapolisi', 'None', 'Aucun'], low: ['Gake', 'Rare', 'Rare'], mid: ['Bisanzwe', 'Normal', 'Normal'], high: ['Kenshi', 'Often', 'Souvent'] };
   function chips() { return '<h2 class="section-title">' + L('Polisi na kamera', 'Police checks and cameras', 'Contrôles de police et caméras') + '</h2><div class="chips ac-cats" role="group">' + Object.keys(NAMES).map(function (k) { return '<button type="button" class="chip' + (k === level() ? ' active' : '') + '" aria-pressed="' + (k === level()) + '" ' + act('academy', 'pol', k) + '>' + A(NAMES[k]) + '</button>'; }).join('') + '</div><p class="muted enf-m">' + L('Abapolisi baza gusa iyo ukoze ikosa, kandi si buri gihe.', 'Officers act only after a mistake, and not every time.', 'Les agents n’interviennent qu’après une faute, et pas à chaque fois.') + '</p>'; }
   function row() { return '<label class="ac-rg"><span>' + L('Polisi na kamera', 'Police and cameras', 'Police et caméras') + '</span><select data-ac-opt="pol">' + Object.keys(NAMES).map(function (k) { return '<option value="' + k + '"' + (k === level() ? ' selected' : '') + '>' + A(NAMES[k]) + '</option>'; }).join('') + '</select></label>'; }
@@ -82,10 +83,11 @@
   /* the officer's words: over the dashboard, like the stop in the missions */
   function panel(C, D) {
     $('.ac-say').classList.remove('is-on'); $('.ac-toast').classList.remove('is-on'); D.el.classList.add('is-stop'); P.E.fx('talk'); var m = D.v.moto;
-    $('.ac-prep').innerHTML = '<div class="ac-learn mis-stop enf-p" role="dialog" aria-label="' + T('by_' + C.by) + '"><small>' + T('sim') + '</small><h2>' + A(R(C.r).t) + '</h2><p class="enf-w"><b>' + T('by_' + C.by) + '</b>' + (C.road ? ' · ' + esc(C.road) : '') + (C.r === 'speed' && C.v ? ' · ' + proof(C) : '') + '</p><p>“' + (C.out === 'move' ? T('hello').split('.')[0] + '.' : T(m ? 'hellom' : 'hello')) + ' ' + (C.n > 1 ? T('again') + ' ' : '') + T('w_' + C.out) + '”</p><p class="enf-o is-' + C.out + '"><b>' + T('o_' + C.out) + '</b>' + (C.pts ? ' ' + pts(C) : '') + '</p><div><button type="button" class="btn ghost" data-o="enf" data-v="see">' + L('Ibisobanuro', 'Details', 'Détails') + '</button><button type="button" class="btn" data-o="enf" data-v="go">' + L('Komeza', 'Continue', 'Continuer') + '</button></div></div>';
+    $('.ac-prep').innerHTML = '<div class="ac-learn mis-stop enf-p" role="dialog" aria-label="' + T('by_' + C.by) + '"><small>' + T('sim') + '</small><h2>' + A(R(C.r).t) + '</h2><p class="enf-w"><b>' + T('by_' + C.by) + '</b>' + (C.road ? ' · ' + esc(C.road) : '') + (C.r === 'speed' && C.v ? ' · ' + proof(C) : '') + '</p><p>“' + (C.out === 'move' ? T('hello').split('.')[0] + '.' : T(m ? 'hellom' : 'hello')) + ' ' + (C.n > 1 ? T('again') + ' ' : '') + T('w_' + C.out) + '”</p><p class="enf-o is-' + C.out + '"><b>' + T('o_' + C.out) + '</b>' + (C.pts ? ' ' + pts(last && last.r === C.r ? last : C) : '') + '</p><div><button type="button" class="btn ghost" data-o="enf" data-v="see">' + L('Ibisobanuro', 'Details', 'Détails') + '</button><button type="button" class="btn" data-o="enf" data-v="go">' + L('Komeza', 'Continue', 'Continuer') + '</button></div></div>';
   }
   /* after a camera: a few words beside the road, gone by themselves */
   function notice(q) {
+    if (window.RoamView && !P.D().job && !RoamView.aid('vio')) return;
     var D = P.D(), b = $('.enf-n'); if (!b) { b = document.createElement('div'); b.className = 'enf-n'; b.setAttribute('role', 'status'); D.el.appendChild(b); } $('.ac-toast').classList.remove('is-on');
     b.innerHTML = svg('cam') + '<span><small>' + T('o_fine') + ' · ' + how(q) + '</small><b>' + (q.v != null && q.lim ? q.v + ' km/h <i>' + L('ntarengwa', 'limit', 'limite') + ' ' + q.lim + '</i>' : A(R(q.r).t)) + '</b><small>' + (q.rd ? esc(q.rd) + ' · ' : '') + pts(q) + '</small></span><button type="button" data-o="enf" data-v="see">' + L('Reba', 'Details', 'Détails') + '</button>';
     shown = { end: D.time + 9 }; at(); b.classList.add('is-on');

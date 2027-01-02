@@ -127,11 +127,17 @@
     if (!at || (p.resetAt || 0) >= at) return p;
     var since = since2(at), q = {}; Object.keys(p.qstats || {}).forEach(function (k) { if ((p.qstats[k].t || 0) > at) q[k] = p.qstats[k]; });
     return Object.assign({}, p, { qstats: q, history: (p.history || []).filter(function (h) { return (h.date || 0) > at; }),
-      cards: since(p.cards, function (c) { return c[1]; }), marks: since(p.marks, Math.abs), sims: since(p.sims, function (x) { return x.t || 0; }) });
+      cards: since(p.cards, function (c) { return c[1]; }), marks: since(p.marks, Math.abs), sims: since(p.sims, function (x) { return x.t || 0; }) }, p.career ? { career: { v: 1, e: (p.career.e || []).filter(function (e) { return e.t > at; }) } } : {}, p.roam ? { roam: p.roam.filter(function (e) { return e.t > at; }) } : {});
   }
   function mergeMarks(a, b) {        // bookmarks: +time when set, -time when removed; the later one counts
     var out = Object.assign({}, a || {}); Object.keys(b || {}).forEach(function (k) { if (!out[k] || Math.abs(b[k]) > Math.abs(out[k])) out[k] = b[k]; }); return out;
   }
+  /* Career Mode keeps events (career.js): both copies together, each event once, in the order of time. A 'base' stands for everything before it, and the later base counts */
+  function mergeCareer(a, b) {
+    var seen = {}, l = ((a && a.e) || []).concat((b && b.e) || []).filter(function (e) { var k = e.i + e.k; return seen[k] ? false : seen[k] = true; }).sort(function (x, y) { return x.t - y.t || (x.i < y.i ? -1 : 1); }), c = l.filter(function (e) { return e.k === 'base'; }).pop();
+    return { v: 1, e: c ? [c].concat(l.filter(function (e) { return e.t > c.t; })) : l };
+  }
+  function mergeRoam(a, b) { var seen = {}; return (a || []).concat(b || []).filter(function (e) { return seen[e.t] ? false : seen[e.t] = true; }).sort(function (x, y) { return x.t - y.t; }).slice(-30); }
   /** newerIsB: settings such as the test date come from the newer copy. Answers, exams and bookmarks from both copies are kept. */
   function mergeProgress(a, b, newerIsB) {
     a = a || {}; b = b || {};
@@ -142,6 +148,7 @@
     if (a.marks || b.marks) out.marks = mergeMarks(a.marks, b.marks);
     if (a.cards || b.cards) { out.cards = Object.assign({}, a.cards); Object.keys(b.cards || {}).forEach(function (k) { var m = out.cards[k]; if (!m || b.cards[k][1] > m[1]) out.cards[k] = b.cards[k]; }); }   // [box, time] per sign
     if (a.sims || b.sims) out.sims = mergeSims(a.sims, b.sims);
+    if (a.career || b.career) out.career = mergeCareer(a.career, b.career); if (a.roam || b.roam) out.roam = mergeRoam(a.roam, b.roam);
     if (at) out.resetAt = at; else delete out.resetAt;
     if (a.daily && b.daily) out.daily = a.daily.key === b.daily.key ? { key: a.daily.key, count: Math.max(a.daily.count, b.daily.count) } : ((newerIsB ? b : a).daily);
     return out;
@@ -267,6 +274,8 @@
   var str = function (v, n) { return String(v == null ? '' : v).slice(0, n || 200); };
   var picture = function (v) { return typeof v === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : null; };
   var num = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; };
+  /* plain values only: numbers, short words, lists and objects with simple names, a few levels deep */
+  function plain(v, n) { if (typeof v === 'number') return num(v); if (typeof v === 'boolean') return v; if (typeof v === 'string') return v.replace(/[<>]/g, '').slice(0, 80); if (!v || n < 1) return null; if (Array.isArray(v)) return v.slice(0, 400).map(function (x) { return plain(x, n - 1); }); if (!isObj(v)) return null; var o = {}; Object.keys(v).slice(0, 200).forEach(function (k) { if (/^\w{1,30}$/.test(k) && k !== '__proto__') o[k] = plain(v[k], n - 1); }); return o; }
   function cleanProgress(p) {
     var out = { qstats: {}, history: [] };
     Object.keys(isObj(p.qstats) ? p.qstats : {}).forEach(function (k) { if (/^[\w.-]{1,40}$/.test(k) && isObj(p.qstats[k])) out.qstats[k] = norm(p.qstats[k]); });
@@ -283,6 +292,8 @@
       out.sims[k] = { n: num(x.n), t: num(x.t), last: two(x.last), best: two(x.best) || two(x.last), miss: (Array.isArray(x.miss) ? x.miss : []).map(function (m) { return typeof m === 'string' && /^[a-z][\w.]{0,19}$/i.test(m) ? m : num(m); }).slice(0, 30), ok: num(x.ok), all: num(x.all), hf: num(x.hf), ha: num(x.ha) };
       if (Array.isArray(x.h)) out.sims[k].h = x.h.filter(function (e) { return Array.isArray(e) && num(e[0]) > 0 && num(e[2]) > 0; }).slice(-12).map(function (e) { return [0, 1, 2, 3, 4].map(function (i) { return num(e[i]); }); });
     }); }
+    if (isObj(p.career) && Array.isArray(p.career.e)) out.career = { v: 1, e: p.career.e.filter(function (e) { return isObj(e) && /^[\w.]{1,20}$/.test(e.i) && /^\w{1,12}$/.test(e.k) && num(e.t) > 0; }).slice(-4000).map(function (e) { return plain(e, 6); }) };
+    if (Array.isArray(p.roam)) out.roam = p.roam.filter(function (e) { return isObj(e) && num(e.t) > 0; }).slice(-30).map(function (e) { return plain(e, 3); });
     if (isObj(p.marks)) { out.marks = {}; Object.keys(p.marks).forEach(function (k) { if (/^[\w.-]{1,40}$/.test(k) && num(p.marks[k])) out.marks[k] = p.marks[k]; }); }
     if (isObj(p.assignment) && Array.isArray(p.assignment.cats)) out.assignment = { cats: p.assignment.cats.filter(function (c) { return /^\w{1,30}$/.test(c); }), sims: (Array.isArray(p.assignment.sims) ? p.assignment.sims : []).filter(function (c) { return /^\w{1,30}$/.test(c); }).slice(0, 40), note: str(p.assignment.note), date: num(p.assignment.date), by: str(p.assignment.by, 80) };
     return out;

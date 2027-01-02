@@ -1,5 +1,5 @@
 {
- "about": "Police checks and cameras of the Kigali drive (enforce.js, enforce-view.js). Texts in the order rw, en, fr. Everything here is training: penalties are points of this app, never money. refs: quotes of Presidential Decree 85/01 (2002) as they stand in assets/gazette/po_85_01_2002.pdf; refs that are not here are those of missions.json. No amount is given, because the Ministerial Order with the amounts (Law 014/2026, Art. 33) was not found in the Official Gazette.",
+ "about": "Police checks and cameras of the Kigali drive (enforce.js, enforce-view.js). Texts in the order rw, en, fr. Everything here is training: penalties are points of this app; only Career Mode adds play-money fines (career.json). refs: quotes of Presidential Decree 85/01 (2002) as they stand in assets/gazette/po_85_01_2002.pdf; refs that are not here are those of missions.json. No amount is given, because the Ministerial Order with the amounts (Law 014/2026, Art. 33) was not found in the Official Gazette.",
  "points": {
   "1": 2,
   "2": 4,
