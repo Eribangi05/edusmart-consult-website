@@ -4842,7 +4842,9 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       }
     };
     /* a parked car at the edge of a street (mission.js): it stands, others go round it, it can be hit like the rest. k: which way the road runs there */
-    T.park = function (x, y, h, m) { var t = FL.few ? ['suv', 'car'][m % 2] : ['hatch', 'suv', 'car'][m % 3], ty = FL.TYPES[t], a = { id: ++ids, k: 'car', veh: ty, t: t, model: ty.model, c: ['silver', 'white', 'blue'][m % 3], dust: 0.6, park: 1, halt: 1, hs: [], side: 0, o: 0, or: 0, pass: 0, p: [], ev: [], zb: [], j: 0, d: 0, v: 0, a: 0, spin: 0, wait: 0, b: {}, max: 11, x: x, y: y, h: h }; body(a.b, ty, x, y, h, 0); box(a); list.push(a); T.n++; return a; };
+    T.park = function (x, y, h, m, as) { var t = as || (FL.few ? ['suv', 'car'][m % 2] : ['hatch', 'suv', 'car'][m % 3]), ty = FL.TYPES[t], a = { id: ++ids, k: 'car', veh: ty, t: t, model: ty.model, c: ['silver', 'white', 'blue'][m % 3], dust: 0.6, park: 1, halt: 1, hs: [], side: 0, o: 0, or: 0, pass: 0, p: [], ev: [], zb: [], j: 0, d: 0, v: 0, a: 0, spin: 0, wait: 0, b: {}, max: 11, x: x, y: y, h: h }; body(a.b, ty, x, y, h, 0); box(a); list.push(a); T.n++; return a; };
+    /* put it somewhere else (events.js) */
+    T.lay = function (a, x, y, h) { a.x = x; a.y = y; a.h = h; body(a.b, a.veh, x, y, h, 0); box(a); };
     /* a vehicle put at a given place: z: as from Fleet.pick, and police for a patrol; e, k, s: the road, which way, metres along that way */
     T.add = function (z, e, k, s) { var ty = FL.TYPES[z.t], a = { id: ++ids, k: ty.k, veh: ty, t: z.t, model: ty.model, c: z.c, dust: z.dust || 0, pas: z.pas, police: z.police, keep: 1, o: 0, or: 0, pass: 0, over: null, turn: 0, foot_: 0, brisk: 0.95, p: [], ev: [], zb: [], hs: [], side: 0, halt: 0, fr: 0, j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null }; lane(a, e, k, s); if (a.p.length < 2) return null; a.v = z.v || 0; grow(a); stand(a); list.push(a); return a; };
     /* how far to the right of its lane a vehicle can stand on road e */
@@ -4851,6 +4853,82 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     T.level = function (k) { T.n = LEVELS[k] || 0; }; T.spawn = spawn; T.only = null; return T;
   }
   return { make: make, LEVELS: LEVELS };
+});
+
+;
+/* events.js */
+/* events.js: what happens on the way of a free drive or a career job: a vehicle that has broken down (hazard lights, triangle behind it), works on the road
+   (sign A.15, cones, a works vehicle) and a vehicle ahead that brakes hard. No drawing here (props3d.js, ground3d.js) and no money.
+   Where and when is invented: only on a straight piece of a paved road, away from junctions, crossings, officers, cameras and bridges, and at least 170 metres ahead, so
+   that nobody is surprised out of nothing. The others on the road go round it by themselves (traffic.js).
+   What is judged: room beside it, the speed beside it (both our own practice values) and whether those who come the other way could go first.
+     var E = Events.make(r, W, { rnd, way: function () { return route or null }, zebras, keep: [places to keep away from] })
+     E.tick(dt)     E.props: what ground3d.js draws     E.n, E.ok: how many were met, how many went well     E.put(kind) at once (tests) */
+(function (f) { var n = typeof module === 'object', T = f(n ? require('./vehicle.js') : window.Vehicle); if (n) module.exports = T; else window.Events = T; })(function (V) {
+  'use strict';
+  var PI = Math.PI, ROOM = 0.55, SLOW = 43, FIRST = [350, 350], NEXT = [600, 600], NEAR = 170, FAR = 300;
+  function hyp(a, b) { return Math.sqrt(a * a + b * b); }
+  function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
+  function make(r, W, o) {
+    var rnd = o.rnd || Math.random, keep = (o.keep || []).map(function (q) { return q.x == null ? W.on(q.e, q.s) : q; }), T = r.c.traf, v = V.VEH[r.s.type], E = { props: [], n: 0, ok: 0, cur: null, log: [] }, at = r.s.odo + FIRST[0] + rnd() * FIRST[1], lt = 0, look = 0, turn = Math.floor(rnd() * 2);
+    function joins(n) { return W.nodes[n].e.filter(function (e) { return !e.out; }).length > 2; }
+    /* the roads ahead: of the chosen way, or straight on */
+    function roads(q, k) {
+      var l = [], way = o.way && o.way(), i = way ? way.legs.findIndex(function (g) { return g.e === q.e && g.k === k; }) : -1, d = k > 0 ? q.e.L - q.s : q.s, e = q.e; l.push({ e: e, k: k, d: -(e.L - d) });
+      while (d < FAR) {
+        var n, h, p; if (i >= 0) { n = way.legs[++i]; if (!n) break; } else { var b = k > 0 ? e.b : e.a; p = W.on(e, k > 0 ? e.L : 0); h = p.h + (k < 0 ? PI : 0); n = W.nodes[b].e.filter(function (x) { return x !== e && !x.out && x.a !== x.b && (!x.ow || x.a === b); }).map(function (x) { var kk = x.a === b ? 1 : -1, z = W.on(x, kk > 0 ? 0 : x.L); return { e: x, k: kk, t: Math.abs(norm(z.h + (kk < 0 ? PI : 0) - h)) }; }).sort(function (x, y) { return x.t - y.t; })[0]; if (!n || n.t > 0.9) break; }
+        l.push({ e: n.e, k: n.k, d: d }); d += n.e.L; e = n.e; k = n.k;
+      } return l;
+    }
+    function fits(e, k, s) {
+      if (e.ring || !e.paved || e.c > 6 || e.w < 6 || s < (joins(e.a) ? 48 : 30) || e.L - s < (joins(e.b) ? 48 : 30)) return false; var p = W.on(e, s), i; for (i = -30; i <= 30; i += 10) if (Math.abs(norm(W.on(e, Math.max(0, Math.min(e.L, s + i))).h - p.h)) > 0.13) return false;
+      if (W.decks && W.decks.length && W.deck(p.x, p.y, 3)) return false; var far = function (q, m) { return hyp(q.x - p.x, q.y - p.y) > m; };
+      return (o.zebras || []).every(function (q) { return far(q, 48); }) && keep.every(function (q) { return far(q, 70); }) && (r.c.duty || []).concat(r.c.lights || []).every(function (q) { return far(q, 75); }) && T.list.every(function (a) { return far(a, 9); });
+    }
+    function place() { var q = r.m.at, l, i, d; if (!q || r.m.off || q.e.ring) return null; l = roads(q, r.m.k); for (i = 0; i < l.length; i++) for (d = Math.max(NEAR, l[i].d + 30); d < Math.min(FAR, l[i].d + l[i].e.L); d += 9) { var s = l[i].k > 0 ? d - l[i].d : l[i].e.L - (d - l[i].d); if (fits(l[i].e, l[i].k, s)) return { e: l[i].e, k: l[i].k, s: s }; } return null; }
+    /* u: metres along the way from the middle of the place (behind it: below 0), d: metres to the right of the middle of the road */
+    function spot(g, u, d) { var p = W.on(g.e, g.s + g.k * u, g.k * d); return { x: p.x, y: p.y, h: norm(p.h + (g.k < 0 ? PI : 0)) }; }
+    function prop(k, g, u, d, far) { var p = spot(g, u, d); E.props.push({ mesh: 1, prop: k, x: p.x, y: p.y, h: p.h, v: 0, up: 0, down: 0, tilt: 0 }); return p; }
+    function stand(kind, g) {
+      var edge = g.e.w / 2, m = Math.floor(rnd() * 3), a = T.park(0, 0, 0, m, kind === 'works' ? 'pickup' : null), ty = a.veh, d = edge - ty.W / 2 - 0.3, p = spot(g, -ty.wb / 2, d); T.lay(a, p.x, p.y, p.h); a.blL = a.blR = true;
+      if (kind === 'works') { a.c = 'white'; prop('works', g, -62, edge + 0.55); [[-24, 0], [-20, 0.25], [-16, 0.5], [-12, 0.75], [-8, 1]].forEach(function (q) { prop('cone', g, q[0] - ty.L / 2 + 4, edge - 0.25 - (ty.W + 0.25) * q[1]); }); [0.2, 0.5, 0.8].forEach(function (q) { prop('cone', g, (q - 0.5) * ty.L, edge - 0.5 - ty.W); }); prop('cone', g, ty.L / 2 + 2, edge - 1.2); }
+      else prop('triangle', g, -32, d);
+      E.cur = { kind: kind, g: g, a: a, h: p.h, min: 99, top: 0, t: r.t }; return E.cur;
+    }
+    function clear() { var c = E.cur; if (c && c.a && c.kind !== 'brake') { T.drop(c.a); T.n--; } if (c && c.kind === 'brake') c.a.slam = 0; E.props.length = 0; E.cur = null; r.pass = false; at = Math.max(at, r.s.odo + NEXT[0] + rnd() * NEXT[1]); }
+    function over(ok, id) { var c = E.cur; c.done = 1; E.n++; if (ok) E.ok++; E.log.push([c.kind, id]); r.note(id); at = r.s.odo + NEXT[0] + rnd() * NEXT[1]; }
+    /* the one in front of the learner, in the same lane */
+    function ahead(x, y) { var s = r.s, c = Math.cos(s.h), n = Math.sin(s.h), b = null; T.list.forEach(function (a) { if (a.park || a.loose || a.police || a.k === 'cycle' || a.halt || a.pass) return; var dx = a.b.mx - x, dy = a.b.my - y, u = dx * c + dy * n, w = -dx * n + dy * c, g = u - (v.L + a.veh.L) / 2; if (u > 0 && Math.abs(w) < 1.6 && Math.cos(a.h - s.h) > 0.95 && (!b || g < b.g)) b = { a: a, g: g }; }); return b; }
+    function brake(x, y) { var q = r.m.at, b; if (!q || q.e.ring || r.m.off || r.s.v < 6.5 || r.m.pol || r.m.lamp || q.s < 30 || q.e.L - q.s < 60) return false; b = ahead(x, y); if (!b || b.g < 9 || b.g > 36 || b.a.v < 5) return false; b.a.slam = 1; E.cur = { kind: 'brake', a: b.a, t: r.t, min: b.g, hit: r.m.hits || 0, tap: r.m.hitT }; return true; }
+    function braking(c, x, y) {
+      var s = r.s, g = (c.a.b.mx - x) * Math.cos(s.h) + (c.a.b.my - y) * Math.sin(s.h) - (v.L + c.a.veh.L) / 2, t = r.t - c.t, hit = (r.m.hits || 0) > c.hit || c.a.loose; if (g > -v.L) c.min = Math.min(c.min, Math.max(0, g)); if (t > 3.2) c.a.slam = 0;
+      if (hit || t > 4.5) { over(!hit && c.min >= 1, !hit && c.min >= 1 ? 'note.ev_brake_ok' : 'note.ev_brake_bad'); clear(); }
+    }
+    function passing(c, x, y) {
+      var s = r.s, b = c.a.b, dx = x - b.mx, dy = y - b.my, C = Math.cos(c.h), S = Math.sin(c.h), al = dx * C + dy * S, la = -dx * S + dy * C, q = r.m.at, way = Math.cos(s.h - c.h), L = (v.L + c.a.veh.L) / 2;
+      if (c.done) { r.pass = al < 35 && al > 0 && Math.abs(la) < 9; if (hyp(dx, dy) > 130) clear(); return; } if (hyp(dx, dy) > 340 || al > 60 && way > 0 || way < -0.5 && al < -30 && hyp(dx, dy) > 60) return clear();
+      var here = Math.abs(la) < 9 && way > 0.5; r.pass = here && al > -50 && al < 35; if (!here) return;
+      if (!c.seen && al > -95 && s.v > 2) { c.seen = 1; r.note(c.kind === 'works' ? 'note.ev_work_see' : 'note.ev_car_see'); }
+      if (Math.abs(al) < L + 3) c.top = Math.max(c.top, Math.abs(V.kmh ? V.kmh(s) : s.v * 3.6));
+      if (Math.abs(al) < L + 0.4) { c.by = 1; V.body(s).forEach(function (p) { var u = Math.abs((p[0] - b.mx) * C + (p[1] - b.my) * S), w = Math.abs(-(p[0] - b.mx) * S + (p[1] - b.my) * C); if (u < c.a.veh.L / 2 + 0.4) c.min = Math.min(c.min, Math.max(0, w - c.a.veh.W / 2)); }); if (Math.abs(al) < L && Math.abs(Math.sin(s.h - c.h)) < 0.2) c.min = Math.min(c.min, Math.max(0, Math.abs(la) - (v.W + c.a.veh.W) / 2)); }
+      if (c.a.loose) { c.done = 1; E.n++; E.log.push([c.kind, 'hit']); return; }                     /* world.js has already told the collision */
+      /* on the other half of the road while somebody comes and is near: that one should have gone first */
+      if (q && !q.e.ow && q.d * r.m.k - v.W / 2 < -0.1 && al > -40 && al < L && s.v > 1.5) T.list.forEach(function (a) { if (a.park || a.k === 'cycle' || a.v < 0.5 && a.who !== 'me') return; var ax = a.b.mx - x, ay = a.b.my - y, f = ax * C + ay * S, w = -ax * S + ay * C; if (Math.cos(a.h - c.h) < -0.8 && f > 0 && w < 0.5 && w > -6 && f - (v.L + a.veh.L) / 2 < 2.2 * (s.v + Math.max(a.v, 2))) c.force = 1; });
+      if (al > L + 4 && c.by) { var id = c.force ? 'note.ev_yield' : c.min < ROOM || c.cone ? 'note.ev_close' : c.top > SLOW ? 'note.ev_fast' : 'note.ev_ok'; over(id === 'note.ev_ok', id); }
+    }
+    /* a cone that is touched falls over */
+    function cones(dt) { var s = r.s, B = null; E.props.forEach(function (q) { if (q.prop === 'sign' || q.prop === 'works') return; if (q.down) { q.tilt = Math.min(1, q.tilt + dt * 3.5); return; } if (hyp(q.x - s.x, q.y - s.y) > 7) return; B = B || V.body(s); var p = [q.x, q.y], inn = false, i, j; for (i = 0, j = B.length - 1; i < B.length; j = i++) if ((B[i][1] > p[1]) !== (B[j][1] > p[1]) && p[0] < (B[j][0] - B[i][0]) * (p[1] - B[i][1]) / (B[j][1] - B[i][1]) + B[i][0]) inn = !inn; if (inn) { q.down = 1; if (E.cur) E.cur.cone = 1; r.s.ev.push('hit.cone'); } }); }
+    E.put = function (kind) { if (E.cur) clear(); if (kind === 'brake') { brake(r.s.x + Math.cos(r.s.h) * v.wb / 2, r.s.y + Math.sin(r.s.h) * v.wb / 2); return E.cur; } var g = place(); return g ? stand(kind, g) : null; };
+    E.tick = function (dt) {
+      var s = r.s, x, y; if (!T) return; if (E.props.length) cones(dt); if (r.t - lt < 0.1) return; lt = r.t; x = s.x + Math.cos(s.h) * v.wb / 2; y = s.y + Math.sin(s.h) * v.wb / 2;
+      if (E.cur) { if (E.cur.kind === 'brake') braking(E.cur, x, y); else passing(E.cur, x, y); return; } r.pass = false;
+      if (s.odo < at || s.v < 2 || r.t < look) return; look = r.t + 0.5; if (brakeTurn()) { if (brake(x, y) || s.odo < at + 250) return; turn++; }
+      var g = place(); if (g) { stand(turn % 2 ? 'works' : 'stall', g); turn += 1; }
+    };
+    function brakeTurn() { return turn % 3 === 2; }
+    return E;
+  }
+  return { make: make };
 });
 
 ;
@@ -6281,7 +6359,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
       if (c.traf) { c.traf.wet = s.wet; c.traf.step(dt, s, v, m.at, r.t); if (c.traf.honk) { r.honk = c.traf.honk; c.traf.honk = null; } c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at; if (!(r.t - (m.et || -9) < 1)) { m.et = r.t; c.enlist(); }
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
-      var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
+      var wrong = r.pass ? false : q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }
       if (c.cam && c.cam.on) m.ot = 0; else                                       /* near a camera its own words say it */
       if (m.lim && V.kmh(s) > m.lim + 5) { m.ot = (m.ot || 0) + dt; if (m.ot > 1.5) { r.note('note.limit'); m.ot = -6; } } else m.ot = 0;
@@ -7646,6 +7724,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       if (!same) { K = MAKE[type](veh); up('body', K.body); up('glass', K.glass); up('ext', K.ext); up('wheel', K.wheel); up('rider', K.rider); up('steer', K.steer); var k = cabin(K, veh); up('dash', k && k.dash); up('sw', k && k.wheel); S.vt = type; }
       if ((c.id === 'round' || c.yard && !veh.moto) && !B.npc) { var n = carMesh(V().VEH.car, '#8a939e'); up('npc', n.body); up('npcg', n.glass); up('npce', n.ext); up('npcw', n.wheel); }
       if ((c.cones || c.yard) && !B.cone) { var cm = new Mesh(); cone(cm, 0, 0); up('cone', cm); }
+      if (c.free && window.Props3D && !B.ev_triangle) Props3D.meshes(up, cone);
       if (c.set) c.set.meshes(up, B);
       if (c.streets || c.set) { ['car', 'moto', 'coaster', 'truck', 'bus'].forEach(function (k) { if (B['n_' + k] || kinds_().indexOf(k) < 0) return; var q = MAKE[k](V().VEH[k]); up('n_' + k, q.body); up('g_' + k, q.glass); up('e_' + k, q.ext); up('w_' + k, q.wheel); up('r_' + k, q.rider); up('s_' + k, q.steer); FAR[k] = q; });
         if (!B.pd0) { for (i = 0; i < 4; i++) { var ps = person(i); up('pd' + i, ps[0]); up('pl' + i, ps[1]); } var dc_ = new Mesh(), sb = new Mesh(); for (i = 0; i < 18; i++) { var a1 = i / 9 * PI, a2 = (i + 1) / 9 * PI; dc_.tri([0, 0, 0], [0, 0.125 * Math.sin(a1), 0.125 * Math.cos(a1)], [0, 0.125 * Math.sin(a2), 0.125 * Math.cos(a2)], WHITE, 0); sb.tri([0, 0, 0], [Math.cos(a1), 0, Math.sin(a1)], [Math.cos(a2), 0, Math.sin(a2)], [0, 0, 0, 0], 0); } up('disc', dc_); var bd2 = sb.data(); for (i = 0; i < bd2.n; i += 3) new Uint8Array(bd2.b)[i * 28 + 27] = 255; up('soft', bd2); } }
@@ -7767,7 +7846,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     function kinds_() { if (course.world) return course.traf ? ['car', 'moto', 'coaster', 'bus'] : []; if (course.set) return course.set.kinds; var l = ['car', 'moto'], q = course.streets.q.legs; q.forEach(function (e) { if (e.lead && l.indexOf(e.lead) < 0) l.push(e.lead); if (e.ctl === 'main' && e.turn === 'L' && l.indexOf('coaster') < 0) l.push('coaster'); }); return l; }
     /* where everybody is in this picture, the nearest first; only these are drawn with the full models */
     function gather(o, eye) {
-      var l = [], full = (course.set ? 4 : 0) + (FULL[S.level] || 2), ev = V().VEH, all = o.npcs || []; if (course.traf && course.world && window.Yards && !S.T) all = all.concat(Yards.sellers(course.world, eye[0], eye[2], S.level === 'high' ? 90 : S.level === 'balanced' ? 65 : 40)); all.forEach(function (n) { if (n.off || n.x > 9e4 || n.police && !(got(n.model) && (n.t !== 'police' || got('police-kit')))) return; var dx = n.x - eye[0], dz = n.y - eye[2], d = Math.sqrt(dx * dx + dz * dz); if (d > (n.cop ? 190 : n.k === 'ped' ? 130 : 320)) return; if (n.cop) { var co = got(n.cop, 'world/'); if (!co) return; y1 = pl.H(n.x, n.y) + 0.02 + (n.lift || 0); l.push({ n: n, d: d, y: y1, g: co, M: basis([n.x, y1, n.y], [Math.cos(n.h), 0, Math.sin(n.h)], [0, 1, 0], [-Math.sin(n.h), 0, Math.cos(n.h)]) }); return; } if (n.mesh) { y1 = pl.H(n.x, n.y) + (n.up || 0); l.push({ n: n, d: d, y: y1, M: basis([n.x, y1, n.y], [Math.cos(n.h), 0, Math.sin(n.h)], [0, 1, 0], [-Math.sin(n.h), 0, Math.cos(n.h)]) }); return; } var c = Math.cos(n.h), z = Math.sin(n.h), y1, y2, wb;
+      var l = [], full = (course.set ? 4 : 0) + (FULL[S.level] || 2), ev = V().VEH, all = (o.npcs || []).concat(o.props || []); if (course.traf && course.world && window.Yards && !S.T) all = all.concat(Yards.sellers(course.world, eye[0], eye[2], S.level === 'high' ? 90 : S.level === 'balanced' ? 65 : 40)); all.forEach(function (n) { if (n.off || n.x > 9e4 || n.police && !(got(n.model) && (n.t !== 'police' || got('police-kit')))) return; var dx = n.x - eye[0], dz = n.y - eye[2], d = Math.sqrt(dx * dx + dz * dz); if (d > (n.cop ? 190 : n.k === 'ped' ? 130 : 320)) return; if (n.cop) { var co = got(n.cop, 'world/'); if (!co) return; y1 = pl.H(n.x, n.y) + 0.02 + (n.lift || 0); l.push({ n: n, d: d, y: y1, g: co, M: basis([n.x, y1, n.y], [Math.cos(n.h), 0, Math.sin(n.h)], [0, 1, 0], [-Math.sin(n.h), 0, Math.cos(n.h)]) }); return; } if (n.mesh) { y1 = pl.H(n.x, n.y) + (n.up || 0); l.push({ n: n, d: d, y: y1, M: basis([n.x, y1, n.y], [Math.cos(n.h), 0, Math.sin(n.h)], [0, 1, 0], [-Math.sin(n.h), 0, Math.cos(n.h)]) }); return; } var c = Math.cos(n.h), z = Math.sin(n.h), y1, y2, wb;
         if (n.k === 'ped') { y1 = pl.H(n.x, n.y) + (n.lift != null ? n.lift : n.cross && n.s > 1.4 && n.s < n.w.L - 1.8 ? 0.04 : 0.13); l.push({ n: n, d: d, y: y1, M: basis([n.x, y1, n.y], [c, 0, z], [0, 1, 0], [-z, 0, c]) }); return; }
         wb = (n.t && n.veh || ev[n.k]).wb; var Ho = pl.over || pl.H; y1 = Ho(n.x, n.y, n.h) + 0.03; y2 = Ho(n.x + c * wb, n.y + z * wb, n.h) + 0.03; var f = unit([c, (y2 - y1) / wb, z]), r = [-z, 0, c], le = n.k === 'moto' || n.k === 'cycle' ? Math.max(-0.4, Math.min(0.4, (n.st || 0) * n.v * 0.12)) + (n.tip || 0) + (n.k === 'cycle' ? 0.09 * n.foot_ + 0.022 * Math.sin(n.turn) * (1 - n.foot_) : 0) : 0, u = cross(r, f); if (n.tip) y1 += Math.abs(Math.sin(n.tip)) * 0.27; if (le) { var r2 = add(mul(r, Math.cos(le)), mul(u, -Math.sin(le))); u = add(mul(u, Math.cos(le)), mul(r, Math.sin(le))); r = r2; } l.push({ n: n, d: d, y: y1, M: basis([n.x, y1, n.y], f, u, r) }); });
       l.sort(function (a, b) { return a.d - b.d; }); l.forEach(function (q) { if (q.n.k === 'ped' || q.n.mesh) return; if (full > 0 && q.d < (course.traf && S.level !== 'high' ? 48 : 90)) { q.g = got(q.n.model || q.n.k); if (q.g) full--; } }); fleet_(l); return o.crowd = l;
@@ -7809,7 +7888,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       var l = o.crowd; if (!l || !l.length) return; var sw = SM_ ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', ms = 'MESH LIGHTS' + sw, bl = S.blink, moved = false;
       l.forEach(function (q) {
         var n = q.n, k = n.k, w = -(n.spin || 0) / 0.33; if (!how && q.d > 45) return; if (n.cop) { cop(q, o.time, how); if (how) { VIEW.lp = OFF5; pass++; OUTS.coat = null; dm(q.g, OUTS); } else dm(q.g, FLATD); return; }
-        if (n.mesh) { if (how) { VIEW.lp = OFF5; pass++; use(ms); } course.set.parts(n).forEach(function (e) { dr(e[0], e[1] ? mm(q.M, e[1]) : q.M); }); return; }
+        if (n.mesh) { if (how) { VIEW.lp = OFF5; pass++; use(ms); } (n.prop ? Props3D.parts(n) : course.set.parts(n)).forEach(function (e) { dr(e[0], e[1] ? mm(q.M, e[1]) : q.M); }); return; }
         if (n.fig && folk(q, how, o.time, sw)) return;
         if (n.fig && how !== 2 && q.d < (how ? S.level === 'low' || S.level === 'least' ? 20 : 38 : 22) && window.Scene3D && Scene3D.figures()) { if (how) { VIEW.lp = OFF5; pass++; use(ms); } Scene3D.human(n.hum).forEach(function (e) { if (!B[e[0]]) up(e[0], Scene3D.meshes[e[0]]); dr(e[0], e[1] ? mm(q.M, e[1]) : q.M); }); return; }
         if (k === 'ped') { var c = (n.c || 0) % 4; if (how) { VIEW.lp = OFF5; use(ms); } dr('pd' + c, q.M); legs(q, c); return; }
@@ -8106,6 +8185,34 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     return S;
   }
   window.Ground3D = { create: create, wheelAngle: wheelAngle, kit: { Mesh: Mesh, hex: hex, vbuf: vbuf, uvq: uvq, treeCards: treeCards, SIGN: SIGN, signShape: signShape, KIND: KIND_, CROWN: CROWN, SUN: SUN, tr: tr, rx: rx, ry: ry, rz: rz, mm: mm, basis: basis, add: add, mul: mul, unit: unit, xf: xf, person: person, COATS: COATS, placeRoad: placeRoad, kerb: kerb, strip: strip, flatRect: flatRect, arrow: arrow, officer: officer, col: { BLK: BLK, WHK: WHK, YEL: YEL, ROADP: ROADP, CONC: CONC, WHITE: WHITE, CHROME: CHROME }, HEDGE: HEDGE, TUFT: TUFT, model: model, here: here, own: own }  };
+})();
+
+;
+/* props3d.js */
+/* props3d.js: the loose things of the events on the way (events.js), drawn by ground3d.js: a cone, the warning triangle behind a broken-down vehicle, and the sign A.15 (road works)
+   on a low stand. Small plain bodies, no pictures. x forward along the way, y up, z to the right; who comes along the way looks at their back side (-x).
+     Props3D.meshes(up, cone)   makes them once     Props3D.parts(n)   what to draw for one of them */
+(function () {
+  'use strict';
+  var RED = '#c8191f', WHITE = '#f1f1ec', BLACK = '#17181a', STEEL = '#8d949a';
+  function meshes(up, cone) {
+    var K = Ground3D.kit, M = K.Mesh, hex = K.hex, c = new M(); cone(c, 0, 0); up('ev_cone', c);
+    /* a flat form given by its corners [right, up], seen from both sides */
+    function flat(m, x, l, col, mat) { for (var i = 1; i < l.length - 1; i++) { var a = [x, l[0][1], l[0][0]], b = [x, l[i][1], l[i][0]], d = [x, l[i + 1][1], l[i + 1][0]]; m.tri(a, b, d, hex(col), mat || 0); m.tri(a, d, b, hex(col), mat || 0); } }
+    /* a triangle that stands on y0, half width w, as a frame of the thickness t (share of its size) or full */
+    function tri(w, y0) { var h = w * 1.732; return [[-w, y0], [w, y0], [0, y0 + h]]; }
+    function inner(p, k) { var x = 0, y = (p[0][1] + p[1][1] + p[2][1]) / 3; return p.map(function (q) { return [x + (q[0] - x) * k, y + (q[1] - y) * k]; }); }
+    function frame(m, x, p, k, col) { var q = inner(p, k); [0, 1, 2].forEach(function (i) { var j = (i + 1) % 3; flat(m, x, [p[i], p[j], q[j], q[i]], col); }); }
+    var t = new M(), T = tri(0.23, 0.05); frame(t, 0, T, 0.68, RED); frame(t, -0.006, inner(T, 0.64), 0.72, '#e2571f'); t.box(-0.12, 0, -0.2, 0.12, 0.05, 0.2, hex(BLACK), 0); up('ev_triangle', t);
+    var s = new M(), S = tri(0.48, 0.75), I = hex(STEEL); flat(s, 0.012, S, STEEL); flat(s, 0, S, RED); flat(s, -0.008, inner(S, 0.76), WHITE);
+    [-0.3, 0.3].forEach(function (z) { s.tube([0.03, 0, z], [0.03, 0.95, z * 0.6], 0.018, I, 3, 6); s.box(-0.25, 0, z - 0.03, 0.3, 0.035, z + 0.03, I, 3); });
+    /* the picture on it: somebody with a shovel, the heap, the stone (data/signs.json, A.15) */
+    [[[-0.25, 0.86], [-0.04, 0.86], [-0.08, 0.89], [-0.15, 0.92], [-0.21, 0.89]], [[0.05, 0.86], [0.25, 0.86], [0.2, 0.91], [0.13, 0.945], [0.08, 0.9]], [[-0.13, 0.9], [-0.09, 0.9], [-0.055, 1.05], [-0.1, 1.06]], [[-0.03, 0.87], [0.01, 0.87], [0, 1.04], [-0.06, 1.05]],
+      [[-0.1, 1.03], [-0.01, 1.03], [0.05, 1.16], [0.0, 1.2], [-0.06, 1.17]], [[0.01, 1.17], [0.045, 1.13], [0.085, 1.05], [0.06, 1.04]], [[-0.04, 1.06], [-0.045, 1.085], [0.155, 0.95], [0.14, 0.93]]].forEach(function (p) { flat(s, -0.014, p, BLACK); });
+    var h = []; for (var i = 0; i < 9; i++) h.push([0.055 + 0.032 * Math.cos(i * 0.7), 1.215 + 0.032 * Math.sin(i * 0.7)]); flat(s, -0.014, h, BLACK); up('ev_works', s);
+  }
+  function parts(n) { var K = Ground3D.kit, a = n.tilt * n.tilt * 1.44; return [['ev_' + n.prop, n.down ? K.mm(K.tr(0, 0.15 * Math.sin(a), 0), K.rz(-a)) : null]]; }
+  window.Props3D = { meshes: meshes, parts: parts };
 })();
 
 ;
@@ -10488,7 +10595,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   function place(S, r, sp, d) {
     var m = r.m, q = m.at, s = r.s, st = sp * d, W = r.c.world; if (!q || !W) return;
     if (m.lim && sp > 1.5) { S.lim[0] += st; if (sp * 3.6 > m.lim + J.assess.over) S.lim[1] += st; if (sp * 3.6 > m.lim) S.fast = Math.max(S.fast, sp * 3.6 - m.lim); }
-    if (!m.off && !q.e.ring && !q.e.ow && q.e.w >= 5.5 && s.v > 2 && Math.abs(Math.sin(norm(s.h - q.h))) < 0.25) { var side = q.d * m.k; S.side[0] += st; if (side < -0.4) S.side[1] += st; }
+    if (!m.off && !r.pass && !q.e.ring && !q.e.ow && q.e.w >= 5.5 && s.v > 2 && Math.abs(Math.sin(norm(s.h - q.h))) < 0.25) { var side = q.d * m.k; S.side[0] += st; if (side < -0.4) S.side[1] += st; }
     /* a turn: another road after a junction, more than 45 degrees from the one before. A road that only bends asks for no signal, and a road counts only after
        eight metres on it: in a junction the nearest road may be another one for a moment */
     if (m.off) return; var z = S.on, h = q.h + (m.k < 0 ? PI : 0); if (!z || z.e !== q.e) { if (z && z === S.stab) z.t = r.t; z = S.on = { e: q.e, m: 0, l: S.sl, r: S.sr, t: r.t }; } z.m += st; if (z !== S.stab && z.m < 8) return;
@@ -11451,7 +11558,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   var AID = [['tips', ['Inama zo gutwara', 'Driving reminders', 'Conseils de conduite']], ['lim', ['Umuvuduko ntarengwa', 'Speed-limit sign', 'Limite de vitesse']], ['nav', ['Kuyoborwa inzira', 'Navigation', 'Navigation']], ['haz', ['Kuburira ibiri imbere', 'Hazard alerts', 'Alertes de danger']], ['vio', ['Kumenyeshwa amakosa', 'Violation notices', 'Avis de faute']]];
   function aid(k) { var o = P && P.E.opt.aid, D = P && P.D(); if (D && (D.mis || D.job && k === 'nav')) return true; return !(o && o[k] === false); }
   /* which help a short message belongs to */
-  function kind(id) { return /_ok$|cam_in|cam_ok|cop_(go|stop|all)|light_(red|amber|green)|zeb_see|rain/.test(id) ? 'haz' : /^(note|mis)\./.test(id) ? 'vio' : 'tips'; }
+  function kind(id) { return /_ok$|cam_in|cam_ok|cop_(go|stop|all)|light_(red|amber|green)|zeb_see|ev_(car|work)_see|rain/.test(id) ? 'haz' : /^(note|mis)\./.test(id) ? 'vio' : 'tips'; }
   function quiet(id) { return !!(N && id && !aid(kind(id))); }
 
   /* ---------- ready-made situations ---------- */
@@ -11466,9 +11573,9 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   function presets() { var o = P.E.opt; return '<h2 class="section-title">' + L('Hitamo uko umuhanda umeze', 'Choose a situation', 'Choisissez une situation') + '</h2><div class="gm-pre" role="group">' + SET.map(function (q) { var on = o.pre === q.id && o.traf === q.traf && (o.air || 'day') === q.air; return '<button type="button" class="gm-p' + (on ? ' is-on' : '') + '" aria-pressed="' + on + '" ' + act('academy', 'preset', q.id) + '><i>' + art(q.ic) + '</i><b>' + A(q.t) + '</b></button>'; }).join('') + '</div>'; }
   function setup() {
     var v = P.E.opt.view0 || 'driver'; return '<h2 class="section-title">' + L('Aho ubonera umuhanda utangiye', 'First view', 'Première vue') + '</h2><div class="chips ac-cats" role="group">' + [['driver', L('Mu mwanya w’umushoferi', 'Driver’s seat', 'Place du conducteur')], ['chase', L('Inyuma y’ikinyabiziga', 'Behind the vehicle', 'Derrière le véhicule')], ['top', L('Hejuru', 'From above', 'Vue de dessus')]].map(function (q) { return chip(v === q[0], act('academy', 'view0', q[0]), q[1]); }).join('') + '</div>' +
-      '<h2 class="section-title">' + L('Ubufasha mu nzira', 'Help on the way', 'Aide en route') + '</h2><div class="gm-aid">' + AID.map(function (q) { return '<label class="ac-sw"><input type="checkbox" data-gm-aid="' + q[0] + '"' + (aid(q[0]) ? ' checked' : '') + '/> ' + A(q[1]) + '</label>'; }).join('') + '</div><p class="muted enf-m">' + L('Gukuraho ubufasha ntibihagarika amategeko: Polisi, kamera n’amanota bikomeza.', 'Without help the rules still apply: police, cameras and marks go on.', 'Sans aide, les règles restent valables : police, caméras et note continuent.') + '</p>';
+      '<h2 class="section-title">' + L('Ubufasha mu nzira', 'Help on the way', 'Aide en route') + '</h2><div class="gm-aid">' + AID.map(function (q) { return '<label class="ac-sw"><input type="checkbox" data-gm-aid="' + q[0] + '"' + (aid(q[0]) ? ' checked' : '') + '/> ' + A(q[1]) + '</label>'; }).join('') + '</div><label class="ac-sw"><input type="checkbox" data-gm-evs' + (P.E.opt.evs !== false ? ' checked' : '') + '/> ' + L('Ibitunguranye mu nzira: imodoka yapfuye, imirimo, feri itunguranye', 'Events on the way: broken-down vehicles, road works, sudden braking', 'Événements en route : pannes, travaux, freinages soudains') + '</label><p class="muted enf-m">' + L('Gukuraho ubufasha ntibihagarika amategeko: Polisi, kamera n’amanota bikomeza.', 'Without help the rules still apply: police, cameras and marks go on.', 'Sans aide, les règles restent valables : police, caméras et note continuent.') + '</p>';
   }
-  document.addEventListener('change', function (e) { var k = e.target.dataset && e.target.dataset.gmAid; if (!k) return; var o = Object.assign({}, P.E.opt.aid); o[k] = e.target.checked; P.E.set('aid', o); });
+  document.addEventListener('change', function (e) { if (e.target.dataset && e.target.dataset.gmEvs != null) return P.E.set('evs', e.target.checked); var k = e.target.dataset && e.target.dataset.gmAid; if (!k) return; var o = Object.assign({}, P.E.opt.aid); o[k] = e.target.checked; P.E.set('aid', o); });
 
   /* ---------- the drive ---------- */
   function begin(D) { N = null; if (!D.r.c.free || D.mis || D.mode === 'exam' || D.mode === 'demo') return; N = { D: D, S: AS.begin(D.r), d0: Date.now(), p0: last(), view: 0 }; var k = P.E.opt.view0; if (!D.job && k && k !== 'driver' && D.cams.indexOf(k) >= 0) { D.cam = D.cams.indexOf(k); P.view(k); } }
@@ -11480,6 +11587,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   function fact(v, t) { return '<div><b>' + v + '</b><span>' + t + '</span></div>'; }
   function facts(x) {
     var f = x.facts, l = [fact(P.km(f.way), L('urugendo', 'distance', 'distance')), fact(P.clock(f.time), L('igihe', 'time', 'durée')), fact(Math.round(f.avg) + ' km/h', L('impuzandengo ugenda', 'average, moving', 'moyenne en marche')), fact(Math.round(f.max) + ' km/h', L('umuvuduko wo hejuru', 'top speed', 'vitesse maximale')), fact(x.cases ? x.cases.length : 0, L('amakosa yanditswe', 'violations recorded', 'fautes relevées')), fact(f.crash + f.tap, L('kugonga', 'collisions', 'collisions'))];
+    var ev = P.D().evs; if (ev && ev.n) l.push(fact(ev.ok + ' / ' + ev.n, L('ibitunguranye wakemuye neza', 'events handled well', 'événements bien gérés')));
     if (f.gap != null) l.push(fact(f.gap + '%', L('igihe wubahirije intera', 'of the time at a safe distance', 'du temps à bonne distance'))); var p = (x.cases || []).filter(function (q) { return /^p_/.test(q.r); }).length; if (p) l.push(fact(p, L('guparika nabi', 'parking violations', 'mauvais stationnements'))); return '<div class="gm-facts">' + l.join('') + '</div>';
   }
   function mistakes(x) { var T = P.T(), t = function (id) { return T.short[id] || T.train[id]; }, o = {}, l; x.crit.forEach(function (id) { o[id] = (o[id] || 0) + 1; }); l = Object.keys(o).map(function (k) { return [k, o[k], 1]; }).concat(Object.keys(x.minor).map(function (k) { return [k, x.minor[k], 0]; })).filter(function (q) { return t(q[0]); }); return l.length ? '<h3>' + L('Ibyo gukosora', 'What to work on', 'À corriger') + '</h3><ul>' + l.map(function (q) { return '<li class="' + (q[2] ? 'is-no' : 'is-un') + '"><b>' + A(t(q[0])) + '</b>' + (q[1] > 1 ? ' <i>' + q[1] + '×</i>' : '') + '</li>'; }).join('') + '</ul>' : ''; }
@@ -12014,7 +12122,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     if (id === 'tour') { D.tour = { l: tourList(), i: 0 }; $('.ac-name b').textContent = L('Menya imbere mu kinyabiziga', 'Learn the dashboard', 'Découvrir le tableau de bord'); $('.ac-name small').textContent = loc(X.cats[D.cat].t); var tp = $('.ac-say p'); tp.textContent = L('Kanda igice cy’imbere kugira ngo umenye icyo gikora.', 'Tap a part of the cockpit to learn what it does.', 'Touchez une partie du poste de conduite pour savoir à quoi elle sert.'); $('.ac-say').classList.add('is-on'); fold(); return tour(0); }
     if (D.mode === 'demo') demoBar(); else $('.ac-prep').innerHTML = '';
     if (id === 'ctrl') return ctrlStart(); if (prep) return prepStart();
-    D.el.classList.toggle('is-free', !!D.r.c.free); $('.ac-map').hidden = !(D.r.c.free || D.full && D.mode !== 'exam'); D.el.classList.toggle('is-plan', !!D.full && D.mode !== 'exam'); if (D.fresh2 !== Y) { D.plan = null; D.fresh2 = Y; } D.map = 0; if (D.full && D.mode !== 'exam') yardMap(1, D.r.s, G.T); if (D.r.c.free) { D.said = null; navBegin(D.way, 1); RV.begin(D); GV.begin(D); MV.begin(); aids(); street(1); return; }
+    D.el.classList.toggle('is-free', !!D.r.c.free); $('.ac-map').hidden = !(D.r.c.free || D.full && D.mode !== 'exam'); D.el.classList.toggle('is-plan', !!D.full && D.mode !== 'exam'); if (D.fresh2 !== Y) { D.plan = null; D.fresh2 = Y; } D.map = 0; if (D.full && D.mode !== 'exam') yardMap(1, D.r.s, G.T); if (D.r.c.free) { D.said = null; navBegin(D.way, 1); RV.begin(D); GV.begin(D); MV.begin(); D.evs = null; if (!D.mis && D.mode !== 'exam' && D.mode !== 'demo' && D.r.c.traf && E.opt.evs !== false) D.evs = Events.make(D.r, WD.get(), { way: function () { return D && D.nav; }, zebras: Walkers.zebras(WD.get()), keep: Cameras.places(WD.get()).concat(WD.get().halts || []) }); aids(); street(1); return; }
     if (roll) return; if (V.part(real)) tell(say_(real)); else if (D.r.c.streets) tell('rd.start'); else { var p = $('.ac-say p'); p.textContent = A(T.ex[id].goal); $('.ac-say').classList.add('is-on'); fold(); }
   }
   /* between two stages: the vehicle stays where it is, the tower says what comes next */
@@ -12133,7 +12241,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   }
   function camCard() { return CMR ? CMR.card(A, function (k) { return act('academy', 'cam', k); }, U.cam, camBest()) : ''; }
   function camBest() { var x = rec(U.cat + '_free-cam'); return x ? '<p class="ac-camn"><b>' + x.ok + ' / ' + x.all + '</b> ' + L('inshuro wanyuze kuri kamera wubahirije umuvuduko', 'times past a camera within the limit', 'passages devant un radar en respectant la limite') + '</p>' : ''; }
-  function onNote(id) { if (!D || D.mode === 'exam' || D.mode === 'demo') return; MV.note(id); RV.note(id); if (RV.quiet(id)) return; if (/^note.cam_/.test(id)) return camNote(id); if (/^note.(cop_(go|stop|all)|light_(red|amber|green)|zeb_see)$/.test(id)) { smallSay($('.ac-say p'), id, brief(id, A(T.train[id]))); return; } toast_(A(T.train[id]), /_ok$/.test(id) ? 'is-ok' : 'is-mid', id); }
+  function onNote(id) { if (!D || D.mode === 'exam' || D.mode === 'demo') return; MV.note(id); RV.note(id); if (RV.quiet(id)) return; if (/^note.cam_/.test(id)) return camNote(id); if (/^note.(cop_(go|stop|all)|light_(red|amber|green)|zeb_see|ev_(car|work)_see)$/.test(id)) { smallSay($('.ac-say p'), id, brief(id, A(T.train[id]))); return; } toast_(A(T.train[id]), /_ok$/.test(id) ? 'is-ok' : 'is-mid', id); }
   function onVoice(id) { if (!D) return; if (id === 'stop') { E.fx('alarm'); D.el.classList.add('is-alarm'); setTimeout(function () { if (D) D.el.classList.remove('is-alarm'); }, 1200); tell('stop'); } else if (id === 'parked' || id.slice(0, 3) === 'rd.') tell(id); else if (id === 'ok' && D.mode === 'guide') { E.fx('good'); toast_(L('Byiza. Haguruka.', 'Good. Move off.', 'Bien. Repartez.'), 'is-ok'); } }
   function wire() {
     var el = D.el, off = D.off = [], on = function (t, e, f, o) { t.addEventListener(e, f, o); off.push(function () { t.removeEventListener(e, f, o); }); };
@@ -12225,7 +12333,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       D.acc += dt * D.slow; while (D.acc >= 1 / 60 && !D.hold) {
         D.acc -= 1 / 60;
         if (D.mode === 'demo') { D.pilot.step(1 / 60); D.in.clutch = s.clutch; D.in.ang = s.steer * D.max; } else controls(1 / 60);
-        if (D.sec) { V.step(s, 1 / 60, r.c.grade); secure(); } else { V.tick(r, 1 / 60); events(); if (r.c.free) { MV.tick(r); if (!D) return; RV.tick(r); GV.tick(r); } }
+        if (D.sec) { V.step(s, 1 / 60, r.c.grade); secure(); } else { V.tick(r, 1 / 60); events(); if (r.c.free) { MV.tick(r); if (!D) return; RV.tick(r); GV.tick(r); if (D.evs) D.evs.tick(1 / 60); } }
         if (!D.moved && Math.abs(s.v) > 0.25) { D.moved = true; if (D.mode !== 'demo' && (D.mode === 'exam' && D.i === 0 || D.id === 'prep') && Object.keys(D.looks).length < 2) r.fault('t.look'); if (D.prep) { D.prep = null; prepDraw(); if (r.m.go == null) r.m.go = r.t; } }
         if (r.c.free) { } else if (Math.round(r.t * 60) % 3 === 0) D.recs.push([s.x, s.y, s.h, s.v, s.steer, s.gear, s.gas, s.brake, s.clutch, s.left ? 1 : 0, s.right ? 1 : 0, s.haz ? 1 : 0, s.a, s.foot ? 1 : 0, r.t, s.on ? s.w : 0, r.npc ? { x: r.npc.x, y: r.npc.y, h: r.npc.h, a: r.npc.a, out: r.npc.out } : 0, s.front, s.rear, r.cones && r.cones.some(function (q) { return q.down; }) ? r.cones.map(function (q) { return { x: q.x, y: q.y, h: q.h, k: q.k, down: q.down }; }) : 0, r.npcs ? r.npcs.filter(function (q) { return q.go && !q.off && Math.abs(q.x - s.x) + Math.abs(q.y - s.y) < 70; }).map(function (q) { return { k: q.k, x: q.x, y: q.y, h: q.h, c: q.c, v: q.v, spin: q.spin, st: q.st, max: 1, brake: q.brake, blL: q.blL, blR: q.blR, run: q.run, s: q.s, cross: q.cross, w: q.w }; }) : 0, r.m.light]);
         if (r.done && !D.sec && !D.end) { D.end = 1; if (seam()) { r = D.r; s = r.s; break; } setTimeout(ended, D.mode === 'demo' ? 700 : 350); }
@@ -12238,7 +12346,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   function draw(s, npc, dt) {
     if (!D.v.moto) { var sw0 = D.cab.sw || 0; CB.step(D.cab, s, D.hold && !D.tour ? 0 : dt); if (sw0 <= 0.02 && D.cab.sw > 0.02) E.fx('wipe'); } G.wx = Air.light(D.wx, s, D.v, D.cab, D.lights, D.r.c.world ? D.r.c.world.H : flat_); wet(s, dt);
     G.size(); var m = null; faces(s, dt); if (!(D.time - D.ht < 0.12)) { D.ht = D.time; handle(); mirs(); } if (G.cam === 'driver' && Math.abs(G.yaw) < 2) { var b = G.r; m = [].map.call(D.el.querySelectorAll('.ac-mir'), function (q) { var r = q.getBoundingClientRect(); return r.width ? { x: r.left - b.left + 3, y: r.top - b.top + 3, w: r.width - 6, h: r.height - 6, side: +q.dataset.m } : null; }).filter(Boolean); if (!m.length) m = null; }
-    D.el.classList.toggle('is-look', Math.abs(G.yaw) > 2); G.draw(s, { time: D.time, dt: dt, npc: npc, npcs: others(D.r), halos: D.r.c.world ? EV.halos(Air.halos(D.wx, D.r.c.world, s, D.v, others(D.r))) : null, rain: /rain/.test(D.wx) ? 1 : 0, signal: D.r.m.light, cones: D.r.cones || null, guide: D.mode === 'guide' || D.mode === 'demo', lights: D.lights, mirrors: m, hands: E.opt.hands !== false, hot: D.hot > 0 && D.mode !== 'exam' && D.mode !== 'demo' });
+    D.el.classList.toggle('is-look', Math.abs(G.yaw) > 2); G.draw(s, { time: D.time, dt: dt, npc: npc, npcs: others(D.r), halos: D.r.c.world ? EV.halos(Air.halos(D.wx, D.r.c.world, s, D.v, others(D.r))) : null, rain: /rain/.test(D.wx) ? 1 : 0, signal: D.r.m.light, cones: D.r.cones || null, props: D.evs ? D.evs.props : null, guide: D.mode === 'guide' || D.mode === 'demo', lights: D.lights, mirrors: m, hands: E.opt.hands !== false, hot: D.hot > 0 && D.mode !== 'exam' && D.mode !== 'demo' });
     if ((s.left || s.right || s.haz) && G.blink !== D.bl) { D.bl = G.blink; E.fx(D.bl ? 'tick' : 'tock'); }
   }
   function paint(now) {
