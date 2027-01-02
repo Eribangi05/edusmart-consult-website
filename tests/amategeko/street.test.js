@@ -38,3 +38,14 @@ test('houses: many looks, neighbours differ, and nothing of them stands on a roa
   assert.ok(n < 9.6e6, 'corners ' + n); assert.ok(small > n * 0.3, 'small parts lie in a layer of their own'); assert.deepEqual([...bad], []);
 });
 test('houses: slow devices get simpler ones', () => { const c = {}; ['high', 'least'].forEach(l => { c[l] = 0; draws(l, o => { c[l] += o.bld.n + o.trim.n; }); }); assert.ok(c.least < c.high * 0.45, JSON.stringify(c)); });
+test('delivery riders and closed lorries: some, never all, and their parts are in the files at every distance', () => {
+  let z = 7; const rnd = () => (z = z * 16807 % 2147483647) / 2147483647, n = {}; for (let i = 0; i < 6000; i++) { const a = FL.pick(rnd, 2, 7); n[a.t] = (n[a.t] || 0) + 1; n[a.t + a.pas] = (n[a.t + a.pas] || 0) + 1; if (a.pas === 'case') assert.equal(a.c, 'plain'); else assert.notEqual(a.c, 'plain'); }
+  const c = n.motocase / n.moto, b = n.lorrybox / n.lorry; assert.ok(c > 0.1 && c < 0.18, 'riders with a box ' + c); assert.ok(b > 0.35 && b < 0.65, 'closed lorries ' + b);
+  for (const [f, l] of [['moto', ['pas', 'case']], ['lorry', ['bed', 'box']]]) { const u = fs.readFileSync(A + '/assets/models/traffic-' + f + '.glb'), J = JSON.parse(u.subarray(20, 20 + u.readUInt32LE(12))), names = J.nodes.map(q => q.name); l.forEach(k => [0, 1, 2].forEach(i => assert.ok(names.includes(k + i), f + ' ' + k + i))); }
+});
+test('most stalls have somebody who sells, turned to the street, and no stall stands behind a wall', () => {
+  const X = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }; let stalls = 0, who = 0; const bad = [];
+  for (const t of M.own) { const P = Y.plan(M, t), l = P.l.filter(q => q.k === 'stall'); if (!l.length) continue; stalls += l.length; l.forEach(q => { const e = M.nearest(q.x, q.y); if (!e) return; const f = [q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2]; M.tile(t).l.forEach(w => { if (w.k === 3 || w.k === 7) for (let i = 1; i < w.p.length; i++) if (X([q.x, q.y], f, w.p[i - 1], w.p[i])) bad.push([q.x | 0, q.y | 0]); });
+    Y.sellers(M, q.x, q.y, 60).filter(h => Math.hypot(h.x - q.x, h.y - q.y) < 1.1).forEach(h => { who++; assert.ok(Math.cos(h.h) * -Math.sin(q.a) + Math.sin(h.h) * Math.cos(q.a) > 0.99); assert.ok(['kitenge', 'blouse', 'scarf', 'young'].includes(h.hum.look)); }); }); }
+  assert.ok(stalls > 40, stalls + ' stalls'); assert.ok(who > stalls * 0.65 && who < stalls, who + ' of ' + stalls); assert.deepEqual(bad, []);
+});

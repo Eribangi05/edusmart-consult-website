@@ -15,3 +15,7 @@ test('evening and night: lamps are on, no sun; only the evening has its own sky;
   assert.ok(d.dark && d.dusk && !n.dusk); assert.ok(d.amb[1] > 4 * n.amb[1]); assert.ok(d.wd[3] > 0 && d.wd[3] < n.wd[3]); assert.ok(d.sun[0] < 0.3, 'no shadows'); assert.ok(Air.KIND.some((k) => k[0] === 'dusk' && k[1].length === 3)); Air.reset();
   const h = Air.halos('dusk', { H, at: () => 0, tile: () => ({ th: [{ k: 1, x: 5, y: 5, a: 0 }] }) }, s, v, []); assert.equal(h.length, 2); assert.ok(h.every((q) => !q.flat && q.p[1] > 9)); assert.equal(Air.halos('day', null, s, v, []), null);
 });
+test('light rain fills the glass more slowly than heavy rain, and is a kind of its own in three languages', () => {
+  const fill = (k) => { const a = {}, c = Cabin.make(); for (let i = 0; i < 180; i++) Air.glass(a, k, c, { on: true, v: 0 }, 1 / 60); const c2 = a; c2.old = 0; c2.rest = 0; for (let i = 0; i < 180; i++) Air.glass(a, k, c, { on: true, v: 0 }, 1 / 60); return a.wet; };
+  const l = fill('lightrain'), h = fill('rain'); assert.ok(l > 0.05 && l < h * 0.6, l + ' ' + h); const q = Air.KIND.filter((k) => /^(light)?rain$/.test(k[0])); assert.equal(q.length, 2); q.forEach((k) => assert.equal(new Set(k[1]).size, 3)); assert.ok(/rain/.test('lightrain'), 'the wet road asks for this word');
+});
