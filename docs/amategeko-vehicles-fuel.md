@@ -26,7 +26,8 @@ Step 1 of the work on many vehicle types. What it does, where each number is, an
 - Keys, unless the learner has given them another use: U front door, K rear door, Y stop brake, Z kneeling, O announcement. When the bus stands, the view stays where the learner turned it, and goes back to the road when the bus moves.
 - Model: `COCKPIT_WORK=/tmp/cb python cockpit_bus.py city|coach build`, then `bake 40`, `post`, `export`. Our own design after photographs; no maker's name or logo.
 - Our own values, not those of a make: air pressures, door times, retarder steps, turns of the engine, 68 kg a person.
-- Still missing: from outside both look like the bus with gears and its doors do not move there; the passengers come from another work. The Kinyarwanda texts wait for a check.
+- Outside: bodies of their own, `bus-city` and `bus-coach` (`tools/amategeko/models/vehicles_bus.py`, our own design, no make). The doors follow `s.door` and `s.door2`, and the body of the city bus leans to the door side when it kneels; the wheels stay on the road.
+- Still missing: passengers in these two buses (they ride in the coaster only, see `amategeko-bus-stations.md`). The Kinyarwanda texts wait for a check.
 
 ## Not there yet
-Trailers, more lorry types, bodies of their own for the two buses, moving or uneven loads, tipping, brake heat, balance of the motorcycle, inspection before departure, career paths and examinations for each category, attendants and a hose at the pump.
+Trailers, more lorry types, moving or uneven loads, tipping, brake heat, balance of the motorcycle, inspection before departure, career paths and examinations for each category, attendants and a hose at the pump.

@@ -30,10 +30,11 @@
     /* a learner comes from the other end of that road */
     into: [[-97, 71.4], [-78, 70.4], [-59.6, 67.6, 9], [-58.8, 50], [-58.2, 13.2, 9]], lane: {} };
   var REM = { id: 'remera', o: [2120, 404], a: Math.atan2(41, 16), k: 1, r: 70,
-    poly: [[-9, 2.3], [39.5, 2.3], [39.5, 26], [-5, 26]], bare: [], isles: [[1, 5.75, 38, 11.5, 1]], rows: [{ id: 'R', kerb: 5.75, us: [7, 25] }], pass: -4.2, side: -1,
+    poly: [[-9, 2.3], [39.5, 2.3], [39.5, 26], [-5, 26]], bare: [], isles: [[1, 5.75, 38, 11.5, 1]], rows: [{ id: 'R', kerb: 5.75, us: [13, 30] }], pass: -4.2, side: -1,
     to: { R1: 'nyabugogo', R2: 'nyabugogo' }, gone: [[2124.5, 440.4]], rest: [[4, 21.5], [14, 21.5], [24, 21.5]], fence: [], cross: null, gate: [2120, 404],
-    /* from the street past the corner of the house into the lane: the middle of a bus that turns in without touching anything */
-    into: [[12.8, -24.7], [5.6, -21.1], [-1.6, -17.2, 7], [-3.7, -11.8, 9], [-3.4, -6.9, 8]], lane: { R1: [[-1.9, -0.6, 8]], R2: [[1.2, -4.9, 9], [13, 0.9, 12]] } };
+    /* from the street through the mouth of the lane, between its kerbs: the middle of a bus that turns in without climbing one */
+    into: [[14.5, -28.6], [9.1, -27.9], [4.4, -27.4], [-0.5, -26.6], [-5.8, -23.8], [-10.4, -18.8], [-11.2, -15.2], [-10.5, -13.2], [-9.1, -10.5], [-7.7, -7.9], [-4.9, -4.4], [-2.1, -1.3]],
+    lane: { R1: [[-0.5, -0.4], [3.4, 1.9], [6.4, 3.4], [10.1, 3.9]], R2: [[-1.1, -2.3], [0, -0.2], [4.6, 1], [9.5, 1], [14.1, 3]] } };
   var LIST = [NYA, REM], BAYS = {};
   LIST.forEach(function (S) {
     S.c = Math.cos(S.a); S.s = Math.sin(S.a); S.p = S.poly.map(function (q) { return on(S, q[0], q[1]); }); var b = S.b = [1e9, 1e9, -1e9, -1e9]; S.p.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
@@ -205,7 +206,7 @@
   function shift(l, d) { return l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = hyp(x, y) || 1; return [p[0] - y / m * d, p[1] + x / m * d]; }); }
   function inWay(b) { var S = b.S, k = b.row.kerb + S.pass, P = function (u, n, r) { var p = on(S, u, n); if (r) p[2] = r; return p; }; return way(shift(S.road, 1.5).slice(0, -1).concat([P(-62.9, 75), P(-60.6, 64), P(-60.2, k, 7.5), P(b.u - 9.2, k, 9), P(b.u - 1.6, b.n, 9), P(b.u, b.n)]), 6); }
   /* the last metres of a learner: from the street into bay b, for the middle of the bus */
-  function intoBay(b) { var S = b.S, P = function (q) { var p = on(S, q[0], q[1]); if (q[2]) p[2] = q[2]; return p; }; return way(S.into.concat(S.lane[b.id] || [[b.u - 10.5, b.row.kerb + S.pass, 9]], [[b.u - 5, b.n, 9], [b.u + 2, b.n]]).map(P), 9); }
+  function intoBay(b) { var S = b.S, P = function (q) { var p = on(S, q[0], q[1]); if (q[2]) p[2] = q[2]; return p; }; return way(S.into.concat(S.lane[b.id] || [[b.u - 10.5, b.row.kerb + S.pass, 9]], [[b.u - (S.into.length > 8 ? 0.4 : 5), b.n, 9], [b.u + 2, b.n]]).map(P), 9); }
   /* a route of route.js that ends at the gate goes on into the bay; the same route comes back */
   function lead(r, b) {
     if (!r || r.bay === b.id) return r; var A = intoBay(b), l = r.pts, k = -1, bd = 12, i; for (i = l.length - 1; i > 0 && r.len - l[i][2] < 260; i--) { var p = l[i - 1], q = l[i], dx = q[0] - p[0], dy = q[1] - p[1], t = clamp(((A[0][0] - p[0]) * dx + (A[0][1] - p[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = hyp(A[0][0] - p[0] - dx * t, A[0][1] - p[1] - dy * t); if (d < bd) { bd = d; k = i; } }

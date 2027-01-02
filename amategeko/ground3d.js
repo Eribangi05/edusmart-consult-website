@@ -180,7 +180,7 @@
   /* the other cars: while their models load, the plain body of the car in their size. in: where the inside model sits in this body; eye: the driver's eyes */
   var KIN = { jeep: { r: 0.39, w: 0.25, eye: [1.21, 1.43, -0.36], up: 1.22, inn: [0.19, 0.26, 0] }, hatch: { r: 0.30, w: 0.19, eye: [0.98, 1.19, -0.36], up: 1.01, inn: [-0.04, 0.02, 0] }, pickup: { r: 0.38, w: 0.25, eye: [1.55, 1.42, -0.36], up: 1.18, inn: [0.53, 0.25, 0] } };
   Object.keys(KIN).forEach(function (k) { MAKE[k] = MAKE[k + 'A'] = function (v) { var q = KIN[k], r = carMesh(v, PAINT[k]), dx = q.eye[0] - 1.17, dy = q.eye[1] - 1.17; r.wheel = wheel(q.r, q.w, 6); r.wr = q.r; r.eye = q.eye; r.inn = q.inn; r.sw = [1.67 + dx, 0.86 + dy, -0.36]; r.dash = [1.93 + dx, 0.915 + dy]; [r.body, r.glass, r.ext].forEach(function (m) { m.t.forEach(function (t) { for (var i = 0; i < 3; i++) t[i] = [t[i][0], t[i][1] * q.up, t[i][2]]; }); }); return r; }; });
-  MAKE.busA = MAKE.coachA = MAKE.bus;        /* the same outside until the passenger bodies come; the cockpits are models of their own */
+  MAKE.busA = MAKE.coachA = MAKE.bus;        /* the plain body until their own models are here: bus-city and bus-coach (vehicles_bus.py) */
   /* what the driver sees inside: dashboard, doors, steering wheel */
   function cabin(k, v) {
     if (k.moto) return null; var d = new Mesh(), D = hex('#23262c'), D2 = hex('#33373f'), W = k.cab, x = k.dash[0], y = k.dash[1], big = v.wb > 3.8, x2 = big ? v.wb + v.fo - 0.08 : 2.65, i;
@@ -670,14 +670,15 @@
     }
     /* a bus with passengers (transit.js): S.bus = { model, door, fold, co }, and for the others n.pt = the same. Two leaves fold inwards; the folding seats go down when somebody takes them */
     var PT = null, UP = [0, 1, 0], FWD = [1, 0, 0];
-    function busPart(k, p, M) {
-      var d = PT ? PT.door || 0 : 0, q = p.piv, e = d * d * (3 - 2 * d) * 1.45; if (k === 'door_a') { turn(tmp, UP, -e, q); mm(M, tmp, p.M); return true; }
-      if (k === 'door_b') { var w = 0.437, hx = q[0] + w; turn(tmp, UP, e, [hx - w * Math.cos(e), q[1], q[2] - w * Math.sin(e)]); mm(M, tmp, p.M); return true; }
+    function busPart(k, p, M, s, npc) {
+      /* busA and coachA: the doors of the switches in the cockpit (cabin.js); a and b at the front, c and d behind */
+      var rear = k === 'door_c' || k === 'door_d', d = PT ? PT.door || 0 : npc == null && veh.dnr ? (rear ? s.door2 : s.door) || 0 : 0, q = p.piv, e = d * d * (3 - 2 * d) * 1.45; if (k === 'door_a' || k === 'door_c') { turn(tmp, UP, -e, q); mm(M, tmp, p.M); return true; }
+      if (k === 'door_b' || k === 'door_d') { var on_ = PARTS && PARTS[rear ? 'door_c' : 'door_a'], w = on_ ? on_.piv[0] - q[0] : 0.437, hx = q[0] + w; turn(tmp, UP, e, [hx - w * Math.cos(e), q[1], q[2] - w * Math.sin(e)]); mm(M, tmp, p.M); return true; }
       var i = +k.split('_')[1], f = PT && PT.fold ? PT.fold[i] || 0 : 0, c = f * f * (3 - 2 * f), L = (c - 1) * 1.50; if (k.slice(0, 5) === 'jump_') { turn(tmp, FWD, L, q); mm(M, tmp, p.M); return true; }
       if (k.slice(0, 5) === 'jumpb') { var up_ = PARTS && PARTS['jump_' + i]; if (!up_) return false; set3(tmp, q[0] - up_.piv[0], q[1] - up_.piv[1], q[2] - up_.piv[2]); mm(up_.M, tmp, t3); turn(t2, Zz, -(1 - c) * 1.48, O3); mm(t3, t2, p.M); return true; }
       return false;
     }
-    var PARTS = null;
+    var PARTS = null, KN = [0.040, 0.036];        /* a bus that kneels: metres down in the middle, and radians to the side of the doors; the wheels stay on the road */
     /* the pictures with the company's name on a bus: one sheet for each company, written here. Left half above: the sides; below: the back, the board over the windscreen */
     function coTex(c, to) {
       var k = 'co_' + c.id + '_' + (to || ''), t = X[k], g, cv_; if (t) return t; cv_ = document.createElement('canvas'); cv_.width = 1024; cv_.height = 256; g = cv_.getContext('2d'); g.fillStyle = c.band; g.fillRect(0, 0, 1024, 256); g.fillStyle = c.trim; g.fillRect(0, 118, 1024, 7); g.fillRect(0, 3, 1024, 7); g.fillStyle = c.text; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -702,10 +703,10 @@
       if (npc == null) PT = S.bus || null; PARTS = m.parts; for (var k in m.parts) {
         var p = m.parts[k], base = p.up ? p.up.M : M, ang = 0, ax = p.ex.axis || Zz, q = p.piv, w = k.slice(0, 5); if (!k) { p.M.set(M); continue; }
         p.on = p.up.on && !(k === 'gate_manual' || k === 'lever_manual' || k === 'knob_face' ? veh.auto : k === 'gate_auto' || k === 'selector' || k === 'gate_face' ? !veh.auto : k === 'livery' || k === 'roofsign' ? npc != null : k === 'belt' ? npc == null && !s.belt : k === 'belt_off' ? npc == null && !!s.belt : w === 'hand_' && (S.nohands || G_.hand) || w === 'wiper' && npc == null);
-        if ((w === 'door_' || w === 'jump_' || w === 'jumpb') && busPart(k, p, M)) continue;
+        if ((w === 'door_' || w === 'jump_' || w === 'jumpb') && busPart(k, p, M, s, npc)) continue;
         if (w === 'wheel') {
           turn(t2, Zz, -(npc != null ? npc : spin * K.wr / Math.max(0.1, q[1])), O3);
-          if (k.charCodeAt(6) === 102 && npc == null) { var st = m.parts.steer; if (st) { turn(tmp, axis(st), -wheelAngle(s), st.piv); mm(base, tmp, t3); mm(t3, set3(tmp, q[0] - st.piv[0], q[1] - st.piv[1], q[2] - st.piv[2]), t4); mm(t4, t2, p.M); } else { ry2(tmp, -s.steer * veh.max * PI / 180, q); mm(tmp, t2, t3); mm(base, t3, p.M); } } else { set3(tmp, q[0], q[1], q[2]); mm(tmp, t2, t3); mm(base, t3, p.M); }
+          if (k.charCodeAt(6) === 102 && npc == null) { var st = m.parts.steer; if (st) { turn(tmp, axis(st), -wheelAngle(s), st.piv); mm(base, tmp, t3); mm(t3, set3(tmp, q[0] - st.piv[0], q[1] - st.piv[1], q[2] - st.piv[2]), t4); mm(t4, t2, p.M); } else { ry2(tmp, -s.steer * veh.max * PI / 180, s.kneel ? [q[0], q[1] + (KN[0] + q[2] * KN[1]) * s.kneel, q[2]] : q); mm(tmp, t2, t3); mm(base, t3, p.M); } } else { set3(tmp, q[0], q[1] + (npc == null && s.kneel ? (KN[0] + q[2] * KN[1]) * s.kneel : 0), q[2]); mm(tmp, t2, t3); mm(base, t3, p.M); }
           continue;
         }
         var cz = npc == null && S.cab && window.Cabin ? Cabin.pose(S.cab, k, s) : null; if (cz && typeof cz === 'object') { set3(tmp, q[0] + cz[0], q[1] + cz[1], q[2] + cz[2]); mm(base, tmp, p.M); continue; }
@@ -1057,7 +1058,7 @@
     S.guide = function (pts, rev) { if (pts && S.T) pts = pts.map(world_); S.gp = pts; S.rev = rev; if (!gl) return; if (!pts || pts.length < 2) { up('guide', null); return; } var m = new Mesh(), H = pl.H, gh = course.streets ? 0.075 : 0.036, w = veh.moto ? 0.1 : 0.22, i; for (i = 0; i < pts.length - 2; i += 4) { var a = pts[i], b = pts[Math.min(pts.length - 1, i + 2)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy); if (l < 0.05) continue; var nx = -dy / l * w, ny = dx / l * w; m.tri([a[0] + nx, H(a[0], a[1]) + gh, a[1] + ny], [b[0], H(b[0], b[1]) + gh, b[1]], [a[0] - nx, H(a[0], a[1]) + gh, a[1] - ny], YEL, 0); } up('guide', m); };
     function pose(s) { var H = pl.up || pl.H, c = Math.cos(s.h), n = Math.sin(s.h), y1 = H(s.x, s.y), y2 = H(s.x + c * veh.wb, s.y + n * veh.wb); last.jp = s.jolt > 0.01 ? (last.jp || 0) + 0.55 : 0; if (last.jp && !CALM) { var jy = s.jolt * 0.045 * Math.sin(last.jp); y1 += jy; y2 += jy * 0.4; }   /* a blow shakes the vehicle for a moment */
       var f = unit([c, (y2 - y1) / veh.wb, n]), r = [-n, 0, c], u = cross(r, f); if (s.kneel) { var kn = 0.055 * s.kneel, r3 = add(mul(r, Math.cos(kn)), mul(u, -Math.sin(kn))); u = add(mul(u, Math.cos(kn)), mul(r, Math.sin(kn))); r = r3; y1 -= 0.05 * s.kneel; }      /* a bus lowers the side of its doors */
-      if (veh.moto) { var l = Math.max(-0.5, Math.min(0.5, s.v * s.v * Math.tan(s.steer * veh.max * PI / 180) / veh.wb / 9.81)); if (s.foot) l = -0.09; last.lean = last.lean == null ? l : last.lean + (l - last.lean) * 0.15; var a = last.lean, r2 = add(mul(r, Math.cos(a)), mul(u, -Math.sin(a))); u = add(mul(u, Math.cos(a)), mul(r, Math.sin(a))); r = r2; } else { var pt = Math.max(-0.03, Math.min(0.03, -(s.a || 0) * 0.005)); if (Math.abs(s.v) < 0.05) pt = 0; last.pt = (last.pt || 0) + (pt - (last.pt || 0)) * 0.12; var f2 = add(mul(f, Math.cos(last.pt)), mul(u, -Math.sin(last.pt))); u = cross(r, f2); f = f2; } return { p: [s.x, y1, s.y], f: f, u: u, r: r, n: cross([-n, 0, c], unit([c, (y2 - y1) / veh.wb, n])) }; }
+      if (veh.moto) { var l = Math.max(-0.5, Math.min(0.5, s.v * s.v * Math.tan(s.steer * veh.max * PI / 180) / veh.wb / 9.81)); if (s.foot) l = -0.09; last.lean = last.lean == null ? l : last.lean + (l - last.lean) * 0.15; var a = last.lean, r2 = add(mul(r, Math.cos(a)), mul(u, -Math.sin(a))); u = add(mul(u, Math.cos(a)), mul(r, Math.sin(a))); r = r2; } else { var pt = Math.max(-0.03, Math.min(0.03, -(s.a || 0) * 0.005)); if (Math.abs(s.v) < 0.05) pt = 0; last.pt = (last.pt || 0) + (pt - (last.pt || 0)) * 0.12; var f2 = add(mul(f, Math.cos(last.pt)), mul(u, -Math.sin(last.pt))); u = cross(r, f2); f = f2; if (s.kneel) { var ka = KN[1] * s.kneel, r3 = add(mul(r, Math.cos(ka)), mul(u, -Math.sin(ka))); u = add(mul(u, Math.cos(ka)), mul(r, Math.sin(ka))); r = r3; y1 -= KN[0] * s.kneel; } } return { p: [s.x, y1, s.y], f: f, u: u, r: r, n: cross([-n, 0, c], unit([c, (y2 - y1) / veh.wb, n])) }; }
     function wheels(s, M0, npc) {
       if (!s) { [-1, 1].forEach(function (k) { [0, V().VEH.car.wb].forEach(function (x) { dr('npcw', mm(M0, mm(tr(x, 0.325, k * 0.79), rz(-npc)))); }); }); return; }
       var a = s.steer * veh.max * PI / 180;

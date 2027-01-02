@@ -3292,7 +3292,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   ['jeep', 'hatch', 'pickup'].forEach(function (k) { var a = {}, b = VEH[k]; Object.keys(b).forEach(function (q) { a[q] = b[q]; }); delete a.k; delete a.kr; delete a.I; a.auto = 1; a.low = a.move = 'D'; a.pull = k === 'hatch' ? 1 : 0.88; VEH[k + 'A'] = a; });
   /* the two buses with a cockpit of their own (docs/amategeko-vehicles-fuel.md): an automatic gearbox with the buttons D, N and R and no P, doors, air for the brakes.
      busA: city bus, coachA: intercity bus with a retarder. ak: turns of the engine for each metre per second in the gears the box chooses by itself. The bus of the examination (bus) stays as it was */
-  [['busA', 'cockpit-city', 0.33, [0, 560, 330, 205, 140, 105, 85]], ['coachA', 'cockpit-coach', 0.35, [0, 520, 300, 185, 125, 92, 72]]].forEach(function (q) { var a = {}, b = VEH.bus; Object.keys(b).forEach(function (k) { a[k] = b[k]; }); delete a.k; a.auto = a.dnr = 1; a.low = a.move = 'D'; a.cab = q[1]; a.body = 'bus'; a.pull = q[2]; a.ak = q[3]; if (q[0] === 'coachA') { a.ret = 3; a.m = 12500; } VEH[q[0]] = a; });
+  [['busA', 'cockpit-city', 0.33, [0, 560, 330, 205, 140, 105, 85]], ['coachA', 'cockpit-coach', 0.35, [0, 520, 300, 185, 125, 92, 72]]].forEach(function (q) { var a = {}, b = VEH.bus; Object.keys(b).forEach(function (k) { a[k] = b[k]; }); delete a.k; a.auto = a.dnr = 1; a.low = a.move = 'D'; a.cab = q[1]; a.body = q[0] === 'busA' ? 'bus-city' : 'bus-coach'; a.pull = q[2]; a.ak = q[3]; if (q[0] === 'coachA') { a.ret = 3; a.m = 12500; } VEH[q[0]] = a; });
   /* air for the brakes and the doors, in bar. Our own round figures for such a system, not those of a make: the pump stops at 10, the lamp lights under 5.5, under 4.5 the spring brakes hold the wheels */
   var AIR = { full: 10, start: 9, low: 5.5, spring: 4.5, fill: 0.11 };
   Object.keys(VEH).forEach(function (k) { var v = VEH[k]; v.id = k; v.fo = v.L - v.wb - v.ro; v.rmin = v.wb / Math.tan(v.max * PI / 180); });
@@ -5308,10 +5308,11 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
     /* a learner comes from the other end of that road */
     into: [[-97, 71.4], [-78, 70.4], [-59.6, 67.6, 9], [-58.8, 50], [-58.2, 13.2, 9]], lane: {} };
   var REM = { id: 'remera', o: [2120, 404], a: Math.atan2(41, 16), k: 1, r: 70,
-    poly: [[-9, 2.3], [39.5, 2.3], [39.5, 26], [-5, 26]], bare: [], isles: [[1, 5.75, 38, 11.5, 1]], rows: [{ id: 'R', kerb: 5.75, us: [7, 25] }], pass: -4.2, side: -1,
+    poly: [[-9, 2.3], [39.5, 2.3], [39.5, 26], [-5, 26]], bare: [], isles: [[1, 5.75, 38, 11.5, 1]], rows: [{ id: 'R', kerb: 5.75, us: [13, 30] }], pass: -4.2, side: -1,
     to: { R1: 'nyabugogo', R2: 'nyabugogo' }, gone: [[2124.5, 440.4]], rest: [[4, 21.5], [14, 21.5], [24, 21.5]], fence: [], cross: null, gate: [2120, 404],
-    /* from the street past the corner of the house into the lane: the middle of a bus that turns in without touching anything */
-    into: [[12.8, -24.7], [5.6, -21.1], [-1.6, -17.2, 7], [-3.7, -11.8, 9], [-3.4, -6.9, 8]], lane: { R1: [[-1.9, -0.6, 8]], R2: [[1.2, -4.9, 9], [13, 0.9, 12]] } };
+    /* from the street through the mouth of the lane, between its kerbs: the middle of a bus that turns in without climbing one */
+    into: [[14.5, -28.6], [9.1, -27.9], [4.4, -27.4], [-0.5, -26.6], [-5.8, -23.8], [-10.4, -18.8], [-11.2, -15.2], [-10.5, -13.2], [-9.1, -10.5], [-7.7, -7.9], [-4.9, -4.4], [-2.1, -1.3]],
+    lane: { R1: [[-0.5, -0.4], [3.4, 1.9], [6.4, 3.4], [10.1, 3.9]], R2: [[-1.1, -2.3], [0, -0.2], [4.6, 1], [9.5, 1], [14.1, 3]] } };
   var LIST = [NYA, REM], BAYS = {};
   LIST.forEach(function (S) {
     S.c = Math.cos(S.a); S.s = Math.sin(S.a); S.p = S.poly.map(function (q) { return on(S, q[0], q[1]); }); var b = S.b = [1e9, 1e9, -1e9, -1e9]; S.p.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
@@ -5483,7 +5484,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   function shift(l, d) { return l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = hyp(x, y) || 1; return [p[0] - y / m * d, p[1] + x / m * d]; }); }
   function inWay(b) { var S = b.S, k = b.row.kerb + S.pass, P = function (u, n, r) { var p = on(S, u, n); if (r) p[2] = r; return p; }; return way(shift(S.road, 1.5).slice(0, -1).concat([P(-62.9, 75), P(-60.6, 64), P(-60.2, k, 7.5), P(b.u - 9.2, k, 9), P(b.u - 1.6, b.n, 9), P(b.u, b.n)]), 6); }
   /* the last metres of a learner: from the street into bay b, for the middle of the bus */
-  function intoBay(b) { var S = b.S, P = function (q) { var p = on(S, q[0], q[1]); if (q[2]) p[2] = q[2]; return p; }; return way(S.into.concat(S.lane[b.id] || [[b.u - 10.5, b.row.kerb + S.pass, 9]], [[b.u - 5, b.n, 9], [b.u + 2, b.n]]).map(P), 9); }
+  function intoBay(b) { var S = b.S, P = function (q) { var p = on(S, q[0], q[1]); if (q[2]) p[2] = q[2]; return p; }; return way(S.into.concat(S.lane[b.id] || [[b.u - 10.5, b.row.kerb + S.pass, 9]], [[b.u - (S.into.length > 8 ? 0.4 : 5), b.n, 9], [b.u + 2, b.n]]).map(P), 9); }
   /* a route of route.js that ends at the gate goes on into the bay; the same route comes back */
   function lead(r, b) {
     if (!r || r.bay === b.id) return r; var A = intoBay(b), l = r.pts, k = -1, bd = 12, i; for (i = l.length - 1; i > 0 && r.len - l[i][2] < 260; i--) { var p = l[i - 1], q = l[i], dx = q[0] - p[0], dy = q[1] - p[1], t = clamp(((A[0][0] - p[0]) * dx + (A[0][1] - p[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = hyp(A[0][0] - p[0] - dx * t, A[0][1] - p[1] - dy * t); if (d < bd) { bd = d; k = i; } }
@@ -7714,7 +7715,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   /* the other cars: while their models load, the plain body of the car in their size. in: where the inside model sits in this body; eye: the driver's eyes */
   var KIN = { jeep: { r: 0.39, w: 0.25, eye: [1.21, 1.43, -0.36], up: 1.22, inn: [0.19, 0.26, 0] }, hatch: { r: 0.30, w: 0.19, eye: [0.98, 1.19, -0.36], up: 1.01, inn: [-0.04, 0.02, 0] }, pickup: { r: 0.38, w: 0.25, eye: [1.55, 1.42, -0.36], up: 1.18, inn: [0.53, 0.25, 0] } };
   Object.keys(KIN).forEach(function (k) { MAKE[k] = MAKE[k + 'A'] = function (v) { var q = KIN[k], r = carMesh(v, PAINT[k]), dx = q.eye[0] - 1.17, dy = q.eye[1] - 1.17; r.wheel = wheel(q.r, q.w, 6); r.wr = q.r; r.eye = q.eye; r.inn = q.inn; r.sw = [1.67 + dx, 0.86 + dy, -0.36]; r.dash = [1.93 + dx, 0.915 + dy]; [r.body, r.glass, r.ext].forEach(function (m) { m.t.forEach(function (t) { for (var i = 0; i < 3; i++) t[i] = [t[i][0], t[i][1] * q.up, t[i][2]]; }); }); return r; }; });
-  MAKE.busA = MAKE.coachA = MAKE.bus;        /* the same outside until the passenger bodies come; the cockpits are models of their own */
+  MAKE.busA = MAKE.coachA = MAKE.bus;        /* the plain body until their own models are here: bus-city and bus-coach (vehicles_bus.py) */
   /* what the driver sees inside: dashboard, doors, steering wheel */
   function cabin(k, v) {
     if (k.moto) return null; var d = new Mesh(), D = hex('#23262c'), D2 = hex('#33373f'), W = k.cab, x = k.dash[0], y = k.dash[1], big = v.wb > 3.8, x2 = big ? v.wb + v.fo - 0.08 : 2.65, i;
@@ -8204,14 +8205,15 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
     }
     /* a bus with passengers (transit.js): S.bus = { model, door, fold, co }, and for the others n.pt = the same. Two leaves fold inwards; the folding seats go down when somebody takes them */
     var PT = null, UP = [0, 1, 0], FWD = [1, 0, 0];
-    function busPart(k, p, M) {
-      var d = PT ? PT.door || 0 : 0, q = p.piv, e = d * d * (3 - 2 * d) * 1.45; if (k === 'door_a') { turn(tmp, UP, -e, q); mm(M, tmp, p.M); return true; }
-      if (k === 'door_b') { var w = 0.437, hx = q[0] + w; turn(tmp, UP, e, [hx - w * Math.cos(e), q[1], q[2] - w * Math.sin(e)]); mm(M, tmp, p.M); return true; }
+    function busPart(k, p, M, s, npc) {
+      /* busA and coachA: the doors of the switches in the cockpit (cabin.js); a and b at the front, c and d behind */
+      var rear = k === 'door_c' || k === 'door_d', d = PT ? PT.door || 0 : npc == null && veh.dnr ? (rear ? s.door2 : s.door) || 0 : 0, q = p.piv, e = d * d * (3 - 2 * d) * 1.45; if (k === 'door_a' || k === 'door_c') { turn(tmp, UP, -e, q); mm(M, tmp, p.M); return true; }
+      if (k === 'door_b' || k === 'door_d') { var on_ = PARTS && PARTS[rear ? 'door_c' : 'door_a'], w = on_ ? on_.piv[0] - q[0] : 0.437, hx = q[0] + w; turn(tmp, UP, e, [hx - w * Math.cos(e), q[1], q[2] - w * Math.sin(e)]); mm(M, tmp, p.M); return true; }
       var i = +k.split('_')[1], f = PT && PT.fold ? PT.fold[i] || 0 : 0, c = f * f * (3 - 2 * f), L = (c - 1) * 1.50; if (k.slice(0, 5) === 'jump_') { turn(tmp, FWD, L, q); mm(M, tmp, p.M); return true; }
       if (k.slice(0, 5) === 'jumpb') { var up_ = PARTS && PARTS['jump_' + i]; if (!up_) return false; set3(tmp, q[0] - up_.piv[0], q[1] - up_.piv[1], q[2] - up_.piv[2]); mm(up_.M, tmp, t3); turn(t2, Zz, -(1 - c) * 1.48, O3); mm(t3, t2, p.M); return true; }
       return false;
     }
-    var PARTS = null;
+    var PARTS = null, KN = [0.040, 0.036];        /* a bus that kneels: metres down in the middle, and radians to the side of the doors; the wheels stay on the road */
     /* the pictures with the company's name on a bus: one sheet for each company, written here. Left half above: the sides; below: the back, the board over the windscreen */
     function coTex(c, to) {
       var k = 'co_' + c.id + '_' + (to || ''), t = X[k], g, cv_; if (t) return t; cv_ = document.createElement('canvas'); cv_.width = 1024; cv_.height = 256; g = cv_.getContext('2d'); g.fillStyle = c.band; g.fillRect(0, 0, 1024, 256); g.fillStyle = c.trim; g.fillRect(0, 118, 1024, 7); g.fillRect(0, 3, 1024, 7); g.fillStyle = c.text; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -8236,10 +8238,10 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
       if (npc == null) PT = S.bus || null; PARTS = m.parts; for (var k in m.parts) {
         var p = m.parts[k], base = p.up ? p.up.M : M, ang = 0, ax = p.ex.axis || Zz, q = p.piv, w = k.slice(0, 5); if (!k) { p.M.set(M); continue; }
         p.on = p.up.on && !(k === 'gate_manual' || k === 'lever_manual' || k === 'knob_face' ? veh.auto : k === 'gate_auto' || k === 'selector' || k === 'gate_face' ? !veh.auto : k === 'livery' || k === 'roofsign' ? npc != null : k === 'belt' ? npc == null && !s.belt : k === 'belt_off' ? npc == null && !!s.belt : w === 'hand_' && (S.nohands || G_.hand) || w === 'wiper' && npc == null);
-        if ((w === 'door_' || w === 'jump_' || w === 'jumpb') && busPart(k, p, M)) continue;
+        if ((w === 'door_' || w === 'jump_' || w === 'jumpb') && busPart(k, p, M, s, npc)) continue;
         if (w === 'wheel') {
           turn(t2, Zz, -(npc != null ? npc : spin * K.wr / Math.max(0.1, q[1])), O3);
-          if (k.charCodeAt(6) === 102 && npc == null) { var st = m.parts.steer; if (st) { turn(tmp, axis(st), -wheelAngle(s), st.piv); mm(base, tmp, t3); mm(t3, set3(tmp, q[0] - st.piv[0], q[1] - st.piv[1], q[2] - st.piv[2]), t4); mm(t4, t2, p.M); } else { ry2(tmp, -s.steer * veh.max * PI / 180, q); mm(tmp, t2, t3); mm(base, t3, p.M); } } else { set3(tmp, q[0], q[1], q[2]); mm(tmp, t2, t3); mm(base, t3, p.M); }
+          if (k.charCodeAt(6) === 102 && npc == null) { var st = m.parts.steer; if (st) { turn(tmp, axis(st), -wheelAngle(s), st.piv); mm(base, tmp, t3); mm(t3, set3(tmp, q[0] - st.piv[0], q[1] - st.piv[1], q[2] - st.piv[2]), t4); mm(t4, t2, p.M); } else { ry2(tmp, -s.steer * veh.max * PI / 180, s.kneel ? [q[0], q[1] + (KN[0] + q[2] * KN[1]) * s.kneel, q[2]] : q); mm(tmp, t2, t3); mm(base, t3, p.M); } } else { set3(tmp, q[0], q[1] + (npc == null && s.kneel ? (KN[0] + q[2] * KN[1]) * s.kneel : 0), q[2]); mm(tmp, t2, t3); mm(base, t3, p.M); }
           continue;
         }
         var cz = npc == null && S.cab && window.Cabin ? Cabin.pose(S.cab, k, s) : null; if (cz && typeof cz === 'object') { set3(tmp, q[0] + cz[0], q[1] + cz[1], q[2] + cz[2]); mm(base, tmp, p.M); continue; }
@@ -8591,7 +8593,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
     S.guide = function (pts, rev) { if (pts && S.T) pts = pts.map(world_); S.gp = pts; S.rev = rev; if (!gl) return; if (!pts || pts.length < 2) { up('guide', null); return; } var m = new Mesh(), H = pl.H, gh = course.streets ? 0.075 : 0.036, w = veh.moto ? 0.1 : 0.22, i; for (i = 0; i < pts.length - 2; i += 4) { var a = pts[i], b = pts[Math.min(pts.length - 1, i + 2)], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.sqrt(dx * dx + dy * dy); if (l < 0.05) continue; var nx = -dy / l * w, ny = dx / l * w; m.tri([a[0] + nx, H(a[0], a[1]) + gh, a[1] + ny], [b[0], H(b[0], b[1]) + gh, b[1]], [a[0] - nx, H(a[0], a[1]) + gh, a[1] - ny], YEL, 0); } up('guide', m); };
     function pose(s) { var H = pl.up || pl.H, c = Math.cos(s.h), n = Math.sin(s.h), y1 = H(s.x, s.y), y2 = H(s.x + c * veh.wb, s.y + n * veh.wb); last.jp = s.jolt > 0.01 ? (last.jp || 0) + 0.55 : 0; if (last.jp && !CALM) { var jy = s.jolt * 0.045 * Math.sin(last.jp); y1 += jy; y2 += jy * 0.4; }   /* a blow shakes the vehicle for a moment */
       var f = unit([c, (y2 - y1) / veh.wb, n]), r = [-n, 0, c], u = cross(r, f); if (s.kneel) { var kn = 0.055 * s.kneel, r3 = add(mul(r, Math.cos(kn)), mul(u, -Math.sin(kn))); u = add(mul(u, Math.cos(kn)), mul(r, Math.sin(kn))); r = r3; y1 -= 0.05 * s.kneel; }      /* a bus lowers the side of its doors */
-      if (veh.moto) { var l = Math.max(-0.5, Math.min(0.5, s.v * s.v * Math.tan(s.steer * veh.max * PI / 180) / veh.wb / 9.81)); if (s.foot) l = -0.09; last.lean = last.lean == null ? l : last.lean + (l - last.lean) * 0.15; var a = last.lean, r2 = add(mul(r, Math.cos(a)), mul(u, -Math.sin(a))); u = add(mul(u, Math.cos(a)), mul(r, Math.sin(a))); r = r2; } else { var pt = Math.max(-0.03, Math.min(0.03, -(s.a || 0) * 0.005)); if (Math.abs(s.v) < 0.05) pt = 0; last.pt = (last.pt || 0) + (pt - (last.pt || 0)) * 0.12; var f2 = add(mul(f, Math.cos(last.pt)), mul(u, -Math.sin(last.pt))); u = cross(r, f2); f = f2; } return { p: [s.x, y1, s.y], f: f, u: u, r: r, n: cross([-n, 0, c], unit([c, (y2 - y1) / veh.wb, n])) }; }
+      if (veh.moto) { var l = Math.max(-0.5, Math.min(0.5, s.v * s.v * Math.tan(s.steer * veh.max * PI / 180) / veh.wb / 9.81)); if (s.foot) l = -0.09; last.lean = last.lean == null ? l : last.lean + (l - last.lean) * 0.15; var a = last.lean, r2 = add(mul(r, Math.cos(a)), mul(u, -Math.sin(a))); u = add(mul(u, Math.cos(a)), mul(r, Math.sin(a))); r = r2; } else { var pt = Math.max(-0.03, Math.min(0.03, -(s.a || 0) * 0.005)); if (Math.abs(s.v) < 0.05) pt = 0; last.pt = (last.pt || 0) + (pt - (last.pt || 0)) * 0.12; var f2 = add(mul(f, Math.cos(last.pt)), mul(u, -Math.sin(last.pt))); u = cross(r, f2); f = f2; if (s.kneel) { var ka = KN[1] * s.kneel, r3 = add(mul(r, Math.cos(ka)), mul(u, -Math.sin(ka))); u = add(mul(u, Math.cos(ka)), mul(r, Math.sin(ka))); r = r3; y1 -= KN[0] * s.kneel; } } return { p: [s.x, y1, s.y], f: f, u: u, r: r, n: cross([-n, 0, c], unit([c, (y2 - y1) / veh.wb, n])) }; }
     function wheels(s, M0, npc) {
       if (!s) { [-1, 1].forEach(function (k) { [0, V().VEH.car.wb].forEach(function (x) { dr('npcw', mm(M0, mm(tr(x, 0.325, k * 0.79), rz(-npc)))); }); }); return; }
       var a = s.steer * veh.max * PI / 180;

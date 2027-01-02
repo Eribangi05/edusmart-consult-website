@@ -42,3 +42,18 @@ test('the data: every mission names things that are there, three languages, real
   J.missions.forEach(m => { const r = T.route(m.route); assert.ok(r && T.company(m.company) && T.plan(m.bus)); [m.t, m.d].forEach(l => { assert.equal(l.length, 3); l.forEach(x => assert.ok(x)); }); r.stops.forEach(k => assert.ok(T.stop(k), k)); assert.ok(T.station(r.from) && T.station(r.to)); });
   J.stops.forEach(s => assert.ok(/^(map|train)$/.test(s.src))); J.companies.forEach(c => assert.ok(/^RA[V-Z]$/.test(c.reg)));
 });
+/* the last metres: the blue line of a bus mission goes on from the gate into the bay, and a bus that follows it touches nothing on the real map */
+test('the way of every mission ends in its bay, and a coaster that follows it knocks against nothing and climbs no kerb', () => {
+  const { map } = require('./_map.js'), V = require(A + 'vehicle.js'), R = require(A + 'route.js'), TM = require(A + 'terminal.js'), H = Math.hypot, N = a => Math.atan2(Math.sin(a), Math.cos(a)), v = V.VEH.coaster;
+  [['R1', { x: 2240, y: 595, h: -2 }], ['R2', { x: 2240, y: 595, h: -2 }], ['A3', { x: -5750, y: -1400, h: 3 }], ['A2', { x: -5750, y: -1400, h: 3 }]].forEach(([id, from]) => {
+    const b = TM.bay(id), S = b.S, W = map(S.x, S.y, S.r + 260), r0 = R.plan(W, from, { x: S.gate[0], y: S.gate[1] }), len = r0.len, r = TM.lead(r0, b), l = r.pts, e = l[l.length - 1];
+    assert.equal(r.bay, id); assert.equal(TM.lead(r, b), r); assert.ok(Math.abs(r.len - e[2]) < 1e-9 && Math.abs(r.len - len) < 160, id); assert.ok(H(e[0] - b.x, e[1] - b.y) < 2.5, id); l.forEach((p, i) => { if (i) assert.ok(p[2] > l[i - 1][2]); });
+    let i = l.findIndex(p => p[2] > r.len - 110), d = 0; const s = { type: 'coaster', h: Math.atan2(l[i + 1][1] - l[i][1], l[i + 1][0] - l[i][0]) }; s.x = l[i][0] - Math.cos(s.h) * v.wb / 2; s.y = l[i][1] - Math.sin(s.h) * v.wb / 2;
+    for (let t = 0; t < 400 && l[i][2] < r.len - 0.4; t++) {
+      const mx = s.x + Math.cos(s.h) * v.wb / 2, my = s.y + Math.sin(s.h) * v.wb / 2; let bd = 1e9, j = i, k; for (k = i; k < Math.min(l.length, i + 40); k++) { const q = H(l[k][0] - mx, l[k][1] - my); if (q < bd) { bd = q; j = k; } } k = i = j; while (k < l.length - 1 && l[k][2] < l[i][2] + v.wb / 2 + 2) k++;
+      const a = N(Math.atan2(l[k][1] - s.y, l[k][0] - s.x) - s.h), w = Math.max(-v.max, Math.min(v.max, Math.atan(2 * Math.sin(a) / H(l[k][0] - s.x, l[k][1] - s.y) * v.wb) * 180 / Math.PI)) * Math.PI / 180; d += Math.max(-0.06, Math.min(0.06, w - d)); s.x += Math.cos(s.h) * 0.4; s.y += Math.sin(s.h) * 0.4; s.h += Math.tan(d) / v.wb * 0.4;
+      const B = V.shape(s), F = W.around(s.x, s.y, 22), T4 = V.tyres(s); if (s.w) F.kerbs.forEach(q => T4.forEach((z, n) => assert.ok(!V.hits([s.w[n], z], q), id + ' climbs a kerb at ' + s.x.toFixed(1) + ',' + s.y.toFixed(1)))); s.w = T4; F.solid.forEach(q => assert.ok(!V.hits(B, q), id + ' at ' + s.x.toFixed(1) + ',' + s.y.toFixed(1)));
+    }
+    assert.ok(H(s.x - b.x, s.y - b.y) < 1.5 && Math.abs(N(s.h - b.h)) < 0.2, id + ' stands in the bay');
+  });
+});
