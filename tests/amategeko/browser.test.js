@@ -470,8 +470,10 @@ test('a phone held sideways shows the question with all its answers, in practice
   for (const [w, h] of [[844, 390], [667, 375]]) {
     const { c, p } = await signedUp({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
     const seen = (box) => p.evaluate((b) => { const bar = document.querySelector('#app.exam-active .q-actions') || document.getElementById('tabs'), end = bar.getBoundingClientRect().top, q = document.getElementById('qStem').getBoundingClientRect(), o = [...document.querySelectorAll(b + ' .opt')].map((e) => e.getBoundingClientRect()); return { top: q.top >= 0, beside: o[0].left >= q.right, all: o.every((r) => r.top >= 0 && r.bottom <= end) }; }, box);
-    await p.evaluate(() => { go('practice'); PR.queue = DB.questions.filter((x) => !x.media).slice(0, 5); PR.i = 0; renderPractice(); }); assert.deepEqual(await seen('#prOpts'), { top: true, beside: true, all: true }, 'practice ' + w); assert.ok(await fits(p));
-    await go(p, 'exam'); await p.click('#exStart'); await p.waitForSelector('#exOpts'); await p.evaluate(() => { EX.qs[0].q = DB.questions.find((x) => !x.media); renderExam(); }); assert.deepEqual(await seen('#exOpts'), { top: true, beside: true, all: true }, 'exam ' + w); assert.equal(await p.evaluate(() => view().scrollTop), 0); await c.close();
+    // the question with the longest answers, in Kinyarwanda: a random one would fit on some days only
+    await p.evaluate(() => { window.longest = () => { const len = (q) => q.options.reduce((n, o) => n + o.rw.length, 0); return DB.questions.filter((x) => !x.media).sort((a, b) => len(b) - len(a)); }; });
+    await p.evaluate(() => { go('practice'); S.lang = 'rw'; PR.queue = longest().slice(0, 5); PR.i = 0; renderPractice(); }); assert.deepEqual(await seen('#prOpts'), { top: true, beside: true, all: true }, 'practice ' + w); assert.ok(await fits(p));
+    await go(p, 'exam'); await p.click('#exStart'); await p.waitForSelector('#exOpts'); await p.evaluate(() => { EX.qs[0].q = longest()[0]; EX.qs[0].opts = EX.qs[0].q.options; renderExam(); }); assert.deepEqual(await seen('#exOpts'), { top: true, beside: true, all: true }, 'exam ' + w); assert.equal(await p.evaluate(() => view().scrollTop), 0); await c.close();
   }
 });
 test('a long wait for the server is explained, and the words of a finished wait are left alone', async () => {

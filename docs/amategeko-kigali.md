@@ -173,6 +173,17 @@ Speed on a real phone. The checks ran in a browser without a graphics card.
 ## Beside the road
 `yards.js`: gates, boundary walls, driveways, poles with cables, drains, parked cars, stalls, benches, bus shelters, guard rails and boards with words. **All of it is invented by rule**, in the manner of Kigali; only roads, outlines and hills come from the map. The names on the boards are made up; should a real shop have such a name, it is chance. The same place always gets the same things, and nothing stands on a road (`tests/amategeko/street.test.js` checks the whole map). Models `assets/world/street.bin` (`world_street.py`, then `world_parked.py` for the parked cars), pieces of wall `yards.webp` (`world_yards.py`), boards drawn as text. Without the files poles are plain and walls bare. On slow devices the walls are simpler (plaster, brick, stone and one steel gate) but stand in the same places.
 
+### Car parks and petrol stations (`lots.js`, 2027-01-02)
+
+| Part | Source | Label |
+|---|---|---|
+| Where a car park is, and its outline (136) | Overture Maps 2026-12-16.0, class `parking` (OpenStreetMap contributors, ODbL) | From the open map |
+| Where a petrol station is (6) | Overture places (CDLA-Permissive 2.0) with a confidence of 0.5 or more; moved by at most 25 m to where the canopy has room | From the open map; the list is not complete |
+| Surface (asphalt or paving bricks), bays of 2.5 x 5 m, parked cars, low edge of concrete | By rule | Invented |
+| Canopy, pumps, forecourt and its lamps | One form for all, no name or mark of a company | Invented |
+
+Left out: car parks without ground in the app, steeper than 13 %, smaller than 120 m2, mostly road, or on the ground of a landmark with its own model. To make the tables again: `lots.py raw.json`, then `node lots_fit.js raw.json` (both in `tools/amategeko/world`), then `stamp.py`. Tests: `tests/amategeko/lots.test.js`.
+
 ### Lines, arrows, guard rails and rain channels (`roadside.js`, 2027-01-01)
 
 | Part | Source | Label |
@@ -226,7 +237,7 @@ Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city c
 - The small car and the pickup have their own interiors too, with the same switches (the small car has no low range).
 
 ## Weather and light (`air.js`)
-Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops lie and run on the windscreen and the side windows themselves (`RAIN` in ground3d.js), so the frame and the dashboard hide them; each sweep of the wipers clears what it passes over and new drops gather behind it. At speed the wind pushes them up. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
+Morning, day, clouds, rain, fog, evening and night. The sun stands in the same place in the morning as by day; only its colour, the haze and the sky change. Without sun (clouds, rain, fog) the shadows of trees and lamps are faint. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops lie and run on the windscreen and the side windows themselves (`RAIN` in ground3d.js), so the frame and the dashboard hide them; each sweep of the wipers clears what it passes over and new drops gather behind it. At speed the wind pushes them up. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
 
 ## One network of roads (`atlas.js`, `regions.js`, 2027-01-02)
 

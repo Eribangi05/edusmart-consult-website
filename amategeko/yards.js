@@ -8,7 +8,7 @@
      Yards.draw(o, t, W, level)  into the buffers of world3d.js: props, yard (pieces of yards.webp), signs (sheet())
      Yards.wall(o, q, H, W)      a boundary wall and the gate at its end
      Yards.sheet()               the picture with all the words, drawn as text */
-(function (f) { var N = typeof module === 'object', Y = f(function () { return N ? require('./houses.js') : window.Houses; }, N ? require('./shops.js') : window.Shops); if (N) module.exports = Y; else window.Yards = Y; })(function (HS, SP) {
+(function (f) { var N = typeof module === 'object', Y = f(function () { return N ? require('./houses.js') : window.Houses; }, N ? require('./shops.js') : window.Shops, N ? require('./lots.js') : window.Lots); if (N) module.exports = Y; else window.Yards = Y; })(function (HS, SP, LT) {
   'use strict';
   var PI = Math.PI, FAC = 32, FOOT = [2.9, 3, 2.5, 2.3, 1.8, 1.8, 1.8, 0.9], ST = null, WAIT = null, GATE = 3.5;
   function hex(h) { var n = parseInt(h.slice(1), 16); return [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
@@ -90,7 +90,7 @@
   function noHouse(t, x, y, r) { for (var i = 0; i < t.b.length; i++) { var q = t.b[i], g = boxOf(q); if (x < g[0] - r || x > g[2] + r || y < g[1] - r || y > g[3] + r) continue; if (inside(q.p, x, y)) return false; for (var j = 0; j < q.p.length; j++) if (toLine(x, y, q.p[j], q.p[(j + 1) % q.p.length]) < r) return false; } return true; }
   /* green: also on the planted strip behind the footpath. May a thing of radius r stand here: no road, no footpath (nor the strip beside a road where people walk), house, wall, gate, lamp or tree */
   function spot(W, x, y, r, P, foot, green) {
-    var n = W.at(x, y), t, i, j; if (n < 0) return false; for (i = 0; i < 5; i++) if (on(W, x + (i === 1 ? r : i === 2 ? -r : 0), y + (i === 3 ? r : i === 4 ? -r : 0)) % (green ? 3 : 4)) return false; if (edge(W, x, y) < r + (foot == null ? 1.95 : foot)) return false; t = W.tile(n); if (!noHouse(t, x, y, r + 0.25)) return false;
+    var n = W.at(x, y), t, i, j; if (n < 0) return false; for (i = 0; i < 5; i++) if (on(W, x + (i === 1 ? r : i === 2 ? -r : 0), y + (i === 3 ? r : i === 4 ? -r : 0)) % (green ? 3 : 4)) return false; if (edge(W, x, y) < r + (foot == null ? 1.95 : foot) || LT && LT.inside(x, y, r)) return false; t = W.tile(n); if (!noHouse(t, x, y, r + 0.25)) return false;
     for (i = 0; i < t.l.length; i++) { var q = t.l[i]; if (q.k !== 3 && q.k !== 7 && q.k > 2 && !(green && q.k < 7)) continue; for (j = 1; j < q.p.length; j++) if (toLine(x, y, q.p[j - 1], q.p[j]) < r + 0.22) return false; }
     for (i = 0; i < t.th.length; i++) { q = t.th[i]; if (Math.abs(q.x - x) < r + 0.7 && Math.abs(q.y - y) < r + 0.7) return false; } if (P) { for (i = 0; i < P.g.length; i++) if (hyp(P.g[i].x - x, P.g[i].y - y) < r + 2.3) return false; for (i = 0; i < P.l.length; i++) if (hyp(P.l[i].x - x, P.l[i].y - y) < r + (P.l[i].r || 0.6)) return false; for (i = 0; i < P.w.length; i++) if (toLine(x, y, P.w[i].a, P.w[i].b) < r + 0.25) return false; } return true;
   }
@@ -119,6 +119,7 @@
     P.g.forEach(function (g) { [-0.12, GATE + 0.12].forEach(function (z) { var x = g.b[0] + g.c * z, y = g.b[1] + g.s * z; g.p2 = z > 0 ? edge(W, x, y) > 0.55 && on(W, x, y) !== 1 : g.p2; if (z < 0 || g.p2) cross(x, y, 0.2).forEach(function (l) { P.s.push(l); }); }); });
     /* poles of the roads that touch this tile */
     var T = W.J.tile / 2 + 2; W.beside(t, 2).forEach(function (e) { if (e.out || e.c < 3) return; var b = e.bb || (e.bb = e.p.reduce(function (o, p) { return [Math.min(o[0], p[0]), Math.min(o[1], p[1]), Math.max(o[2], p[0]), Math.max(o[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9])); if (b[0] > t.ox + T || b[2] < t.ox - T || b[1] > t.oy + T || b[3] < t.oy - T) return; var l = poles(W, e); l.forEach(function (p, i) { if (!p || W.at(p.x, p.y) !== n) return; P.l.push({ k: 'pole', x: p.x, y: p.y, a: p.a, m: p.m, h: p.h, r: 0.5, tr: (e.n * 7 + i * 3) % 11 === 0 }); P.s.push.apply(P.s, cross(p.x, p.y, 0.15).map(is.bind(null, 'post'))); if (l[i + 1]) P.c.push([p, l[i + 1]]); }); });
+    if (LT) LT.plan(TOOLS, W, n, P);
     if (SP) SP.stops(TOOLS, W, n, P);
     STATION.forEach(function (f) { if (W.at(f[0], f[1]) !== n) return; P.l.push({ k: 'fuel', x: f[0], y: f[1], a: f[2], r: 9 }); [-3, 3].forEach(function (d) { P.s.push(ring(f[0] + Math.cos(f[2]) * d, f[1] + Math.sin(f[2]) * d, f[2], 1.3, 0.55)); }); });
     /* along the larger roads: shelters, benches, bins, boards; stalls and kiosks where people pass; rails where the ground falls away */
@@ -152,8 +153,8 @@
       for (var z = 5 + r() * 5; z < e.L - 6; z += main ? 6.5 + r() * 4 : 8 + r() * 8) for (var k = 0; k < (main ? 3 : 1); k++) { var q = W.on(e, z + r() * 3, sd * (w + (main ? 3.2 + k * 6.5 : 2.4) + r() * 2.6)); if (r() < (k ? 0.72 : 0.62) && W.at(q.x, q.y) === n && !(W.bare && W.bare(q.x, q.y)) && !(W.cut && W.cut(q.x, q.y)) && (spot(W, q.x, q.y, 1.5, P, foot) || edge(W, q.x, q.y) > (main ? 4.6 : 3.2) && (on(W, q.x, q.y) === 3 || !main) && low(W, t, q.x, q.y, P))) { P.p.push({ x: q.x, y: q.y, k: 12, a: 0, b: 0 }); P.s.push.apply(P.s, cross(q.x, q.y, 0.16).map(is.bind(null, 'post'))); } }
     }); P.h = P.h.filter(function (l) { return l.p.length > 1; });
   }
-  /* a fictional fuel station; the place was looked for in the map: open ground beside a road */
-  var STATION = [];
+  /* petrol stations stand where the open map has one (lots.js); their form is invented and they bear no name of a company */
+  var STATION = LT ? LT.FUEL : [];
   function is(k, l) { l.k = k; return l; }                                 /* what it is, for the note when a vehicle touches it (vehicle.js) */
   function solid(W, x, y, R) { var o = [], seen = {}; [-R, R].forEach(function (a) { [-R, R].forEach(function (b) { var n = W.at(x + a, y + b); if (n < 0 || seen[n]) return; seen[n] = 1; plan(W, n).s.forEach(function (l) { var b = l.bb || (l.bb = l.reduce(function (z, p) { return [Math.min(z[0], p[0]), Math.min(z[1], p[1]), Math.max(z[2], p[0]), Math.max(z[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9])); if (b[0] < x + R && b[2] > x - R && b[1] < y + R && b[3] > y - R) o.push(l); }); }); }); return o; }
 
@@ -222,8 +223,9 @@
     P.w.forEach(function (w) { var n = Math.max(1, Math.round(w.L / 3)), c = w.nx, s = w.ny, br = w.k < 0.4, K = rich ? w.k < 0.55 ? { m: 27, c: mul(BRICK, 0.94), w: 0.09, cap: CONC, thin: 1 } : w.k < 0.8 ? { cell: CELL.block, c: WHITE, w: 0.09, cap: CONC, thin: 1, high: 1 } : { cell: CELL.hedge, full: 1, c: WHITE, w: 0.25 } : { m: 27, c: mul(BRICK, 0.94), w: 0.09, cap: CONC, thin: 1 }; for (var i = 0; i < n; i++) { var a = [w.a[0] + c * w.L * i / n, w.a[1] + s * w.L * i / n], b = [w.a[0] + c * w.L * (i + 1) / n, w.a[1] + s * w.L * (i + 1) / n], y1 = H(a[0], a[1]), y2 = H(b[0], b[1]), top = (y1 + y2) / 2 + 1.75; stretch(o, K, a, b, Math.min(y1, y2) - 0.3, Math.min(y1, y2) - 0.3, top, top, i * 3); } });
     P.c.forEach(function (e) { wires(S, e[0], e[1], H, rich && !busy); });
     P.l.forEach(function (q) { var y = H(q.x, q.y) + 0.1, sl; if (o.goods && /stall|kiosk|stop|goods/.test(q.k)) return; if (q.k === 'goods') return void (q.m === 'bench2' && put(S, 'bench', q.x, y, q.y, q.a)); if (q.k === 'pole') { if (!put(S, q.m, q.x, y, q.y, q.a)) post(S, q.x, q.y, 1, 0, 0.1, 0.1, y - 0.4, y + q.h, 8, CONC); if (q.tr) put(S, 'trafo', q.x, y, q.y, q.a); if (rich && !busy) drop(S, q, t, H); }
-      else if (q.k === 'car') { var c = Math.cos(q.a), s = Math.sin(q.a), m = 'car' + (1 + (q.z * 5 | 0)); sl = (H(q.x + c * 1.4, q.y + s * 1.4) - H(q.x - c * 1.4, q.y - s * 1.4)) / 2.8; put(S, m, q.x - c * 2.2, y + 0.07 - sl * 2.2, q.y - s * 2.2, q.a, COAT[q.c * COAT.length | 0], sl) && tags(o, m, q, c, s, y + 0.07, sl) || post(S, q.x, q.y, c, s, 2.1, 0.8, y, y + 1.4, 1, COAT[0]); }
+      else if (q.k === 'car') { if (q.up) y += q.up; var c = Math.cos(q.a), s = Math.sin(q.a), m = 'car' + (1 + (q.z * 5 | 0)); sl = (H(q.x + c * 1.4, q.y + s * 1.4) - H(q.x - c * 1.4, q.y - s * 1.4)) / 2.8; put(S, m, q.x - c * 2.2, y + 0.07 - sl * 2.2, q.y - s * 2.2, q.a, COAT[q.c * COAT.length | 0], sl) && tags(o, m, q, c, s, y + 0.07, sl) || post(S, q.x, q.y, c, s, 2.1, 0.8, y, y + 1.4, 1, COAT[0]); }
       else if (q.k === 'board') board(o, q, y, rich); else if (q.k === 'fuel') station(o, q, y, H, rich); else put(S, q.k === 'stop' ? 'shelter' : q.k, q.x, y, q.y, q.a) || post(S, q.x, q.y, Math.cos(q.a), Math.sin(q.a), q.r * 0.8, 0.3, y, y + 0.8, 8, CONC); });
+    if (LT) LT.draw(TOOLS, o, t, W, level);
     if (!rich) return; drains(o, t, W, P); if (o.goods && SP) SP.draw(TOOLS, o, t, W, P);
     t.b.forEach(function (q) { if (q.bays) q.bays.forEach(function (b) { var s = q.fx && q.fx.front; if (!s) return; [-1.37, 1.37].forEach(function (z) { if (z > 0 && q.bays.some(function (e) { return Math.abs(e[0] - b[0] - 2.75) < 0.1; })) return; var u = b[0] + z, G = function (a, d) { var x = s.L[0] + s.ux * a + s.nx * d, y = s.L[1] + s.uz * a + s.nz * d; return [x, H(x, y) + 0.195, y]; }; face(S, G(u - 0.05, b[1] - 0.3), G(u + 0.05, b[1] - 0.3), G(u + 0.05, b[1] - 5), G(u - 0.05, b[1] - 5), [0, 1, 0], 0, LINE, [0, 0, 0.1, 4]); }); }); });
   }
@@ -255,6 +257,6 @@
     if (o.goods && SP) return l.forEach(function (q) { SP.drain(TOOLS, o, q, P); });
     l.forEach(function (q) { var L = q[0], R = q[1], u = [q[2], 0, q[2] + 3.6, 0.1], low = function (p) { return [p[0], p[1] - 0.075, p[2]]; }; face(S, L[0], R[0], R[1], L[1], [0, 1, 0], 8, lip, u); face(S, L[2], R[2], R[3], L[3], [0, 1, 0], 8, lip, u); if (q[3]) face(S, L[1], R[1], R[2], L[2], [0, 1, 0], 8, SLAB, u); else face(S, low(L[1]), low(R[1]), low(R[2]), low(L[2]), [0, 1, 0], 8, deep, u); });
   }
-  var TOOLS = { SIGNS: SIGNS, dice: function (x, y) { return HS().dice(x, y); }, facts: function (q, W, t) { return HS().facts(q, W, t); }, spot: spot, rect: rect, ring: ring, cross: cross, on: on, edge: edge, face: face, picture: picture, post: post };
+  var TOOLS = { SIGNS: SIGNS, dice: function (x, y) { return HS().dice(x, y); }, facts: function (q, W, t) { return HS().facts(q, W, t); }, spot: spot, rect: rect, ring: ring, cross: cross, on: on, edge: edge, face: face, picture: picture, post: post, noHouse: noHouse, toLine: toLine, is: is };
   return { TOOLS: TOOLS, drains: drains, wet: wet, SIGNS: SIGNS, BOARDS: BOARDS, SHOPS: SHOPS, CELL: CELL, STATION: STATION, kindOf: kindOf, cell: cell, uv: uv, use: use, load: load, put: put, on: on, edge: edge, spot: spot, rect: rect, plan: plan, solid: solid, gateOf: gateOf, wall: wall, draw: draw, sheet: sheet, picture: picture, has: function () { return !!ST; } };
 });
