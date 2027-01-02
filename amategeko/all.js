@@ -4850,6 +4850,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
      cut: circles [x, z, r] of open lawn: no tree of any kind, also none of those that yards.js plants
      bare: circles [x, z, r] without the poles and cables that yards.js invents · solid: circles that a vehicle cannot pass
      wall: open or closed lines [x, z, x, z ...] that a vehicle cannot pass (edges of terraces, fences) · gone: small houses of the map that give way to the model, neither drawn nor solid
+     isle: radius of the island of a roundabout that the model itself carries
      near: up to how many metres from its edge the fine form is drawn (150) */
 (function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Landmarks = T; })(function () {
   'use strict';
@@ -6468,11 +6469,22 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
   var TALL = {
     umujyi: { marks: [
       { id: 'tower', x: 107, z: -551, y: 165, r: 34, near: 190, see: 1500, own: [[107.4, -551.2]], clear: [[107, -551, 27], [86, -520, 14], [128, -580, 12]], bare: [[107, -551, 34]] },
-      { id: 'plaza', x: 130, z: -212, y: 186.25, r: 100, near: 130, see: 1400, own: [[171.6, -215], [117.1, -219.7], [105, -196.6]], clear: [[178, -205, 50], [113, -222, 24], [105, -197, 22], [150, -248, 16], [205, -240, 14]], bare: [[178, -215, 60], [112, -210, 34]] }],
+      { id: 'plaza', x: 130, z: -212, y: 186.25, r: 100, near: 130, see: 1400, own: [[171.6, -215], [117.1, -219.7], [105, -196.6]], clear: [[178, -205, 50], [113, -222, 24], [105, -197, 22], [150, -248, 16], [205, -240, 14]], bare: [[178, -215, 60], [112, -210, 34]] },
+      /* the fountain and the garden on the main roundabout of the city centre (30.06045, -1.94631); models/world_monuments.py */
+      { id: 'isoko', x: 200, z: -272.9, y: 181.91, r: 23, near: 130, see: 700, own: [], clear: [[200, -272.9, 21.5]], bare: [[200, -272.9, 21.5]], solid: [[200, -272.9, 5.3]], trees: [[15, 200.3, -257.9, 78, 0, 'mango'], [15, 185.2, -270.8, 70, 0, 'ficus'], [15, 197.6, -287.7, 85, 0, 'mango'], [15, 213.9, -278.5, 66, 0, 'ficus']] },
+      /* the gorillas on the roundabout before the City Hall (30.06098, -1.94839); models/world_monuments.py */
+      { id: 'ingagi', x: 259.3, z: -7.6, y: 194.92, r: 7, near: 90, see: 500, own: [], clear: [[259.3, -7.6, 14]], bare: [[259.3, -7.6, 16]], isle: 5.3, solid: [[259.3, -7.6, 5.2]], trees: [[2, 269.8, -18.1, 0, -2.36], [2, 269.8, 2.9, 0, -0.79], [2, 248.8, 2.9, 0, 0.79], [2, 248.8, -18.1, 0, 2.36]] },
+      { id: 'cityhall', x: 189, z: -5, y: 194.93, r: 52, near: 130, see: 900, own: [[189.2, -4.9]], clear: [[222, -8, 22], [212, -32, 12], [214, 20, 12]], bare: [[190, -5, 60]] }],
       seen: [
         ['kct', 107, -551, 160, ['Kigali City Tower', 'Kigali City Tower', 'Kigali City Tower'], ['Ni inyubako ndende y\u2019ibirahuri iri mu mujyi rwagati.', 'This is a tall glass building in the city centre.', 'C\u2019est un haut b\u00e2timent de verre au centre-ville.']],
         ['pension', 176, -203, 130, ['Grand Pension Plaza', 'Grand Pension Plaza', 'Grand Pension Plaza'], ['Iri iruhande rwa rond-point yo mu mujyi rwagati.', 'It stands beside the roundabout of the city centre.', 'Il se trouve au bord du rond-point du centre-ville.']],
         ['makuza', 113, -226, 80, ['M Peace Plaza', 'M Peace Plaza', 'M Peace Plaza'], ['Iri hafi ya Grand Pension Plaza, mu mujyi rwagati.', 'It is close to Grand Pension Plaza, in the city centre.', 'Il est proche du Grand Pension Plaza, au centre-ville.']]] },
+    kayonza: { marks: [
+      /* the cow on the main roundabout (30.50727, -1.90208); models/world_monuments.py */
+      { id: 'inka', x: -82, z: 341, y: 216.50, r: 7, near: 90, see: 500, own: [], clear: [[-82, 341, 13]], bare: [[-82, 341, 14]], isle: 5.3, solid: [[-82, 341, 4.6]] }], seen: [] },
+    muhanga: { marks: [
+      /* the miner; models/world_monuments.py */
+      { id: 'umucukuzi', x: -247, z: 447, y: 511.07, r: 8, near: 90, see: 500, own: [], clear: [[-247, 447, 10]], bare: [[-247, 447, 10]], isle: 4.5, solid: [[-247, 447, 3.7]] }], seen: [] },
     kanombe: { marks: [
       { id: 'airport', x: -813, z: 75, y: 131.2, r: 200, near: 260, see: 1100, own: [[-805.1, 74.8]], clear: [[-850, 20, 22], [-820, 8, 22], [-785, 8, 20], [-805, 75, 92], [-1004, 33, 13], [-990, 20, 10], [-1018, 42, 9]], cut: [[-1004, 33, 12]], bare: [[-810, 70, 90], [-1004, 33, 16]], solid: [[-1002, 28.5, 1.4], [-1004.6, 34.5, 1.4]] }],
       seen: [['airport', -813, 75, 210, ['Ikibuga cy\u2019indege cya Kigali', 'Kigali International Airport', 'A\u00e9roport international de Kigali'], ['Iyi nzu y\u2019abagenzi iri i Kanombe, mu burasirazuba bw\u2019umujyi.', 'This passenger building is at Kanombe, in the east of the city.', 'Cette a\u00e9rogare est \u00e0 Kanombe, dans l\u2019est de la ville.']]] }
@@ -6491,7 +6503,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
       if (O) (q.lights || []).forEach(function (p) { p.at = p.at.map(k); O.PLACES.push(p); });
       if (W.NAMES) (q.places || []).forEach(function (p) { if (p.r === 1) W.NAMES.push([p.s || p.t[1], p.x, p.y]); });
       var t = TALL[q.id]; q.seen = []; if (!t || !L) return;
-      t.marks.forEach(function (m) { m.x += q.at[0]; m.z += q.at[1]; ['own', 'clear', 'bare', 'solid', 'cut'].forEach(function (c) { if (m[c]) m[c] = m[c].map(k); }); L.LIST.push(m); });
+      t.marks.forEach(function (m) { m.x += q.at[0]; m.z += q.at[1]; ['own', 'clear', 'bare', 'solid', 'cut'].forEach(function (c) { if (m[c]) m[c] = m[c].map(k); }); (m.trees || []).forEach(function (t) { t[1] += q.at[0]; t[2] += q.at[1]; }); L.LIST.push(m); });
       q.seen = t.seen.map(function (p) { p = p.slice(); p[1] += q.at[0]; p[2] += q.at[1]; p = L.place.apply(null, p); L.PLACES.push(p); return p; });
     });
   }
@@ -7568,7 +7580,7 @@ VoiceView.read(words).then(function (how) { if (how === 'text' && note) note.tex
     function marked(how, max) {
       if (!TOWN || !window.Landmarks) return; var m = VIEW.VP, kx = Math.sqrt(m[0] * m[0] + m[4] * m[4] + m[8] * m[8]), ky = Math.sqrt(m[1] * m[1] + m[5] * m[5] + m[9] * m[9]); Object.keys(LMS).forEach(function (id) {
         var q = LMS[id], g = q.g, L = q.L, P; if (!g || q.d > Math.max(max, how === 1 && S.level !== 'least' ? L.see || 0 : 0) || !(P = g.m.parts).lm_near) return; LMO.shine = !!(S.wx && S.wx.dark);
-        if (how) { var y = L.y + 12, w = m[3] * L.x + m[7] * y + m[11] * L.z + m[15]; if (w < -L.r || Math.abs(m[0] * L.x + m[4] * y + m[8] * L.z + m[12]) > w + L.r * (kx + 1) || Math.abs(m[1] * L.x + m[5] * y + m[9] * L.z + m[13]) > w + L.r * (ky + 1)) return; }
+        if (how) { var y = L.y + Math.min(12, L.r * 0.6), w = m[3] * L.x + m[7] * y + m[11] * L.z + m[15]; if (w < -L.r || Math.abs(m[0] * L.x + m[4] * y + m[8] * L.z + m[12]) > w + L.r * (kx + 1) || Math.abs(m[1] * L.x + m[5] * y + m[9] * L.z + m[13]) > w + L.r * (ky + 1)) return; }
         var near = q.d < (how === 2 ? 60 : L.near || 150); if (how === 3 && !near) return; P.lm_near.on = near; if (P.lm_far) P.lm_far.on = !near; [P.lm_both, P.lm_near, P.lm_far].forEach(function (p) { if (p) set3(p.M, L.x, L.y, L.z); }); dm(g, how === 0 ? FLATD : how === 3 ? GLS : LMO);
       });
     }
