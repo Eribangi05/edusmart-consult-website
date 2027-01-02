@@ -62,20 +62,33 @@ def asphalt(n=512):
     H, V = stones(n, 15000, 1.6, 4.4, 81); a = .36 + H ** .5 * (.10 + .30 * V) + .22 * (V > .93) * H + (fbm(n, n, 1.4, 82, 2, 60) - .5) * .22 - .10 * (H < .05); a = blur(a, .55); a = a / a.mean() * .5; save('asphalt.webp', np.dstack([a * 1.01, a, a * .985]), 45)
 
 def sky(w=2048, h=512):
-    """The upper half of the sky: across = round the compass, up = height from the horizon (0) to overhead (1), v = (height/90)^0.6"""
-    v = 1 - (np.arange(h) + .5) / h; el = (v ** (1 / .6)) * np.pi / 2; az = (np.arange(w) + .5) / w * 2 * np.pi; EL, AZ = np.meshgrid(el, az, indexing='ij')
-    t = np.sin(EL)[..., None]; hor, mid, top = np.array([.80, .885, .955]), np.array([.47, .70, .93]), np.array([.17, .42, .78])
-    c = hor + (mid - hor) * sm(0, .30, t) + (top - mid) * sm(.18, 1, t)
-    n = 2048; X = np.cos(AZ) / (np.tan(EL) + .16); Y = np.sin(AZ) / (np.tan(EL) + .16)                    # a cloud layer seen in perspective
-    def smp(f, s, ox=0, oy=0): return f[((Y * s + oy) * n).astype(int) % n, ((X * s + ox) * n).astype(int) % n]
-    big = fbm(n, n, 2.2, 31, 2, 14); det = blur(fbm(n, n, 2.9, 32, 6, 500), 2.2); wis = fbm(n, n, 2.6, 33, 3, 500, .25)
-    dens = lambda ox, oy: smp(big, .17, ox, oy) * .55 + smp(det, .17, ox, oy) * .62
-    D = dens(0, 0); L = dens(-.0035, .003); a = sm(.63, .90, D); shade = np.clip(.5 + (D - L) * 5.5, 0, 1) - .22 * sm(.75, 1.0, D)
-    thin = sm(.55, .95, smp(wis, .10)) * .34; fade = sm(.02, .16, EL)
-    c = c * (1 - (thin * fade)[..., None]) + np.array([.97, .98, 1.]) * (thin * fade)[..., None]
-    col = np.array([.74, .80, .88]) + (np.array([1., .995, .98]) - np.array([.74, .80, .88])) * np.clip(shade + .35, 0, 1)[..., None]
-    A = (a * .93 * sm(.015, .10, EL))[..., None]; c = c * (1 - A) + col * A
-    save('sky.webp', np.clip(blur(np.pad(c, ((40, 40), (0, 0), (0, 0)), 'edge'), .7)[40:-40], 0, 1), 78)
+    """The upper half of the sky: across = round the compass, up = height from the horizon (0) to overhead (1), v = (height/90)^0.6.
+    Heaped clouds of fair weather over the hills: a layer of drops in space, each look goes through it in steps and asks towards the sun how much light is left."""
+    v = 1 - (np.arange(h) + .5) / h; el = (v ** (1 / .6)) * np.pi / 2; az = (np.arange(w) + .5) / w * 2 * np.pi; EL, AZ = np.meshgrid(el, az, indexing='ij'); t = np.sin(EL)[..., None]
+    hor, mid, top = np.array([.80, .885, .955]), np.array([.47, .70, .93]), np.array([.17, .42, .78]); c = hor + (mid - hor) * sm(0, .30, t) + (top - mid) * sm(.18, 1, t)
+    n = 128; r = np.random.default_rng(77); f = np.fft.fftfreq(n) * n; q = np.sqrt(f[:, None, None] ** 2 + f[None, :, None] ** 2 + f[None, None, :] ** 2)
+    a = np.where((q >= 3) & (q <= 50), np.maximum(q, 1) ** -2.35, 0); N = np.fft.ifftn(np.fft.fftn(r.standard_normal((n, n, n))) * a).real.astype('f4'); N = (N - N.mean()) / N.std()
+    big = (fbm(512, 512, 2.0, 34, 3, 26).astype('f4') - .5) / .18; B0, B1, CELL, WIDE = 1.15, 2.75, 3.1, 30.             # foot and top of the layer, size of the noise block and of the map of heaps, km
+    def look(x, y, z):
+        k = (z - B0) / (B1 - B0); g = big[(y / WIDE * 512).astype(int) % 512, (x / WIDE * 512).astype(int) % 512]
+        def tri(s, o):
+            p = [(u / s * n + o) for u in (x, y, z)]; i = [np.floor(u).astype(int) for u in p]; d = [(u - j).astype('f4') for u, j in zip(p, i)]; out = 0
+            for m_ in range(8): b = [(m_ >> e) & 1 for e in range(3)]; out = out + N[(i[0] + b[0]) % n, (i[1] + b[1]) % n, (i[2] + b[2]) % n] * np.prod([d[e] if b[e] else 1 - d[e] for e in range(3)], 0)
+            return out
+        return np.clip((g * 1.05 - 1.12 + .62 * tri(CELL, 0) + .20 * tri(CELL * .31, 40) - 2.3 * np.maximum(k, 0) ** 1.5) * 2.1, 0, 1) * sm(0, .05, k) * sm(1, .85, k)
+    S = np.array([-.42, .36, .8]); S = S / np.linalg.norm(S); D = np.stack([np.cos(EL) * np.cos(AZ), np.cos(EL) * np.sin(AZ), np.sin(EL)], -1).reshape(-1, 3)          # x east, y south, z up
+    on = D[:, 2] > .035; D = D[on]; T = np.ones(len(D), 'f4'); L = np.zeros(len(D), 'f4'); K = 64; jit = r.random(len(D)).astype('f4'); E = 11.; mu = D @ S; ph = .72 + .55 * np.maximum(mu, 0) ** 8
+    l0, l1 = B0 / D[:, 2], B1 / D[:, 2]; st = (l1 - l0) / K
+    for k in range(K):
+        s = l0 + (k + jit) * st; i = np.nonzero(T > .02)[0]; x, y, z = (D[i, e] * s[i] for e in range(3)); d = look(x, y, z); j = np.nonzero(d > .003)[0]
+        if not len(j): continue
+        i, d, x, y, z = i[j], d[j], x[j], y[j], z[j]; o = sum(look(x + S[0] * g, y + S[1] * g, z + S[2] * g) * e for g, e in ((.06, .09), (.18, .15), (.42, .30)))
+        lit = np.exp(-o * 7.5) * .78 + np.exp(-o * 1.6) * .22; hgt = np.clip((z - B0) / .9, 0, 1); light = lit * ph[i] * (1 - .45 * np.exp(-d * 9)) * 1.15 + .36 + .20 * hgt; u = np.exp(-d * np.minimum(st[i], .16) * E); L[i] += T[i] * (1 - u) * light; T[i] *= u
+    A, LL = np.zeros(h * w), np.zeros(h * w); A[on] = 1 - T; LL[on] = L / np.maximum(1 - T, 1e-3); A, LL = A.reshape(h, w), LL.reshape(h, w); LL = (blur(LL * A, 1.1) / np.maximum(blur(A, 1.1), .02)).clip(0, 1.35)[..., None]; A = blur(A, .8).clip(0, 1)
+    col = np.array([.62, .69, .79]) + (np.array([1.02, 1.01, .99]) - np.array([.62, .69, .79])) * sm(.30, 1.10, LL); far = sm(.02, .34, np.sin(EL))[..., None]; col = hor * (1 - far) * 1.01 + col * far
+    wis = fbm(2048, 2048, 2.6, 33, 3, 400, .25); X, Y = np.cos(AZ) / (np.tan(EL) + .16), np.sin(AZ) / (np.tan(EL) + .16); thin = (sm(.56, .95, wis[(Y * .10 * 2048).astype(int) % 2048, (X * .10 * 2048).astype(int) % 2048]) * .22 * sm(.02, .16, EL))[..., None]
+    c = c * (1 - thin) + np.array([.97, .98, 1.]) * thin; A = (A * sm(.03, .16, EL))[..., None]; c = c * (1 - A) + col * A
+    save('sky.webp', np.clip(blur(np.pad(c, ((40, 40), (0, 0), (0, 0)), 'edge'), .6)[40:-40], 0, 1), 82)
 def env(n=256):
     """What shiny things reflect: sky and hills on a disc, straight up in the middle, the horizon at the rim. Needs sky.webp and hills.webp."""
     S = np.asarray(Image.open(OUT + '/sky.webp').convert('RGB')) / 255.; H = np.asarray(Image.open(OUT + '/hills.webp').convert('RGBA')) / 255.

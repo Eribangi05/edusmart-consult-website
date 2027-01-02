@@ -229,46 +229,59 @@ def garden():
         for i, o in ((0, -1), (len(L) - 1, 1)):
             t = (-N[i][1] * o, N[i][0] * o); c = [P_(i, k, -1) for k in range(4)] + [P_(i, k, 1) for k in (2, 1, 0)]
             for a, b, c_, d in ((c[0], c[6], c[5], c[1]), (c[1], c[5], c[4], c[2]), (c[2], c[4], c[3], c[3])): m.quad(a, b, c_, d, tile, tuple(v * .45 for v in col), n=(t[0], .1, t[1]), fit=(1, 1), lod=lod)
-    BR = (.46, .215, .135); n = 9
+    BR = (.165, .147, .122); n = 9                                                     # grey-brown slabs, KIG-KCC-VEG-001
     for k in range(6):
         an = A0 + k * math.pi / 3
-        strip([P(11 + i * 2.3, an) for i in range(20)], 4.6, 'brick', BR)
+        strip([P(11.1 + i * 4.4, an) for i in range(11)], 4.6, 'paving', BR)
         for sg in (-1, 1):
             hedge([P(r, an, sg * 3.0) for r in (13.5, 18, 22.5, 27.2)], .46, .66); hedge([P(r, an, sg * 3.0) for r in (33, 38.5, 44, 49.5, 54.4)], .46, .66); hedge([P(54.6, an, sg * 2.7), P(54.6, an, sg * 5.2)], .46, .66)
             hedge([P(r, an, sg * 5.6) for r in (15, 20, 25)], .5, .40, 'flowers', (.13, .135, .030), 'nf')
             if k % 2: hedge([P(r, an + sg * .20, 0) for r in (36, 40, 44, 48)], .9, .5, 'hedge', (.20, .28, .07), 'n')
     for k in range(6):
-        a0, a1 = A0 + k * math.pi / 3 + 2.45 / 30, A0 + (k + 1) * math.pi / 3 - 2.45 / 30; strip([P(30, a0 + (a1 - a0) * i / 10) for i in range(11)], 2.8, 'brick', BR)
+        a0, a1 = A0 + k * math.pi / 3 + 2.45 / 30, A0 + (k + 1) * math.pi / 3 - 2.45 / 30; strip([P(30, a0 + (a1 - a0) * i / 10) for i in range(11)], 2.8, 'paving', BR)
         am = (a0 + a1) / 2; bed = [P(r, am + s_) for r, s_ in ((12.5, 0), (20, .17), (21.5, 0), (20, -.17))]; m.flat(turnwise(bed), lambda a, b: Y(a, b) + .22, 'flowers', (.20, .175, .030), lod='n'); bd = turnwise(bed); [m.wall(bd[i], bd[(i + 1) % 4], min(Y(*bd[i]), Y(*bd[(i + 1) % 4])) - .1, max(Y(*bd[i]), Y(*bd[(i + 1) % 4])) + .22, 'flowers', (.15, .14, .03), nrm(bd[i], bd[(i + 1) % 4]), lod='n') for i in range(4)]
-        for r, o in ((11.3, 0),):                                                 # clipped round bushes at the plaza
-            c = P(r, am, o); ball(m, c[0], Y(*c) + .55, c[1], .95, (.065, .115, .03))
+        for r, o in ((13.0, 0),):                                                 # clipped round bushes at the plaza
+            c = P(r, am, o); ball(m, c[0], Y(*c) + .55, c[1], .95, (.065, .115, .03), 9)
     # plaza: light paving, a ring of blue tiles, low steps; the ground is level here
     def ring(r0, r1, y0, y1, tile, col, n_=36, up=None, lod='nf', kind='baked', fit=(1, 1)):
         for i in range(n_):
             a, b = -i / n_ * 2 * math.pi, -(i + 1) / n_ * 2 * math.pi; q = [(r1 * math.cos(a), y1, r1 * math.sin(a)), (r1 * math.cos(b), y1, r1 * math.sin(b)), (r0 * math.cos(b), y0, r0 * math.sin(b)), (r0 * math.cos(a), y0, r0 * math.sin(a))]; c = (math.cos((a + b) / 2), math.sin((a + b) / 2)); m.quad(*q, tile, col, out=up or (c[0], .01, c[1]), lod=lod, kind=kind, fit=fit)
-    lo = min(Y(11.2 * math.cos(k), 11.2 * math.sin(k)) for k in range(7)) - .2; PW = (.62, .60, .57); BLUE = (.035, .20, .52); LB = (.10, .42, .62)
-    ring(11.2, 11.2, FY - .0, lo, 'plain', EDGE); ring(9.6, 11.2, FY, FY, 'paving', PW, up=(0, 1, 0)); ring(9.6, 9.6, FY + .16, FY, 'plain', EDGE); ring(6.9, 9.6, FY + .16, FY + .16, 'paving', (.70, .69, .67), up=(0, 1, 0)); ring(7.6, 8.1, FY + .175, FY + .175, 'mosaic', BLUE, up=(0, 1, 0), lod='n')
-    # the outer basin, two bowls on blue stems, water that falls from rim to rim
-    ring(6.9, 6.9, FY + .72, FY + .16, 'mosaic', BLUE); ring(6.45, 6.9, FY + .72, FY + .72, 'plain', WHITE, up=(0, 1, 0)); ring(6.45, 6.45, FY + .40, FY + .72, 'mosaic', LB, up=(-1, 0, 0), lod='n'); ring(2.6, 6.45, FY + .5, FY + .5, 'water', LB, up=(0, 1, 0), kind='sheen')
-    ring(2.6, 3.0, FY + 1.35, FY + .4, 'mosaic', BLUE); ring(3.6, 2.6, FY + 1.75, FY + 1.35, 'mosaic', (.05, .27, .60)); ring(3.4, 3.6, FY + 1.75, FY + 1.75, 'plain', WHITE, up=(0, 1, 0)); ring(1.2, 3.4, FY + 1.66, FY + 1.66, 'water', LB, up=(0, 1, 0), kind='sheen', n_=24)
-    ring(.8, 1.1, FY + 2.5, FY + 1.6, 'mosaic', BLUE, n_=20); ring(2.0, .9, FY + 2.85, FY + 2.5, 'mosaic', (.62, .48, .06), n_=20); ring(1.85, 2.0, FY + 2.85, FY + 2.85, 'plain', WHITE, up=(0, 1, 0), n_=20); ring(.01, 1.85, FY + 2.78, FY + 2.78, 'water', LB, up=(0, 1, 0), kind='sheen', n_=20)
-    def jet(p0, p1, up, w0, w1, k=5):                                              # a thin arc of water, half clear
-        pt = lambda t: (p0[0] + (p1[0] - p0[0]) * t, p0[1] + (p1[1] - p0[1]) * t + up * 4 * t * (1 - t), p0[2] + (p1[2] - p0[2]) * t)
-        for i in range(k):
-            a, b, wa, wb = pt(i / k), pt((i + 1) / k), w0 + (w1 - w0) * i / k, w0 + (w1 - w0) * (i + 1) / k
-            for t in ((1, 0), (0, 1)): m.quad((a[0] - t[0] * wa, a[1], a[2] - t[1] * wa), (a[0] + t[0] * wa, a[1], a[2] + t[1] * wa), (b[0] + t[0] * wb, b[1], b[2] + t[1] * wb), (b[0] - t[0] * wb, b[1], b[2] - t[1] * wb), 'spray', (.95, .97, 1), n=(0, 1, 0), kind='glass', lod='n', fit=(1, 1))
-    for i in range(12): a = i / 12 * 2 * math.pi; c, s_ = math.cos(a), math.sin(a); jet((1.5 * c, FY + 2.8, 1.5 * s_), (.35 * c, FY + 2.8, .35 * s_), 2.6 if i % 2 else 1.9, .03, .07)
-    for i in range(16): a = i / 16 * 2 * math.pi; c, s_ = math.cos(a), math.sin(a); jet((6.2 * c, FY + .5, 6.2 * s_), (4.0 * c, FY + .5, 4.0 * s_), 1.15, .025, .06, 4)
-    jet((0, FY + 2.8, 0), (0, FY + 6.4, 0), 0, .10, .16, 3); jet((0, FY + 6.4, 0), (0, FY + 7.0, 0), 0, .16, .05, 1)
-    ring(3.62, 3.75, FY + 1.75, FY + .55, 'spray', (.95, .97, 1), kind='glass', lod='n'); ring(2.02, 2.12, FY + 2.85, FY + 1.7, 'spray', (.95, .97, 1), kind='glass', lod='n', n_=20)
-    for k in range(6): c = P(10.4, A0 + (k + .5) * math.pi / 3 + .22); t = (-c[1] / 10.4, c[0] / 10.4); seat(m, c, t, FY)
+    # the fountain of the mother and child as it stands today, after KIG-KCC-LMK-004 and KIG-KCC-VEG-001: a raised round terrace with a yellow wall and a blue
+    # edge, steps from the paths between stepped blue cheeks, a pale blue basin, a dark blue saucer and a cream bowl on one stem, and a mother with her
+    # child on top. The two figures are plain forms of our own, not a copy of the sculpture; sizes are estimated from people on the photographs.
+    lo = min(Y(11.2 * math.cos(k), 11.2 * math.sin(k)) for k in range(7)) - .2; PW = (.33, .305, .26); BLUE = (.022, .070, .235); SKYB = (.16, .47, .72); CRM = (.66, .61, .47); YEL = (.50, .315, .050); PT = FY + .85; RP = 10.2
+    ring(RP + 1.9, RP + 1.9, FY, lo, 'plain', EDGE); ring(RP, RP + 1.9, FY, FY, 'slab', BR, up=(0, 1, 0)); ring(RP, RP, PT - .05, FY - .05, 'plain', YEL); ring(RP, RP + .08, PT + .02, PT + .02, 'plain', BLUE, up=(0, 1, 0), lod='n'); ring(RP + .08, RP + .08, PT + .02, PT - .22, 'plain', BLUE); ring(RP - .34, RP, PT + .02, PT + .02, 'plain', BLUE, up=(0, 1, 0)); ring(4.3, RP - .34, PT, PT, 'paving', PW, up=(0, 1, 0))
+    for k in range(6):
+        an = A0 + k * math.pi / 3; rd = (math.cos(an), math.sin(an)); gy = min(Y(*P(12.6, an, o_)) for o_ in (-1.9, 0, 1.9)) + .07; NS = max(5, round((PT - gy) / .17)); rise = (PT - gy) / NS
+        for s_ in range(NS): y = PT - (s_ + 1) * rise; r0, r1 = RP - .1 + s_ * .38, RP - .1 + (s_ + 1) * .38; c = [P(r1, an, -1.9), P(r1, an, 1.9), P(r0, an, 1.9), P(r0, an, -1.9)]; m.quad(*[(q_[0], y + rise, q_[1]) for q_ in c], 'concrete', (.47, .445, .395), out=(0, 1, 0), lod='nf', fit=(1, 1)); m.wall(c[0], c[1], y, y + rise, 'concrete', (.17, .16, .145), rd, lod='nf', fit=(1, 1))
+        for g_ in (-1, 1):
+            for s_ in range(NS): y = PT - s_ * rise + .16; r0, r1 = RP - .1 + s_ * .38, RP - .1 + (s_ + 1) * .38; c = [P(r1, an, g_ * 1.9), P(r1, an, g_ * 2.2), P(r0, an, g_ * 2.2), P(r0, an, g_ * 1.9)]; m.quad(*[(q_[0], y, q_[1]) for q_ in c], 'plain', BLUE, out=(0, 1, 0), lod='n', fit=(1, 1)); m.wall(c[0], c[1], y - rise - .02, y, 'plain', BLUE, rd, lod='n', fit=(1, 1)); [m.wall(c[u_], c[v_], FY - .1, y, 'plain', BLUE if d_ < 0 else YEL, (-rd[1] * g_ * d_, rd[0] * g_ * d_), lod='n', fit=(1, 1)) for u_, v_, d_ in ((1, 2, 1), (0, 3, -1))]
+            x, z = P(RP - 1.5, an, g_ * 2.3); m.post(x, z, PT, PT + .95, .10, 'plain', (.02, .02, .025), rd, lod='nf', fit=(1, 1)); e0, e1 = P(RP - 1.5, an, g_ * 2.3 - .36), P(RP - 1.5, an, g_ * 2.3 + .36); m.beam((e0[0], PT + .62, e0[1]), (e1[0], PT + .62, e1[1]), .06, .06, 'plain', (.02, .02, .025), lod='n', fit=(1, 1))
+            for e_ in (e0, e1): m.post(*e_, PT + .6, PT + 1.0, .05, 'plain', (.02, .02, .025), rd, lod='n', fit=(1, 1)); ball(m, e_[0], PT + 1.17, e_[1], .19, (.88, .87, .82), 7, 'plain', 1)
+    ring(4.3, 4.3, PT + .30, PT, 'plain', (.055, .06, .07)); ring(4.05, 4.3, PT + .30, PT + .30, 'plain', (.055, .06, .07), up=(0, 1, 0)); ring(4.05, 4.05, PT + .02, PT + .30, 'plain', SKYB, up=(-1, 0, 0), lod='n'); ring(.6, 4.05, PT + .14, PT + .14, 'water', SKYB, up=(0, 1, 0), kind='sheen')
+    def turned(prof, col, tile='plain', n_=24, lod='nf', x=0., z=0., sx=1., fit=(1, 1), rot=0.):    # a smooth round form from its profile (radius, height)
+        cs = lambda a: (math.cos(a) * math.cos(rot) - sx * math.sin(a) * math.sin(rot), math.cos(a) * math.sin(rot) + sx * math.sin(a) * math.cos(rot))
+        for (r0, y0), (r1, y1) in zip(prof, prof[1:]):
+            l_ = math.hypot(r1 - r0, y1 - y0) or 1; nr_, ny = (y1 - y0) / l_, -(r1 - r0) / l_
+            for i in range(n_):
+                a, b = (cs(-i / n_ * 2 * math.pi), cs(-(i + 1) / n_ * 2 * math.pi)); v = [(x + r0 * a[0], y0, z + r0 * a[1]), (x + r0 * b[0], y0, z + r0 * b[1]), (x + r1 * b[0], y1, z + r1 * b[1]), (x + r1 * a[0], y1, z + r1 * a[1])]; m.quad(*v, tile, col, out=((a[0] + b[0]) * nr_, ny, (a[1] + b[1]) * nr_), fit=fit, lod=lod, ns=[(q_[0] * nr_ or 1e-6, ny, q_[1] * nr_) for q_ in (a, b, b, a)])
+    h = PT; turned([(.95, h), (.95, h + 1.35)], (.46, .43, .36)); turned([(.95, h + 1.32), (3.35, h + 1.72), (3.4, h + 1.95)], BLUE); turned([(3.4, h + 1.95), (3.25, h + 1.95), (.8, h + 1.62)], (.10, .30, .52)); turned([(.82, h + 1.6), (.78, h + 2.75)], (.50, .47, .39)); turned([(.78, h + 2.72), (1.95, h + 3.05), (2.25, h + 3.42), (2.25, h + 3.52)], CRM); turned([(2.25, h + 3.52), (2.1, h + 3.52), (.6, h + 3.28)], (.40, .38, .32))
+    turned([(.52, h + 3.28), (.52, h + 3.72)], (.42, .41, .36), n_=16); turned([(.52, h + 3.70), (.80, h + 3.86), (.80, h + 4.10)], YEL, n_=20); turned([(.80, h + 4.10), (.66, h + 4.10), (.66, h + 4.20), (.0, h + 4.20)], BLUE, n_=20)
+    for k in range(8): a = k * math.pi / 4 + .2; ball(m, 2.16 * math.cos(a), h + 3.22, 2.16 * math.sin(a), .24, YEL, 6, 'plain')                              # the heads round the bowl, as plain bosses
+    h += 4.2; FC = math.radians(115); u = (math.cos(FC), math.sin(FC)); w_ = (-u[1], u[0]); K_ = dict(n_=12, sx=.74, rot=FC + math.pi / 2)
+    turned([(.36, h), (.34, h + .25), (.27, h + .8), (.27, h + 1.05), (.30, h + 1.22), (.215, h + 1.45), (.23, h + 1.62), (.285, h + 1.80), (.27, h + 1.92), (.10, h + 1.99), (.085, h + 2.07)], CRM, **K_); ball(m, 0, h + 2.20, 0, .165, CRM, 10, 'plain'); ball(m, -u[0] * .05, h + 2.31, -u[1] * .05, .13, CRM, 8, 'plain')
+    for g_, hand in ((-1, (.44, 1.02)), (1, (.37, 1.0))): sh_, el, ha = [(w_[0] * g_ * q_ + u[0] * f_, h + y_, w_[1] * g_ * q_ + u[1] * f_) for q_, f_, y_ in ((.27, 0, 1.86), (.40, .02, 1.42), (hand[0], .10, hand[1]))]; m.beam(sh_, el, .125, .125, 'plain', CRM, '01', lod='nf', fit=(1, 1)); m.beam(el, ha, .10, .10, 'plain', CRM, '01', lod='nf', fit=(1, 1)); ball(m, *el, .066, CRM, 6, 'plain'); ball(m, *ha, .06, CRM, 6, 'plain')
+    cx, cz = -w_[0] * .58 + u[0] * .1, -w_[1] * .58 + u[1] * .1; turned([(.15, h + .48), (.16, h + .66), (.13, h + .86), (.165, h + 1.04), (.05, h + 1.10)], CRM, x=cx, z=cz, **{**K_, 'n_': 10}); ball(m, cx, h + 1.24, cz, .125, CRM, 8, 'plain')
+    for g_ in (-1, 1): ft = (cx + w_[0] * g_ * .075, cz + w_[1] * g_ * .075); m.post(*ft, h, h + .5, .10, 'plain', CRM, u, lod='nf', fit=(1, 1)); a_, b_ = (cx + w_[0] * g_ * .15, h + 1.02, cz + w_[1] * g_ * .15), ((cx + w_[0] * g_ * .24, h + .62, cz + w_[1] * g_ * .24) if g_ < 0 else (-w_[0] * .44 + u[0] * .1, h + .98, -w_[1] * .44 + u[1] * .1)); m.beam(a_, b_, .075, .075, 'plain', CRM, '01', lod='nf', fit=(1, 1))
+    for k in range(6): c = P(8.4, A0 + (k + .5) * math.pi / 3); t = (-c[1] / 8.4, c[0] / 8.4); seat(m, c, t, PT)
     return m
-def ball(m, x, y, z, r, col, n=12):
+def ball(m, x, y, z, r, col, n=12, tile='hedge', glow=None):
     H = [(-.62, .74), (-.3, .95), (.05, 1.), (.42, .90), (.72, .66), (.92, .34), (.985, .02)]
+    if tile != 'hedge': H = [(-.92, .34), (-.40, .92), (.40, .92), (.985, .02)]                 # small smooth things
     for (h0, w0), (h1, w1) in zip(H, H[1:]):
-        for i in range(n): a, b = -i / n * 6.2832, -(i + 1) / n * 6.2832; v = [(w * math.cos(c), h, w * math.sin(c)) for w, h, c in ((w0, h0, a), (w0, h0, b), (w1, h1, b), (w1, h1, a))]; m.quad(*[(x + r * p[0] * 1.04, y + r * p[1], z + r * p[2] * 1.04) for p in v], 'hedge', col, ns=v, fit=(1, 1))
+        for i in range(n): a, b = -i / n * 6.2832, -(i + 1) / n * 6.2832; v = [(w * math.cos(c), h, w * math.sin(c)) for w, h, c in ((w0, h0, a), (w0, h0, b), (w1, h1, b), (w1, h1, a))]; m.quad(*[(x + r * p[0] * 1.04, y + r * p[1], z + r * p[2] * 1.04) for p in v], tile, col, ns=v, fit=(1, 1), glow=glow)
 def seat(m, c, t, y):
-    r = (-t[1], t[0]); P = [(c[0] + t[0] * a + r[0] * b, c[1] + t[1] * a + r[1] * b) for a, b in ((-.9, -.22), (.9, -.22), (.9, .22), (-.9, .22))]; P = turnwise(P); m.flat(P, y + .46, 'wood', (.42, .26, .14)); [m.wall(P[i], P[(i + 1) % 4], y, y + .46, 'plain', (.60, .59, .56), nrm(P[i], P[(i + 1) % 4]), scale=3) for i in range(4)]
+    r = (-t[1], t[0]); P = [(c[0] + t[0] * a + r[0] * b, c[1] + t[1] * a + r[1] * b) for a, b in ((-.9, -.22), (.9, -.22), (.9, .22), (-.9, .22))]; P = turnwise(P); m.flat(P, y + .46, 'wood', (.42, .26, .14)); [m.wall(P[i], P[(i + 1) % 4], y, y + .46, 'plain', (.27, .25, .22), nrm(P[i], P[(i + 1) % 4]), scale=3) for i in range(4)]
 
 # ------------------------------------------------------------------------------------------------ the white galleries under a sweeping roof, beside the avenue
 def kbc():
@@ -297,11 +310,11 @@ def kbc():
                         for t0, t1 in ((0, e), (1 - e, 1)): m.wall(g(t0), g(t1), y, z1, 'plaster', WI, n, lod='n', fit=(1, 1))
                         if f_ == 0 and tile == 'store' and front: sign(m, g(.16, .10), g(.84, .10), z1 + .02, z1 + .62, n, (i + 3 * pi_) % 8)
                     y1 = y + FL                                                         # the floor above: slab with a white edge, walkway, railing
-                    if f_ < 2: m.wall(ED[i], ED[j], y1 - .42, y1 + .05, 'plain', W, n, lod='nf', scale=2); [m.quad((ED[i][0], h, ED[i][1]), (ED[j][0], h, ED[j][1]), (b[0], h, b[1]), (a[0], h, a[1]), 'plain', (.74, .73, .70) if u < 0 else (.50, .48, .45), out=(0, u, 0), fit=(1, 1), lod='n') for h, u in ((y1 - .42, -1), (y1 + .05, 1))]; rail(m, ED[i], ED[j], y1 + .02, n, lod='n'); m.wall(shift(ED[i], n, -.03), shift(ED[j], n, -.03), y1 + .05, y1 + 1.05, 'plain', (.36, .55, .52), n, fit=(1, 1), lod='f')
+                    if f_ < 2: m.wall(ED[i], ED[j], y1 - .42, y1 + .05, 'plain', W, n, lod='nf', scale=2); [m.quad((ED[i][0], h, ED[i][1]), (ED[j][0], h, ED[j][1]), (b[0], h, b[1]), (a[0], h, a[1]), 'plain', (.74, .73, .70) if u < 0 else (.50, .48, .45), out=(0, u, 0), fit=(1, 1), lod='n') for h, u in ((y1 - .42, -1), (y1 + .05, 1))[:1 if f_ else 2]]; front and rail(m, ED[i], ED[j], y1 + .02, n, lod='n'); m.wall(shift(ED[i], n, -.03), shift(ED[j], n, -.03), y1 + .05, y1 + 1.05, 'plain', (.36, .55, .52), n, fit=(1, 1), lod='f' if front else 'nf')
                 m.wall(a, b, T - .3, min(top(*a), top(*b)) - .3, 'plaster', WI, n, lod='nf', fit=(1, 1))
             c = C[i]; prev = nrm(P[i - 1], P[i]); cr = i > 0 and abs(prev[0] * n[1] - prev[1] * n[0]) > .5
-            if i % 2 == 0 or cr: m.post(*c, m.D(*P[i]) - .3 if front else G - .1, top(*c) - .15, .58, 'plaster', W, (-n[1], n[0]), lod='nf'); m.post(*c, G, G + .25, .72, 'plain', (.42, .42, .41), (-n[1], n[0]), lod='n', fit=(1, 1))
-        ov = 3.3 if kind == 'head' else 2.7; o = inset(P, -ov); o2 = inset(P, -ov + 1.6); m.flat(o, lambda x, z: top(x, z), 'metal', (.80, .80, .79), g=6, lod='nf'); m.flat(o2, lambda x, z: top(x, z) - .46, 'plain', (.84, .84, .82), up=-1, g=6, lod='nf')      # thick over the columns, a blade at the rim
+            if i % 2 == 0 or cr: m.post(*c, m.D(*P[i]) - .3 if front else G - .1, top(*c) - .15, .58, 'plaster', W, (-n[1], n[0]), lod='nf', fit=(1, 3)); m.post(*c, G, G + .25, .72, 'plain', (.42, .42, .41), (-n[1], n[0]), lod='n', fit=(1, 1))
+        ov = 3.3 if kind == 'head' else 2.7; o = inset(P, -ov); o2 = inset(P, -ov + 1.6); m.flat(o, lambda x, z: top(x, z), 'metal', (.80, .80, .79), g=9, lod='nf'); m.flat(o2, lambda x, z: top(x, z) - .46, 'plain', (.84, .84, .82), up=-1, g=9, lod='nf')      # thick over the columns, a blade at the rim
         for i in range(N):
             a, b = o[i], o[(i + 1) % N]; c, e = o2[i], o2[(i + 1) % N]; n = nrm(a, b)
             if shared(P[i], P[(i + 1) % N]) and kind == 'wing' and pi_ == 0: pass
@@ -310,6 +323,42 @@ def kbc():
         if kind == 'wing':                                                          # open stairs at the end of each wing
             for f_ in range(2):
                 s0 = np.array(ED[max(range(N), key=lambda i: np.dot(np.array(ED[i]), d) + np.dot(np.array(ED[i]), out))]) - d * 1.4 - out * 1.2; h0, h1 = G + f_ * FL, G + (f_ + 1) * FL; s1 = s0 - d * 7; m.beam((s0[0], h0 + .05, s0[1]), (s1[0], h1 - .12, s1[1]), 1.5, .20, 'plain', W, '01', fit=(1, 1), lod='n'); r_ = out * .74; [m.quad((s0[0] + r_[0] * g, h0 + .15, s0[1] + r_[1] * g), (s1[0] + r_[0] * g, h1 - .02, s1[1] + r_[1] * g), (s1[0] + r_[0] * g, h1 + .92, s1[1] + r_[1] * g), (s0[0] + r_[0] * g, h0 + 1.1, s0[1] + r_[1] * g), 'plain', (.30, .52, .48), out=(out[0] * g, 0, out[1] * g), kind='glass', fit=(1, 1), lod='n') for g in (-1, 1)]
+    # the office tower behind the gallery: a white slab from east to west, its narrow end in the line of the columns beside the avenue. Rows of windows
+    # under white shelves on both long sides, two upright strips of slats on the narrow end, and above it a thin light roof on struts that leans out.
+    # After KIG-KCC-COM-001, KIG-KCC-COM-002 (both street sides) and KIG-KCC-LMK-003 (from above); floors counted there, metres estimated. No letters of the firm.
+    x0, x1, z0, z1 = -8.5, 44.9, -23.5, -9.5; GT = m.H(44, -16) + .2; FT, F0, NT = 3.75, 3, 8; TT = GT + NT * FT + 1.4; WH, WS, DG = (.93, .93, .91), (.84, .84, .82), (.020, .045, .085); TW = [(x0, z1), (x1, z1), (x1, z0), (x0, z0)]; yb = GT + F0 * FT - 1.5
+    for a, b, n in ((TW[0], TW[1], (0, 1)), (TW[2], TW[3], (0, -1))):
+        L = x1 - x0; at = lambda u, o=0, a=a, b=b, n=n: shift((a[0] + (b[0] - a[0]) * u / L, a[1] + (b[1] - a[1]) * u / L), n, o); east = n[1] > 0; u0, u1 = (2.2, L - 9.5) if east else (9.5, L - 2.2)      # the white end beside the avenue has no windows
+        m.wall(at(0), at(u0), yb, TT, 'clad', WH, n, lod='nf', scale=2); m.wall(at(u1), at(L), yb, TT, 'clad', WH, n, lod='nf', scale=2); k = round((u1 - u0) / 1.9)
+        for f in range(F0, NT + 1):
+            y = GT + f * FT; top_ = y + .95 if f < NT else TT; m.wall(at(u0), at(u1), yb if f == F0 else y - .75, top_, 'plaster', WH, n, lod='nf', scale=4)
+            if f == NT: break
+            m.wall(at(u0, -.45), at(u1, -.45), y + .95, y + 3.0, 'desk', (.55, .66, .78), n, kind='lit', fit=(round((u1 - u0) / 3.6), 1), lod='nf')
+            for w0, w1, e_ in ((u0, u0, 1), (u1, u1, -1)): m.wall(at(w0), at(w0, -.45), y + .95, y + 3.0, 'plain', WS, (e_ * (1 if east else -1), 0), lod='n', fit=(1, 1))
+            m.quad((*(at(u0)[:1]), y + .95, at(u0)[1]), (at(u1)[0], y + .95, at(u1)[1]), (at(u1, -.45)[0], y + .95, at(u1, -.45)[1]), (at(u0, -.45)[0], y + .95, at(u0, -.45)[1]), 'plain', WH, out=(0, 1, 0), lod='n', fit=(1, 1))
+            c0, c1 = at(u0 - .3, .32), at(u1 + .3, .32); m.beam((c0[0], y + 3.07, c0[1]), (c1[0], y + 3.07, c1[1]), .75, .14, 'plain', WH, '01', lod='n', fit=(1, 1))      # the shelf that gives shade
+            for i in range(1, k): q0, q1 = at(u0 + (u1 - u0) * i / k - .16, -.02), at(u0 + (u1 - u0) * i / k + .16, -.02); m.wall(q0, q1, y + .95, y + 3.0, 'plain', WH, n, lod='n', fit=(1, 1))
+    m.wall(TW[3], TW[0], yb, TT, 'clad', WH, (-1, 0), lod='nf', scale=3)
+    for f in range(F0, NT): m.wall((x0 - .03, -14), (x0 - .03, -19), GT + f * FT + .95, GT + f * FT + 2.8, 'desk', (.55, .66, .78), (-1, 0), kind='lit', lod='nf', fit=(2, 1))
+    m.wall(TW[1], TW[2], GT - .6, TT, 'clad', WH, (1, 0), lod='nf', scale=2)                          # the narrow end, down to the ground
+    for z_ in (-13.6, -18.2): m.wall((x1 + .05, z_ + .95), (x1 + .05, z_ - .95), GT + 1.2, TT - 1.6, 'louvre', (.34, .35, .36), (1, 0), lod='nf', fit=(1, 9)); [m.wall((x1 + .09, z_ + s_ * .95 + .1), (x1 + .09, z_ + s_ * .95 - .1), GT + 1.2, TT - 1.6, 'plain', WS, (1, 0), lod='n', fit=(1, 1)) for s_ in (-1, 1)]
+    m.flat(turnwise(TW), TT - .7, 'gravel', ROOF, lod='nf', g=8); plant(m, 8, -16.5, TT - .7, 9, 6, 2.6); plant(m, 24, -16.5, TT - .7, 5, 4, 1.9)
+    ry = lambda x: TT + 2.0 + 2.6 * max(0., (x - x0) / (x1 + 6 - x0)) ** 1.5; rx0, rx1, rz0, rz1 = x0 + 12, x1 + 5.6, z0 - 2.6, z1 + 2.6; X = list(np.linspace(rx0, rx1, 9))
+    for xa, xb in zip(X, X[1:]):
+        for za, zb, h_ in ((rz0, rz0 + 4.6, 0), (rz1 - 4.6, rz1, 0), (rz0 + 4.6, rz1 - 4.6, 1)):
+            if h_ and xb < x1 - 4: m.quad((xa, ry(xa) + .02, za), (xb, ry(xb) + .02, za), (xb, ry(xb) + .02, zb), (xa, ry(xa) + .02, zb), 'plain', (.66, .78, .80), out=(0, 1, 0), kind='glass', lod='n', fit=(1, 1)); continue       # glass between the beams
+            for o_, c_ in ((.10, (.90, .90, .88)), (-.10, (.86, .86, .84))): m.quad((xa, ry(xa) + o_, za), (xb, ry(xb) + o_, za), (xb, ry(xb) + o_, zb), (xa, ry(xa) + o_, zb), 'plain', c_, out=(0, o_, 0), lod='nf', fit=(1, 1))
+        for z_, e_ in ((rz0, -1), (rz1, 1)): m.quad((xa, ry(xa) - .14, z_), (xb, ry(xb) - .14, z_), (xb, ry(xb) + .14, z_), (xa, ry(xa) + .14, z_), 'plain', WHITE, out=(0, 0, e_), lod='nf', fit=(1, 1))
+        m.beam((xb - .2, ry(xb) - .28, rz0 + .5), (xb - .2, ry(xb) - .28, rz1 - .5), .22, .34, 'plain', WS, '01', lod='n', fit=(1, 1))
+    for x_, e_ in ((rx0, -1), (rx1, 1)): m.quad((x_, ry(x_) - .14, rz0), (x_, ry(x_) - .14, rz1), (x_, ry(x_) + .14, rz1), (x_, ry(x_) + .14, rz0), 'plain', WHITE, out=(e_, 0, 0), lod='nf', fit=(1, 1))
+    for xa in X[1:-1:2]:
+        for z_, zo in ((z0 + .4, rz0 + .8), (z1 - .4, rz1 - .8)): m.beam((xa, TT - .2, z_), (xa, ry(xa) - .3, zo), .16, .16, 'plain', WH, '01', lod='n', fit=(1, 1)); m.beam((xa, TT - .2, z_), (min(xa + 3.4, x1 + 2), ry(xa + 3) - .3, z_), .14, .14, 'plain', WH, '01', lod='n', fit=(1, 1))
+    for z_ in (z0 + 1, z1 - 1): m.beam((x1 - .3, TT - 3.5, z_), (x1 + 4.8, ry(x1 + 4.8) - .3, z_), .2, .2, 'plain', WH, '01', lod='nf', fit=(1, 1))
+    for z_ in (z0 + .1, z1 - .1): m.wall((x0 + .5, z_), (x1 - .2, z_), TT, TT + 1.05, 'plain', (.36, .55, .52), (0, 1 if z_ > -16 else -1), kind='glass', fit=(2, 1), lod='n')
+    for a, b in ((-43, -27), (-24, -6), (-3, 14), (17, 32)): bed(m, [(60.2, a), (60.2, (a + b) / 2), (60.2, b)], 1.5, .22, 'flowers', (.30, .235, .030), top=.5)       # yellow shrubs beside the walk
+    bx = [(38.2, -55.5), (47.8, -54.8), (47.0, -45.2), (37.4, -45.9)]; by = max(m.H(*q) for q in bx) + 5.0                                    # the low white house at the corner of the yard
+    for i in range(4): m.wall(bx[i], bx[(i + 1) % 4], by - 7, by, 'slab', (.86, .86, .85), nrm(bx[i], bx[(i + 1) % 4]) if area(bx) > 0 else tuple(-v for v in nrm(bx[i], bx[(i + 1) % 4])), lod='nf', scale=1.6)
+    m.flat(bx, by, 'plaster', ROOF, lod='nf')
     # the forecourt along the avenue: a bed between the walk and the lawn, broken by ways to the doors; low lamps, benches, white stones
     for s0 in np.arange(6, float(np.dot(prow - np.array(p[0]), d)) - 12, 17): bed(m, [tuple(np.array(Q(s0)) + out * 3.6), tuple(np.array(Q(s0 + 12.5)) + out * 3.6)], 1.3); z = tuple(np.array(Q(s0 + 14.8)) + out * 3.4); bollard(m, *z); m.flat(turnwise([tuple(np.array(Q(s0 + 13.4)) + out * 2.1), tuple(np.array(Q(s0 + 16.2)) + out * 2.1), tuple(np.array(Q(s0 + 16.2)) + out * 6.5), tuple(np.array(Q(s0 + 13.4)) + out * 6.5)]), lambda a, b: m.D(a, b) + .05, 'slab', (.56, .53, .48), lod='nf')
     return m
@@ -319,14 +368,14 @@ def heights():
     """After photographs from four sides (the roundabout garden, the steps, the avenue, the yard behind; sources in docs/amategeko-kigali.md): two floors of pale stone with wide square openings; on it the tall block with dark blue
     glass, scattered darker and a few yellow strips, a slim stone blade at its corner; the lower wing curves inwards, its upright panes change between blue and slate, and ends in a second blade; stone with rows of windows behind.
     The outline is the one of the map; heights and the size of the panes are estimated from the photographs. No names or signs of firms."""
-    q = M.house(-810, -230); m = start('heights', -792, -230, 134.0); p = m.L(q['p']); assert area(p) > 0; G = q['z2'] - m.base + .2; BEI, BE2, MET, GL = (.74, .67, .55), (.62, .56, .46), (.13, .14, .16), (1, 1, 1); m.rough = .06; m.home = .35; r = np.random.default_rng(12)
-    BL = [(.006, .060, .215), (.007, .066, .235), (.005, .052, .190), (.010, .078, .260)]; SL = [(.018, .024, .040), (.014, .019, .030), (.030, .036, .050)]; YE = (.80, .56, .015); F1, F2 = 4.9, 4.5; PT = G + F1 + F2; FL = 3.7
-    apron(m, along(turnwise(p), 6, True, list(range(1, len(p)))), 2.4); cv = [p[k] for k in (4, 3, 2, 1, 0, 15, 14)]; front = smooth(p, {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}, 4); sh = [k for k in range(4 * len(p)) if k % 4 == 0 and k // 4 in {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}]
+    q = M.house(-810, -230); m = start('heights', -792, -230, 134.0); p = m.L(q['p']); assert area(p) > 0; G = q['z2'] - m.base + .2; BEI, BE2, MET, GL = (.74, .67, .55), (.62, .56, .46), (.13, .14, .16), (1, 1, 1); m.rough = .07; m.metal = .78; m.home = .35; r = np.random.default_rng(12)
+    BL = [(.046, .128, .262), (.052, .140, .280), (.038, .110, .232), (.062, .158, .305)]; SL = [(.046, .058, .078), (.036, .047, .064), (.060, .074, .096)]; YE = (.86, .62, .02); F1, F2 = 4.9, 4.5; PT = G + F1 + F2; FL = 3.7
+    apron(m, along(turnwise(p), 6, True, list(range(1, len(p)))), 2.4, col=(.34, .325, .29)); cv = [p[k] for k in (4, 3, 2, 1, 0, 15, 14)]; front = smooth(p, {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}, 4); sh = [k for k in range(4 * len(p)) if k % 4 == 0 and k // 4 in {4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14}]
     B = along(front, 5.4, True, sh); N = len(B); m.home = .6; g0, g1, e1 = inset(B, 3.2), inset(B, 1.5), inset(B, .8); plinth(m, B, G, 'sand', (.50, .46, .39))
     for i in range(N):                                                               # the base
         j = (i + 1) % N; a, b, n = B[i], B[j], nrm(B[i], B[j]); l = math.dist(a, b); t = (-n[1], n[0]); at = lambda u, o=0: shift((a[0] + (b[0] - a[0]) * u / l, a[1] + (b[1] - a[1]) * u / l), n, o); back = n[1] < -.3 or n[0] > .75; pw = .55
-        m.wall(a, b, G + F1 - .95, G + F1 + .25, 'cream', BEI, n, lod='nf', fit=(1, 1)); m.wall(a, b, PT - 1.05, PT + 1.0, 'cream', BEI, n, lod='nf', fit=(1, 1)); q0, q1 = shift(a, n, -.35), shift(b, n, -.35); m.wall(q1, q0, PT, PT + 1.0, 'cream', BE2, (-n[0], -n[1]), lod='n', fit=(1, 1)); m.quad((a[0], PT + 1, a[1]), (b[0], PT + 1, b[1]), (q1[0], PT + 1, q1[1]), (q0[0], PT + 1, q0[1]), 'cream', BEI, out=(0, 1, 0), fit=(1, 1), lod='nf')
-        for u0, u1 in ((0, pw), (l - pw, l)): m.wall(at(u0), at(u1), G - .1, PT - 1.0, 'cream', BEI, n, lod='nf', fit=(1, 1), uv=[(0, 1), (.2, 1), (.2, 0), (0, 0)])
+        m.wall(a, b, G + F1 - .95, G + F1 + .25, 'slab', BEI, n, lod='nf', fit=(1, 1), uv=[(0, .5), (1, .5), (1, 0), (0, 0)]); m.wall(a, b, PT - 1.05, PT + 1.0, 'slab', BEI, n, lod='nf', fit=(1, 1), uv=[(0, .75), (1, .75), (1, 0), (0, 0)]); q0, q1 = shift(a, n, -.35), shift(b, n, -.35); m.wall(q1, q0, PT, PT + 1.0, 'cream', BE2, (-n[0], -n[1]), lod='n', fit=(1, 1)); m.quad((a[0], PT + 1, a[1]), (b[0], PT + 1, b[1]), (q1[0], PT + 1, q1[1]), (q0[0], PT + 1, q0[1]), 'cream', BEI, out=(0, 1, 0), fit=(1, 1), lod='nf')
+        for u0, u1 in ((0, pw), (l - pw, l)): m.wall(at(u0), at(u1), G - .1, PT - 1.0, 'slab', BEI, n, lod='nf', fit=(1, 2), uv=[(.02, 1), (.24, 1), (.24, 0), (.02, 0)])
         for u, s_ in ((pw, 1), (l - pw, -1)):
             for y0, y1, d in ((G, G + F1 - .95, 3.2), (G + F1 + .25, PT - 1.05, 1.5)): m.wall(at(u, 0), at(u, -min(d, 1.2)), y0, y1, 'cream', BE2, (t[0] * s_, t[1] * s_), lod='n', fit=(1, 1))
         k0, k1 = (e1, e1) if back else (g0, g1); m.quad((a[0], G, a[1]), (b[0], G, b[1]), (k0[j][0], G, k0[j][1]), (k0[i][0], G, k0[i][1]), 'slab', (.58, .56, .52), out=(0, 1, 0), fit=(1, 1), lod='nf')
@@ -334,7 +383,7 @@ def heights():
         for y, k_ in ((G + F1 - .95, k0), (PT - 1.05, k1)): m.quad((a[0], y, a[1]), (b[0], y, b[1]), (k_[j][0], y, k_[j][1]), (k_[i][0], y, k_[i][1]), 'soffit', (.70, .67, .60), out=(0, -1, 0), fit=(1, 1), lod='n', glow=0 if i % 2 else 1)
         m.quad((a[0], G + F1 + .25, a[1]), (b[0], G + F1 + .25, b[1]), (k1[j][0], G + F1 + .25, k1[j][1]), (k1[i][0], G + F1 + .25, k1[i][1]), 'slab', (.55, .53, .49), out=(0, 1, 0), fit=(1, 1), lod='n')
         if not back: rail(m, at(pw, -.15), at(l - pw, -.15), G + F1 + .25, n)
-    m.flat(B, PT, 'gravel', ROOF, lod='nf', g=8)
+    m.flat(B, PT, 'gravel', ROOF, lod='nf', g=26)
     def glass(a, b, n, y0, nf, wing, wd=1.55):                                       # panes side by side; from afar each floor in wider pieces
         l = math.dist(a, b); k = max(1, round(l / wd)); at = lambda u, o=0: shift((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), n, o); y1 = y0 + nf * FL; run = 0
         for f in range(nf):
@@ -350,7 +399,8 @@ def heights():
         for i in range(0, k + 1, 1 if wing else 2): m.wall(at(max(0, i / k - .03 / l), .04), at(min(1, i / k + .03 / l), .04), y0, y1, 'plain', MET, n, lod='n', scale=40)
         if not wing:
             for i in range(k):
-                if r.random() < .11: f = int(r.integers(0, nf * 2 - 2)) * FL / 2; m.wall(at((i + .3) / k, .06), at((i + .7) / k, .06), y0 + f, y0 + f + FL, 'plain', YE, n, lod='nf', fit=(1, 1))
+                q_ = r.random()
+                if q_ < .30: f = int(r.integers(0, nf * 2 - 2)) * FL / 2; m.wall(at((i + .22) / k, .06), at((i + .72) / k, .06), y0 + f, y0 + f + FL, 'plain', YE if q_ < .22 else (.02, .10, .62), n, lod='nf', fit=(1, 1))
         m.wall(at(0, .05), at(1, .05), y1, y1 + .7, 'plain', (.055, .075, .12), n, lod='nf', scale=20)
     def stone(a, b, n, y0, nf, strip=None):                                          # pale stone with a window in each bay, one blue strip from top to bottom
         l = math.dist(a, b); k = max(1, round(l / 3.3)); at = lambda u, o=0: shift((a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u), n, o); y1 = y0 + nf * FL + .7; m.wall(a, b, y0, y1, 'cream', BEI, n, lod='nf')
@@ -362,12 +412,12 @@ def heights():
             a, b = P[i], P[(i + 1) % len(P)]; n = nrm(a, b)
             if kd == 'g': glass(a, b, n, PT, nf, wing)
             elif kd: stone(a, b, n, PT, nf, kd - 1 if kd > 1 else None)
-        T = PT + nf * FL; m.flat(P, T + .25, 'gravel', ROOF, lod='nf', g=8)
+        T = PT + nf * FL; m.flat(P, T + .25, 'gravel', ROOF, lod='nf', g=26)
     def blade(c, t, n, w, d, top, band=1):                                           # an upright slab of stone, w along t, d deep, with a dark strip of slats on its face
         P = turnwise([shift(shift(c, t, a * w / 2), n, o) for a, o in ((-1, 0), (1, 0), (1, -d), (-1, -d))])
-        for i in range(4): m.wall(P[i], P[(i + 1) % 4], PT - .5, top, 'cream', BEI, nrm(P[i], P[(i + 1) % 4]), lod='nf', scale=1.2)
+        for i in range(4): m.wall(P[i], P[(i + 1) % 4], PT - .5, top, 'slab', BEI, nrm(P[i], P[(i + 1) % 4]), lod='nf', scale=1.1)
         m.flat(P, top, 'cream', BE2, lod='nf')
-        if band: m.wall(shift(shift(c, t, -w * .10), n, .05), shift(shift(c, t, w * .36), n, .05), PT + .6, top - 1.4, 'louvre', (.10, .17, .30), n, lod='nf')
+        if band: m.wall(shift(shift(c, t, -w * .22), n, .05), shift(shift(c, t, w * .38), n, .05), PT + .6, top - 1.2, 'louvre', (.045, .13, .30), n, lod='nf')
         for a, h in ((-.25, 3.4), (.1, 4.2), (.3, 2.8)): z = shift(shift(c, t, a * w), n, -d * .4); m.post(*z, top, top + h, .16, 'plain', (.72, .72, .72), n=4, scale=20, lod='nf'); m.post(*z, top + h * .45, top + h * .9, .42, 'plain', (.80, .80, .79), n=4, scale=20, lod='n')
     # the tall block: along the avenue, twenty metres deep, its short side to the roundabout
     w0, w1, w2 = (np.array(p[k]) for k in (4, 5, 6)); na = nrm(p[5], p[6]); na = na if na[0] < 0 else (-na[0], -na[1]); E = lambda v, d: tuple(np.array(v) - np.array(na) * d); W0 = (w0[0] + .6, w0[1] - 3.5); NF = 8
@@ -384,17 +434,30 @@ def heights():
     NW = 4; TW = PT + NW * FL
     for i in range(len(ins) - 1):
         a, b, c, d = ins[i], ins[i + 1], bk[i + 1], bk[i]; v = nrm(a, b); v = v if v[1] > 0 else (-v[0], -v[1]); a_, b_ = (a, b) if nrm(a, b)[1] > 0 else (b, a); glass(a_, b_, v, PT, NW, 1); u = (-v[0], -v[1]); a_, b_ = (d, c) if np.dot(nrm(d, c), u) > 0 else (c, d); stone(a_, b_, u, PT, NW)
-        m.flat(turnwise([a, b, c, d]), TW + .25, 'gravel', ROOF, lod='nf', g=8)
+        m.flat(turnwise([a, b, c, d]), TW + .25, 'gravel', ROOF, lod='nf', g=26)
     i = len(ins) - 1; a, c = ins[i], bk[i]; d = np.array(a) - np.array(ins[i - 1]); d /= np.linalg.norm(d); v = nrm(ins[i - 1], a); v = v if v[1] > 0 else (-v[0], -v[1]); blade(shift(shift(a, d, 2.2), v, .9), tuple(d), v, 4.6, 17.5, TW + 4.6); plant(m, *((np.array(ins[len(ins) // 2]) + np.array(bk[len(ins) // 2])) / 2), TW + .3, 7, 3, 1.8, (1, 0))
-    # the way in: wide steps in the middle of the curve, a dark oval roof over the doors, palms in tubs on the stairs' sides
-    mid = min(range(N), key=lambda i: math.dist(B[i], p[1])); n = nrm(B[mid - 1], B[mid + 1]); steps(m, B[mid - 2], B[mid + 2], n, G); c0 = shift(B[mid], n, .6); ov = turnwise([(c0[0] + (-n[1]) * 5.2 * math.cos(k / 14 * 6.283) + n[0] * 2.6 * math.sin(k / 14 * 6.283), c0[1] + n[0] * 5.2 * math.cos(k / 14 * 6.283) + n[1] * 2.6 * math.sin(k / 14 * 6.283)) for k in range(14)]); y = G + F1 - 1.1
+    # the forecourt: along the whole curve a paved terrace on the level of the floor, wide low steps down to the lawn, cut by sloping beds with a clipped
+    # hedge, a dark oval roof over the doors; palms stand in gaps of the terrace (landmarks.js). After KIG-KCC-COM-003 and -004
+    OX, OZ = -850.9 + 792, -135 + 230; pol = lambda r_, a: (OX + r_ * math.cos(a), OZ + r_ * math.sin(a)); ang = lambda q: math.atan2(q[1] - OZ, q[0] - OX); mid = min(range(N), key=lambda i: math.dist(B[i], p[1])); n = nrm(B[mid - 1], B[mid + 1])
+    A0, A1 = ang(p[4]) + .03, ang(p[14]) - .10; K = 44; RT, NS, DP = 74.2, 5, .62; lim = lambda a: min(math.dist((OX, OZ), q) for q in B if abs(ang(q) - a) < .09) + .5; AN = [A0 + (A1 - A0) * i / K for i in range(K + 1)]; RI = [lim(a) for a in AN]; SH = .66 / NS
+    for i in range(K):
+        a, b = AN[i], AN[i + 1]; v = (-math.cos((a + b) / 2), -math.sin((a + b) / 2)); beds = i % 11 in (4, 5); q = [pol(RT, a), pol(RT, b), pol(RI[i + 1], b), pol(RI[i], a)]; m.quad(*[(c[0], G - .02, c[1]) for c in q], 'slab', (.34, .325, .29), out=(0, 1, 0), lod='nf', fit=(1, 1))
+        if beds:                                                                      # a sloping bed between two flights, its stone edge, grass and a hedge on top
+            rr = RT - NS * DP; c = [pol(rr, a), pol(rr, b), pol(RT + .9, b), pol(RT + .9, a)]; m.quad((c[0][0], m.D(*c[0]) + .08, c[0][1]), (c[1][0], m.D(*c[1]) + .08, c[1][1]), (c[2][0], G + .34, c[2][1]), (c[3][0], G + .34, c[3][1]), 'leaf', (.085, .155, .030), out=(0, 1, 0), lod='nf', fit=(1, 1)); m.wall(c[3], c[2], G - .1, G + .34, 'plain', (.50, .47, .41), (-v[0], -v[1]), lod='n', fit=(1, 1))
+            for e_, a_ in ((-1, a), (1, b)):
+                if (i % 11 == 4) == (e_ < 0): s0, s1 = pol(rr, a_), pol(RT + .9, a_); t_ = (-math.sin(a_) * e_, math.cos(a_) * e_); m.quad((s0[0], m.D(*s0) - .2, s0[1]), (s1[0], G - .6, s1[1]), (s1[0], G + .40, s1[1]), (s0[0], m.D(*s0) + .16, s0[1]), 'plain', (.50, .47, .41), out=(t_[0], 0, t_[1]), lod='nf', fit=(1, 1))
+            h0, h1 = pol(RT + .2, a), pol(RT + .2, b); w0, w1 = pol(RT - .7, a), pol(RT - .7, b); m.wall(w0, w1, G - .25, G + .78, 'leaf', (.050, .100, .020), v, lod='nf', fit=(1, 1)); m.quad((w0[0], G + .78, w0[1]), (w1[0], G + .78, w1[1]), (h1[0], G + .82, h1[1]), (h0[0], G + .82, h0[1]), 'leaf', (.095, .170, .035), out=(0, 1, 0), lod='nf', fit=(1, 1)); m.wall(h1, h0, G + .3, G + .82, 'leaf', (.05, .10, .02), (-v[0], -v[1]), lod='n', fit=(1, 1))
+            continue
+        for s_ in range(NS):                                                          # a dark riser under every pale tread
+            ro, ri = RT - (s_ + 1) * DP, RT - s_ * DP; y = G - (s_ + 1) * SH; c = [pol(ro, a), pol(ro, b), pol(ri, b), pol(ri, a)]; lo = min(m.D(*c[0]), m.D(*c[1]))
+            if y > lo - .05: m.wall(c[3], c[2], y, y + SH, 'plain', (.19, .18, .165), v, lod='n', fit=(1, 1)); m.quad(*[(u_[0], y, u_[1]) for u_ in c], 'plain', (.52, .50, .46), out=(0, 1, 0), lod='n', fit=(1, 1)); last = (c, y)
+        m.quad(*[(u_[0], m.D(*u_) + (.10 if k_ < 2 else G - .02 - m.D(*u_)), u_[1]) for k_, u_ in enumerate((pol(RT - NS * DP, a), pol(RT - NS * DP, b), pol(RT, b), pol(RT, a)))], 'plain', (.50, .48, .44), out=(0, 1, 0), lod='f', fit=(1, 1)); m.wall(last[0][0], last[0][1], last[1] - .5, last[1], 'plain', (.40, .38, .34), v, lod='n', fit=(1, 1))
+    for a_, e_ in ((A0, -1), (A1, 1)): s0, s1 = pol(RT, a_), pol(RI[0 if e_ < 0 else K], a_); m.wall(s0, s1, G - 1.2, G - .02, 'sand', (.50, .46, .39), (-math.sin(a_) * e_, math.cos(a_) * e_), lod='nf', fit=(2, 1))
+    for i in range(2, K, 4):
+        if i % 11 not in (4, 5): c = pol(RT + 1.3, AN[i]); m.post(*c, G - .02, G + 4.2, .09, 'plain', (.10, .10, .11), n=5, lod='n', fit=(1, 1)); m.beam((c[0] - .28, G + 4.25, c[1] - .28), (c[0] + .28, G + 4.25, c[1] + .28), .34, .08, 'plain', (.10, .10, .11), lod='n', fit=(1, 1)); m.quad((c[0] - .2, G + 4.20, c[1] - .2), (c[0] + .2, G + 4.20, c[1] - .2), (c[0] + .2, G + 4.20, c[1] + .2), (c[0] - .2, G + 4.20, c[1] + .2), 'plain', (.95, .90, .78), out=(0, -1, 0), fit=(1, 1), lod='n', glow=1)
+    print('steps', [round(v_, 1) for a in AN[::3] + [AN[-1]] for v_ in (pol(RT - NS * DP, a)[0] - 792, pol(RT - NS * DP, a)[1] - 230)]); print('palms', [[round(pol(RT + 2.4, AN[i])[0] - 792, 1), round(pol(RT + 2.4, AN[i])[1] - 230, 1)] for i in range(1, K, 4)])
+    c0 = shift(B[mid], n, .6); ov = turnwise([(c0[0] + (-n[1]) * 5.2 * math.cos(k / 14 * 6.283) + n[0] * 2.6 * math.sin(k / 14 * 6.283), c0[1] + n[0] * 5.2 * math.cos(k / 14 * 6.283) + n[1] * 2.6 * math.sin(k / 14 * 6.283)) for k in range(14)]); y = G + F1 - 1.1
     m.flat(ov, y + .35, 'plain', (.20, .20, .21), lod='nf', g=8); m.flat(ov, y, 'soffit', (.50, .46, .40), up=-1, lod='n', glow=1); [m.wall(ov[i], ov[(i + 1) % 14], y, y + .35, 'plain', (.30, .30, .31), nrm(ov[i], ov[(i + 1) % 14]), lod='nf', fit=(1, 1)) for i in range(14)]
-    for i in range(N):
-        nn = nrm(B[i], B[(i + 1) % N])
-        if nn[1] > .2 and nn[0] < .5 and i % 3 == 1: bollard(m, *shift(B[i], nn, 3.2))
-    fr = [i for i in range(N) if nrm(B[i], B[(i + 1) % N])[1] > .3 and nrm(B[i], B[(i + 1) % N])[0] < .2]
-    for a_, b_ in ((fr[0], mid - 3), (mid + 3, fr[-1])):
-        if b_ - a_ > 1: bed(m, [shift(B[i], nrm(B[i - 1], B[(i + 1) % N]), 4.4) for i in range(a_, b_ + 1)], 1.2)
     return m
 
 # ------------------------------------------------------------------------------------------------ the hill of the city centre, seen from far away
