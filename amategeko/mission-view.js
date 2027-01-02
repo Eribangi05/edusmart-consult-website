@@ -3,7 +3,7 @@
    It works inside a drive of academy.js, which lends its tools once (wire): D the drive, card and over the cards, save and rec the progress. */
 (function () {
   'use strict';
-  var MS = window.Mission, P = null, CATS = ['B', 'BA'];
+  var MS = window.Mission, EV = window.EnforceView, P = null, CATS = ['B', 'BA'];
   var L = function (rw, en, fr) { return loc({ rw: rw, en: en, fr: fr }); }, A = function (x) { return loc({ rw: x[0], en: x[1], fr: x[2] }); }, $ = function (s) { return P.D().el.querySelector(s); };
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
   function load() { return fetch(window.AMG_DATA('missions')).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(MS.use); }
@@ -50,7 +50,7 @@
   function dice(D) { D.wx = D.mis.d.wx || 'day'; D.cab.light = 0; D.lights = false; D.cab.wiper = 0; D.traf = D.mis.d.traf; D.today = ''; }
   function opts(D) { return MS.opts(D.mis); }
   /* a drive begins, or begins again */
-  function begin() { var D = P.D(); F = MS.film(); H = null; M = null; D.el.classList.remove('is-stop'); D.el.classList.toggle('is-mis', !!D.mis); if (!D.mis) return; D.mir = {}; M = D.mm = MS.begin(D.r, D.mis); M.films = []; M.told = {}; hint(1); }
+  function begin() { var D = P.D(); F = MS.film(); H = null; M = null; D.el.classList.remove('is-stop'); D.el.classList.toggle('is-mis', !!D.mis); EV.begin(D); if (!D.mis) return; D.mir = {}; M = D.mm = MS.begin(D.r, D.mis); M.films = []; M.told = {}; hint(1); }
   function hint(now) {
     var q = MS.now(M), D = P.D(); if (!q || !now && M.on === q.id) return; M.on = q.id; M.hintT = D.time; var p = $('.ac-say p'); p.textContent = A(q.d); $('.ac-say').classList.add('is-on'); P.fold(); D.el.querySelectorAll('.is-hint').forEach(function (e) { e.classList.remove('is-hint'); }); if (q.hint && !(q.id === 'sig' || q.id === 'stop')) { var b = $(q.hint); if (b) { void b.offsetWidth; b.classList.add('is-hint'); } }
   }
@@ -59,14 +59,15 @@
   function look(D) { var o = D.mir || {}, l = D.looks || {}; return { lights: !!D.lights, wiper: !!D.cab.wiper, horn: D.cab.press === 'horn', mirror: !!(o[-1] || o[0] || o[1] || l[-1] || l[1] || l[2]) }; }
   /* once in every step of the drive */
   function tick(r) {
-    var D = P.D(); if (!F || D.rep) return; F.add(r); if (H) officer(r); if (!M) return; if (M.pend) { if (r.t > M.pend.t + 1.5) show(M.pend); return; }
+    var D = P.D(); if (!F || D.rep) return; F.add(r); EV.tick(r); if (H) officer(r); if (!M) return; if (M.pend) { if (r.t > M.pend.t + 1.5) show(M.pend); return; }
     MS.tick(M, r, look(D)); if (!M.run.go && D.time - D.sayT > 5) { D.sayT = D.time; if (!$('.ac-say').classList.contains('is-on')) hint(1); }                        /* before moving off the hint stays */
     M.ev.splice(0).forEach(function (e) { var q = M.d.steps.find(function (z) { return z.id === e.id; }); if (e.k === 'ok') { P.toast(A(q.s), 'is-ok', 'mis_ok'); P.E.fx('good'); } else if (e.k === 'no' && e.id !== 'ring' && !(M.bad.length && /cop|boss|cross/.test(e.id))) { P.toast(A(q.fix), 'is-mid', 'way'); } else if (e.k === 'rain') D.wx = 'nightrain'; else if (e.k === 'say') P.toast(e.id === 'edge' ? L('Egera inkombe y’iburyo', 'Move closer to the right edge', 'Rapprochez-vous du bord droit') : L('Kurura feri y’intoki', 'Set the parking brake', 'Serrez le frein à main'), 'is-mid', e.id === 'edge' ? 'edge' : 'hand'); else if (e.k === 'done') setTimeout(function () { if (P.D() === D && D.mm === M && M.done) finish(); }, 900); });
     if (!M.done && !H) hint(); if (M.on === 'stop' && !M.near) { var E = M.o.way.end; if (Math.hypot(E.x - r.s.x, E.y - r.s.y) < 70) { M.near = 1; hint(1); } }
   }
   /* a note of the drive. After a serious mistake: close to an officer he stops the learner; else, in a mission, the last seconds are shown */
   function note(id) {
-    var D = P.D(), r = D.r; if (!F || !r.c.free) return; if (M && !M.done) MS.note(M, id); if (!MS.hard(id) || H || M && (M.done || M.pend)) return; var q = { id: id, t: r.t }; if (M && M.told[id]) return;
+    var D = P.D(), r = D.r; if (!F || !r.c.free) return; if (M && !M.done) MS.note(M, id); EV.note(id); if (!M && EV.on()) return;   /* in a free drive the officers are those of enforce.js */
+    if (!MS.hard(id) || H || M && (M.done || M.pend)) return; var q = { id: id, t: r.t }; if (M && M.told[id]) return;
     H = MS.hail(r, id); if (H) { H.wait = r.t + 1.2; H.q = q; P.E.fx('whistle', { k: 'stop', vol: 1 }); if (M) M.told[id] = 1; return; } if (M) { M.told[id] = 1; M.pend = q; }
   }
 
@@ -118,5 +119,5 @@
     if (v === 'on') { P.resume(); if (M && !M.done) { M.on = null; hint(1); } return; } if (v === 'next') { var q = after(M.d.id), c = D.cat; P.close(); start(q.id, c); }
   }
 
-  window.MissionView = { load: load, names: names, page: page, places: places, start: start, seen: seen, dice: dice, opts: opts, begin: begin, tick: tick, note: note, line: line, rep: rep, back: back, pause: pause, press: press, wire: function (p) { P = p; }, state: function () { return { M: M, H: H, F: F }; } };
+  window.MissionView = { load: load, where: say, fled: fled, names: names, page: page, places: places, start: start, seen: seen, dice: dice, opts: opts, begin: begin, tick: tick, note: note, line: line, rep: rep, back: back, pause: pause, press: press, wire: function (p) { P = p; }, state: function () { return { M: M, H: H, F: F }; } };
 })();

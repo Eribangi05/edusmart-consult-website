@@ -1,0 +1,556 @@
+{
+ "about": "Police checks and cameras of the Kigali drive (enforce.js, enforce-view.js). Texts in the order rw, en, fr. Everything here is training: penalties are points of this app, never money. refs: quotes of Presidential Decree 85/01 (2002) as they stand in assets/gazette/po_85_01_2002.pdf; refs that are not here are those of missions.json. No amount is given, because the Ministerial Order with the amounts (Law 014/2026, Art. 33) was not found in the Official Gazette.",
+ "points": {
+  "1": 2,
+  "2": 4,
+  "3": 6
+ },
+ "rules": {
+  "speed": {
+   "sev": 2,
+   "ref": "limit",
+   "t": [
+    "Kurenza umuvuduko",
+    "Over the speed limit",
+    "Excès de vitesse"
+   ],
+   "why": [
+    "Umuvuduko mwinshi wongera intera yo guhagarara kandi ugabanya igihe cyo kubona umuntu.",
+    "More speed means a longer way to stop and less time to see someone.",
+    "Plus de vitesse allonge la distance d’arrêt et laisse moins de temps pour voir quelqu’un."
+   ],
+   "do": [
+    "Reba icyapa hakiri kare, ugabanye mbere yo kukigeraho, ugumane uwo muvuduko.",
+    "Read the sign early, slow down before you reach it and keep to that speed.",
+    "Lisez le panneau tôt, ralentissez avant de l’atteindre et gardez cette vitesse."
+   ]
+  },
+  "light": {
+   "sev": 3,
+   "ref": "light",
+   "t": [
+    "Kwinjira itara ritukura",
+    "Entering on red",
+    "Passage au feu rouge"
+   ],
+   "why": [
+    "Abavuye mu yindi nzira bafite icyatsi kandi ntibagutegereje.",
+    "The others have green and do not expect you.",
+    "Les autres ont le vert et ne vous attendent pas."
+   ],
+   "do": [
+    "Hagarara inyuma y’umurongo wera kugeza itara ry’icyatsi ryatse.",
+    "Stop behind the white line until the green light comes on.",
+    "Arrêtez-vous derrière la ligne blanche jusqu’au feu vert."
+   ]
+  },
+  "cop": {
+   "sev": 3,
+   "ref": "cop",
+   "t": [
+    "Kutubahiriza umupolisi",
+    "Ignoring the officer",
+    "Signal de l’agent ignoré"
+   ],
+   "why": [
+    "Ibimenyetso by’umupolisi birusha agaciro amatara n’ibyapa.",
+    "An officer’s signals come before lights and signs.",
+    "Les signes d’un agent priment sur les feux et les panneaux."
+   ],
+   "do": [
+    "Hagarara mbere y’amasangano, utegereze ko umupolisi arekura uruhande rwawe.",
+    "Stop before the junction and wait until the officer lets your side go.",
+    "Arrêtez-vous avant le carrefour et attendez que l’agent libère votre côté."
+   ]
+  },
+  "oneway": {
+   "sev": 3,
+   "ref": "oneway",
+   "t": [
+    "Kugenda mu cyerekezo kibujijwe",
+    "Driving against a one-way road",
+    "Circulation à contresens"
+   ],
+   "why": [
+    "Abaturutse imbere ntibiteze imodoka ije ibasanga.",
+    "Drivers who come towards you do not expect you.",
+    "Ceux qui viennent en face ne s’attendent pas à vous voir."
+   ],
+   "do": [
+    "Reba ibyapa mbere yo gukata. Nusanga wibeshye, hagarara, uhindukire ahantu hatekanye.",
+    "Look at the signs before you turn. If you are wrong, stop and turn round where it is safe.",
+    "Regardez les panneaux avant de tourner. En cas d’erreur, arrêtez-vous et faites demi-tour en lieu sûr."
+   ]
+  },
+  "right": {
+   "sev": 2,
+   "ref": "right",
+   "t": [
+    "Kugendera ibumoso",
+    "Driving on the left side",
+    "Conduite à gauche"
+   ],
+   "why": [
+    "Mu Rwanda bagendera iburyo. Ibumoso uhura n’abaturutse imbere.",
+    "In Rwanda you keep to the right. On the left you meet oncoming traffic.",
+    "Au Rwanda on roule à droite. À gauche, vous rencontrez ceux d’en face."
+   ],
+   "do": [
+    "Guma iburyo bw’umuhanda.",
+    "Stay on the right-hand side of the road.",
+    "Restez sur le côté droit de la route."
+   ]
+  },
+  "zebra": {
+   "sev": 3,
+   "ref": "walk",
+   "t": [
+    "Kutareka abanyamaguru bambuka",
+    "Not giving way at a crossing",
+    "Priorité refusée aux piétons"
+   ],
+   "why": [
+    "Umunyamaguru ntacyo afite kimurinda, kandi yizeye ko uhagarara.",
+    "A person on foot has no protection and trusts you to stop.",
+    "Un piéton n’a aucune protection et compte sur votre arrêt."
+   ],
+   "do": [
+    "Rekura akiseleri hakiri kare, uhagarare mbere y’imirongo yera.",
+    "Ease off early and stop before the white stripes.",
+    "Levez le pied tôt et arrêtez-vous avant les bandes blanches."
+   ]
+  },
+  "ped": {
+   "sev": 3,
+   "ref": "walk",
+   "t": [
+    "Kwegera umunyamaguru cyane",
+    "Too close to a person on foot",
+    "Trop près d’un piéton"
+   ],
+   "why": [
+    "Umuntu ashobora guhindura inzira mu kanya gato.",
+    "A person can change direction in an instant.",
+    "Une personne peut changer de direction en un instant."
+   ],
+   "do": [
+    "Gabanya umuvuduko aho hari abantu, usige nibura metero imwe.",
+    "Slow down where there are people and leave at least one metre.",
+    "Ralentissez là où il y a des gens et laissez au moins un mètre."
+   ]
+  },
+  "hit": {
+   "sev": 3,
+   "ref": "slow",
+   "t": [
+    "Kugonga ikindi kinyabiziga",
+    "Hitting another vehicle",
+    "Collision avec un véhicule"
+   ],
+   "why": [
+    "Nta mwanya uhagije wari wasigaye cyangwa umuvuduko wari mwinshi.",
+    "There was too little room or too much speed.",
+    "Il y avait trop peu d’espace ou trop de vitesse."
+   ],
+   "do": [
+    "Hagarara, urebe abandi, usige umwanya imbere no ku mpande.",
+    "Stop, check on the others, and leave room in front and at the sides.",
+    "Arrêtez-vous, regardez si tout le monde va bien, et laissez de l’espace."
+   ]
+  },
+  "ring": {
+   "sev": 2,
+   "ref": "ring",
+   "t": [
+    "Kutareka uri muri rond-point",
+    "Not giving way at a roundabout",
+    "Priorité refusée au rond-point"
+   ],
+   "why": [
+    "Ikinyabiziga kirimo ni cyo kibanza gutambuka.",
+    "The vehicle already in the ring goes first.",
+    "Le véhicule déjà engagé passe d’abord."
+   ],
+   "do": [
+    "Tegereza mbere ya rond-point, winjire habonetse umwanya uhagije.",
+    "Wait before the ring and enter when there is enough room.",
+    "Attendez avant l’anneau et entrez quand il y a assez de place."
+   ]
+  },
+  "pass": {
+   "sev": 3,
+   "ref": "pass",
+   "t": [
+    "Kunyuranaho biteje ibyago",
+    "Dangerous overtaking",
+    "Dépassement dangereux"
+   ],
+   "why": [
+    "Hari uwaturukaga imbere, cyangwa wari hafi y’amasangano cyangwa y’aho bambukira.",
+    "Someone was coming, or you were close to a junction or a crossing.",
+    "Quelqu’un arrivait en face, ou vous étiez près d’un carrefour ou d’un passage piéton."
+   ],
+   "do": [
+    "Guma inyuma kugeza imbere harimo ubusa bihagije kandi ari kure y’amasangano.",
+    "Stay behind until the road ahead is clear for long enough and no junction is near.",
+    "Restez derrière jusqu’à ce que la voie soit libre assez loin, sans carrefour proche."
+   ]
+  },
+  "gap": {
+   "sev": 1,
+   "ref": "gap",
+   "t": [
+    "Gukurikira hafi cyane",
+    "Following too closely",
+    "Distance trop courte"
+   ],
+   "why": [
+    "Uw’imbere afashe feri, ntiwabona aho uhagarara.",
+    "If the one in front brakes, you have no room to stop.",
+    "Si celui de devant freine, vous n’avez pas la place de vous arrêter."
+   ],
+   "do": [
+    "Siga nibura amasegonda abiri hagati yawe n’uw’imbere.",
+    "Leave about two seconds to the vehicle in front.",
+    "Laissez environ deux secondes avec le véhicule de devant."
+   ]
+  },
+  "metre": {
+   "sev": 2,
+   "ref": "metre",
+   "t": [
+    "Kunyura hafi y’umunyegare",
+    "Passing a cyclist too closely",
+    "Cycliste serré de trop près"
+   ],
+   "why": [
+    "Umunyegare ashobora kunyeganyega cyangwa kwirinda icyobo.",
+    "A cyclist may sway or avoid a hole.",
+    "Un cycliste peut osciller ou éviter un trou."
+   ],
+   "do": [
+    "Siga nibura metero imwe, cyangwa utegereze inyuma ye.",
+    "Leave at least one metre, or wait behind.",
+    "Laissez au moins un mètre, ou attendez derrière."
+   ]
+  },
+  "p_zebra": {
+   "sev": 2,
+   "ref": "pzebra",
+   "t": [
+    "Guparika aho bambukira",
+    "Parked at a pedestrian crossing",
+    "Stationné sur un passage piéton"
+   ],
+   "why": [
+    "Ukingiriza abanyamaguru, n’abandi bayobozi ntibababone.",
+    "You hide people who cross from other drivers.",
+    "Vous cachez les piétons aux autres conducteurs."
+   ],
+   "do": [
+    "Himuka. Siga nibura metero 5 mbere y’aho bambukira.",
+    "Move on. Keep at least 5 metres before a crossing.",
+    "Déplacez-vous. Laissez au moins 5 mètres avant un passage."
+   ],
+   "park": 1
+  },
+  "p_junc": {
+   "sev": 2,
+   "ref": "pjunc",
+   "t": [
+    "Guparika hafi y’amasangano",
+    "Parked too close to a junction",
+    "Stationné trop près d’un carrefour"
+   ],
+   "why": [
+    "Ikinyabiziga gihagaze nabi gihisha abandi kandi kibuza inzira.",
+    "A badly placed vehicle hides others and blocks the way.",
+    "Un véhicule mal placé cache les autres et gêne le passage."
+   ],
+   "do": [
+    "Himuka. Siga nibura metero 10 uvuye ku nkombe y’umuhanda wambukiranya.",
+    "Move on. Keep at least 10 metres from the edge of the crossing road.",
+    "Déplacez-vous. Laissez au moins 10 mètres depuis le bord de la route transversale."
+   ],
+   "park": 1
+  },
+  "p_walk": {
+   "sev": 2,
+   "ref": "pwalk",
+   "t": [
+    "Guparika mu nzira y’abanyamaguru",
+    "Parked on the footpath",
+    "Stationné sur le trottoir"
+   ],
+   "why": [
+    "Abanyamaguru bahatirwa kunyura mu muhanda.",
+    "People on foot are forced onto the road.",
+    "Les piétons doivent passer sur la route."
+   ],
+   "do": [
+    "Himuka, usige inzira y’abanyamaguru.",
+    "Move on and leave the footpath free.",
+    "Déplacez-vous et libérez le trottoir."
+   ],
+   "park": 1
+  },
+  "p_mid": {
+   "sev": 2,
+   "ref": "pmid",
+   "t": [
+    "Guhagarara mu gisate cy’umuhanda",
+    "Standing in the traffic lane",
+    "Arrêté dans la voie de circulation"
+   ],
+   "why": [
+    "Ikinyabiziga gihagaze nabi gihisha abandi kandi kibuza inzira.",
+    "A badly placed vehicle hides others and blocks the way.",
+    "Un véhicule mal placé cache les autres et gêne le passage."
+   ],
+   "do": [
+    "Egera inkombe y’iburyo, ahatabangamira abandi.",
+    "Move to the right edge where you hinder nobody.",
+    "Rapprochez-vous du bord droit, sans gêner personne."
+   ],
+   "park": 1
+  },
+  "p_left": {
+   "sev": 1,
+   "ref": "pleft",
+   "t": [
+    "Guparika ibumoso",
+    "Parked on the left side",
+    "Stationné à gauche"
+   ],
+   "why": [
+    "Ikinyabiziga gihagaze nabi gihisha abandi kandi kibuza inzira.",
+    "A badly placed vehicle hides others and blocks the way.",
+    "Un véhicule mal placé cache les autres et gêne le passage."
+   ],
+   "do": [
+    "Hagarara iburyo ukurikije aho ugana.",
+    "Stop on the right in your direction of travel.",
+    "Arrêtez-vous à droite dans votre sens."
+   ],
+   "park": 1
+  },
+  "p_stop": {
+   "sev": 2,
+   "ref": "pstop",
+   "t": [
+    "Guparika aho bisi zihagarara",
+    "Parked at a bus stop",
+    "Stationné à un arrêt de bus"
+   ],
+   "why": [
+    "Bisi ihagarara mu muhanda, abagenzi bakururukira mu nzira.",
+    "The bus has to stop in the road and people get off in the traffic.",
+    "Le bus doit s’arrêter sur la route et les passagers descendent dans la circulation."
+   ],
+   "do": [
+    "Himuka. Siga nibura metero 10 imbere n’inyuma y’aho bisi ihagarara.",
+    "Move on. Keep at least 10 metres before and after a bus stop.",
+    "Déplacez-vous. Laissez au moins 10 mètres avant et après l’arrêt."
+   ],
+   "park": 1
+  },
+  "fled": {
+   "sev": 3,
+   "ref": "cop",
+   "t": [
+    "Kudahagarara umupolisi aguhagaritse",
+    "Not stopping for an officer",
+    "Refus de s’arrêter"
+   ],
+   "why": [
+    "Umupolisi aguhagarika kugira ngo arinde abantu bose.",
+    "An officer stops you to keep everybody safe.",
+    "Un agent vous arrête pour la sécurité de tous."
+   ],
+   "do": [
+    "Tanga ikimenyetso, ugabanye, uhagarare iburyo ahatekanye.",
+    "Signal, slow down and stop on the right where it is safe.",
+    "Signalez, ralentissez et arrêtez-vous à droite en lieu sûr."
+   ]
+  }
+ },
+ "refs": {
+  "oneway": {
+   "art": 23,
+   "page": 17,
+   "quote": "kugira ngo habe umutekano mu kugenda mu muhanda"
+  },
+  "pass": {
+   "art": 21,
+   "page": 15,
+   "quote": "igisate cy'umuhanda agiye kunyuramo kitarimo inkomyi mu ntambwe zihagije"
+  },
+  "pass_z": {
+   "art": 22,
+   "page": 17,
+   "quote": "y'aho abanyamaguru banyura"
+  },
+  "pass_j": {
+   "art": 22,
+   "page": 16,
+   "quote": "mu gihe bava mu masangano yose"
+  },
+  "pzebra": {
+   "art": 33,
+   "page": 20,
+   "quote": "no mu muhanda ahatari nibura metero 5 hino yaho abanyamaguru bambukira"
+  },
+  "pjunc": {
+   "art": 33,
+   "page": 21,
+   "quote": "ku nkombe iri bugufi bw'umuhanda wambukiranya"
+  },
+  "pwalk": {
+   "art": 33,
+   "page": 20,
+   "quote": "mu nzira z'abanyamaguru, no mu nsisiro, ari ku nkengero zigiye hejuru"
+  },
+  "pmid": {
+   "art": 32,
+   "page": 20,
+   "quote": "kure cyane bishobotse y'umurongo ugabanya umuhanda mo kabiri"
+  },
+  "pleft": {
+   "art": 32,
+   "page": 20,
+   "quote": "mu kuboko kw'iburyo hakurikijwe aho yaganaga"
+  },
+  "pstop": {
+   "art": 33,
+   "page": 21,
+   "quote": "cyerekana ahantu hagenewe guhagarara akanya gato ikinyabiziga gitwara abantu"
+  }
+ },
+ "text": {
+  "sim": [
+   "Umwitozo: uyu mupolisi n’iyi nyandiko si ibya nyabyo.",
+   "Training: this officer and this notice are simulated.",
+   "Exercice : cet agent et cet avis sont simulés."
+  ],
+  "money": [
+   "Amanota y’umwitozo ni aya porogaramu. Si amafaranga, si ihazabu y’ukuri.",
+   "Training points belong to this app. They are not money and not a real fine.",
+   "Les points d’exercice sont propres à l’application. Ce n’est ni de l’argent ni une vraie amende."
+  ],
+  "o_word": [
+   "Umuburo",
+   "Verbal warning",
+   "Avertissement verbal"
+  ],
+  "o_move": [
+   "Himura ikinyabiziga",
+   "Move your vehicle",
+   "Déplacez le véhicule"
+  ],
+  "o_fine": [
+   "Ihazabu y’umwitozo",
+   "Training fine",
+   "Amende d’exercice"
+  ],
+  "pts": [
+   "amanota",
+   "points",
+   "points"
+  ],
+  "pull": [
+   "Polisi inyuma yawe: parika iburyo",
+   "Police behind you: stop on the right",
+   "Police derrière vous : arrêt à droite"
+  ],
+  "pullf": [
+   "Umupolisi: parika iburyo",
+   "Officer: stop on the right",
+   "Agent : arrêt à droite"
+  ],
+  "come": [
+   "Guma aho. Umupolisi araje",
+   "Stay there. The officer is coming",
+   "Restez là. L’agent arrive"
+  ],
+  "free": [
+   "Ushobora kugenda. Banza urebe",
+   "You may go. Look first",
+   "Vous pouvez repartir. Regardez d’abord"
+  ],
+  "hint": [
+   "Ntibyemewe guparika hano",
+   "You cannot park here",
+   "Stationnement interdit ici"
+  ],
+  "lost": [
+   "Wakomeje kugenda. Umupolisi yaguhagaritse: hagarara.",
+   "You drove on. When an officer stops you, stop.",
+   "Vous avez continué. Quand un agent vous arrête, arrêtez-vous."
+  ],
+  "hello": [
+   "Muraho. Zimya moteri, ukomeze kuguma mu kinyabiziga.",
+   "Hello. Please switch off the engine and stay in the vehicle.",
+   "Bonjour. Coupez le moteur et restez dans le véhicule."
+  ],
+  "hellom": [
+   "Muraho. Zimya moteri, ugume kuri moto.",
+   "Hello. Please switch off the engine and stay with the motorcycle.",
+   "Bonjour. Coupez le moteur et restez près de la moto."
+  ],
+  "w_word": [
+   "Uyu munsi ni umuburo gusa. Ubutaha wubahirize itegeko.",
+   "Today this is only a warning. Next time, follow the rule.",
+   "Aujourd’hui, ce n’est qu’un avertissement. La prochaine fois, respectez la règle."
+  ],
+  "w_move": [
+   "Ntushobora kuguma hano. Himuka ubu.",
+   "You cannot stay here. Please move now.",
+   "Vous ne pouvez pas rester ici. Déplacez-vous maintenant."
+  ],
+  "w_fine": [
+   "Iri kosa riteje ibyago. Ryanditswe mu mwitozo wawe.",
+   "This mistake is dangerous. It is recorded in your training.",
+   "Cette faute est dangereuse. Elle est inscrite dans votre exercice."
+  ],
+  "again": [
+   "Si ubwa mbere muri uru rugendo.",
+   "It is not the first time on this drive.",
+   "Ce n’est pas la première fois pendant ce trajet."
+  ],
+  "by_cam": [
+   "Kamera ipima umuvuduko",
+   "Speed camera",
+   "Radar de vitesse"
+  ],
+  "by_red": [
+   "Kamera y’itara ritukura",
+   "Red-light camera",
+   "Caméra de feu rouge"
+  ],
+  "by_way": [
+   "Kamera y’icyerekezo kimwe",
+   "One-way road camera",
+   "Caméra de sens unique"
+  ],
+  "by_rad": [
+   "Umupolisi ufite radar",
+   "Officer with a radar",
+   "Agent avec radar"
+  ],
+  "by_foot": [
+   "Umupolisi uhagaze ku muhanda",
+   "Officer on foot",
+   "Agent à pied"
+  ],
+  "by_moto": [
+   "Umupolisi kuri moto",
+   "Motorcycle patrol",
+   "Patrouille à moto"
+  ],
+  "by_car": [
+   "Imodoka ya polisi",
+   "Patrol car",
+   "Voiture de patrouille"
+  ]
+ }
+}

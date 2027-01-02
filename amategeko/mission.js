@@ -190,5 +190,5 @@
   }
   function free(H, r) { r.c.after = null; r.c.hail = null; }
 
-  return { use: function (j) { J = j; }, data: function () { return J; }, get: get, hard: hard, plan: plan, opts: opts, begin: begin, tick: tick, note: note, now: now, score: score, film: film, hail: hail, free: free, edge: edge, HARD: HARD };
+  return { use: function (j) { J = j; }, data: function () { return J; }, get: get, hard: hard, plan: plan, opts: opts, begin: begin, tick: tick, note: note, now: now, score: score, film: film, hail: hail, free: free, edge: edge, place: place, HARD: HARD };
 });

@@ -33,7 +33,20 @@ At the busy junctions (`two` in `POSTS`) and at the lights a second officer stan
 
 Whistle (`examiner.js`, made by calculation, no recording): one long blow to stop, two short ones to go. This code is our choice, not a rule we found.
 
-Not there yet: slowing down, turning signals for one car, checking papers, talking to a driver, radio, checkpoints.
+Stopping a driver and talking at the window: see Police checks. Not there yet: checking papers, checkpoints.
+
+## Police checks (`patrol.js`, `enforce.js`, `enforce-view.js`)
+Everything in this part is training. Points of this app, never money; no real officer, crest, number or name; number plates from series that are not issued.
+
+- **What is seen** (`enforce.js`, words and articles in `data/enforce.json`): speed over a limit that is really on the map or a sign, red light, one-way road the wrong way, overtaking without room or at a crossing or junction, not giving way, not stopping for people or for an officer, bad parking (crossing, junction, footpath, middle of the road, left side, traffic held up), driving too close, and driving away from a stop. Each is linked to what the learner did and is written once, until the learner has stopped doing it. Parking counts only for a vehicle that stands still with its hand brake on or for a longer time; a queue or a red light does not count.
+- **What is not seen**, because the map has no data for it: stop signs, bus lanes, unbroken lines, private entrances.
+- **Who comes.** A patrol motorcycle or patrol car is an ordinary vehicle of the other traffic. It comes into the picture from beyond what the learner can see, follows the lanes, lights and priorities, and may be too far away to come. An officer on foot is the one who already stands there. Nobody appears in front of the learner, and nobody stops a driver on a bridge. Chance, waiting time and distance depend on the setting *Police checks* (none, few, normal, many: `LEVELS`).
+- **The stop**: lamps and a short signal, the learner stops on the right, the officer parks behind, gets off or out, walks to the window, talks, writes, walks back. Results: warning, move the vehicle, training points.
+- **Cameras**: the eight columns, the tripods, red light cameras at some lights and one-way cameras. They do not need an officer. Their places are invented. The flash is one strong white pulse that is over in 0.3 s, and one weaker pulse half a second later; never more. Less motion asked for: no flash, only a steady lamp and the notice.
+- **Where**: free drives only. Guided missions keep their own officers, and no police comes in an examination.
+- **Encounter history**: kept with the progress of the learner (`sess().police`, last 60), on the Kigali page and in the profile. With two devices the newer copy counts, as for the visited places.
+
+Models again: `tools/amategeko/models/vehicles_police.py`. Tests: `tests/amategeko/enforce.test.js`, `enforce-app.test.js`.
 
 ## Traffic lights
 Five junctions (`PLACES` in `order.js`), models in `signals3d.js`. The learner is told about passing at red, never fined; the other vehicles obey.
@@ -191,7 +204,7 @@ Street corners (`tools/amategeko/world/corners.py`): the roads, their places and
 - **The places are invented.** A rule picks eight columns, two tripods and one officer on straight stretches of main roads without a junction between sign and camera, each sign 60 to 120 m before its camera. They are not the places of real cameras. `SEEDS` holds the roads the rule found, only to save time; if the map changes, the rule looks at every road again (a test compares the two).
 - **The limit** is always the one on the sign before the camera: the limit of the map where the map has one, and 60 only on streets for which the map gives none anywhere. 60 there is an assumption from local knowledge, not a source.
 - **The measurement** is the speed of the vehicle engine when the nose of the vehicle crosses the line (13 m before a camera, 32 m before the officer). No tolerance is assumed, no fine and no amount is named, and the words say that it is practice. Stopping distance: 1.5 s to react and 5.4 m/s2, our own sum, as in the simulations of this app.
-- Each pass is kept in the progress of the learner under `<category>_free-cam` as within or over the limit. One soft white flash, never two; none for who asks for less motion.
+- Each pass is kept in the progress of the learner under `<category>_free-cam` as within or over the limit. The flash is described under Police checks.
 - The other traffic keeps to the limit on a road with a camera.
 
 Again: `WORLD_TMP=<folder> python tools/amategeko/models/world_cameras.py` writes model and sheet, with `cards` also the stills (Cycles, about two minutes each). Then `stamp.py`. Tests: `tests/amategeko/cameras.test.js` and one in `world-app.test.js`.

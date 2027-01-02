@@ -1527,7 +1527,7 @@ VIEWS.play=()=>Play.show(); ACTIONS.play=(...a)=>{ Play.act(...a); Menu.mark(); 
 VIEWS.account=()=>People.account(); VIEWS.school=()=>People.portal(); ACTIONS.people=(...a)=>People.act(...a);   // the platform: people.js
 VIEWS.voice=()=>VoiceView.show();   // voices, samples and settings: voice.js and voice-view.js
 VIEWS.controls=()=>ControlsView.show();   // wheels, controllers, keys: controls.js and controls-view.js
-VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>{ Academy.act(...a); Menu.mark(); };   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
+VIEWS.academy=()=>Academy.show(); ACTIONS.academy=(...a)=>{ Academy.act(...a); Menu.mark(); }; ACTIONS.police=(...a)=>EnforceView.act(...a);   // the practical driving academy: academy.js, vehicle.js, ground3d.js, examiner.js
 VIEWS.sim=()=>SimView.show(); ACTIONS.sim=(...a)=>{ SimView.act(...a); Menu.mark(); };   // the road safety simulator: simview.js, sim.js and data/sims.json
 ACTIONS.closeDiagram=function(){ const back=DG&&DG.from; DG=null; if(back==='practice'&&PR&&PR.queue.length){ KEEP_PR=true; } backTo(back||'diagrams'); };
 // Back from a diagram or the law to the page it was opened from; a lesson opens again where it was left.

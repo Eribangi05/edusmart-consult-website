@@ -16,7 +16,10 @@
     coaster: { k: 'coaster', L: 7.00, W: 2.05, wb: 3.95, ro: 1.80, model: 'coaster', far: 'traffic-far-coaster', w: 0, few: 1 },
     bus: { k: 'bus', L: 9.60, W: 2.45, wb: 5.10, ro: 2.60, model: 'bus', far: 'traffic-far-bus', w: 0 },
     moto: { k: 'moto', L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, model: 'traffic-moto', w: 0, few: 1 },
-    bike: { k: 'cycle', L: 1.84, W: 0.62, wb: 1.10, ro: 0.37, model: 'traffic-bike', w: 0, few: 1 }
+    bike: { k: 'cycle', L: 1.84, W: 0.62, wb: 1.10, ro: 0.37, model: 'traffic-bike', w: 0, few: 1 },
+    /* the patrols of patrol.js: never part of the ordinary traffic. late: fetched only when the first one comes. kit: what makes the saloon a patrol car (vehicles_police.py) */
+    police: { k: 'car', L: 4.88, W: 1.83, wb: 2.80, ro: 1.13, model: 'car', far: 'traffic-far-car', w: 0, late: 1, kit: 'police-kit' },
+    pmoto: { k: 'moto', L: 2.25, W: 0.95, wb: 1.52, ro: 0.42, model: 'police-moto', w: 0, late: 1 }
   };
   /* paint as light (0 to 1, linear) and its share; the big ones keep their own white */
   var COATS = { white: [0.80, 0.81, 0.81, 30], silver: [0.45, 0.465, 0.48, 20], grey: [0.135, 0.145, 0.155, 14], black: [0.012, 0.013, 0.015, 11], blue: [0.014, 0.038, 0.115, 9], red: [0.135, 0.010, 0.012, 6], beige: [0.42, 0.355, 0.255, 6], green: [0.022, 0.060, 0.040, 4] };
@@ -45,7 +48,7 @@
   /* which form: 0 near, 1 middle, 2 far; d metres from the eye */
   var MID = { high: 130, balanced: 90, low: 62, least: 42 };
   function form(d, level) { return d < (MID[level] || 62) ? 1 : 2; }
-  function files(few) { var l = []; Object.keys(TYPES).forEach(function (k) { var t = TYPES[k]; if (few && !t.few) return; l.push([t.model]); if (t.far) l.push([t.far]); }); return l; }
+  function files(few) { var l = []; Object.keys(TYPES).forEach(function (k) { var t = TYPES[k]; if (few && !t.few || t.late) return; l.push([t.model]); if (t.far) l.push([t.far]); }); return l; }
   /* number plates: the sheet models/plates-own.webp has ten rows, every sign is taken from one of them (world_plates.py). id 0 is the learner, 1 to 199 the traffic, 200 to 999 parked cars */
   var CUT = [0, 145, 214, 278, 334, 401, 508].map(function (x) { return x / 508; });
   function number(id) { var n = (147 + id * 271) % 1000; return [0, (id * 3) % 10, n / 100 | 0, (n / 10 | 0) % 10, n % 10, (id * 7) % 10]; }
