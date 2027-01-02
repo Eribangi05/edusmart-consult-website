@@ -50,7 +50,7 @@
   /* the surface: where the map has open ground or verge and the car park lies over it, so that road and footpath keep their edges; cut along the grid of the heights like the road (world3d.js) */
   function surface(t, q, ears, fit, W, st) {
     var key = t.n + '/' + st, K = q.top || (q.top = {}); if (K[key]) return K[key]; var F = [], E = (q.ears || (q.ears = ears(q.p).map(turn)));
-    t.s.forEach(function (g) { if (g.k < 4 || g.k > 6) return; for (var i = 0; i < g.i.length; i += 3) { var T = [0, 1, 2].map(function (j) { var n = g.i[i + j] * 2; return [g.v[n] / 100 + t.ox, g.v[n + 1] / 100 + t.oy]; }); if (Math.max(T[0][0], T[1][0], T[2][0]) < q.b[0] || Math.min(T[0][0], T[1][0], T[2][0]) > q.b[2] || Math.max(T[0][1], T[1][1], T[2][1]) < q.b[1] || Math.min(T[0][1], T[1][1], T[2][1]) > q.b[3]) continue; var neg = turn(T) !== T; T = turn(T);
+    t.s.forEach(function (g) { if (g.k < (q.all ? 2 : 4) || g.k > 6) return; for (var i = 0; i < g.i.length; i += 3) { var T = [0, 1, 2].map(function (j) { var n = g.i[i + j] * 2; return [g.v[n] / 100 + t.ox, g.v[n + 1] / 100 + t.oy]; }); if (Math.max(T[0][0], T[1][0], T[2][0]) < q.b[0] || Math.min(T[0][0], T[1][0], T[2][0]) > q.b[2] || Math.max(T[0][1], T[1][1], T[2][1]) < q.b[1] || Math.min(T[0][1], T[1][1], T[2][1]) > q.b[3]) continue; var neg = turn(T) !== T; T = turn(T);
       E.forEach(function (e) { var l = T; for (var j = 0; j < 3 && l.length > 2; j++) l = left(l, e[j], e[(j + 1) % 3]); for (j = 2; j < l.length; j++) if (neg) F.push(l[0], l[j], l[j - 1]); else F.push(l[0], l[j - 1], l[j]); }); } });
     if (!F.length) return K[key] = { P: [], i: [] }; var v = []; F.forEach(function (p) { v.push((p[0] - t.ox) * 100, (p[1] - t.oy) * 100); }); return K[key] = fit({ v: v, i: F.map(function (_, i) { return i; }) }, t, st, W);
   }
@@ -66,5 +66,5 @@
       q.p.forEach(function (a, i) { var e = q.p[(i + 1) % q.p.length], dx = e[0] - a[0], dy = e[1] - a[1], L = Math.sqrt(dx * dx + dy * dy), n = Math.max(1, Math.round(L / 2)); if (L < 0.5) return; var c = dx / L, s = dy / L; for (var j = 0; j < n; j++) { var x = a[0] + dx * (j + 0.5) / n, y = a[1] + dy * (j + 0.5) / n; if (W.at(x, y) !== t.n || A.edge(W, x, y) < 2.4 || A.on(W, x, y) || inside(x + s * 0.6, y - c * 0.6) && inside(x - s * 0.6, y + c * 0.6)) continue; var h = L / n / 2, G = function (u, d, z) { var X = x + c * u - s * d, Y = y + s * u + c * d; return [X, H(X, Y) + z, Y]; }, v = [0, 0, h * 2, 0.15]; A.face(o.props, G(-h, -0.07, 0.22), G(h, -0.07, 0.22), G(h, 0.07, 0.22), G(-h, 0.07, 0.22), [0, 1, 0], 8, EDGE, v); [-1, 1].forEach(function (k) { A.face(o.props, G(-h, 0.07 * k, 0), G(h, 0.07 * k, 0), G(h, 0.07 * k, 0.22), G(-h, 0.07 * k, 0.22), [-s * k, 0, c * k], 8, EDGE, v); }); } });
     });
   }
-  return { LIST: LIST, FUEL: FUEL, lanes: lanes, within: within, of: of, inside: inside, bays: bays, plan: plan, draw: draw };
+  return { LIST: LIST, FUEL: FUEL, lanes: lanes, within: within, of: of, inside: inside, bays: bays, plan: plan, draw: draw, surface: surface };
 });
