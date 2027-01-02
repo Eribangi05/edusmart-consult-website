@@ -42,11 +42,14 @@
   }
   /* the nearest road that may be used, however far it is. o.start: a piece long enough to stand on; o.place: rather a street than a car park */
   function snap(W, x, y, o) {
-    o = o || {}; var best = null, bd = 1e9, R = rings(W), all = []; W.edges.forEach(function (e) { var mine = null, md = 1e9;
+    o = o || {}; var R = rings(W), far = [90, 250, 800, 3000, 12000, 1e6], best, bd, all, i;
+    /* first close by, then wider, until nothing outside can be nearer */
+    for (i = 0; i < far.length; i++) { best = null; bd = 1e9; all = []; W.near(x, y, far[i]).forEach(look); if (best && bd + (o.sides || 0) <= far[i]) break; }
+    function look(e) { var mine = null, md = 1e9;
       if (e.out || R[e.n] || o.start && e.L < 34 || o.start && !e.paved && o.place) return; var z = o.place ? (e.c === 7 ? 90 : 0) + (e.paved ? 0 : 40) + (e.L < 30 ? 25 : 0) : 0;
       for (var i = 1; i < e.p.length; i++) { var a = e.p[i - 1], b = e.p[i], dx = b[0] - a[0], dy = b[1] - a[1], n = dx * dx + dy * dy; if (!n) continue; var t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / n)), d = hyp(x - a[0] - dx * t, y - a[1] - dy * t); if (d + z < md) { md = d + z; mine = { e: e, s: e.s[i - 1] + t * Math.sqrt(n), off: d, z: md }; } }
       if (mine) all.push(mine); if (md < bd) { bd = md; best = mine; }
-    }); if (!o.sides) return best;
+    } if (!o.sides) return best;
     /* the other carriageway of a divided road is as good: one stops on the side one comes from */
     return best && [best].concat(all.filter(function (q) { return q !== best && q.e.ow && best.e.ow && q.z < bd + o.sides && q.e.c === best.e.c; }).sort(function (a, b) { return a.z - b.z; }).slice(0, 5));
   }
@@ -58,8 +61,8 @@
   function starts(W, p) { var o = []; (snap(W, p.x, p.y, { start: 1, place: p.id, sides: side(p) }) || []).forEach(function (q) { var s = clampS(q.e, q.s, 12, 16); [1, -1].forEach(function (k) { if (may(q.e, k)) o.push(pose(W, q.e, k, s)); }); }); return o; }
 
   /* ---------- planning ---------- */
-  var COST = [1, 1, 1.03, 1.08, 1.25, 1.25, 1.6, 2];
-  function rate(e) { return (COST[e.c] || 1.3) + (e.paved ? 0 : 0.35); }
+  var COST = [1, 1, 1.03, 1.1, 1.45, 1.5, 1.8, 2.4];       /* people keep to the large roads; a way over earth is taken only when the paved one is much longer */
+  function rate(e) { return (COST[e.c] || 1.3) + (e.paved ? 0 : 1.3); }
   /* the direction of travel at the end (z 1) or at the beginning (0) of a leg, over its last metres */
   function dir(W, e, k, z) { var m = Math.min(9, e.L * 0.8), at = (z ? 1 : 0) === (k > 0 ? 1 : 0) ? e.L : 0, o = at ? e.L - m : m, a = W.on(e, z ? o : at), b = W.on(e, z ? at : o); return Math.atan2(b.y - a.y, b.x - a.x); }
   function bend(W, a, b) { return norm(dir(W, b[0], b[1], 0) - dir(W, a[0], a[1], 1)); }
@@ -76,7 +79,7 @@
       });
     }
     from.forEach(function (p, i) { var c = i * 0.01, id = 's' + i; goal(p.e, p.k, p.s, c, id); spread(p.e, p.k, c + rate(p.e) * (p.k > 0 ? p.e.L - p.s : p.s), id); });
-    while (H.length && n++ < 2e4) {
+    while (H.length && n++ < 3e5) {
       var q = pop(); if (q.end) { var l = [], w = q.was; while (typeof w === 'number') { l.unshift({ e: W.edges[w >> 1], k: w & 1 ? 1 : -1 }); w = prev[w]; } var p = from[+w.slice(1)]; l.unshift({ e: p.e, k: p.k }); return { legs: l, from: p, T: q.T, cost: q.g }; }
       if (done[q.i]) continue; done[q.i] = 1; goal(q.e, q.k, q.k > 0 ? 0 : q.e.L, q.g, q.i); spread(q.e, q.k, q.g + rate(q.e) * q.e.L, q.i);
     }
@@ -150,15 +153,16 @@
   }
 
   /* ---------- the picture of the map ---------- */
-  var INK = '#101c31', LAND = '#16263f', FAR = '#0f1a2d', FONT = 'Inter, Arial, sans-serif';
-  function box(e) { return e.bb || (e.bb = e.p.reduce(function (o, p) { return [Math.min(o[0], p[0]), Math.min(o[1], p[1]), Math.max(o[2], p[0]), Math.max(o[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9])); }
+  var INK = '#101c31', LAND = '#16263f', FONT = 'Inter, Arial, sans-serif';
+  function large(W, c) { var k = 'upto' + c; return W[k] || (W[k] = W.edges.filter(function (e) { return e.c <= c; })); }
   function short(n) { return n.replace(/ Street$/, ' St').replace(/ Avenue$/, ' Ave').replace(/ Road$/, ' Rd'); }
   /* c 2d canvas, w h its size in CSS pixels, d pixels for one of them, v {x, y, k}: middle and pixels for a metre.
      o: {from, to, route, car, pins: [{id, x, y, r, name, kind}], pick} . Returns what lies where, for the finger */
   function paint(c, W, w, h, d, v, o) {
-    var k = v.k, x0 = v.x - w / 2 / k, y0 = v.y - h / 2 / k, x1 = x0 + w / k, y1 = y0 + h / k, tn = v.turn || 0, ca = Math.cos(tn) * k, sa = Math.sin(tn) * k, X = function (x, y) { return w / 2 + (x - v.x) * ca - (y - v.y) * sa; }, Y = function (y, x) { return h / 2 + (x - v.x) * sa + (y - v.y) * ca; }, H = W.half, used = [], hits = [], R = o.route; if (tn) { var far = Math.hypot(w, h) / 2 / k; x0 = v.x - far; x1 = v.x + far; y0 = v.y - far; y1 = v.y + far; }
-    c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = FAR; c.fillRect(0, 0, w, h); c.fillStyle = LAND; c.beginPath(); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](X(p[0] * H[0], p[1] * H[1]), Y(p[1] * H[1], p[0] * H[0])); }); c.fill(); c.lineCap = c.lineJoin = 'round';
-    var l = W.edges.filter(function (e) { var b = box(e); return b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0; });
+    var k = v.k, x0 = v.x - w / 2 / k, y0 = v.y - h / 2 / k, x1 = x0 + w / k, y1 = y0 + h / k, tn = v.turn || 0, ca = Math.cos(tn) * k, sa = Math.sin(tn) * k, X = function (x, y) { return w / 2 + (x - v.x) * ca - (y - v.y) * sa; }, Y = function (y, x) { return h / 2 + (x - v.x) * sa + (y - v.y) * ca; }, used = [], hits = [], R = o.route; if (tn) { var far = Math.hypot(w, h) / 2 / k; x0 = v.x - far; x1 = v.x + far; y0 = v.y - far; y1 = v.y + far; }
+    c.setTransform(d, 0, 0, d, 0, 0); c.fillStyle = LAND; c.fillRect(0, 0, w, h); c.lineCap = c.lineJoin = 'round';
+    /* from far away only the larger roads */
+    var l = k < 0.045 ? large(W, k < 0.02 ? 1 : 3).filter(function (e) { var b = e.bb; return b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0; }) : W.within(x0, y0, x1, y1);
     /* the outlines of the houses, once near enough to know a corner by them */
     if (k > 0.55) { var seen = {}, T = W.J.tile; c.beginPath(); for (var tx = x0; tx < x1 + T; tx += T) for (var ty = y0; ty < y1 + T; ty += T) { var n = W.at(Math.min(tx, x1), Math.min(ty, y1)); if (n < 0 || seen[n]) continue; seen[n] = 1; W.tile(n).b.forEach(function (b) { b.p.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](X(p[0], p[1]), Y(p[1], p[0])); }); c.closePath(); }); } c.fillStyle = '#233652'; c.fill(); }
     function line(list, col, width) { c.beginPath(); list.forEach(function (e) { e.p.forEach(function (p, i) { c[i ? 'lineTo' : 'moveTo'](X(p[0], p[1]), Y(p[1], p[0])); }); }); c.strokeStyle = col; c.lineWidth = width; c.stroke(); }
@@ -170,7 +174,7 @@
     function free(b, no) { if (b[0] < 4 || b[1] < 4 || b[2] > w - 4 || b[3] > h - 4) return false; return !used.some(function (u) { return u !== no && b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1]; }); }
     [[0, 0, 38, 46], [0, h - 32, 145, h]].concat(o.keep || []).forEach(function (b) { used.push(b); });
     /* the pins, the chosen ones on top */
-    var pins = (o.pins || []).filter(function (p) { return (p.min || 0) <= k; }).map(function (p) { return { p: p, x: X(p.x, p.y), y: Y(p.y, p.x) }; }).filter(function (q) { return q.x > -12 && q.y > -4 && q.x < w + 12 && q.y < h + 30; }).sort(function (a, b) { return a.p.r - b.p.r; }), ends = [];
+    var pins = (o.pins || []).filter(function (p) { return (p.min || 0) <= k && !(p.max < k); }).map(function (p) { return { p: p, x: X(p.x, p.y), y: Y(p.y, p.x) }; }).filter(function (q) { return q.x > -12 && q.y > -4 && q.x < w + 12 && q.y < h + 30; }).sort(function (a, b) { return a.p.r - b.p.r; }), ends = [];
     [['from', o.from, 'A', '#2ecc71', '#06290f'], ['to', o.to, 'B', '#ffb703', '#2a1f00']].forEach(function (q) { if (!q[1]) return; var x = X(q[1].x, q[1].y), y = Y(q[1].y, q[1].x); ends.push([x, y, q]); used.push([x - 15, y - 38, x + 15, y + 5]); });
     pins = pins.filter(function (q) { var near = ends.some(function (e) { return hyp(e[0] - q.x, e[1] - q.y) < 9; }); if (!near) used.push(q.u = [q.x - 8, q.y - 8, q.x + 8, q.y + 8]); return true; });
     c.textBaseline = 'middle'; c.textAlign = 'left';
@@ -197,14 +201,14 @@
   function Chart(cv, W, o) {
     var v = o.view, last = null, P = {}, moved = 0, gap = 0, mid = null, raf = 0, KM = 3.2;
     function size() { return [cv.clientWidth || 320, cv.clientHeight || 300]; }
-    function low() { var z = size(); return Math.min(z[0] / 2 / W.half[0], z[1] / 2 / W.half[1]) * 0.98; }
-    function tidy() { var z = size(); v.k = Math.max(low(), Math.min(KM, v.k)); [['x', 0], ['y', 1]].forEach(function (a) { var r = Math.max(0, W.half[a[1]] - z[a[1]] / 2 / v.k + 30 / v.k); v[a[0]] = Math.max(-r, Math.min(r, v[a[0]])); }); }
+    function low() { var z = size(); return Math.min(z[0] / (W.box[2] - W.box[0]), z[1] / (W.box[3] - W.box[1])) * 0.94; }
+    function tidy() { var z = size(); v.k = Math.max(low(), Math.min(KM, v.k)); [['x', 0], ['y', 1]].forEach(function (a) { var b = W.box, m = (b[a[1]] + b[a[1] + 2]) / 2, r = Math.max(0, (b[a[1] + 2] - b[a[1]]) / 2 - z[a[1]] / 2 / v.k + 30 / v.k); v[a[0]] = Math.max(m - r, Math.min(m + r, v[a[0]])); }); }
     function draw() { raf = 0; var z = size(), d = Math.min(2, window.devicePixelRatio || 1), a = Math.round(z[0] * d), b = Math.round(z[1] * d); if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } tidy(); last = paint(cv.getContext('2d'), W, z[0], z[1], d, v, o.state()); }
     function soon() { if (!raf) raf = requestAnimationFrame(draw); }
     function zoom(f, x, y) { var z = size(), k = v.k; if (x == null) { x = z[0] / 2; y = z[1] / 2; } v.k = Math.max(low(), Math.min(KM, k * f)); v.x += (x - z[0] / 2) * (1 / k - 1 / v.k); v.y += (y - z[1] / 2) * (1 / k - 1 / v.k); soon(); }
     /* the whole of a list of points in the picture, with room for the pins and the buttons at the right */
     function fit(l, most) { var z = size(), b = l.reduce(function (q, p) { return [Math.min(q[0], p[0]), Math.min(q[1], p[1]), Math.max(q[2], p[0]), Math.max(q[3], p[1])]; }, [1e9, 1e9, -1e9, -1e9]); v.k = Math.min(most || 0.9, (z[0] - 124) / Math.max(1, b[2] - b[0]), (z[1] - 100) / Math.max(1, b[3] - b[1])); v.x = (b[0] + b[2]) / 2 + 20 / v.k; v.y = (b[1] + b[3]) / 2 - 12 / v.k; soon(); }
-    function all() { v.k = low(); v.x = v.y = 0; soon(); }
+    function all() { var b = W.box; v.k = low(); v.x = (b[0] + b[2]) / 2; v.y = (b[1] + b[3]) / 2; soon(); }
     function at(e) { var r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
     function ids() { return Object.keys(P); } function span() { var l = ids().map(function (i) { return P[i]; }); return [Math.max(12, hyp(l[0][0] - l[1][0], l[0][1] - l[1][1])), (l[0][0] + l[1][0]) / 2, (l[0][1] + l[1][1]) / 2]; }
     function tap(x, y) {

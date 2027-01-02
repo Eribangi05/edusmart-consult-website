@@ -22,6 +22,8 @@
     if (d.space) { var g0 = l[0], on = function (u, x) { var s = g0.k > 0 ? u : g0.e.L - u, p = W.on(g0.e, s, g0.k * (g0.e.w / 2 - 1.0)); return { x: p.x, y: p.y, h: norm(p.h + (g0.k < 0 ? PI : 0)), m: 5 }; }, half = V.VEH.auto.L / 2; o.space = d.space; o.parks.push(on(d.space[0] - half), on(d.space[0] + d.space[1] + half)); }
     l.forEach(function (g, i) { if ((d.narrow || []).indexOf(g.e.name) >= 0) o.nar = i; });
     for (i = 0; i < l.length; i++) if (l[i].e.ring && o.r0 == null) o.r0 = i; else if (o.r0 != null && o.r1 == null && !l[i].e.ring) o.r1 = i;
+    /* a small ring where one only turns back into the same road is not the one the mission is about: the next one is */
+    if (o.r1 != null && o.r0 > 0 && l[o.r0 - 1].e === l[o.r1].e) { var r2 = null, r3 = null; for (i = o.r1; i < l.length; i++) if (l[i].e.ring && r2 == null) r2 = i; else if (r2 != null && r3 == null && !l[i].e.ring) r3 = i; if (r3 != null) { o.r0 = r2; o.r1 = r3; } }
     o.zeb = WK.zebras(W).filter(function (z) { return l.some(function (g) { return g.e === z.e && (g !== l[l.length - 1] || way.len - g.at > (g.k > 0 ? z.s : z.e.L - z.s)); }); }); return o;
   }
   /* what world.js needs for the start: where, and the officer who directs above the lights */
@@ -37,9 +39,9 @@
   }
   /* somebody unhurried ahead on the first road, so that there is a distance to keep. An ordinary vehicle of the traffic: it finds its own way */
   function lead(T, o) {
-    var all = T.core.slice(), l = o.way.legs, n = l.findIndex(function (g) { return g.at > 20 && !g.e.ring; }), a, i; if (n < 0) return; T.core.length = 0; T.core.push(l[n].e);
+    var l = o.way.legs, n = l.findIndex(function (g) { return g.at > 20 && !g.e.ring; }), a, i; if (n < 0) return; T.only = l[n].e;
     for (i = 0; i < 12; i++) { a = T.spawn(24); if (a && /cycle|moto|bus/.test(a.k)) { T.list.splice(T.list.indexOf(a), 1); a = null; } if (a) { a.brisk = 0.6; a.v = Math.min(a.v, 4); T.n++; break; } }
-    T.core.length = 0; all.forEach(function (e) { T.core.push(e); }); return a;
+    T.only = null; return a;
   }
   function has(M, id) { return M.st[id] != null; }
   /* a step is over: ok, no (to repeat) or none (it did not come up) */

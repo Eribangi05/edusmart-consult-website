@@ -2,7 +2,7 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const A = path.join(__dirname, '../../amategeko'), q_ = f => JSON.parse(fs.readFileSync(A + f, 'utf8')), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), E = require(A + '/enforce.js'), MS = require(A + '/mission.js'), PT = require(A + '/patrol.js'), C = require(A + '/cameras.js'), FL = require(A + '/fleet.js');
 const J = q_('/data/enforce.json'), MJ = q_('/data/missions.json'); V.use(q_('/data/practical-exam.json')); E.use(J); MS.use(MJ);
-const b = fs.readFileSync(A + '/assets/world/kigali2.bin'), M = W.make(q_('/assets/world/kigali2.json'), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); W.set(M);
+const M = require('./_map.js').town('kigali'); W.set(M);
 const hy = Math.hypot, norm = W.norm || (a => Math.atan2(Math.sin(a), Math.cos(a))), ran = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 const at = (e, k, s, d) => { const p = M.on(e, s, d == null ? k * Math.abs(M.lane(e, k)) : d); return { x: p.x, y: p.y, h: norm(p.h + (k < 0 ? Math.PI : 0)) }; };
 function start(e, k, s, o) {

@@ -53,7 +53,10 @@
       if (i === l.length - 1 && d > 2 && !(window.Yards && !Yards.gateOf(W, q))) { var x = b[0] + c * 1.75, z = b[1] + e * 1.75, y = H(x, z); o.box([b[0], y2 + h / 2, b[1]], [c * 0.19, 0, e * 0.19], [0, h / 2 + 0.16, 0], [-e * 0.19, 0, c * 0.19], 8, st ? CONC : PILLAR); o.box([x, y + 0.95, z], [c * 1.55, 0, e * 1.55], [0, 0.95, 0], [-e * 0.03, 0, c * 0.03], 23, GATE[Math.abs(Math.round(x)) % 3]); } }
   }
   /* white plate with the name of the street, read from both sides */
-  function name(o, pl, q, y) { var c = Math.cos(q.a), s = Math.sin(q.a), n = q.b, u = [(n % 8 + 0.01) / 8, ((n >> 3) * 48 + 1) / 1024, (n % 8 + 0.99) / 8, ((n >> 3) * 48 + 47) / 1024]; o.tube([q.x, y - 0.1, q.y], [q.x, y + 2.5, q.y], 0.035, 3, STEEL, 6); [1, -1].forEach(function (k) { var P = function (e, h) { return [q.x + c * e * k + s * 0.045 * k, y + h, q.y + s * e * k - c * 0.045 * k]; }; pl.quad(P(0.52, 2.18), P(-0.52, 2.18), P(-0.52, 2.38), P(0.52, 2.38), 0, [1, 1, 1], [[u[0], u[3]], [u[2], u[3]], [u[2], u[1]], [u[0], u[1]]]); }); }
+  function plates(W, rows) { W.pl = { rows: rows, at: {}, use: [], who: [], todo: [] }; }
+  function slot(W, n, l) { var p = W.pl, i = p.at[n]; if (i == null) { for (i = 0; i < p.rows * 8 && p.use[i]; i++); if (i === p.rows * 8) return -1; if (p.who[i] != null) delete p.at[p.who[i]]; p.who[i] = n; p.at[n] = i; p.use[i] = 0; p.todo.push(n); } p.use[i]++; l.push(i); return i; }
+  function free(W, l) { (l || []).forEach(function (i) { W.pl.use[i]--; }); }
+  function name(o, W, q, y) { var props = o.props, pl = o.plates;  var c = Math.cos(q.a), s = Math.sin(q.a), n = slot(W, q.b, o.names), T = W.pl.rows > 21 ? 2048 : 1024, u = [(n % 8 + 0.01) / 8, ((n >> 3) * 48 + 1) / T, (n % 8 + 0.99) / 8, ((n >> 3) * 48 + 47) / T]; if (n < 0) return; props.tube([q.x, y - 0.1, q.y], [q.x, y + 2.5, q.y], 0.035, 3, STEEL, 6); [1, -1].forEach(function (k) { var P = function (e, h) { return [q.x + c * e * k + s * 0.045 * k, y + h, q.y + s * e * k - c * 0.045 * k]; }; pl.quad(P(0.52, 2.18), P(-0.52, 2.18), P(-0.52, 2.38), P(0.52, 2.38), 0, [1, 1, 1], [[u[0], u[3]], [u[2], u[3]], [u[2], u[1]], [u[0], u[1]]]); }); }
   function barrier(o, q, y) { var c = Math.cos(q.a), s = Math.sin(q.a), f = [c * 0.14, 0, s * 0.14], r = [-s * 0.6, 0, c * 0.6]; o.box([q.x, y + 0.42, q.y], f, [0, 0.42, 0], r, 0, Math.round(q.x + q.y) % 2 ? REDP : WHITE); }
   function sign(o, bd, q, y) {
     var k = Object.keys(K.SIGN).find(function (e) { return K.SIGN[e] === (q.b === 5 ? 5 : q.b); }), n = K.SIGN[k], sh = K.signShape(k), c = Math.cos(q.a), s = Math.sin(q.a), F = function (e, b) { return [q.x - c * (0.05 + b) - s * e[0] * 0.38, y + 2.35 + e[1] * 0.38, q.y - s * (0.05 + b) + c * e[0] * 0.38]; }, uv = function (e) { return [(n % 4 + 0.5 + e[0] * 0.49) / 4, ((n >> 2) + 0.5 - e[1] * 0.49) / 2]; };
@@ -75,19 +78,41 @@
      cut at the same places and meet. Without this the road lay up to 30 cm over the hollows and hid its own lines and the feet of the wheels */
   function cut(l, k, v) { var A = [], B = []; for (var i = 0; i < l.length; i++) { var p = l[i], q = l[(i + 1) % l.length], a = p[k] - v, b = q[k] - v; if (a <= 0) A.push(p); if (a >= 0) B.push(p); if (a < 0 && b > 0 || a > 0 && b < 0) { var g = a < 0, f = g ? p : q, h = g ? q : p, t = (v - f[k]) / (h[k] - f[k]), m = [f[0] + (h[0] - f[0]) * t, f[1] + (h[1] - f[1]) * t]; m[k] = v; A.push(m); B.push(m); } } return [A, B]; }
   function slices(l, k, o, st, out) { var a = 1e9, b = -1e9; l.forEach(function (p) { a = Math.min(a, p[k]); b = Math.max(b, p[k]); }); for (var v = (Math.floor((a - o) / st + 1e-6) + 1) * st + o; v < b - 1e-4 && l.length > 2; v += st) { var c = cut(l, k, v); if (c[0].length > 2) out.push(c[0]); l = c[1]; } if (l.length > 2) out.push(l); }
+  function root(W, t) { var b = W.tiles[t.n].b; return b.mode ? [b.p.x0, b.p.y0] : [b.gx, b.gy]; }        /* where the height grid of this piece of ground begins */
   function fit(q, t, st, W) {
-    if (q.fit && q.fit.st === st) return q.fit; var P = [], O = [], M = {}, ox = -W.J.h.half[0], oy = -W.J.h.half[1], V = function (i) { return [q.v[i * 2] / 100 + t.ox, q.v[i * 2 + 1] / 100 + t.oy]; }, at = function (p) { var k = Math.round(p[0] * 500) + ',' + Math.round(p[1] * 500); return M[k] === undefined ? (M[k] = P.push(p) - 1) : M[k]; };
+    if (q.fit && q.fit.st === st) return q.fit; var P = [], O = [], M = {}, gr = root(W, t), ox = gr[0], oy = gr[1], V = function (i) { return [q.v[i * 2] / 100 + t.ox, q.v[i * 2 + 1] / 100 + t.oy]; }, at = function (p) { var k = Math.round(p[0] * 500) + ',' + Math.round(p[1] * 500); return M[k] === undefined ? (M[k] = P.push(p) - 1) : M[k]; };
     for (var i = 0; i < q.i.length; i += 3) { var C = [], R = []; slices([V(q.i[i]), V(q.i[i + 1]), V(q.i[i + 2])], 0, ox, st, C); C.forEach(function (c) { slices(c, 1, oy, st, R); });
       R.forEach(function (c) { var l = c.map(at).filter(function (n, j, w) { return n !== w[(j + 1) % w.length]; }); for (var j = 2; j < l.length; j++) O.push(l[0], l[j - 1], l[j]); }); }
     return q.fit = { P: P, i: O, st: st };
   }
   /* a line along them, with a point wherever it crosses the grid */
-  function bend(l, st, W) { var o = [l[0]], O = [-W.J.h.half[0], -W.J.h.half[1]]; for (var i = 1; i < l.length; i++) { var a = l[i - 1], b = l[i], T = []; for (var k = 0; k < 2; k++) { var d = b[k] - a[k]; if (Math.abs(d) < 1e-3) continue; var lo = Math.min(a[k], b[k]), hi = Math.max(a[k], b[k]); for (var v = (Math.floor((lo - O[k]) / st + 1e-6) + 1) * st + O[k]; v < hi - 1e-3; v += st) T.push((v - a[k]) / d); } T.sort(function (x, y) { return x - y; }); var was = 0, L = len(a, b); T.forEach(function (t) { if ((t - was) * L > 0.25 && (1 - t) * L > 0.25) { o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); was = t; } }); o.push(b); } return o; }
+  function bend(l, st, O) { var o = [l[0]]; for (var i = 1; i < l.length; i++) { var a = l[i - 1], b = l[i], T = []; for (var k = 0; k < 2; k++) { var d = b[k] - a[k]; if (Math.abs(d) < 1e-3) continue; var lo = Math.min(a[k], b[k]), hi = Math.max(a[k], b[k]); for (var v = (Math.floor((lo - O[k]) / st + 1e-6) + 1) * st + O[k]; v < hi - 1e-3; v += st) T.push((v - a[k]) / d); } T.sort(function (x, y) { return x - y; }); var was = 0, L = len(a, b); T.forEach(function (t) { if ((t - was) * L > 0.25 && (1 - t) * L > 0.25) { o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); was = t; } }); o.push(b); } return o; }
   function paved(e) { return e.paved && e.c < 7; }
+  /* the decks of bridges (tools/amategeko/world/bridges.js): road, lines, walls down to the ground or, where a road runs below, a slab on piers. Each piece of 4 m belongs to the tile it begins in */
+  function bridge(o, t, W, ax, az) {
+    W.decks.forEach(function (D) {
+      if (D.bb[0] > t.ox + 100 || D.bb[2] < t.ox - 100 || D.bb[1] > t.oy + 100 || D.bb[3] < t.oy - 100) return;
+      var n = D.p.length, r = D.w / 2 + 0.25, N = D.N || (D.N = D.p.map(function (p, i) { var a = D.p[Math.max(0, i - 1)], b = D.p[Math.min(n - 1, i + 1)], l = len(a, b); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; })), g = D.g || (D.g = D.p.map(function (p, i) { return [-1, 1].map(function (k) { return W.H(p[0] + N[i][0] * r * k, p[1] + N[i][1] * r * k); }); }));
+      function P(i, d, y) { var p = D.p[i]; return [p[0] + N[i][0] * d, y == null ? p[2] + 0.02 : y, p[1] + N[i][1] * d]; }
+      function strip(b, i, d0, d1, y, m, c) { var q = [P(i, d0), P(i + 1, d0), P(i + 1, d1), P(i, d1)]; q.forEach(function (e) { e[1] += y; }); if ((d1 - d0) > 0) b.quad(q[0], q[3], q[2], q[1], m, c, [q[0], q[3], q[2], q[1]].map(function (e) { return [e[0] - ax, e[2] - az]; })); }
+      for (var i = 0; i < n - 1; i++) {
+        var a = D.p[i], b = D.p[i + 1]; if (Math.abs(a[0] - t.ox) > 100 || Math.abs(a[1] - t.oy) > 100 || a[0] === t.ox + 100 || a[1] === t.oy + 100) continue; var s0 = D.s[i], s1 = D.s[i + 1], low = Math.min(a[2] - Math.max(g[i][0], g[i][1]), b[2] - Math.max(g[i + 1][0], g[i + 1][1])), open = low > 4.6; if (low < -0.3) continue;
+        strip(o.tar, i, -D.w / 2 - 0.1, D.w / 2 + 0.1, 0, 6, ASPH); [-1, 1].forEach(function (k) { var d = k * (D.w / 2 - 0.3); strip(o.tar, i, d - 0.06, d + 0.06, 0.02, 7, WHITE); }); if (D.w > 6.4 && i % 3 === 0) strip(o.tar, i, -0.06, 0.06, 0.02, 7, WHITE);
+        [-1, 1].forEach(function (k, j) {
+          var w0 = a[2] - g[i][j], w1 = b[2] - g[i + 1][j]; if (Math.max(w0, w1) < 0.12) return; var h0 = 0.9 * Math.min(1, Math.max(0, w0) / 0.35), h1 = 0.9 * Math.min(1, Math.max(0, w1) / 0.35), R1 = r + 0.2, y0 = open ? a[2] - 0.62 : g[i][j] - 0.4, y1 = open ? b[2] - 0.62 : g[i + 1][j] - 0.4, u = function (e, f) { return [[s0, e], [s1, e], [s1, f], [s0, f]]; };
+          o.props.quad(P(i, k * R1, y0), P(i + 1, k * R1, y1), P(i + 1, k * R1, b[2] + h1), P(i, k * R1, a[2] + h0), 8, CONC, u(0, 2)); o.props.quad(P(i, k * (r - 0.05), a[2]), P(i + 1, k * (r - 0.05), b[2]), P(i + 1, k * (r - 0.05), b[2] + h1), P(i, k * (r - 0.05), a[2] + h0), 8, CONC, u(0, 0.9)); o.props.quad(P(i, k * R1, a[2] + h0), P(i + 1, k * R1, b[2] + h1), P(i + 1, k * (r - 0.05), b[2] + h1), P(i, k * (r - 0.05), a[2] + h0), 8, CONC, u(0, 0.25));
+        });
+        if (open) o.props.quad(P(i, -r - 0.2, a[2] - 0.62), P(i + 1, -r - 0.2, b[2] - 0.62), P(i + 1, r + 0.2, b[2] - 0.62), P(i, r + 0.2, a[2] - 0.62), 8, CONC, [[s0, 0], [s1, 0], [s1, D.w], [s0, D.w]]);
+        /* the end of the walls, where the slab begins */
+        [[i, i - 1], [i + 1, i + 2]].forEach(function (q) { if (open || q[1] < 0 || q[1] > n - 1) return; var e = D.p[q[0]], f = D.p[q[1]], z = Math.min(e[2] - Math.max(g[q[0]][0], g[q[0]][1]), f[2] - Math.max(g[q[1]][0], g[q[1]][1])); if (z > 4.6) o.props.quad(P(q[0], -r - 0.2, g[q[0]][0] - 0.4), P(q[0], r + 0.2, g[q[0]][1] - 0.4), P(q[0], r + 0.2, e[2] - 0.3), P(q[0], -r - 0.2, e[2] - 0.3), 8, CONC, [[0, 0], [D.w, 0], [D.w, 5], [0, 5]]); });
+      }
+    });
+  }
   function tile(W, n, level) {
-    var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H; ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
+    var FL = window.Flora && !Flora.off, t = W.tile(n), o = {}, H = W.H, ax = Math.round(t.ox / 1e4) * 1e4, az = Math.round(t.oy / 1e4) * 1e4; ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'plates', 'tags', 'border', 'shade', 'crowns'].forEach(function (k) { o[k] = new Buf(); });
     Object.keys(o).forEach(function (k) { if (k !== 'border') o[k] = Houses.fast(Buf); });
     if (window.Yards && level !== 'low' && level !== 'least') ['yard', 'signs', 'goods'].forEach(function (k) { o[k] = Houses.fast(Buf); });       /* pieces of yards.webp and words: yards.js */
+    o.names = [];
     var LW = crossings(W).filter(function (q) { return Math.abs(q.x - t.ox) < 116 && Math.abs(q.z - t.oy) < 116; });
     var LIM = level === 'low' || level === 'least' ? 8 : 4;
     t.s.forEach(function (q) {
@@ -95,32 +120,39 @@
       var col = k[3], gold = q.k === 7 && window.Roadside;
       for (i = 0; i < F.i.length; i++) { var e = F.i[i], p = P[e]; if (gold && i % 3 === 0) col = middle(W, p, P[F.i[i + 1]], P[F.i[i + 2]]) ? GOLD : WHITE;
         if (foot) { if (i % 3 === 0) { var p1 = P[F.i[i + 1]], p2 = P[F.i[i + 2]]; v = W.nearest((p[0] + p1[0] + p2[0]) / 3, (p[2] + p1[2] + p2[2]) / 3, null, paved); E = v && v.e; } if (E) { v = along(E, p[0], p[2]); b.v(p[0], p[1], p[2], N[e], k[2], v[0] * (q.k === 3 ? 2.6 : 1), v[1] * (q.k === 3 ? 2.6 : 1), k[3]); continue; } }
-        b.v(p[0], p[1], p[2], N[e], k[2], p[0], p[2], col); }
+        b.v(p[0], p[1], p[2], N[e], k[2], p[0] - ax, p[2] - az, col); }
     });
     t.l.forEach(function (q) {                                 /* the road lies on the left of the line: the stone stands on the right */
       if (q.k >= 4 && q.k <= 6) return window.Yards && Yards.wet(W, q) ? null : FL ? Flora.border(o.border, q, H, level) : null; if (q.k === 3 || q.k === 7) return window.Yards && Yards.wall(o, q, H, W) || wall(o.props, q, H, W);
-      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, q0 = bend(q.p, LIM, W), l = LW.length ? dips(q0, LW) : q0, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], u = len(a, p) || 1, v = len(p, b) || 1, x = i && i < l.length - 1 ? (p[0] - a[0]) / u + (b[0] - p[0]) / v : b[0] - a[0], y = i && i < l.length - 1 ? (p[1] - a[1]) / u + (b[1] - p[1]) / v : b[1] - a[1], d = Math.sqrt(x * x + y * y) || 1, m = i && i < l.length - 1 ? Math.min(1.6, 2 / d) : 1; return [y / d * m, -x / d * m]; }), D = l.map(function (p) { return LW.length && w ? 1 - 0.8 * low(LW, p[0], p[1]) : 1; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + (y > 0 ? y * D[i] : y), p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
+      var s = 0, m = q.k === 1 ? 20 : q.k === 2 ? 26 : 8, h = q.k === 2 ? 0.1 : 0.14, w = q.k === 2 ? 0 : 0.2, q0 = bend(q.p, LIM, root(W, t)), l = LW.length ? dips(q0, LW) : q0, N = l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], u = len(a, p) || 1, v = len(p, b) || 1, x = i && i < l.length - 1 ? (p[0] - a[0]) / u + (b[0] - p[0]) / v : b[0] - a[0], y = i && i < l.length - 1 ? (p[1] - a[1]) / u + (b[1] - p[1]) / v : b[1] - a[1], d = Math.sqrt(x * x + y * y) || 1, m = i && i < l.length - 1 ? Math.min(1.6, 2 / d) : 1; return [y / d * m, -x / d * m]; }), D = l.map(function (p) { return LW.length && w ? 1 - 0.8 * low(LW, p[0], p[1]) : 1; }), P = function (i, d, y) { var p = l[i]; return [p[0] + N[i][0] * d, H(p[0], p[1]) + (y > 0 ? y * D[i] : y), p[1] + N[i][1] * d]; }, c = q.k === 2 ? EARTH : CONC;
       for (var i = 1; i < l.length; i++) { var d = len(l[i - 1], l[i]), u = [[s, 0], [s + d, 0], [s + d, 0.2], [s, 0.2]]; o.props.quad(P(i - 1, 0, -0.03), P(i, 0, -0.03), P(i, 0.03, h), P(i - 1, 0.03, h), m, c, u); if (w) o.props.quad(P(i - 1, 0.03, h), P(i, 0.03, h), P(i, w, h), P(i - 1, w, h), m, c, u); s += d; }
     });
     t.b.forEach(function (q) { var lm = window.Landmarks && Landmarks.of(q); if (q.m || lm) house(lm ? o.lm : o.bld, q); });
     t.b.forEach(function (q) { if (!q.m && !(window.Landmarks && Landmarks.of(q))) Houses.draw(o, q, W, t, level); });          /* ordinary buildings: houses.js */
     if (FL && window.Yards) Yards.plan(W, n).h.forEach(function (q) { Flora.border(o.border, q, H, level); });
-    if (window.Roadside && window.Yards) { World.side(W); Roadside.draw(Yards.TOOLS, o, t, W, level); }
+    if (window.Roadside && window.Yards) { Roadside.draw(Yards.TOOLS, o, t, W, level); }
+    if (W.decks.length) bridge(o, t, W, ax, az);
     if (window.Yards) Yards.draw(o, t, W, level);                                      /* poles, cables, drains, parked cars, stalls */
     var trees = []; t.th.forEach(function (q) {
-      var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o.props, o.plates, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); if (FL) return; var k = PLANT[q.k]; if (k == null) k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
+      var y = H(q.x, q.y) + 0.1; if (q.k === 1 || q.k === 2) return lamp(o.props, q, y, q.k === 1); if (q.k === 8) return name(o, W, q, y); if (q.k === 5) return sign(o.props, o.board, q, y); if (q.k === 6) return barrier(o.props, q, y - 0.1); if (FL) return; var k = PLANT[q.k]; if (k == null) k = TREE[q.k]; if (k == null) return; trees.push([q.x, y - 0.06, q.y, k, (k === 3 ? 0.9 : 1.15) * q.b / 100, q.a]);
       var z = K.KIND[k][4] * q.b / 100 * 0.5; shadow(o, q, H, z, k === 3 ? 0 : z * 1.1, k % 2, y);
     });
     var standing = FL ? Flora.tile(W, n, o, K.vbuf) : null;                             /* plants, wear of the road, bare edges: flora.js */
-    var r = {}; Object.keys(o).forEach(function (k) { r[k] = o[k].out(); }); r.trees = FL ? standing : trees.length ? K.treeCards(trees) : null; return r;
+    var r = {}; Object.keys(o).forEach(function (k) { r[k] = k === 'names' ? o.names : o[k].out(); }); r.trees = FL ? standing : trees.length ? K.treeCards(trees) : null; return r;
   }
-  /* the land all around, coarse, a little lower: what is seen when the fine tiles end */
-  function land(W) { var f = W.J.far, b = new Buf(), s = f.step, nx = f.n[0], ny = f.n[1], g = function (i, j) { var x = i * s - f.half[0], z = j * s - f.half[1], inn = Math.abs(x) < W.half[0] + 40 && Math.abs(z) < W.half[1] + 40; return [x, W.far(x, z) - (inn ? 4 : 1), z]; }, N = function (p) { var a = (W.far(p[0] + s, p[2]) - W.far(p[0] - s, p[2])) / 2 / s, c = (W.far(p[0], p[2] + s) - W.far(p[0], p[2] - s)) / 2 / s, l = Math.sqrt(1 + a * a + c * c); return [-a / l, 1 / l, -c / l]; }; for (var i = 0; i < nx - 1; i++) for (var j = 0; j < ny - 1; j++) { var q = [g(i, j), g(i + 1, j), g(i + 1, j + 1), g(i, j + 1)]; [0, 1, 2, 0, 2, 3].forEach(function (k) { var p = q[k]; b.v(p[0], p[1], p[2], N(p), 5, p[0], p[2], GR); }); } return b.out(); }
-  /* the town goes on beyond the border: plain houses and trees in the distance, seen from far only and not taken from the map. few: for weak devices */
-  function rim(W, few) {
-    var b = new Buf(), gap = few ? 78 : 50, wide = few ? 620 : 1000, hx = W.half[0], hy = W.half[1], GREENS = ['#4f6332', '#5d7038', '#46592f', '#6b7a3c'].map(hex), R = function (i, j, k) { var n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return n - Math.floor(n); };
-    for (var i = Math.ceil(-(hx + wide) / gap); i * gap < hx + wide; i++) for (var j = Math.ceil(-(hy + wide) / gap); j * gap < hy + wide; j++) {
-      var x = (i + R(i, j, 1) * 0.8) * gap, z = (j + R(i, j, 2) * 0.8) * gap, off = Math.max(Math.abs(x) - hx, Math.abs(z) - hy); if (off < 45 || off > wide || R(i, j, 3) < off / wide * 0.35) continue; var q = W.nearest(x, z); if (q && q.off < 16) continue;
+  /* the land all around, coarse, a little lower: what is seen when the fine tiles end. One sheet (land.bin) at a time; neighbours share their edge. Cut into triangles as W.far counts */
+  function land(W, s) {
+    var b = Houses.fast(Buf), L = W.land, n = L.n, st = L.step, V = [], ax = Math.round((s.x + L.S / 2) / 1e4) * 1e4, az = Math.round((s.y + L.S / 2) / 1e4) * 1e4, i, j, near = function (x, z) { return W.covers(x, z) || W.covers(x - 40, z) || W.covers(x + 40, z) || W.covers(x, z - 40) || W.covers(x, z + 40); };
+    for (j = 0; j <= n; j++) for (i = 0; i <= n; i++) { var x = s.x + i * st, z = s.y + j * st, a = ((i < n ? L.at(s, i + 1, j) : W.far(x + st, z)) - (i ? L.at(s, i - 1, j) : W.far(x - st, z))) / 2 / st, c = ((j < n ? L.at(s, i, j + 1) : W.far(x, z + st)) - (j ? L.at(s, i, j - 1) : W.far(x, z - st))) / 2 / st, l = Math.sqrt(1 + a * a + c * c); V.push([x, L.at(s, i, j) - (near(x, z) ? 4 : 1), z, [-a / l, 1 / l, -c / l]]); }
+    for (j = 0; j < n; j++) for (i = 0; i < n; i++) { var k = j * (n + 1) + i; [k, k + 1, k + n + 2, k, k + n + 2, k + n + 1].forEach(function (q) { var p = V[q]; b.v(p[0], p[1], p[2], p[3], 5, p[0] - ax, p[2] - az, GR); }); } return b.out();
+  }
+  /* the town goes on beyond its border, and between the towns there are farms: plain houses and trees in the distance, seen from far only and not taken from the map. few: for weak devices */
+  function rim(W, s, few) {
+    var b = Houses.fast(Buf), gap = few ? 78 : 50, wide = few ? 620 : 1000, S = W.land.S, GREENS = ['#4f6332', '#5d7038', '#46592f', '#6b7a3c'].map(hex), R = function (i, j, k) { var n = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return n - Math.floor(n); }, towns = W.pieces.filter(function (p) { return p.town; });
+    for (var i = Math.ceil(s.x / gap); i * gap < s.x + S; i++) for (var j = Math.ceil(s.y / gap); j * gap < s.y + S; j++) {
+      var x = (i + R(i, j, 1) * 0.8) * gap, z = (j + R(i, j, 2) * 0.8) * gap, off = 1e9; towns.forEach(function (p) { off = Math.min(off, Math.max(p.x0 - x, x - p.x0 - p.nx * 200, p.y0 - z, z - p.y0 - p.ny * 200)); }); if (off < 45) continue;
+      if (off > wide || R(i, j, 3) < off / wide * 0.35) { if (R(i, j, 3) < (few ? 0.8 : 0.62) || !(W.covers(x - 320, z) || W.covers(x + 320, z) || W.covers(x, z - 320) || W.covers(x, z + 320))) continue; }
+      if (W.covers(x, z) || W.covers(x - 30, z - 30) || W.covers(x + 30, z - 30) || W.covers(x - 30, z + 30) || W.covers(x + 30, z + 30)) continue;
       var y = W.far(x, z) - 1, k = R(i, j, 4), t = R(i, j, 5) * 3.14, c = Math.cos(t), n = Math.sin(t), P = function (u, v, h) { return [x + c * u - n * v, y + h, z + n * u + c * v]; };
       if (k < 0.5) {
         var look = LOOK[Math.floor(R(i, j, 6) * LOOK.length)], wall = typeof look[0] === 'string' ? hex(look[0]) : look[0], roof = typeof look[1] === 'string' ? hex(look[1]) : look[1], L = 4 + R(i, j, 7) * 4, D = 3.5 + R(i, j, 8) * 2, h = look[2] ? 3.2 : 3.2 * (1 + Math.floor(R(i, j, 9) * 3)), A = [P(-L, -D, -2), P(L, -D, -2), P(L, D, -2), P(-L, D, -2)], T = [P(-L, -D, h), P(L, -D, h), P(L, D, h), P(-L, D, h)];
@@ -131,5 +163,5 @@
     }
     return b.out();
   }
-  window.World3D = { fit: fit, tile: tile, land: land, rim: rim, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
+  window.World3D = { fit: fit, tile: tile, land: land, rim: rim, plates: plates, free: free, LAYERS: ['tar', 'green', 'med', 'props', 'trim', 'bld', 'lm', 'board', 'shade', 'crowns', 'trees', 'plates', 'tags', 'border', 'yard', 'signs', 'goods'], ears: ears };
 })();

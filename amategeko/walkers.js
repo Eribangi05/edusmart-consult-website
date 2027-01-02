@@ -34,7 +34,7 @@
       var E = q.env, i, k; k = E ? hyp(q.x - E.x, q.y - E.y) : 99; if (k < 3.5 || k < 5 && asked) return E; asked = 1; E = q.env = { x: q.x, y: q.y, S: [], R: [] };
       M.around(q.x, q.y, 9).solid.forEach(function (l) { for (i = 1; i < l.length; i++) if (pt(q.x, q.y, l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]) < 12) E.S.push(l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]); });
       for (k = 0; k < 4; k++) { var n = M.at(q.x + (k & 1 ? 9 : -9), q.y + (k & 2 ? 9 : -9)); if (n < 0 || E['t' + n]) continue; E['t' + n] = 1; beds(n).forEach(function (l) { if (pt(q.x, q.y, l[0], l[1], l[2], l[3]) < 10) E.S.push(l[0], l[1], l[2], l[3]); }); }
-      (M.net[Math.floor(q.x / 40) + ',' + Math.floor(q.y / 40)] || []).forEach(function (n) { var a = n[0].p[n[1] - 1], b = n[0].p[n[1]]; if (pt(q.x, q.y, a[0], a[1], b[0], b[1]) < 13 + n[0].w / 2) E.R.push(a[0], a[1], b[0], b[1], n[0].w / 2); }); return E;
+      M.cell(q.x, q.y).forEach(function (n) { var a = n[0].p[n[1] - 1], b = n[0].p[n[1]]; if (pt(q.x, q.y, a[0], a[1], b[0], b[1]) < 13 + n[0].w / 2) E.R.push(a[0], a[1], b[0], b[1], n[0].w / 2); }); return E;
     }
     /* hedges and flower beds stop no car, but nobody walks through them */
     function beds(n) { var t = M.tile(n), l = t.beds, i; if (!l) { l = t.beds = []; t.l.forEach(function (q) { if (q.k > 3 && q.k < 7) for (i = 1; i < q.p.length; i++) l.push([q.p[i - 1][0], q.p[i - 1][1], q.p[i][0], q.p[i][1]]); }); } return l; }

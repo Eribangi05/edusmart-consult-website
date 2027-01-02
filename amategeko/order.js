@@ -17,7 +17,7 @@
     { id: 'kacyiru', src: 'train', at: [[366, -447]] }];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
-  function node(W, q) { var b = 0, d = 1e9; W.nodes.forEach(function (n, i) { var z = hyp(n.p[0] - q[0], n.p[1] - q[1]); if (n.e.length > 1 && z < d) { d = z; b = i; } }); return b; }
+  function node(W, q) { var b = 0, d = 1e9; W.near(q[0], q[1], 200).forEach(function (e) { [e.a, e.b].forEach(function (i) { var n = W.nodes[i], z = hyp(n.p[0] - q[0], n.p[1] - q[1]); if (n.e.length > 1 && (z < d || z === d && i < b)) { d = z; b = i; } }); }); return b; }
 
   /* ---------- lights ---------- */
   /* several nodes of the map can be one junction (roads with a middle strip): only ways that come in from outside have a light */
@@ -25,7 +25,7 @@
     return W.lights || (W.lights = PLACES.map(function (q, i) {
       var N = q.at.map(function (a) { return node(W, a); }), P = { id: q.id, src: q.src, lights: 1, i: i, nodes: N, node: N[0], legs: [], x: 0, y: 0, shift: i * 13 }, m = null;
       N.forEach(function (n) { P.x += W.nodes[n].p[0] / N.length; P.y += W.nodes[n].p[1] / N.length; W.nodes[n].e.forEach(function (e) { var end = e.b === n; if (N.indexOf(end ? e.a : e.b) >= 0) return; var z = Math.min(12, e.L / 2), p = W.on(e, end ? e.L - z : z), w = 0; W.nodes[n].e.forEach(function (o) { if (o !== e) w = Math.max(w, o.w); }); P.legs.push({ e: e, k: end ? 1 : -1, node: n, h: norm(p.h + (end ? 0 : PI)), into: !e.ow || end, line: Math.min(w / 2 + 3.4, e.L * 0.45) }); }); });
-      P.legs.forEach(function (l) { if (l.into && (!m || l.e.c < m.e.c || l.e.c === m.e.c && l.e.w > m.e.w)) m = l; }); P.axis = m.h; P.legs.forEach(function (l) { l.g = Math.abs(Math.cos(l.h - m.h)) > 0.7 ? 0 : 1; }); return P;
+      P.legs.forEach(function (l) { if (l.into && (!m || l.e.c < m.e.c || l.e.c === m.e.c && l.e.w > m.e.w)) m = l; }); P.axis = m.h; [0.7, 0.9].some(function (z) { P.legs.forEach(function (l) { l.g = Math.abs(Math.cos(l.h - m.h)) > z ? 0 : 1; }); return P.legs.some(function (l) { return l.into && l.g; }); }); return P;      /* roads that cross at a flat angle, as at Muhima, do not get green together */
     }));
   }
   /* the lights at a moment. g: the group with green, am: the group with amber; left: seconds of green; to: seconds until each group changes */

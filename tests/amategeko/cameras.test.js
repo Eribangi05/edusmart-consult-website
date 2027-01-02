@@ -2,11 +2,11 @@
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), path = require('node:path');
 const A = path.join(__dirname, '../../amategeko'), V = require(A + '/vehicle.js'), W = require(A + '/world.js'), C = require(A + '/cameras.js');
 V.use(JSON.parse(fs.readFileSync(A + '/data/practical-exam.json', 'utf8')));
-const make = () => { const b = fs.readFileSync(A + '/assets/world/kigali2.bin'); return W.make(JSON.parse(fs.readFileSync(A + '/assets/world/kigali2.json', 'utf8')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
+const make = () => require('./_map.js').town('kigali');
 const M = make(); W.set(M); const L = W.cams(), hy = (x, y) => Math.hypot(x, y);
 
 test('eight columns, two tripods and one officer, far apart, on main roads', () => {
-  const n = k => L.filter(q => q.kind === k).length; assert.deepEqual([n('sophia'), n('tripod'), n('hand')], [8, 2, 1]);
+  const own = L.filter(q => M.own.includes(M.at(q.x, q.y))), n = k => own.filter(q => q.kind === k).length; assert.deepEqual([n('sophia'), n('tripod'), n('hand')], [8, 2, 1]);
   L.forEach((q, i) => { assert.ok(q.e.paved && q.e.c <= 2 && !q.e.ring); L.forEach((o, j) => { if (j > i) assert.ok(hy(o.x - q.x, o.y - q.y) > 200); }); });
 });
 test('the sign stands 60 to 120 m before the camera, on the right, on the same road and for the same direction', () => L.forEach(q => {

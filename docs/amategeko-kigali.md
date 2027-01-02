@@ -1,12 +1,14 @@
 # Drive in Kigali: what is real and what is not
 
-Area: one connected map of Kimihurura, KCC, Kacyiru, Gishushu, Kisimenti, Remera and Giporoso, 5.0 x 1.8 km, 128 km of road. Origin longitude 30.1, latitude -1.9548. Metres, x east, y south.
+Area: one network of roads, 1,962 km, that joins six parts of Kigali with Shyorongi, Musanze, Muhanga, Nyamata, Rwamagana and Kayonza (see One network of roads). Origin longitude 30.1, latitude -1.9548. Metres, x east, y south.
 
 | Part | Source | Label |
 |---|---|---|
 | Road lines, street names, junctions, roundabouts | Overture Maps 2026-12-16.0 (OpenStreetMap contributors, ODbL) | From the open map, not surveyed by us |
 | Outline of buildings | Overture Maps (ODbL) | From the open map |
-| Hills | Copernicus DEM GLO-30, smoothed so that junctions are level | Approximation (30 m grid) |
+| Hills and the height of every road | Copernicus DEM GLO-30, smoothed along the road so that junctions are level | Approximation (30 m grid) |
+| That a bridge is there, and which road is above | Overture Maps (ODbL) | From the open map |
+| Height, slopes and walls of a bridge, cuttings and banks | Calculated by us | Estimate |
 | Road widths, lane lines, kerbs, footpaths, medians | From the road class and photographs of Kigali | Estimate |
 | Speed limit shown on a street | The open map, only where it gives one | From the open map: the sign in the real street decides |
 | Zebra crossings, signs, lamps, trees, borders, walls, gates | Placed by rule in the manner of the photographs | Invented for training |
@@ -15,7 +17,7 @@ Area: one connected map of Kimihurura, KCC, Kacyiru, Gishushu, Kisimenti, Remera
 | Simba | Place from the map; simple shape, no logo | Approximation |
 | Direction round a roundabout | Counter-clockwise where the map lacks it | Follows the rule of the road |
 
-Roads that leave the area end at a barrier. Nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
+Small roads that leave the mapped strip end at a barrier; no road between two places has one. Nothing is marked. A one-way street entered the wrong way, a speed over the limit and a hard hit are pointed out, never fined.
 
 
 ## Simulated traffic officers
@@ -151,7 +153,14 @@ To make the pictures again (about 20 minutes on two processor threads; it can be
 `python tools/amategeko/models/world_facades.py render 0 28`, `... render 28 56`, `... sheet`, then `stamp.py`. Needs Python with bpy 4.5, numpy, Pillow; photographs were looked at, none is used in a picture.
 
 ## Making it again
-`tools/amategeko/world/fetch.py <folder> 30.07 -1.98 30.13 -1.93` reads the open data; `build.py <folder> amategeko/assets/world` writes `kigali2.json` and `kigali2.bin`. Then `stamp.py`. The plants: see Plants, ground and road surface. The world files are fetched when the drive is first opened, then kept on the device.
+In `tools/amategeko/world`, with Python (numpy, scipy, shapely, pyarrow, rasterio, networkx) and Node. About half an hour; the pieces of step 3 can run side by side.
+1. `python fetch.py <src> <west> <south> <east> <north>` reads the open data: Overture Maps 2026-12-16.0 and Copernicus GLO-30.
+2. `python network.py <src> <net.pkl>` joins the roads, finds the ways between the places, and works out widths, curves and heights for the whole network at once.
+3. Copy `parts/*` into an empty folder `<pieces>`, then for every name that network.py prints: `python build.py <src> <net.pkl> <pieces> <name>`. `parts/` holds the twelve places as they were first made; they keep their houses and plants.
+4. `python join.py <net.pkl> <pieces> ../../../amategeko/assets/world` writes `net.json`, `land.bin` and `t/*.bin`.
+5. `node finish.js` adds bridges (`bridges.js`), islands, rails and cameras, and takes away barriers on roads that go on. Then `python ../stamp.py`.
+
+The pictures of plants: see Plants, ground and road surface.
 
 ## Not tested yet
 Speed on a real phone. The checks ran in a browser without a graphics card.
@@ -218,17 +227,32 @@ Category B and B AUTO have four vehicles: the saloon, a 4x4 jeep, a small city c
 ## Weather and light (`air.js`)
 Day, rain, fog and night, in Kigali only. At night the road is lit by the learner's own headlamps and by street lamps where the map has them. Drops lie and run on the windscreen and the side windows themselves (`RAIN` in ground3d.js), so the frame and the dashboard hide them; each sweep of the wipers clears what it passes over and new drops gather behind it. At speed the wind pushes them up. Rain does **not** change the grip of the tyres yet. Other drivers do not slow down for weather.
 
-## The larger map (`regions.js`, 2027-01-01)
+## One network of roads (`atlas.js`, `regions.js`, 2027-01-02)
 
-The first map is one of twelve. The others are fetched only when somebody chooses them (2 to 11 MB each) and stay on the device for use without a connection.
+All places lie on one map. A drive goes from any place to any other in both directions, without a change of map, a gate or a jump. The roads of the whole network are read once (`net.json`, 1.7 MB); the near ground comes in 231 blocks while one drives, those ahead first, and those far behind are let go. If a block ahead is missing because there is no connection, the vehicle waits before it and the app says so.
 
-| Part | What it covers | Source |
-|---|---|---|
-| City centre and Nyabugogo; Nyamirambo and Gikondo; Kacyiru; Kicukiro; Kimironko, Kabeza and Kanombe | Parts of Kigali that touch each other. Where a road goes on in the next part, the app offers to go there | Overture Maps (ODbL), Copernicus GLO-30 |
-| Shyorongi, with a village and earth roads | On the road to Musanze | the same |
-| Musanze, Rwamagana, Muhanga, Kayonza, Nyamata (Bugesera) | The town and some kilometres of its main road, not the whole way from Kigali | the same |
+| Way | Length in the app |
+|---|---|
+| Giporoso to Nyamirambo | 10.5 km |
+| Nyamirambo to Shyorongi | 23.7 km |
+| Giporoso to Shyorongi | 29.2 km |
+| Shyorongi to Musanze | 72.0 km |
+| Giporoso to Rwamagana | 44.7 km |
+| Rwamagana to Kayonza | 17.3 km |
+| Giporoso to Muhanga | 57.6 km |
+| Giporoso to Nyamata | 28.7 km |
 
-Roads, names and outlines come from the map. Widths, lines, signs, plants, people and the look of ordinary houses are made by the same rules as in the first part: they are **not** what stands there. The heights come from a 30 m grid, so some slopes of the road near Musanze are steeper than the real road.
+Real, from the map: the line of every road, names, junctions, roundabouts, one-way, surface, bridges. Estimated: widths, lanes, kerbs, lines, slopes of cuttings, and everything beside the road (made by the same rules as in the first part; it is **not** what stands there). Between the towns only a strip along the main road is mapped.
+
+Known limits:
+- Heights come from a 30 m grid, so short pieces can be steeper or flatter than the real road (the steepest on a way between towns is 14 in 100). On the mountain road north of Shyorongi the grid is wrong near -36704, -36853 by about 40 m (a narrow valley), so the height there is approximate.
+- A roundabout that the grid made lean more than 3.5 in 100 was made even by us (13 of them); its island lies in the same surface.
+- Two bridges have a deck of their own: KN 5 Road over KN 7 Road, and KK 15 Road over its roundabout. Their clearance (4.9 m) is our assumption.
+- One crossing that the map shows on two levels is built on one level (roads 9479 and 9470 of `net.json`).
+- Giticyinyoni is a junction of three roads with two small islands in the map data, not a roundabout.
+- The islands of the City Hall roundabout (5.2 m) and of Muhanga (4 m) are missing in the map data; their size is our estimate.
+
+`tests/amategeko/network.test.js` checks that every place can be reached, that no road ends just beside another, that heights, curves and bridges are smooth, and drives ten ways.
 
 | Building with its own model | Where (metres on the map of its part) | Label |
 |---|---|---|
