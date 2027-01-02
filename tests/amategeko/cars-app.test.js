@@ -43,3 +43,11 @@ test('every vehicle in traffic has a number plate of its own, never a series tha
   const o = await p.evaluate(() => { const D = Academy.probe(), g = D.g, l = D.d.r.npcs.filter((n) => !n.fig && !n.cop && n.id != null), t = (id) => g.numberOf(id).join(); return { n: l.length, own: new Set([t(0)].concat(l.map((n) => t(g.plateOf(n))))).size, all: new Set(Array.from({ length: 200 }, (_, i) => t(i))).size }; });
   assert.ok(o.n > 2, JSON.stringify(o)); assert.equal(o.own, o.n + 1); assert.equal(o.all, 200); assert.deepEqual(p.problems, []); await c.close();
 });
+test('the own vehicle is fetched before the other vehicles, the people and the buildings, and these still come', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 844, height: 390 }, serviceWorkers: 'block' }); p.setDefaultTimeout(40000); const seen = []; let free; const held = new Promise((f) => { free = f; });
+  p.on('request', (r) => seen.push(r.url().split('/').pop().split('?')[0])); await p.route('**/models/cockpit.glb*', async (r) => { await held; await r.continue(); });
+  const late = () => seen.filter((u) => /^(walkers\.bin|walkers\.webp|coaster\.glb|traffic-.*\.glb|lm-.*\.glb)$/.test(u));
+  await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); await p.evaluate(() => { Examiner.opt.q = 'low'; Academy.act('world', 'kcc'); }); await p.waitForFunction(() => Academy.probe()); await p.waitForTimeout(3000);
+  assert.ok(seen.includes('cockpit.glb') && seen.includes('car.glb')); assert.deepEqual(late(), []); free(); await p.waitForFunction(() => Academy.probe().g.got() >= 1); const t = Date.now(); while (!(late().includes('walkers.bin') && late().some((u) => /^traffic|coaster/.test(u))) && Date.now() - t < 20000) await p.waitForTimeout(200);
+  assert.ok(late().includes('walkers.bin') && late().some((u) => /^traffic|coaster/.test(u)), late().join()); assert.deepEqual(p.problems, []); await c.close();
+});

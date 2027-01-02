@@ -25,7 +25,7 @@ async function visited() {
   await p.goto(U); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); await p.evaluate(async () => { for (let i = 0; i < 100; i++) { const k = await caches.keys(); if (k.some((x) => /0123456789/.test(x))) return; await new Promise((ok) => setTimeout(ok, 100)); } });
   old = false; return { c, p };
 }
-const build = (p) => p.evaluate(() => /v=(\w+)/.exec(document.querySelector('script[src*="web-shim"]').src)[1]);
+const build = (p) => p.evaluate(() => /v=(\w+)/.exec(document.querySelector('script[src*="all.js"]').src)[1]);
 
 test('the page of the new version gets the texts of the new version, also beside the old files', async () => {
   slow = 60000; const { c, p } = await visited();

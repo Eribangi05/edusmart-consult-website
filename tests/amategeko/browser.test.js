@@ -478,3 +478,18 @@ test('a long wait for the server is explained, and the words of a finished wait 
   const { c, p } = await signedUp(); await p.evaluate(() => { const a = document.createElement('div'), b = document.createElement('div'); a.id = 'wA'; b.id = 'wB'; document.body.append(a, b); gateWait('wA', 'Please wait...'); gateWait('wB', 'Please wait...'); gateErr('wB', 'Wrong PIN'); });
   await p.waitForFunction(() => /can take a minute/.test(document.getElementById('wA').textContent), null, { timeout: 9000 }); assert.equal(await p.textContent('#wB'), 'Wrong PIN'); await c.close();
 });
+test('after an exam: the missed questions again in one tap, the topic that cost most, and what the learner chose', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 390, height: 844 } }); await go(p, 'exam'); await p.click('#exStart');
+  const miss = await p.evaluate(() => { EX.qs.forEach((it, i) => { const ok = it.q.options.find((o) => o.correct).id; it.pick = i < 5 ? (i ? it.q.options.find((o) => !o.correct).id : null) : ok; }); const ids = EX.qs.slice(0, 5).map((it) => it.q.id); submitExam(); return ids; });
+  assert.match(await p.innerText('.result-hero h1'), /15 \/ 20/); assert.equal(await p.locator('.wrong-ans').count(), 5); assert.match(await p.innerText('.wrong-ans >> nth=0'), /Not answered/); assert.equal(await p.locator('.law-fold[open]').count(), 0); assert.ok(await fits(p));
+  const top = await p.evaluate((ids) => { const n = {}; ids.forEach((i) => { const k = DB.questions.find((q) => q.id === i).category; n[k] = (n[k] || 0) + 1; }); return Object.keys(n).filter((k) => n[k] === Math.max(...Object.values(n))).map(catLabel); }, miss); const said = await p.innerText('.rs-next > p b'); assert.ok(top.includes(said), said);
+  await p.click('.rs-next [data-do=redoMissed]'); assert.deepEqual((await p.evaluate(() => PR.queue.map((q) => q.id))).sort(), miss.slice().sort()); assert.ok(await p.isVisible('#prOpts'));
+  await go(p, 'exam'); await p.click('#exStart'); await p.evaluate(() => { EX.qs.forEach((it) => { it.pick = it.q.options.find((o) => o.correct).id; }); submitExam(); }); assert.equal(await p.locator('.rs-next').count(), 0); await c.close();
+});
+test('signs are listed with their meaning, and the long list of answers keeps the articles folded', async () => {
+  const { c, p } = await signedUp({ viewport: { width: 360, height: 740 } }); await go(p, 'signs'); const n = await p.evaluate(() => DB.signs.length); assert.equal(await p.locator('.sign-card p').count(), n); assert.ok(await p.evaluate(() => [...document.querySelectorAll('.sign-card p')].every((e, i) => e.textContent.trim().length > 5 && e.scrollWidth <= e.clientWidth + 1))); assert.ok(await fits(p));
+  await go(p, 'study'); assert.ok(await p.locator('.law-fold').count() > 5); assert.equal(await p.locator('.law-fold[open]').count(), 0); await p.click('.law-fold summary >> nth=0'); assert.match(await p.innerText('.law-fold[open] .law-ref'), /Article \d+/); await c.close();
+});
+test('the page asks for a few files only, so that the first visit is quick', async () => {
+  const html = fs.readFileSync(path.join(ROOT, 'amategeko/index.html'), 'utf8'); assert.equal((html.match(/<script /g) || []).length, 1); assert.equal((html.match(/rel="stylesheet"/g) || []).length, 1); assert.doesNotMatch(html, /appicon/);
+});

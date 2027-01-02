@@ -56,7 +56,7 @@
     var warn = v.lang === 'rw' && !v.checked ? '<em class="vo-warn">⚠ ' + L('Umunyarwanda ntararigenzura', 'Not yet checked by a Kinyarwanda speaker', 'Pas encore vérifiée par un locuteur kinyarwanda') + '</em>' : '';
     return '<li class="vo-v' + (on ? ' is-on' : '') + '" data-row="' + esc(v.id) + '"><label><input type="radio" name="voV" value="' + esc(v.id) + '"' + (on ? ' checked' : '') + '><span><b>' + esc(title(v)) + '</b><small>' + esc(facts(v)) + '</small>' + warn + '</span></label><button type="button" class="btn ghost" data-vo="hear" data-id="' + esc(v.id) + '" aria-label="' + esc(L('Umva: ', 'Listen: ', 'Écouter : ') + title(v)) + '">▶ ' + L('Umva', 'Listen', 'Écouter') + '</button></li>';
   }
-  function slider(k, words, min, max, val, show) { return '<label class="vo-s"><span>' + words + '</span><output id="vo-' + k + '">' + show + '</output><input type="range" data-vs="' + k + '" min="' + min + '" max="' + max + '" step="0.05" value="' + val + '"></label>'; }
+  function slider(k, words, min, max, val, show) { return '<label class="vo-s"><span>' + words + '</span><output id="vo-' + k + '">' + show + '</output><input type="range" aria-label="' + words + '" data-vs="' + k + '" min="' + min + '" max="' + max + '" step="0.05" value="' + val + '"></label>'; }
   var x2 = function (n) { return (Math.round(n * 100) / 100).toFixed(2) + '×'; }, pc = function (n) { return Math.round(n * 100) + '%'; };
   function sw(k, on, words, sub) { return '<label class="vo-sw"><input type="checkbox" data-vc="' + k + '"' + (on ? ' checked' : '') + '><span><b>' + words + '</b><small>' + sub + '</small></span></label>'; }
 
