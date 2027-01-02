@@ -1,0 +1,46 @@
+/* The rules of Career Mode (career.js) and how two copies of a career are put together (engine.js): the money, the fines and their deadlines, holding and impounding, pay, stages. */
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), path = require('path'), A = path.join(__dirname, '../../amategeko/');
+const C = require(A + 'career.js'), E = require(A + 'engine.js'), J = JSON.parse(fs.readFileSync(A + 'data/career.json')), RULES = JSON.parse(fs.readFileSync(A + 'data/enforce.json')).rules; C.use(J);
+let now = 1e12; const add = (c, k, o) => C.add(c, k, o, now += 1000), made = (veh) => { const c = C.fresh(); assert.ok(add(c, 'open', { veh: veh || 'car', cat: veh === 'moto' ? 'A' : 'B' }).ok); return c; };
+const job = (o) => Object.assign({ j: 'parcel', veh: 'car', d: 1500, m: 1600, sc: 90, ok: 1, hit: [0, 0, 0], jerk: 0, cr: 0, a: 'x', b: 'y' }, o), S = (c) => C.state(c);
+/* every line of the ledger follows from the one before, and the balance is the last line */
+const sound = (c) => { const s = S(c); let b = 0; s.tx.forEach((t) => { assert.equal(t.from, b); assert.equal(t.to, t.from + t.amt); assert.ok(t.to >= 0, 'never below zero'); b = t.to; }); assert.equal(s.cash, b); assert.equal(new Set(s.tx.map((t) => t.id)).size, s.tx.length); return s; };
+
+test('every violation that the police can record has an amount, and the amounts the owner gave are kept', () => {
+  Object.keys(RULES).forEach((k) => assert.ok(J.fines[k] && J.fines[k].car > 0 && J.fines[k].moto > 0 && /^(owner|sim|law)$/.test(J.fines[k].src), k)); assert.deepEqual(J.fines.speed, { car: 25000, moto: 10000, src: 'owner' });
+  Object.keys(J.fines).filter((k) => k !== 'speed').forEach((k) => assert.equal(J.fines[k].src, 'sim', k + ' must not look official')); assert.equal(J.fine.days, 30); assert.equal(J.fine.extra, 30); assert.equal(J.fine.days2, 30); assert.equal(J.stages.length, 5);
+});
+test('a job is paid for safety, not for speed; the ledger shows each movement', () => {
+  const c = made(), a = add(c, 'job', job()), b = add(c, 'job', job({ sc: 55 })); assert.ok(a.bill.sum > b.bill.sum); assert.ok(a.bill.l.some((x) => x[0] === 'safe')); assert.ok(!add(c, 'job', job({ fined: 1 })).bill.l.some((x) => x[0] === 'safe'), 'no safety bonus with a fine'); const far = add(c, 'job', job({ m: 9000, sc: 90 })); assert.equal(far.bill.sum, a.bill.sum, 'a detour earns nothing');
+  const bad = add(c, 'job', job({ hit: [2, 0, 0], sc: 30, cr: 2 })); assert.equal(bad.bill.sum, 0); const s = sound(c); assert.equal(s.tx[0].cat, 'start'); assert.equal(s.tx.filter((t) => t.cat === 'job').length, 4); assert.equal(s.day, 1 + 5 * J.work.days); assert.ok(s.veh.car.cond < J.start.cond - 30 && s.veh.car.fuel < 27);
+});
+test('a fine: 30 days, then 30 percent more and 30 more days, then the vehicle is impounded', () => {
+  const c = made(), f = add(c, 'fine', { r: 'speed', veh: 'car', v: 62, lim: 40, by: 'cam' }).ev.i; let s = S(c), q = () => S(c).fines[0]; assert.equal(q().amt, 25000); assert.equal(C.status(s, 'car'), 'fines');
+  const rest = (n) => { while (n > 0) { add(c, 'rest', { n: Math.min(7, n) }); n -= 7; } }; rest(30); assert.equal(q().st, 'open'); assert.equal(C.status(S(c), 'car'), 'soon'); rest(1); assert.equal(q().st, 'late'); assert.equal(q().more, 7500); assert.equal(C.status(S(c), 'car'), 'late'); rest(29); assert.equal(S(c).veh.car.st, 'ok'); rest(2); assert.equal(S(c).veh.car.st, 'impound'); assert.equal(C.may(S(c)), 'impound');
+  const p = C.free(S(c), 'car'); assert.equal(p.fines, 32500); assert.equal(p.sum, p.fines + p.tow + p.yard); assert.deepEqual(p.fix, ['ins', 'insp']); assert.equal(add(c, 'free', { veh: 'car' }).why, 'fix'); assert.equal(add(c, 'job', job()).why, 'veh'); assert.ok(f);
+  for (let i = 0; i < 24; i++) assert.ok(add(c, 'job', job({ j: 'hired', sc: 95 })).ok, 'the employer’s car always gives work'); assert.ok(add(c, 'buy', { w: 'ins', veh: 'car' }).ok); assert.ok(add(c, 'buy', { w: 'insp', veh: 'car' }).ok); assert.equal(C.status(S(c), 'car'), 'ready'); const before = S(c).cash, sum = C.free(S(c), 'car').sum; assert.ok(add(c, 'free', { veh: 'car' }).ok); assert.equal(S(c).cash, before - sum); assert.equal(S(c).veh.car.st, 'ok'); assert.equal(q().st, 'paid'); sound(c);
+});
+test('a fine is paid once, never with money that is not there; a motorcycle pays its own amount', () => {
+  const c = made('moto'), f = add(c, 'fine', { r: 'speed', veh: 'moto', moto: 1 }).ev.i, g = add(c, 'fine', { r: 'light', veh: 'moto', moto: 1 }).ev.i; assert.equal(S(c).fines[0].amt, 10000); const a = S(c).cash; assert.ok(add(c, 'pay', { f: [f, g] }).ok); assert.equal(S(c).cash, a - 25000); assert.equal(add(c, 'pay', { f: [f] }).why, 'paid'); assert.equal(S(c).cash, a - 25000);
+  for (let i = 0; i < 3; i++) add(c, 'fine', { r: 'light', veh: 'moto' }); const all = C.open(S(c)).map((x) => x.id), n = c.e.length; assert.equal(add(c, 'pay', { f: all }).why, 'cash'); assert.equal(c.e.length, n, 'what is not allowed is not kept'); assert.ok(add(c, 'pay', { f: [all[0]] }).ok); sound(c);
+});
+test('a review stops the clock, clears a case near the limit, and keeps a clear one', () => {
+  const c = made(), a = add(c, 'fine', { r: 'speed', veh: 'car', v: 44, lim: 40 }).ev.i, b = add(c, 'fine', { r: 'speed', veh: 'car', v: 70, lim: 40 }).ev.i; assert.ok(add(c, 'review', { f: a }).ok); assert.ok(add(c, 'review', { f: b }).ok); assert.equal(add(c, 'review', { f: b }).why, 'late'); add(c, 'rest', { n: 4 }); const s = S(c); assert.equal(s.fines[0].st, 'cleared'); assert.equal(s.fines[1].st, 'open'); assert.equal(add(c, 'review', { f: b }).why, 'late', 'only once'); assert.equal(C.owed(s), 25000);
+});
+test('no insurance: held at a check, put right, or impounded when nothing is done', () => {
+  const run = (fix) => { const c = made(); assert.equal(add(c, 'stop', { veh: 'car' }).why, 'none'); for (let i = 0; i < 9; i++) add(c, 'rest', { n: 7 }); assert.deepEqual(C.cause(S(c), S(c).veh.car), ['ins', 'insp']); assert.ok(add(c, 'stop', { veh: 'car' }).ok); assert.equal(C.may(S(c)), 'held'); if (fix) { assert.ok(add(c, 'buy', { w: 'insp', veh: 'car' }).ok); assert.equal(S(c).veh.car.st, 'held'); assert.ok(add(c, 'buy', { w: 'ins', veh: 'car' }).ok); } else { add(c, 'rest', { n: 7 }); add(c, 'rest', { n: 7 }); } return S(c).veh.car.st; }; assert.equal(run(1), 'ok'); assert.equal(run(0), 'impound');
+});
+test('the stages ask for shown ability, and the work on offer fits the stage, the vehicles and the day', () => {
+  const c = made(), P = [...Array(40)].map((_, i) => ({ id: 'p' + i, x: (i % 8) * 700, y: Math.floor(i / 8) * 700 })); const o = C.offers(S(c), P); assert.equal(o.length, J.work.offers); assert.deepEqual(C.offers(S(c), P), o, 'the same list all day'); assert.equal(o[0].j, 'hired'); o.forEach((q) => { const k = C.kind(q.j); assert.ok(k.st <= 1 && q.pay > 0 && q.m / 1.35 >= k.min && q.m / 1.35 <= k.max); });
+  for (let i = 0; i < 5; i++) add(c, 'job', job()); assert.equal(S(c).stage, 1, 'money alone is not enough'); ['mis1', 'mis2', 'mis4'].forEach((m) => assert.ok(add(c, 'train', { m, lv: 1 }).ok)); assert.equal(add(c, 'train', { m: 'mis1', lv: 1 }).why, 'had'); assert.equal(S(c).stage, 2); assert.notDeepEqual(C.offers(S(c), P), o); assert.equal(add(c, 'get', { veh: 'coaster', cat: 'D' }).why, 'stage'); sound(c);
+});
+test('two devices: each event once, a fine paid on both is paid once, and backups keep the career', () => {
+  const c = made(), f = add(c, 'fine', { r: 'speed', veh: 'car' }).ev.i, d = JSON.parse(JSON.stringify(c)); add(c, 'pay', { f: [f] }); add(d, 'pay', { f: [f] }); add(d, 'job', job()); const m = E.mergeProgress({ career: c }, { career: d }, true).career; assert.equal(m.e.length, 5); const s = C.state(m); assert.equal(s.tx.filter((t) => t.cat === 'fine').length, 1); assert.equal(s.jobs, 1); assert.deepEqual(E.mergeProgress({ career: d }, { career: c }, true).career, m);
+  const b = E.checkBackup(JSON.stringify({ format: 'amategeko-backup-v2', accounts: [], school: {}, progress: { __owner__: { career: m, roam: [{ t: 5, sc: 80, x: '<b>' }] } } })); assert.ok(b.ok); assert.deepEqual(b.data.progress.__owner__.career, m); assert.equal(b.data.progress.__owner__.roam[0].x, 'b'); assert.equal(E.mergeProgress({ career: c }, { resetAt: now + 9 }, true).career.e.length, 0);
+});
+test('a long career is packed: the same money, and the lists stay short', () => {
+  const c = made(); for (let i = 0; i < 1495; i++) { assert.ok(add(c, 'job', job({ j: 'hired' })).ok); } const a = S(c).cash, l = c.e.length; for (let i = 0; i < 8; i++) add(c, 'rest', { n: 1 }); assert.ok(l > 1000 && c.e.length < 400, l + ' ' + c.e.length); assert.equal(S(c).cash, a); assert.ok(JSON.stringify(c).length < 150000);
+});
+test('a later change of the amounts never changes the past', () => {
+  const c = made('moto'); add(c, 'fine', { r: 'speed', veh: 'moto', moto: 1 }); add(c, 'job', job({ veh: 'moto', d: 2000 })); add(c, 'buy', { w: 'fuel', veh: 'moto' }); add(c, 'pay', { f: [C.open(S(c))[0].id] }); const was = JSON.stringify(S(c).tx), K = JSON.parse(JSON.stringify(J)); K.fines.speed.moto = 99000; K.price.fuel = 5000; K.start.cash = 1; K.jobs.forEach((q) => { q.base *= 2; }); C.use(K); assert.equal(JSON.stringify(C.state(JSON.parse(JSON.stringify(c))).tx), was); C.use(J);
+});
