@@ -43,6 +43,15 @@ Each was matched with one building of the map before it was used. None of them g
 | Kigali airport - Flickr - Dave Proffer.jpg and (1).jpg | Dave Proffer, CC BY 2.0 | Kanombe, entrance | driver | 2007-03 | The sign from near, the front from the road | `airport`, place (older state) |
 | Kigali international airport.JPG | Egidemugande, CC BY-SA 3.0 | Kanombe, entrance | driver | 2012-12-17 | Where the sign stands beside the drive | `airport`, place (older state) |
 
+The street from the Convention Centre to Kigali Heights, rebuilt 2027-01-02. The numbers are those of the photo library, which is kept outside this repository.
+
+| Photograph | By, licence | Place | Seen from | Used for |
+|---|---|---|---|---|
+| KIG-KCC-COM-001 Inyubakoya KBC.jpg; KIG-KCC-COM-002 Kigali business centre.jpg | see the page on Wikimedia Commons | Kigali Business Centre, 30.0917, -1.9524 | avenue, south-east and north | `kbc`: tower, its narrow end, light roof, corner house, shrubs |
+| KIG-KCC-LMK-003 | Emmanuel Kwizera, all rights reserved, looked at only | Kigali Business Centre and Kigali Heights | air | `kbc`: which way the tower lies |
+| KIG-KCC-COM-003, KIG-KCC-COM-004 | Office of the President of Rwanda, CC BY-NC-ND, looked at only | Kigali Heights, 30.0929, -1.9527 | forecourt, curve of the road | `heights`: stone, glass, steps, beds |
+| KIG-KCC-LMK-004 Mother and Child statue.jpg; KIG-KCC-VEG-001 The garden of KH monument.jpg | see the page on Wikimedia Commons | middle of the KCC roundabout, 30.0924, -1.9536 | garden | `garden`: fountain, steps, lamps, paths |
+
 Left out on purpose: the church of Sainte-Famille and the memorial at Nyamata are places of remembrance and get no model. Pele stadium has too few photographs from the road.
 
 ## Newspapers and picture agencies (rights reserved: looked at only)
