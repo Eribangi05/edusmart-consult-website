@@ -18,3 +18,8 @@ test('morning has sun and shadows, clouds have none, and both roads are dry', ()
   global.window = global; global.Scene3D = { weather: () => ({ wp: [], wd: [], haze: [0, 0, 0, 1], sun: [0, 0, 0], amb: [0, 0, 0] }) }; require(A + '/air.js'); const s = { x: 0, y: 0, h: 0, on: true }, v = { wb: 2.6, fo: 0.8 }, H = () => 0, g = k => Air.light(k, s, v, null, false, H), m = g('morning'), c = g('cloud');
   assert.ok(m.sun[0] > 0.3 && m.sun[0] > m.sun[2]); assert.ok(c.sun[0] < 0.3 && c.amb[1] > 0.8); assert.ok(!m.haze[3] && !c.haze[3] && !m.dark && !c.dark); Air.KIND.forEach(k => assert.equal(k[1].length, 3)); assert.equal(Air.halos('cloud', null, s, v, []), null); assert.equal(g('day'), null);
 });
+test('every petrol station has two lanes beside its pumps, on the slab and clear of everything; each station has one a car can use', () => {
+  const Y = require('../../amategeko/yards.js'); let bus = 0;
+  L.FUEL.forEach((f, i) => { const l = L.lanes(i); assert.equal(l.length, 2); assert.ok(L.of(f[0], f[1]).fuel, i + ' is a petrol station, also where it stands on a car park'); assert.ok(l.some(q => q.car), 'station ' + i); l.forEach(q => { if (q.bus) { bus++; assert.ok(q.w >= 3.2); } if (!q.car) return; for (let t = 0; t <= 1; t += 0.1) { const x = q.a[0] + (q.b[0] - q.a[0]) * t, y = q.a[1] + (q.b[1] - q.a[1]) * t; assert.ok(L.of(x, y).fuel, i + ' on the slab'); assert.ok(!Y.solid(W, x, y, 1.2).some(s => s.slice(1).some((p, k) => Y.TOOLS.toLine(x, y, s[k], p) < 1.2)), i + ' clear'); } }); });
+  assert.ok(bus >= 1);
+});
