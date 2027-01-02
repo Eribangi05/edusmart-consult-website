@@ -27,6 +27,7 @@
     siren: function () { var g = W('fx') * 0.16; [0, 0.42].forEach(function (t) { sweep(620, 1080, 0.2, g, t); sweep(1080, 640, 0.2, g, t + 0.2); }); },
     shutter: function () { noise(0.03, W('fx') * 0.9, 3400, 3); noise(0.05, W('fx') * 0.7, 1500, 3, 0.07); beep(1320, 0.09, W('fx') * 0.16, 'sine', 0.42); beep(990, 0.16, W('fx') * 0.16, 'sine', 0.52); },
     talk: function () { noise(0.05, W('fx') * 0.5, 2100, 2); noise(0.16, W('fx') * 0.16, 1300, 1.2, 0.05); beep(740, 0.1, W('fx') * 0.16, 'sine', 0.24); },
+    air: function () { noise(0.55, W('fx') * 0.3, 2900, 0.9); noise(0.2, W('fx') * 0.3, 1500, 1, 0.5); },
     chime: function () { beep(784, 0.35, W('voice') * 0.3); beep(988, 0.5, W('voice') * 0.26, 'sine', 0.16); }, alarm: function () { for (var i = 0; i < 3; i++) beep(1050, 0.12, Math.max(W('voice'), W('fx')) * 0.45, 'square', i * 0.16); }
   };
   /* the engine: two tones and a filter that follow the revolutions */

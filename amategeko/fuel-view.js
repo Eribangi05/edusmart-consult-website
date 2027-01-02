@@ -28,7 +28,7 @@
     var c = $('.ac-chips'), b = document.createElement('button'); D.el.querySelectorAll('.ac-fuelc, .ac-fuel').forEach(function (x) { x.remove(); }); b.type = 'button'; b.className = 'ac-fuelc'; b.dataset.o = 'fuel'; b.dataset.v = 'card'; b.innerHTML = IC + '<b></b>'; c.appendChild(b); b = document.createElement('div'); b.className = 'ac-fuel'; b.hidden = true; b.setAttribute('aria-live', 'polite'); D.el.appendChild(b); gauge(); chip();
   }
   function level() { return on() ? T.l : null; }
-  function gauge() { var D = T.D, s = D.r.s; s.tank = T.show / T.cap; if (!D.eng) D.eng = { temp: 24 }; D.eng.real = 1; D.eng.fuel = s.tank; D.eng.low = /low|crit|dry/.test(F.level({ l: T.show, cap: T.cap })); }
+  function gauge() { var D = T.D, s = D.r.s; s.tank = T.show / T.cap; if (!D.eng) D.eng = { temp: 24 }; D.eng.real = 1; D.eng.fuel = s.tank; D.eng.cons = T.d > 0.05 ? F.cons(T) : null; D.eng.low = /low|crit|dry/.test(F.level({ l: T.show, cap: T.cap })); }
   function chip() { var b = $('.ac-fuelc'), k = F.level(T), pc = Math.round(100 * T.show / T.cap), t = pc + '%'; if (!b) return; if (b.lastChild.textContent !== t) { b.lastChild.textContent = t; b.setAttribute('aria-label', big(name(T.p.fuel)) + ': ' + t); } b.className = 'ac-fuelc' + (k ? ' is-' + k : ''); }
   function keep() { if (T.kind !== 'roam') return; var o = Object.assign({}, opt('tank', {})); o[T.id] = +(T.l / T.cap).toFixed(3); P.E.set('tank', o); }
   function far() { return Math.hypot.apply(null, arguments); }

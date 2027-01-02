@@ -18,5 +18,15 @@ Step 1 of the work on many vehicle types. What it does, where each number is, an
 - Practice money is given again for every free drive and is kept apart from the career.
 - Stations are the six of `lots.js`, with an invented name.
 
+## Step 2: the city bus and the intercity bus
+- Vehicles `busA` and `coachA` (`vehicle.js`), category D1, for the road only. The examination keeps the manual `bus`. Gears D, N, R; no P; the box changes by itself (`ak`).
+- State for other files, numbers 0 to 1: `s.door`, `s.door2`, `s.kneel`, `s.stopbrake`, `s.cabinlight`; `s.air` in bar; `s.retard` 0 to 3; `s.bell` (set by the passengers: stop requested). `Vehicle.held(s)` says what holds the bus; `Vehicle.people(s, n)` sets the weight. A press on a door, kneeling or announcement button calls `r.o.onBus(name)` if it exists; true means "I have taken the announcement over".
+- `cabin.js`: every switch, its text and what keeps it from doing harm (`bus()`): doors, kneeling, stop brake and wheel height only when standing; no door when locked; no lock with open doors; no high beam without headlamps.
+- `cockpit.js`: `bus()` draws the dials, `panel()` the signs and lamps on the buttons, from the state only. `CELLS` must equal `CELLS` in `tools/amategeko/models/cockpit_bus_parts.py` (a test compares them).
+- Keys, unless the learner has given them another use: U front door, K rear door, Y stop brake, Z kneeling, O announcement. When the bus stands, the view stays where the learner turned it, and goes back to the road when the bus moves.
+- Model: `COCKPIT_WORK=/tmp/cb python cockpit_bus.py city|coach build`, then `bake 40`, `post`, `export`. Our own design after photographs; no maker's name or logo.
+- Our own values, not those of a make: air pressures, door times, retarder steps, turns of the engine, 68 kg a person.
+- Still missing: from outside both look like the bus with gears and its doors do not move there; the passengers come from another work. The Kinyarwanda texts wait for a check.
+
 ## Not there yet
-Trailers, more lorry and bus types, doors and passengers, moving or uneven loads, tipping, brake heat, balance of the motorcycle, inspection before departure, career paths and examinations for each category, attendants and a hose at the pump.
+Trailers, more lorry types, bodies of their own for the two buses, moving or uneven loads, tipping, brake heat, balance of the motorcycle, inspection before departure, career paths and examinations for each category, attendants and a hose at the pump.
