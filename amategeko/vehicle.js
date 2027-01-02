@@ -17,7 +17,7 @@
   var VEH = {
     car: { L: 4.88, W: 1.83, wb: 2.8, ro: 1.13, max: 40, k: [0, 486, 280, 190, 140, 112], kr: 470, m: 1100, T: 112, I: 0.16, idle: 800, red: 6000, brk: 7.2, low: 1, move: 1 },
     auto: { L: 4.88, W: 1.83, wb: 2.8, ro: 1.13, max: 40, auto: 1, m: 1150, T: 115, idle: 750, red: 6000, brk: 7.2, low: 'D', move: 'D' },
-    truck: { L: 8.5, W: 2.4, wb: 4.9, ro: 2.2, max: 42, k: [0, 1660, 1240, 930, 692, 516, 386, 288, 215], kr: 1000, m: 9000, T: 720, I: 1.6, idle: 600, red: 2400, brk: 6, low: 7, move: 5 },
+    truck: { L: 8.5, W: 2.4, wb: 4.9, ro: 2.2, max: 42, k: [0, 1660, 1240, 930, 692, 516, 386, 288, 215], kr: 1000, m: 9000, T: 720, I: 1.6, idle: 600, red: 2400, brk: 6, low: 7, move: 5, road: [0, 900, 640, 460, 330, 235, 168, 118, 84] },
     coaster: { L: 7, W: 2.05, wb: 3.95, ro: 1.8, max: 41, k: [0, 520, 290, 180, 125, 95], kr: 500, m: 4500, T: 340, I: 0.5, idle: 700, red: 3600, brk: 6.4, low: 2, move: 1 },
     bus: { L: 9.6, W: 2.45, wb: 5.1, ro: 2.6, max: 43, k: [0, 560, 330, 205, 140, 105, 85], kr: 560, m: 10000, T: 800, I: 1.8, idle: 650, red: 2500, brk: 6, low: 2, move: 1 },
     /* the other vehicles of category B: own weight, engine, gears and size (cabin.js). Our own figures for such a kind of vehicle, not those of a make. low4: a second, shorter set of gears */
@@ -42,15 +42,18 @@
      s.brake is what they do together: 0 to 1 of the full braking of the vehicle. */
   function brakes(s, f, r) { s.front = clamp(f, 0, 1); s.rear = clamp(r, 0, 1); s.brake = Math.min(1, s.front * 0.6 + s.rear * 0.45); }
   function bite(c) { var e = clamp((0.72 - c) / 0.45, 0, 1); return e * e * (3 - 2 * e); }
-  function ratio(s) { var v = VEH[s.type], q = s.rng && v.low4 || 1; return (s.gear === 'R' ? -v.kr : v.k[s.gear] || 0) * q / RPM; }
+  /* s.road: on the open road the lorry uses the long gears of its second group; on the examination ground it keeps the short ones it was set up with */
+  function gears(s) { var v = VEH[s.type]; return s.road && v.road || v.k; }
+  function ratio(s) { var v = VEH[s.type], q = s.rng && v.low4 || 1; return (s.gear === 'R' ? -v.kr : gears(s)[s.gear] || 0) * q / RPM; }
   function rpm(s) { return s.on ? Math.max(0, s.w * RPM) : 0; }
   function kmh(s) { return Math.abs(s.v) * 3.6; }
-  function creep(s) { var v = VEH[s.type]; if (v.auto) return 1.7; var k = s.gear === 'R' ? v.kr : v.k[s.gear || v.move]; return v.idle / k / (s.rng && v.low4 || 1); }
+  function creep(s) { var v = VEH[s.type]; if (v.auto) return 1.7; var k = s.gear === 'R' ? v.kr : gears(s)[s.gear || (s.road && v.road ? 2 : v.move)]; return v.idle / k / (s.rng && v.low4 || 1); }
 
   function engine(s, on) {
     var v = VEH[s.type];
     if (!on) { s.on = false; s.w = 0; return true; }
     if (s.on) return true;
+    if (s.dry) { s.ev.push(s.dry === 'fill' ? 'filling' : 'nofuel'); return false; }        /* an empty tank, or fuel is flowing in (fuel-view.js) */
     if (v.auto ? (s.gear !== 'P' && s.gear !== 'N') : (s.gear !== 0 && s.clutch < 0.7 && !s.easy)) { s.ev.push(v.auto ? 'nostartA' : 'nostart'); return false; }
     s.on = true; s.w = v.idle / RPM; s.ev.push('started'); return true;
   }
@@ -69,9 +72,10 @@
     s.gear = g; s.ev.push('gear'); return true;
   }
 
+  /* s.load: kilograms carried. The same engine has to move more, so it pulls away and climbs more slowly, and the brakes need a longer way. Without a load nothing changes */
   function sub(s, dt, gx, gy) {
-    var v = VEH[s.type], dir = s.v >= 0 ? 1 : -1, F, tc = 0;
-    var grade = gx * Math.cos(s.h) + gy * Math.sin(s.h);          /* + = uphill in the direction of the bonnet */
+    var v = VEH[s.type], dir = s.v >= 0 ? 1 : -1, F, tc = 0, lm = s.load ? v.m / (v.m + s.load) : 1, lb = 0.6 + 0.4 * lm;
+    var grade = s.up = gx * Math.cos(s.h) + gy * Math.sin(s.h);          /* + = uphill in the direction of the bonnet */
     if (v.auto) {
       var sg = s.gear === 'D' ? 1 : s.gear === 'R' ? -1 : 0, sp = s.v * sg, lo = s.rng && v.low4 || 1;
       F = 0;
@@ -90,11 +94,11 @@
       } else { s.w = 0; if (e > 0) tc = clamp(-s.v * r * vis, -0.35 * v.T * e, 0.35 * v.T * e); }
       F = tc * r / v.m;
     }
-    var drive = F - G * grade / Math.sqrt(1 + grade * grade);
+    var drive = F * lm - G * grade / Math.sqrt(1 + grade * grade);
     /* a wet road (s.wet, 0 or 1): the tyres hold about 0.6 of what they hold on a dry one, so strong braking and fast bends gain nothing more */
     var grip = s.wet ? 1 - 0.4 * s.wet : 1; if (s.wet) drive = clamp(drive, -5.2 * grip - G, 5.2 * grip + G); s.skid = s.wet && Math.abs(s.v) > 1 && s.brake > grip + 0.02 ? 1 : 0;
-    var hold = 0.13 + Math.min(s.brake, grip) * v.brk + (s.hand ? 3.6 : 0) + (v.auto && s.gear === 'P' ? 6 : 0);
-    var drag = 0.0009 * s.v * s.v;
+    var hold = 0.13 + Math.min(s.brake, grip) * v.brk * lb + (s.hand ? 3.6 * lb : 0) + (v.auto && s.gear === 'P' ? 6 : 0);
+    var drag = 0.0009 * s.v * s.v * lm;
     if (Math.abs(s.v) < 0.02 && Math.abs(drive) <= hold) { s.v = 0; s.a = 0; }
     else {
       var d = Math.abs(s.v) < 0.02 ? (drive > 0 ? 1 : -1) : dir;

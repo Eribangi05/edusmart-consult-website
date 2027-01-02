@@ -36,7 +36,7 @@
   }
   /* what a drive does to the vehicle. One drive stands for a day's work: scale */
   function wear(st, v, q) {
-    var km = (q.m || 0) / 1000 * J.work.scale, a = J.vehicles[v.id] || {}, h = q.hit || [0, 0, 0]; v.km += km; v.svc += km; v.fuel = Math.max(0, v.fuel - km * (a.use || 8) / 100 * (1 + 0.02 * (q.jerk || 0)));
+    var km = (q.m || 0) / 1000 * J.work.scale, a = J.vehicles[v.id] || {}, h = q.hit || [0, 0, 0]; v.km += km; v.svc += km; v.fuel = Math.max(0, v.fuel - (q.l != null ? q.l : km * (a.use || 8) / 100 * (1 + 0.02 * (q.jerk || 0))));      /* l: the litres that were really burnt (fuel-view.js); older events have none */
     var w = J.care.wear; v.cond = clamp(v.cond - km * w.km * (v.svc > J.care.service ? 2 : 1) - h[0] * w.crash - h[1] * w.tap, 0, 100); v.tyres = clamp(v.tyres - km * w.tyre - (q.jerk || 0) * w.jerk - h[2] * w.kerb, 0, 100);
   }
   function kind(id) { return J.jobs.find(function (q) { return q.id === id; }); }
@@ -53,8 +53,10 @@
   function rise(st) { var l = next(st); if (l && l.every(function (q) { return q[1] >= q[2]; })) { st.stage++; news(st, 'stage', { n: st.stage }); } }
   function trust(st, n) { st.rep = clamp(st.rep + n, 0, 100); }
 
+  /* what a litre costs for this vehicle: petrol or diesel */
+  function litre(id) { return J.price[(J.vehicles[id] || {}).ft || 'petrol']; }
   function price(st, w, id) {
-    var v = st.veh[id || st.use], a = v && J.vehicles[v.id], p = J.price; if (!v) return 0; if (w === 'fuel') return Math.round((a.tank - v.fuel) * p.fuel); if (w === 'repair') return r100((100 - v.cond) * p.repair * a.size); if (w === 'tyres') return v.tyres > 95 ? 0 : r100(p.tyres * a.size); if (w === 'service') return r100(p.service * a.size); if (w === 'ins') return r100(p.ins * a.size); if (w === 'insp') return p.insp; return 0;
+    var v = st.veh[id || st.use], a = v && J.vehicles[v.id], p = J.price; if (!v) return 0; if (w === 'fuel') return Math.round((a.tank - v.fuel) * litre(v.id)); if (w === 'repair') return r100((100 - v.cond) * p.repair * a.size); if (w === 'tyres') return v.tyres > 95 ? 0 : r100(p.tyres * a.size); if (w === 'service') return r100(p.service * a.size); if (w === 'ins') return r100(p.ins * a.size); if (w === 'insp') return p.insp; return 0;
   }
   /* getting an impounded vehicle back: its fines, the tow, the days in the yard; and what made them take it has to be put right first */
   function free(st, id) { var v = st.veh[id], d = clamp(st.day - v.since, 1, J.yard.most), c = cause(st, v); return { fines: owed(st, id), tow: J.yard.tow, days: d, yard: d * J.yard.day, sum: owed(st, id) + J.yard.tow + d * J.yard.day, fix: c }; }
@@ -62,6 +64,9 @@
 
   /* an amount is written into its event when it happens: a later change in data/career.json never changes the past */
   function fix(ev, k, v) { if (ev[k] == null) ev[k] = v; return ev[k]; }
+  /* one purchase at a pump has one key: the same one is never taken a second time */
+  function twice(st, q) { return q.key != null && st.tx.some(function (t) { return t.key === q.key; }); }
+  function pumped(q) { var o = { veh: q.veh, n: q.n }; ['pl', 'ft', 'at', 'had', 'key'].forEach(function (k) { if (q[k] != null) o[k] = q[k]; }); return o; }
   /* every kind of event: changes the state, or says in a word why it cannot be */
   var DO = {
     open: function (st, q, ev) { if (st.on) return 'on'; if (!J.vehicles[q.veh] || J.start.cars.indexOf(q.veh) < 0) return 'veh'; st.on = 1; st.t0 = ev.t; (q.had || []).forEach(function (k) { st.mis[k] = 1; }); money(st, ev, 'start', fix(ev, 'p', J.start.cash)); var s = J.start; st.veh[q.veh] = car(q.veh, q.cat, { cond: s.cond, tyres: s.tyres, fuel: J.vehicles[q.veh].tank * s.fuel / 100, ins: s.ins, insp: s.insp }); st.use = q.veh; },
@@ -76,11 +81,13 @@
     review: function (st, q) { var f = st.fines.find(function (x) { return x.id === q.f; }); if (!f || f.st !== 'open' || f.seen) return 'late'; if (st.day > f.day + J.fine.ask) return 'late'; f.was = f.st; f.st = 'review'; f.rev = st.day + J.fine.answer; },
     stop: function (st, q) { var v = st.veh[q.veh]; if (!v || v.st !== 'ok') return 'veh'; var c = cause(st, v); if (!c.length) return 'none'; v.st = 'held'; v.why = c[0]; v.until = st.day + J.work.days + J.care.hold; news(st, 'held', { veh: v.id, why: c[0] }); },
     buy: function (st, q, ev) {
-      var v = st.veh[q.veh], p = ev.p != null ? ev.p : price(st, q.w, q.veh); if (!v) return 'veh'; if (v.st === 'impound' && q.w === 'fuel') return 'impound'; if (p <= 0) return 'full'; if (q.w === 'insp' && (v.cond < J.care.pass || v.tyres < J.care.bald)) return 'cond';
-      if (q.w === 'fuel' && p > st.cash) { var n = Math.floor(st.cash / J.price.fuel); if (n < 1) return 'cash'; fix(ev, 'n', n); p = n * J.price.fuel; } fix(ev, 'p', p); if (ev.n) { if (p > st.cash) return 'cash'; v.fuel += ev.n; money(st, ev, 'fuel', -p, { veh: v.id }); return; }
+      if (twice(st, q)) return 'twice'; var v = st.veh[q.veh], p = ev.p != null ? ev.p : price(st, q.w, q.veh); if (!v) return 'veh'; if (v.st === 'impound' && q.w === 'fuel') return 'impound'; if (p <= 0) return 'full'; if (q.w === 'insp' && (v.cond < J.care.pass || v.tyres < J.care.bald)) return 'cond';
+      if (q.w === 'fuel' && p > st.cash) { var n = Math.floor(st.cash / litre(q.veh)); if (ev.n || n < 1) return 'cash'; fix(ev, 'n', n); p = n * litre(q.veh); } fix(ev, 'p', p); if (ev.n) { if (p > st.cash) return 'cash'; if (q.had != null) v.fuel = Math.min(J.vehicles[v.id].tank, q.had + ev.n); else v.fuel += ev.n; money(st, ev, 'fuel', -p, pumped(q)); return; }
       if (p > st.cash) return 'cash'; money(st, ev, q.w, -p, { veh: v.id }); if (q.w === 'fuel') v.fuel = J.vehicles[v.id].tank; if (q.w === 'repair') v.cond = 100; if (q.w === 'tyres') v.tyres = 100; if (q.w === 'service') { v.svc = 0; v.cond = Math.min(100, v.cond + 4); } if (q.w === 'ins') v.ins = Math.max(v.ins, st.day) + J.care.ins; if (q.w === 'insp') v.insp = Math.max(v.insp, st.day) + J.care.insp;
       if (v.st === 'held' && !cause(st, v).length) { v.st = 'ok'; news(st, 'back', { veh: v.id }); }
     },
+    /* fuel brought to a vehicle that stands on the road with an empty tank: the fuel and the help are paid together or not at all */
+    help: function (st, q, ev) { var v = st.veh[q.veh]; if (!v) return 'veh'; if (twice(st, q)) return 'twice'; if (!(q.n > 0) || q.p + fix(ev, 'fee', J.price.help) > st.cash) return 'cash'; v.fuel = Math.min(J.vehicles[v.id].tank, q.had + q.n); money(st, ev, 'fuel', -q.p, pumped(q)); money(st, ev, 'help', -ev.fee, { veh: v.id, key: q.key }); },
     get: function (st, q, ev) { var a = J.vehicles[q.veh]; if (!a || !a.cost) return 'veh'; if (st.veh[q.veh]) return 'have'; if (st.stage < a.st) return 'stage'; if (fix(ev, 'p', a.cost) > st.cash) return 'cash'; money(st, ev, 'buy', -ev.p, { veh: q.veh }); st.veh[q.veh] = car(q.veh, q.cat, { ins: st.day + J.care.ins, insp: st.day + J.care.insp }); st.use = q.veh; },
     use: function (st, q) { if (!st.veh[q.veh]) return 'veh'; st.use = q.veh; },
     free: function (st, q, ev) { var v = st.veh[q.veh]; if (!v || v.st !== 'impound') return 'veh'; var f = free(st, q.veh); if (f.fix.length) return 'fix'; if (f.fines + fix(ev, 'tow', f.tow) + fix(ev, 'yard', f.yard) > st.cash) return 'cash'; settle(st, ev, open_(st).filter(function (x) { return x.veh === q.veh; })); money(st, ev, 'tow', -ev.tow, { veh: v.id }); money(st, ev, 'yard', -ev.yard, { veh: v.id, n: f.days }); v.st = 'ok'; v.why = null; news(st, 'back', { veh: v.id }); rise(st); },
@@ -108,5 +115,5 @@
     while (l.length < J.work.offers && tries++ < 300) { var k = l.length < 1 ? J.jobs[0] : l.length < 2 && tries < 100 ? ks[ks.length - 1] : ks[1 + Math.floor(rnd() * (ks.length - 1))], a = places[Math.floor(rnd() * places.length)], b = places[Math.floor(rnd() * places.length)]; if (!a || !b || a === b || !a.far !== !k.far || !b.far !== !k.far) continue; var d = Math.hypot(a.x - b.x, a.y - b.y); if (d < k.min || d > k.max || l.some(function (q) { return q.a === a.id && q.b === b.id || q.j === k.id && ks.length > 3; })) continue; l.push({ id: st.day + '-' + l.length, j: k.id, a: a.id, b: b.id, m: d * 1.35, pay: quote(k.id, d * 1.35), wx: k.wx || (rnd() < 0.18 ? 'rain' : 'day'), traf: k.traf || null }); }
     return l;
   }
-  return { use: function (j) { J = j; MEMO.n = -1; }, data: function () { return J; }, fresh: fresh, state: state, add: add, offers: offers, quote: quote, kind: kind, cause: cause, may: may, free: free, price: price, next: next, avg: avg, owed: owed, open: open_, status: status };
+  return { use: function (j) { J = j; MEMO.n = -1; }, data: function () { return J; }, fresh: fresh, state: state, add: add, offers: offers, quote: quote, kind: kind, cause: cause, may: may, free: free, price: price, litre: litre, next: next, avg: avg, owed: owed, open: open_, status: status };
 });
