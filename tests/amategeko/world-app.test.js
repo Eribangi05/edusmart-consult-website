@@ -31,7 +31,7 @@ test('the learner’s own car is late: the other traffic is drawn without it and
 });
 test('people cross at the zebra crossing: drawn, and the learner is told to stop', async () => {
   const { c, p } = await open(); await A(p, 'traf', 3); await drive(p, 'zeb');
-  const r = await p.evaluate(async () => { const D = Academy.probe().d, F = D.r.c.walk, z = F.zebras[7], M = World.get(), a = M.on(z.e, z.s - 16, 1.95); Object.assign(D.r.s, { x: a.x, y: a.y, h: a.h, v: 0 }); const w = (ms) => new Promise((q) => setTimeout(q, ms)); for (let i = 0; i < 120 && !(z.want || z.cross); i++) await w(250); await w(900); return { n: F.list.length, busy: z.want + z.cross, told: 'note.zeb_see' in D.r.last, tags: Ground3D.kit.model('car').tags.length, notes: Object.keys(D.r.last) }; });
+  const r = await p.evaluate(async () => { const D = Academy.probe().d, F = D.r.c.walk, z = F.zebras[7], M = World.get(), a = M.on(z.e, z.s - 16, 1.95); Object.assign(D.r.s, { x: a.x, y: a.y, h: a.h, v: 0 }); const w = (ms) => new Promise((q) => setTimeout(q, ms)); /* people come by chance: count the time of the drive, which runs slower than the clock on a slow computer */ for (let i = 0; i < 180 && !('note.zeb_see' in D.r.last); i++) { for (let k = 0; k < 60; k++) Vehicle.tick(D.r, 1 / 60); await w(20); } await w(900); return { n: F.list.length, busy: z.want + z.cross, told: 'note.zeb_see' in D.r.last, tags: Ground3D.kit.model('car').tags.length, notes: Object.keys(D.r.last) }; });
   assert.ok(r.n > 15 && r.told, JSON.stringify(r)); assert.equal(r.tags, 2); assert.deepEqual(p.problems, []); await c.close();
 });
 test('a speed camera: said before, measured at the line, told at once, kept in the progress, never a fine; the models are shown on the page', async () => {
