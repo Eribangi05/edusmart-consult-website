@@ -1,6 +1,6 @@
 /* Keeps Amategeko y'Umuhanda on the device so it opens without internet. VERSION, ASSETS and FILES are written by tools/amategeko/stamp.py.
    Only this app's own caches are touched. Calls to the cloud server are never stored. */
-var VERSION = '7af0e84efd', ASSETS = 'amg-assets-b4d989713a';
+var VERSION = '7af0e84efd', ASSETS = 'amg-assets-4d87ec27e7';
 var FILES = ["./", "index.html", "all.css?v=7af0e84efd", "all.js?v=7af0e84efd", "app.js?v=7af0e84efd", "manifest.webmanifest", "data/questions.json?v=7af0e84efd", "data/signs.json?v=7af0e84efd", "data/glossary.json?v=7af0e84efd", "data/lessons.json?v=7af0e84efd", "data/gazette.json?v=7af0e84efd", "data/meta.json?v=7af0e84efd", "data/register.json?v=7af0e84efd", "data/sims.json?v=7af0e84efd", "data/practical-exam.json?v=7af0e84efd", "data/academy.json?v=7af0e84efd", "data/voice.json?v=7af0e84efd", "data/voice-words.json?v=7af0e84efd", "data/countries.json?v=7af0e84efd", "data/places.json?v=7af0e84efd", "data/terms.json?v=7af0e84efd", "data/radio.json?v=7af0e84efd", "data/missions.json?v=7af0e84efd", "assets/icons/app-192.png", "assets/photos/road.svg", "assets/fonts/inter.woff2"];
 var CORE = 'amg-core-' + VERSION;
 self.addEventListener('install', function (e) {

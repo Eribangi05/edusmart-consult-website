@@ -233,6 +233,7 @@ Real, from the map: the line of every road, names, junctions, roundabouts, one-w
 
 Known limits:
 - Heights come from a 30 m grid, so short pieces can be steeper or flatter than the real road (the steepest on a way between towns is 14 in 100). On the mountain road north of Shyorongi the grid is wrong near -36704, -36853 by about 40 m (a narrow valley), so the height there is approximate.
+- A roundabout that the grid made lean more than 3.5 in 100 was made even by us (13 of them); its island lies in the same surface.
 - Two bridges have a deck of their own: KN 5 Road over KN 7 Road, and KK 15 Road over its roundabout. Their clearance (4.9 m) is our assumption.
 - One crossing that the map shows on two levels is built on one level (roads 9479 and 9470 of `net.json`).
 - Giticyinyoni is a junction of three roads with two small islands in the map data, not a roundabout.

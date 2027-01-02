@@ -91,6 +91,14 @@ for c0 in range(0, len(pts), 200000):
     dd = np.maximum(0, d - wid[b]); k = 1 - np.clip(dd / np.clip(1.8 * np.abs(zr - base[a]), 14, 44), 0, 1); k = k * k * (3 - 2 * k); w = k * k / (dd + .4) ** 2; np.add.at(S0, a, w); np.add.at(S1, a, w * zr); np.maximum.at(K1, a, k)      # a cutting or a bank, the broader the deeper it is (our choice: about 1 to 1.8)
 ok = S0 > 0; h = base.copy(); h[ok] = base[ok] * (1 - K1[ok]) + K1[ok] * S1[ok] / S0[ok]; q = H.ravel().copy(); q[on] = h; H = ndimage.gaussian_filter(q.reshape(H.shape), .9)
 c = W_ // G; H = H[c:-c, c:-c]; gx, gy = gx[c:-c], gy[c:-c]; HX, HY = XM + PX, YM + PY
+# the island of a roundabout lies in the same even surface as its road, without the trees and roofs that the grid sees there
+q = [e for e in (EE[i] | {'i': i} for i in {p[0] for p in N_['PC']} if 'h' in EE[i]) if e['ow']]; RT = STRtree([e['h'] for e in q] or [Point(1e6, 1e6)])
+for f in shapely.polygonize([e['h'] for e in q]).geoms:
+    o = 4 * math.pi * f.area / f.length ** 2; x0, y0, x1, y1 = f.bounds; a, b = (gx > x0) & (gx < x1), (gy > y0) & (gy < y1)
+    if not 120 < f.area < 9000 or o < (.8 if f.area < 1300 else .9) or not a.any() or not b.any(): continue
+    P = np.array([(*q[j]['h'].interpolate(k / (len(z) - 1), normalized=True).coords[0], z[k]) for j in RT.query(f.exterior.buffer(.3), 'contains') for z in [N_['z'][q[j]['i']]] for k in range(len(z))]); m = P[:, :2].mean(0)
+    s = np.linalg.lstsq(np.column_stack([P[:, :2] - m, np.ones(len(P))]), P[:, 2], rcond=None)[0]; X, Y = np.meshgrid(gx[a], gy[b]); pt = shapely.points(X, Y); k = np.where(shapely.contains(f, pt), np.clip(shapely.distance(f.exterior, pt) / 6, 0, 1), 0)
+    w = np.ix_(b, a); H[w] = H[w] * (1 - k) + k * (s[0] * (X - m[0]) + s[1] * (Y - m[1]) + s[2])
 if ID == 'kigali' and N_['held'] is not None:                 # round the landmarks of the first map the ground stays as it was: the models stand on it
     oh = json.load(open(SRC + '/kigali-h.json')); o = np.fromfile(SRC + '/kigali-h.bin', dtype='<u2').reshape(oh['n'][::-1]) / 100 + FIRST; assert o.shape == H.shape and oh['half'] == [HX, HY]
     XX, YY = np.meshgrid(gx, gy); d, _ = cKDTree(N_['held'][:, :2]).query(np.column_stack([XX.ravel(), YY.ravel()]), distance_upper_bound=60); k = np.clip((np.minimum(d, 60) - 4) / 50, 0, 1).reshape(H.shape); k = k * k * (3 - 2 * k); H = o * (1 - k) + H * k

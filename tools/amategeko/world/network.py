@@ -28,7 +28,7 @@ def flat(lon, lat):
 def loc(g): return shapely.transform(g, lambda a: np.column_stack(flat(a[:, 0], a[:, 1])))
 @functools.lru_cache(None)
 def parts():
-    s = "const R=require(process.argv[1]),k=R.get('kigali');console.log(JSON.stringify(R.LIST.filter(q=>!q.way).map(q=>[q.id,R.metres(k,q.o),q.half,(q.spots||[]).map(s=>s.at)])))"
+    s = "const R=require(process.argv[1]);console.log(JSON.stringify(R.LIST.map(q=>[q.id,q.at,q.half,q.id==='kigali'?[]:(q.spots||[]).map(s=>[s.at[0]-q.at[0],s.at[1]-q.at[1]])])))"
     return json.loads(subprocess.check_output(['node', '-e', s, APP + '/regions.js']))
 def roads(src):
     raw, use = [], collections.Counter()
@@ -72,6 +72,7 @@ class Land:
         r0, c0 = max(0, int(r.min()) - 12), max(0, int(c.min()) - 12); return ndimage.map_coordinates(A[r0:int(r.max()) + 13, c0:int(c.max()) + 13], [r - r0, c - c0], order=order, mode='nearest')
 TIGHT = [1 / 900, 1 / 800, 1 / 600, 1 / 400, 1 / 250, 1 / 250, 1 / 200, 1 / 150]     # change of slope in a metre that looks natural, by kind of road (our choice, no standard)
 STEEP = [.08, .085, .10, .13, .24, .24, .24, .24]                                      # above this a slope must be well supported by the grid (our choice, no standard)
+FLAT = .035                                                                            # a roundabout leans no more than this (our choice, no standard)
 STEP = 12.0
 def solve(E, use, land, fixed=None):
     """For every road i in use: points every 12 m with a height. Least squares: stay near the grid (its error grows with the steepness of the hillside, because a place
@@ -110,6 +111,17 @@ def solve(E, use, land, fixed=None):
     if fixed is not None:
         f = fixed(P); k = np.flatnonzero(~np.isnan(f)); row(k[:, None], 1 / .05, f[k] / .05)
     A = sparse.csr_matrix((np.concatenate(V), (np.concatenate(R), np.concatenate(C))), (n, N)); b_ = np.concatenate(B).astype(float); M, rhs = (A.T @ A).tocsc(), A.T @ b_; z = spsolve(M, rhs)
+    # roundabouts: one even surface that leans no more than FLAT. The grid is too coarse for a ring of 20 to 90 m and leans with the roofs and trees round it
+    k = [i for i in use if E[i]['ow']]; L = [E[i]['l'] for i in k]; T = STRtree(L); held_ = set(np.flatnonzero(~np.isnan(fixed(P))).tolist()) if fixed is not None else set(); nr, r_, g_ = 0, [], []
+    for f in shapely.polygonize(L).geoms:
+        o_ = 4 * math.pi * f.area / f.length ** 2
+        if not 120 < f.area < 9000 or o_ < (.8 if f.area < 1300 else .9): continue      # a ring, not a block of houses or the island of a fork
+        q = sorted({int(x) for j in T.query(f.exterior.buffer(.3), 'contains') for x in S[k[j]]}); X = P[q] - P[q].mean(0)
+        if len(q) < 4 or held_ & set(q): continue
+        c = np.linalg.lstsq(np.column_stack([X, np.ones(len(q))]), z[q], rcond=None)[0]; lean = math.hypot(c[0], c[1])
+        if lean < FLAT: continue
+        nr += 1; print('  made even', np.round(P[q].mean(0)).tolist(), 'area', round(f.area), 'round', round(o_, 2), 'leaned %', round(lean * 100, 1), sorted({E[k[j]]['name'] or E[k[j]]['c'] for j in T.query(f.exterior.buffer(.3), 'contains')})[:2]); r_ += q; g_ += list(c[2] + X @ c[:2] * min(1, FLAT / max(lean, 1e-9)))
+    if r_: row(np.array(r_)[:, None], 1 / .05, np.array(g_) / .05); A = sparse.csr_matrix((np.concatenate(V), (np.concatenate(R), np.concatenate(C))), (n, N)); b_ = np.concatenate(B).astype(float); M, rhs = (A.T @ A).tocsc(), A.T @ b_; z = spsolve(M, rhs); print('roundabouts made even', nr)
     for it in range(7):
         g = (z[gj] - z[gi]) / gl; ex = np.abs(g) - gc; k = np.flatnonzero(ex > -.002); ww = np.sqrt(gl[k] / 30) / gl[k] / (.011 if it else .03)
         Q = sparse.csr_matrix((np.concatenate([-ww, ww]), (np.tile(np.arange(len(k)), 2), np.concatenate([gi[k], gj[k]]))), (len(k), N)); z = spsolve(M + Q.T @ Q, rhs + Q.T @ (np.sign(g[k]) * gc[k] * gl[k] * ww))
