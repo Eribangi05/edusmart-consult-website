@@ -933,6 +933,8 @@ label:has(>.asgChk){min-height:44px}
   .fc-card :is(img, svg):not(.amg-art svg) { max-height: calc(100dvh - 218px); } .fc-card.is-back :is(img, svg):not(.amg-art svg) { max-height: 84px; } .fc-btns { margin-top: 8px; }
   #app.exam-active .ex-body { padding-bottom: 76px; } #app.exam-active .q-actions { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }
+/* the smallest phones held sideways: the longest answers still end above the buttons */
+@media (orientation: landscape) and (max-height: 380px) and (min-width: 560px) { .pr .opt, .ex-body .opt { min-height: 44px; padding: 3px 12px; margin-bottom: 5px; font-size: 14px; line-height: 1.25; } }
 /* whatever opens and closes is as tall as a button */
 .card.ac-opt > summary, .lib-more > summary { min-height: 44px; display: flex; align-items: center; padding: 0; }
 .st a[href^="tel:"], .st a[href^="mailto:"], .st a[href^="https://wa.me"], .lib-facts a { display: inline-flex; align-items: center; min-height: 44px; }
