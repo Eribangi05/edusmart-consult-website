@@ -4,7 +4,9 @@
      Figures3D.read(buffer)          the file; Figures3D.D then holds it
      Figures3D.body(name)            the corners of a look: { v, I, lod: [[from, count] x 3] }
      Figures3D.dress(hum)            the colours of one person, from hum.id
-     Figures3D.pose(hum, time)       18 bones as rows of 4 numbers. hum: { look, id, v, spin (metres walked), wait, run, gaze }
+     Figures3D.pose(hum, time)       18 bones as rows of 4 numbers. hum: { look, id, v, spin (metres walked), wait, run, gaze,
+                                     sit (sits on a seat this many metres high, hands in the lap; x, y stay the place of the feet, the hips go 0.38 m back),
+                                     sk (0 stands to 1 sits, for sitting down and getting up; missing: 1), deal (stands and holds out a hand now and then) }
    The feet: while a foot stands on the ground it moves back under the body exactly as fast as the body goes on, so it never slides; the knee follows.
    x forward, y up, z to the right, metres. All people are invented. */
 (function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Figures3D = T; })(function () {
@@ -72,11 +74,11 @@
   T.pose = function (h, time) {
     var D = T.D, L = LOOK[h.look], J = D.J[L.sk], s = h.st, id = h.id || 0, i; if (!s) s = h.st = { ph: own(id, 9), spin: h.spin, t: time, a: h.v > 0.12 ? 1 : 0, r: 0, w: 0, yaw: 0, B: new Float32Array(NB * 12), rnd: own(id, 10), P: [0, 0] };
     if (s.done && s.t === time && s.spin === h.spin) return s.B; s.done = 1; var dt = clamp(time - s.t, 0, 0.1), B = s.B, ds = h.spin - s.spin, v = h.v; s.t = time; s.spin = h.spin; if (ds < 0 || ds > 1) ds = 0;
-    var g = (J[7][1] - J[9][1]) / 0.845, wide = L.p.some(function (e) { return e[0] === 'ldress'; }), go = v > 0.12 ? 1 : 0; s.a += (go - s.a) * (1 - Math.exp(-dt * (go ? 10 : 7))); s.r += ((h.run || v > 2.15 ? 1 : 0) - s.r) * (1 - Math.exp(-dt * 6)); if (!go && s.a < 0.02) s.a = 0;
+    var g = (J[7][1] - J[9][1]) / 0.845, wide = L.p.some(function (e) { return e[0] === 'ldress'; }), sit = h.sit ? sm(0, 1, h.sk == null ? 1 : h.sk) : 0, go = v > 0.12 && sit < 0.05 ? 1 : 0; s.a += (go - s.a) * (1 - Math.exp(-dt * (go ? 10 : 7))); s.r += ((h.run || v > 2.15 ? 1 : 0) - s.r) * (1 - Math.exp(-dt * 6)); if (!go && s.a < 0.02) s.a = 0;
     var a = s.a, r = s.r, C = T.stride(v, g, r, wide ? 0.84 : L.old ? 0.88 : 1); s.ph += ds / C; var ph = s.ph * 2 * PI, co = Math.cos(ph), si = Math.sin(ph), live = CALM ? 0 : 1, tt = time * live + s.rnd * 40;
     /* standing: the weight goes from one leg to the other now and then */
-    var sway = Math.sin(tt * 0.42) + 0.25 * Math.sin(tt * 0.97); sway = clamp(sway * 2.2, -1, 1) * (1 - a); var stoop = (L.old ? 0.10 : 0.03) + 0.012 * a + 0.13 * r, bob = a * g * (-0.030 - 0.017 * Math.cos(2 * ph - 0.35) * (1 - r) + r * (-0.045 + 0.035 * Math.cos(2 * ph + 0.9))) - (1 - a) * g * 0.006;
-    var pz = g * (0.018 * a * si + 0.028 * sway), Rp = rot(0, -0.045 * a * si - 0.055 * sway, rot(1, 0.10 * a * co)), p0 = [0, J[0][1] + bob, pz]; put(B, 0, Rp, p0, J[0]);
+    var sway = Math.sin(tt * 0.42) + 0.25 * Math.sin(tt * 0.97); sway = clamp(sway * 2.2, -1, 1) * (1 - a) * (1 - 0.75 * sit); var stoop = (L.old ? 0.10 : 0.03) + 0.012 * a + 0.13 * r, bob = a * g * (-0.030 - 0.017 * Math.cos(2 * ph - 0.35) * (1 - r) + r * (-0.045 + 0.035 * Math.cos(2 * ph + 0.9))) - (1 - a) * g * 0.006; if (sit) { bob = mix(bob, h.sit + 0.095 * g - J[7][1], sit); stoop += 0.05 * sit + 0.42 * Math.sin(PI * sit); }
+    var pz = g * (0.018 * a * si + 0.028 * sway), Rp = rot(0, -0.045 * a * si - 0.055 * sway, rot(1, 0.10 * a * co)), p0 = [-0.38 * g * sit, J[0][1] + bob, pz]; put(B, 0, Rp, p0, J[0]);
     /* looking: left, right and left again before crossing; now and then about while walking */
     var want = 0; if (h.gaze != null) want = -clamp(h.gaze, -1.1, 1.1); else if (h.wait) {   /* gaze: what they look at, radians to the right of the body */
       var c = (tt * 0.33) % 1; want = c < 0.36 ? 1.05 : c < 0.42 ? 0 : c < 0.74 ? -1.0 : 0.15; } else if (!CALM) want = 0.34 * clamp(Math.sin(tt * 0.31) * 3 - 2, -1, 1) + 0.24 * clamp(Math.sin(tt * 0.23 + 2) * 3 - 2, 0, 1); s.yaw += (want - s.yaw) * (1 - Math.exp(-dt * 5));
@@ -89,8 +91,9 @@
       put(B, th, rot(2, t1 - Math.atan2(Jk[0] - Jh[0], Jh[1] - Jk[1]), rot(0, Math.atan2(Jk[2] - Jh[2], Jh[1] - Jk[1]), out)), H, Jh); var K = at(B, th, Jk); put(B, th + 1, rot(2, t2 - Math.atan2(Ja[0] - Jk[0], Jk[1] - Ja[1]), rot(0, Math.atan2(Ja[2] - Jk[2], Jk[1] - Ja[1]), out)), K, Jk); put(B, th + 2, rot(2, F[2] * a, rot(1, -k * 0.10)), at(B, th + 1, Ja), Ja);
       /* the arm swings against the leg of its side */
       var bag = n && L.p.some(function (e) { return e[0] === 'bag'; }), sw = -Math.cos(ph + (n ? PI : 0) - 0.25) * a * mix(L.old ? 0.26 : 0.36, 0.62, r) * (bag ? 0.45 : 1) * (0.85 + 0.3 * own(id, 11)), fl = 0.20 + 0.16 * a + Math.max(0, sw) * 0.55 + r * 1.1 + 0.05 * own(id, 12 + n), ad = (L.sk === 'F' ? 0.27 : 0.285) - (bag ? 0.10 : 0) - 0.05 * Math.abs(sway); sw += 0.03 + 0.02 * Math.sin(tt * 0.7 + n) * (1 - a);
+      if (sit) { sw = mix(sw, 0.20 + 0.10 * own(id, 16), sit); fl = mix(fl, 1.05, sit); } else if (h.deal && !bag && (n || L.p.some(function (e) { return e[0] === 'bag'; }))) { var gv = sm(0.55, 0.85, Math.sin(tt * 0.55)) * (1 - a); sw = mix(sw, 0.55, gv); fl = mix(0.95, 1.0, gv); }
       if (L.pose === 'umbrella' && !n) { sw = 0.50 + 0.03 * a * co; fl = 1.95; ad = 0.30; }
-      var Ju = J[up], Rk = rot(1, -0.11 * a * co + s.yaw * 0.16), A = rot(0, k * ad, rot(2, sw - stoop * 0.5, Rk)); put(B, up, A, at(B, 1, Ju), Ju); put(B, up + 1, rot(0, k * ad, rot(2, sw + fl - stoop * 0.5, rot(1, k * (fl > 1 ? 0.35 : 0.06), Rk))), at(B, up, J[up + 1]), J[up + 1]);
+      var Ju = J[up], Rk = rot(1, -0.11 * a * co + s.yaw * 0.16), A = rot(0, k * ad, rot(2, sw - stoop * 0.5, Rk)); put(B, up, A, at(B, 1, Ju), Ju); put(B, up + 1, rot(0, k * ad, rot(2, sw + fl - stoop * 0.5, rot(1, k * (sit ? mix(0.06, 0.35, sit) : fl > 1 ? 0.35 : 0.06), Rk))), at(B, up, J[up + 1]), J[up + 1]);
     });
     /* cloth: four quarters of a skirt; the front goes with the leg that is ahead, the back with the one behind */
     var bR = base[0], bL = base[1], fr = function (m, o) { return m > 0 ? m * 1.02 + 0.015 : m * 0.30 + Math.max(0, o) * 0.30; }, bk = function (m, o) { return m < 0 ? m * 1.0 - 0.015 : m * 0.30 + Math.min(0, o) * 0.30; }, wave = 0.018 * Math.sin(2 * ph + 1) * a; [[13, fr(bL, bR)], [14, fr(bR, bL)], [15, bk(bL, bR)], [16, bk(bR, bL)]].forEach(function (q) { put(B, q[0], rot(2, q[1] + wave, rot(0, -0.02 * sway)), at(B, 0, J[q[0]]), J[q[0]]); });
