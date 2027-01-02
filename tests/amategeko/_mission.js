@@ -6,7 +6,7 @@ const V = require(A + 'vehicle.js'), W = require(A + 'world.js'), MS = require(A
 const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), RG = require(A + 'regions.js'), TM = require('./_map.js'), DONE = {}; let M = null;
 /* the part of the map a mission belongs to: all lie on one map; the ground of each is read once */
 function part(id) { id = id || 'kigali'; RG.use(id); M = M || TM.map(); if (!DONE[id]) { TM.town(id, M); DONE[id] = 1; } W.set(M); return M; }
-part(); MS.use(J);
+part(); MS.use(J); const AS = require(A + 'assess.js'), CU = JSON.parse(fs.readFileSync(A + 'data/curriculum.json')); AS.use(CU);
 V.use(JSON.parse(fs.readFileSync(A + 'data/practical-exam.json')));
 const hyp = Math.hypot, norm = a => Math.atan2(Math.sin(a), Math.cos(a));
 function rand(n) { return () => { n = (n * 1103515245 + 12345) & 0x7fffffff; return n / 0x7fffffff; }; }
@@ -26,7 +26,7 @@ function line(o, start) {
 function drive(id, how) {
   how = Object.assign({ belt: 1, mirror: 1, left: 1, right: 1, obey: 1, cat: 'BA', max: 420, seed: 5 }, how); part(MS.get(id).part); const o = MS.plan(M, id), d = o.d, notes = [], ev = []; let H = null;
   const r = W.run('free-map', how.cat, Object.assign({ traffic: how.traf == null ? d.traf : how.traf, rand: rand(how.seed), onNote: n => { notes.push([+r.t.toFixed(1), n]); MS.note(m, n); if (how.hail && !H && MS.hard(n)) H = MS.hail(r, n); } }, MS.opts(o)));
-  const m = MS.begin(r, o), v = V.VEH[r.s.type], P = line(o, o.at), s = r.s, see = {}; let i = 0, stuck = 0, end = P[P.length - 1];
+  const m = MS.begin(r, o), v = V.VEH[r.s.type], P = line(o, o.at), s = r.s, see = {}; let flt = 0, i = 0, stuck = 0, end = P[P.length - 1];
   if (how.watch) how.watch(r, m);
   while (r.t < how.max && !m.done) {
     const t = r.t - (m.st.haz != null ? 9 : 0), x = s.x, y = s.y, mx = x + Math.cos(s.h) * v.wb / 2, my = y + Math.sin(s.h) * v.wb / 2, sp = s.v;
@@ -47,15 +47,17 @@ function drive(id, how) {
     if (how.obey) o.zeb.forEach(z => { const f = (z.x - mx) * Math.cos(s.h) + (z.y - my) * Math.sin(s.h) - nose; if (f > 0.5 && f < 25) { want = Math.min(want, 4.5); if (z.cross || z.want) stop = Math.min(stop, f - 3); } });
     if (o.r0 != null && !m.run.in && how.obey) { const n = o.way.legs[o.r0], c = M.nodes[n.k > 0 ? n.e.a : n.e.b].p, f = hyp(c[0] - mx, c[1] - my) - nose - 1.6; if (f < 14) { want = Math.min(want, 4); const T = r.c.traf.list.some(q => { const D = hyp(c[0] - q.b.mx, c[1] - q.b.my), e = M.nearest(q.b.mx, q.b.my, q.h); return e && e.e.ring && D < 18 && (c[0] - q.b.mx) * q.b.c + (c[1] - q.b.my) * q.b.s > 0; }); if (T && f > -0.5) stop = Math.min(stop, f); } }
     if (m.run.in && !m.run.out && r.m.at && how.right) { const g = o.way.legs.findIndex(l => l.e === r.m.at.e); if (g >= o.r1 - 2) { s.left = false; s.right = true; } } else if (m.run.out && r.t - (m.outT = m.outT || r.t) > 3 && hyp(end[0] - mx, end[1] - my) > 45) s.right = false;
+    /* a turn comes: the signal on that side, three seconds before */
+    if (how.right && (m.st.turns != null || d.solo) && !(H && H.st === 'hail')) { let T = 0; for (let z = i; z < Math.min(P.length - 4, i + 30) && !T; z++) { const g = P[z][2], f = P[z + 1][2]; if (g === f || g.e.ring || f.e.ring) continue; const a = P[Math.max(0, z - 4)], a1 = P[Math.max(1, z - 3)], b = P[Math.min(P.length - 2, z + 8)], b1 = P[Math.min(P.length - 1, z + 9)], t = norm(Math.atan2(b1[1] - b[1], b1[0] - b[0]) - Math.atan2(a1[1] - a[1], a1[0] - a[0])); if (Math.abs(t) > 0.8) T = t; } if (T) { s.right = T > 0; s.left = T < 0; m.tsg = r.t; } else if (m.tsg && r.t - m.tsg > 1.5) { s.left = s.right = false; m.tsg = 0; } }
     const left = hyp(end[0] - mx, end[1] - my); if (left < 40 && i > P.length - 40) { if (how.right) { s.left = false; s.right = true; } stop = Math.min(stop, left - 1); }
-    if (how.after) how.after(r, m, H); if (H && H.st === 'hail' && !how.flee) {
+    if (how.after) how.after(r, m, H); if (flt && !how.press) { H = H || { st: 'hail', fault: 1 }; if (m.st.pull) { s.hand = 1; s.right = false; s.haz = true; if (m.st.warn) V.engine(s, false); } } if (H && H.st === 'hail' && !how.flee) {
       if (H.park == null) { let j = i + 9; for (; j < P.length - 1; j++) { const g = P[j][2], z = P[j][3]; if (!g.e.ring && z > 14 && g.e.L - z > 16 && !WK.zebras(M).some(q => hyp(q.x - P[j][0], q.y - P[j][1]) < 14)) break; } H.park = j; for (let k = Math.max(i + 2, j - 9); k <= Math.min(P.length - 1, j + 4); k++) { const g = P[k][2]; if (g.e.ring || g !== P[j][2]) continue; const q = M.nearest(P[k][0], P[k][1], s.h), e = M.on(g.e, g.k > 0 ? P[k][3] + g.s0 : g.s0 - P[k][3], g.k * (g.e.w / 2 - 1.2)); P[k][0] = e.x; P[k][1] = e.y; } }
       s.right = true; want = Math.min(want, 5); stop = Math.min(stop, Math.max(0, (H.park - i) * 1.5 - 0.5)); }
     want = Math.min(want, stop < 1e8 ? Math.sqrt(Math.max(0, 2 * 1.6 * Math.max(0, stop - 0.4))) : 99);
     if (d.wx && how.calm !== 0) want = Math.min(want, 8.5); if (t < 4) { s.gas = 0; s.brake = 1; } else { const e = want - sp; s.gas = e > 0.15 ? Math.min(0.55, 0.12 + e * 0.22) : 0; s.brake = e < -0.25 || want < 0.2 ? Math.min(1, want < 0.2 ? 0.6 : -e * 0.35) : 0; }
     if (left < 40 && Math.abs(sp) < 0.08 && i > P.length - 14 && t > 20) s.hand = 1; if (s.on && s.gear === 'D' && !s.hand && t > 12 && Math.abs(sp) < 0.1 && s.odo - m.x0 < 1) s.hand = 0;
-    if (t > 4.4 && s.odo - m.x0 > 25 && s.left) s.left = false;
-    V.tick(r, 1 / 60); s.ev.length = 0; MS.tick(m, r, see); m.ev.splice(0).forEach(e => ev.push([+r.t.toFixed(1), e.k, e.id])); if (how.stop && how.stop(r, m, H)) break;
+    if (t > 4.4 && s.odo - m.x0 > 25 && s.left && !m.tsg) s.left = false;
+    V.tick(r, 1 / 60); s.ev.length = 0; MS.tick(m, r, see); m.ev.splice(0).forEach(e => { ev.push([+r.t.toFixed(1), e.k, e.id]); if (e.k === 'hail') H = MS.hail(r, 'check'); if (e.k === 'event' && e.id === 'fault') flt = r.t; }); if (H && H.id === 'check' && !m.st.check && (H.st === 'stand' || H.st === 'gone')) { MS.check(m, H.st === 'stand'); } if (how.stop && how.stop(r, m, H)) break;
   }
   return { r, M: m, ev, notes, H, o, st: m.st };
 }
@@ -84,4 +86,4 @@ function yard(how) {
   }
   s.hand = 1; wait(2, () => { s.hand = 1; }); return { r, M: m, ev, notes, o, st: m.st };
 }
-module.exports = { yard, drive, part, MS, W, V, J, M, WK, A, rand };
+module.exports = { AS, CU, yard, drive, part, MS, W, V, J, M, WK, A, rand };

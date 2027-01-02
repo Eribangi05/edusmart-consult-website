@@ -107,6 +107,7 @@
       var v = a.v, nose = a.veh.L - a.veh.ro, front = a.d + nose, look = 9 + v * 2.6, want = 99, i, j = a.j, p = a.p, gap = 1e9, lv = 0, who = null, l = [], q;
       while (j < p.length && p[j].d < a.d - 1) j++; for (i = j; i < p.length && p[i].d < front + 32; i++) { var d0 = Math.max(0, p[i].d - a.d - a.veh.wb * 0.6), w = Math.sqrt(p[i].v * p[i].v + 2 * 1.5 * d0); if (w < want) want = w; }
       if (a.rush) want *= 1.28;                                               /* a patrol that was called: quicker, by the same rules */
+      if (a.slam) want = 0;                                                   /* it brakes at once: a hazard of a mission (mission.js) */
       if (T.wet) want *= 0.86;                                                /* on a wet road everybody is slower and keeps more distance */
       if (a.k === 'cycle' && M.H) { var up = (M.H(a.x + a.b.c * 9, a.y + a.b.s * 9) - M.H(a.x, a.y)) / 9; want = Math.min(want, 4.7 * a.brisk * Math.max(0.5, Math.min(1.35, 1 - up * 7))); }
       var cx = a.b.mx, cy = a.b.my, R = look + 12; for (i = 0; i < list.length; i++) { q = list[i]; if (q !== a && hyp(q.b.mx - cx, q.b.my - cy) < R && !apart(q.b, a.b) && !(a.skip === q.id && clock < a.skipt && a.wait_ > 13)) l.push(q.b, q); }
