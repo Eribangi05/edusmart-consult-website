@@ -65,9 +65,19 @@ The roundabout before the City Hall of Kigali (30.06098, -1.94839), built 2027-0
 | Kayonza District monument.jpg | IGANZE, CC BY-SA 4.0 | the side | `inka`: horns, colours, base |
 | Muhanga Business City Monument.jpg | Muhirehussein12, CC BY-SA 4.0 | the front | `umucukuzi`: the miner, pan, rocks, wall. The name of a bank on the wall is left out |
 | Monument Muhanga 03.jpg, 05.jpg | IGANZE, CC BY-SA 4.0 | the sides | `umucukuzi`: small pillars with ore (KORUTA, ORUFRAM), helmet |
-| Muhanga monument.jpg; Muhanga round About.jpg | Puerta25; Giseletuy, CC BY-SA 4.0 | the street | `umucukuzi`: black drum, size. Place NOT proven: no photograph names it; put on the small roundabout in the town centre, 29.75078, -2.08404, until the owner confirms |
+| Muhanga monument.jpg; Muhanga round About.jpg | Puerta25; Giseletuy, CC BY-SA 4.0 | the street | `umucukuzi`: black drum, size. Place confirmed by the owner 2027-01-02: town centre, near the bus station, 29.75078, -2.08404 |
 | Kigali city roundabout.jpg | Doltography, CC BY-SA 4.0, 2019-06-15 | the south-east, over the road | `isoko` (main roundabout of the city centre, 30.06045, -1.94631): white basin, jets, hedges, yuccas, lamps with three globes. The name of a company on the basin is left out |
 | KIG-OTH-JCT-002 | see the photo library | the south-east | `isoko`: hedges, trees, lamps, an earlier blue basin. The plan of the hedges is our own: no photograph shows it from above |
+
+The avenue from the Parliament to Gishushu (KN 5 Road), built 2027-01-02. Looked at only.
+
+| Photograph | By, licence | Seen from | Used for |
+|---|---|---|---|
+| KIG-PAR-VEG-001 Umusozi wa Jali.jpg | Endikuemmy, CC BY-SA 4.0 | the roof of the Parliament | `igorofa` (30.09820, -1.95376): orange and grey house with balconies, shops under a red roof. The place follows from the angle between it and the dome of the Convention Centre. The open map names a supermarket at the same place. The names on it are left out |
+| KIG-GIS-BLD-002 Visit Rwanda house.jpg | Igiraneza Divine, CC0 | KG 9 Avenue | the older glass office in `gishushu` (30.10256, -1.95283): blue glass, triangles, lozenges, white head. The words on it are left out. The place follows from KT Press, October 2023 (the old office stands opposite the new one, over KG 9 Avenue); which side is the front is our reading |
+| KIG-PAR-ROAD-001 to -003; KIG-PAR-LMK-003 | see the photo library | the avenue | the line of palms in the middle strip of KN 5 Road (`flora.js`) |
+
+Not built: the cream house with stepped dark roofs (KIG-PAR-COM-001) and the Lemigo Hotel (KIG-PAR-COM-002), because no source tells which house of the map they are.
 
 Found while matching: the roundabout between the Convention Centre and Kigali Heights was demolished (The New Times, 2025-01-08) and is a public square since 2025 (2025-12-25). The app still shows the garden of before; the square needs photographs from several sides. Giticyinyoni is a junction with small traffic islands in the open map data, so it has no monument.
 

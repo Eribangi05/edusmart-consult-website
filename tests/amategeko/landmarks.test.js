@@ -18,8 +18,8 @@ test('the lamps and plants that stand beside the landmarks are not on a road, an
   assert.ok(M.bare(-690, -95) && !M.bare(300, 0));
 });
 test('every model has its file, and all of them together stay small', () => {
-  let sum = 0; L.LIST.map(q => q.id).concat('city').forEach(id => { const b = fs.readFileSync(A + '/assets/world/lm-' + id + '.glb'), J = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); sum += b.length; assert.ok(J.nodes.some(n => n.name === 'lm_both')); });
-  fs.readdirSync(A + '/assets/world').filter(f => /^lm-atlas.*webp$/.test(f)).forEach(f => { sum += fs.statSync(A + '/assets/world/' + f).size; }); assert.ok(sum < 8e6, 'bytes ' + sum);      /* of all towns together, each fetched only when it is near; each about 600 KB at most, and their picture sheets */
+  let sum = 0, sent = 0; const gz = b => require('zlib').gzipSync(b).length; L.LIST.map(q => q.id).concat('city').forEach(id => { const b = fs.readFileSync(A + '/assets/world/lm-' + id + '.glb'), J = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))); sum += b.length; sent += gz(b); assert.ok(J.nodes.some(n => n.name === 'lm_both')); });
+  fs.readdirSync(A + '/assets/world').filter(f => /^lm-atlas.*webp$/.test(f)).forEach(f => { const z = fs.statSync(A + '/assets/world/' + f).size; sum += z; sent += z; }); assert.ok(sent < 4.2e6, 'bytes sent ' + sent); assert.ok(sum < 1e7, 'bytes ' + sum);      /* the web server sends the models packed (gzip); of all towns together, each fetched only when it is near; each about 600 KB at most, and their picture sheets */
 });
 /* the triangles of a model (near form) in metres on the map, those lower than 4.2 m over the ground: [x, y, z] * 3 */
 function low(M, L_) {
