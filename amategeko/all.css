@@ -1178,6 +1178,8 @@ label:has(>.asgChk){min-height:44px}
 .ac-radio ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; } .ac-radio ul[hidden] { display: none; } .ac-radio li { display: flex; gap: 5px; } .ac-radio li button:first-child { flex: 1; min-width: 0; justify-content: space-between; gap: 8px; } .ac-radio li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .ac-radio small { color: #b9c7e2; font-size: 13px; line-height: 1.35; }
 .rd-add { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; border-radius: 10px; border: 1px dashed rgba(255, 255, 255, .4); font-weight: 600; cursor: pointer; } .rd-add input { position: absolute; inset: 0; opacity: 0; cursor: pointer; font-size: 0; } .rd-add:focus-within { outline: 3px solid #ffd43b; }
 @media (orientation: landscape) and (max-height: 520px) { .ac-cabin.ac-radio { max-height: 76%; } } @media (max-width: 599px) and (orientation: portrait) { .ac-cabin.ac-radio { max-height: 46%; } }
+/* the name of the part under the mouse */
+.ac-tip { position: absolute; z-index: 6; left: 0; top: 0; pointer-events: none; max-width: 260px; padding: 5px 10px; border-radius: 8px; background: #0d1523; color: #fff; font-size: 14px; line-height: 1.3; box-shadow: 0 3px 12px rgba(0, 0, 0, .4); } .ac-tip[hidden] { display: none; }
 
 /* mission.css */
 /* the missions of the Kigali drive (mission-view.js): the list on the page, the cards, the short text while an officer has stopped the learner */

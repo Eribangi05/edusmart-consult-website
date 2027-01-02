@@ -12,7 +12,7 @@
   /* what the picture needs now. s: the vehicle, v: its measures, C: the switches (cabin.js), on: headlamps, H: height of the ground */
   function light(kind, s, v, C, on, H) {
     if (!kind || kind === 'day' || !window.Scene3D) return null; var w = OLD[kind] || (OLD[kind] = kind === 'morning' || kind === 'cloud' ? Object.assign(Scene3D.weather({ wx: 'rain' }, {}), kind === 'cloud' ? CLOUD : MORN) : kind === 'lightrain' ? Object.assign(Scene3D.weather({ wx: 'rain' }, {}), DRIZZLE) : kind === 'dusk' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), DUSK) : kind === 'night' || kind === 'nightrain' ? Object.assign(Scene3D.weather({ wx: 'night' }, {}), NIGHT, kind === 'nightrain' ? { haze: [14, 0.0085, 0.8, 0.5] } : {}) : Scene3D.weather({ wx: kind }, {})), c = Math.cos(s.h), n = Math.sin(s.h), f = v.wb + v.fo, x = s.x + c * f, y = s.y + n * f, fog = C && C.fog && s.on !== false;
-    if (kind === 'rain') w.haze = [12, 0.0085, 0.96, 0.5]; w.street = 0; w.wp = [x, H(x, y) + (v.wb > 3 ? 0.9 : 0.72), y, on ? 58 : 20]; var g = H(x + c * 6, y + n * 6) - H(x, y); w.wd = [c, g / 6 - 0.055, n, on ? /^night/.test(kind) ? 1.25 : kind === 'dusk' ? 0.8 : 0.25 : fog ? 0.7 : C && C.light === 1 ? 0.22 : 0]; return w;
+    if (kind === 'rain') w.haze = [12, 0.0085, 0.96, 0.5]; w.street = 0; w.wp = [x, H(x, y) + (v.wb > 3 ? 0.9 : 0.72), y, on ? C && C.high ? 110 : 58 : 20]; var g = H(x + c * 6, y + n * 6) - H(x, y); w.wd = [c, g / 6 - (on && C && C.high ? 0.022 : 0.055), n, on ? (C && C.high ? 1.5 : 1) * (/^night/.test(kind) ? 1.25 : kind === 'dusk' ? 0.8 : 0.25) : fog ? 0.7 : C && C.light === 1 ? 0.22 : 0]; return w;
   }
   /* the lamps along the street, near the vehicle */
   function lamps(W, s) {
@@ -35,7 +35,7 @@
      they were last switched on, rest how long they have stood since, old how wet it was before that, run how far the drops have run down the glass (at
      speed the wind pushes them up). Returns how wet the driver's view is, 0 to 1 */
   function glass(A, kind, C, s, dt) {
-    if (kind !== 'rain' && kind !== 'nightrain' && kind !== 'lightrain') { A.P = 0; A.wet = 0; return 0; } if (A.old == null) { A.old = 2; A.P = A.rest = A.run = A.w = A.t = 0; }
+    if (kind !== 'rain' && kind !== 'nightrain' && kind !== 'lightrain' && !(C && C.wash > 0)) { A.P = 0; A.wet = 0; A.old = null; return 0; }       /* dry, unless the washer is spraying */ if (A.old == null) { A.old = 2; A.P = A.rest = A.run = A.w = A.t = 0; }
     var w = C && C.m && C.m.w || 0, d = w - A.w, sp = C && C.wiper === 2 ? 1.25 : 0.75, g = dt * (kind === 'lightrain' ? 0.4 : 1);       /* light rain: the glass takes longer to fill */ if (d < -1e-6) d += 1; A.w = w; A.t += dt;
     if (d > 0) { if (A.rest > 0) { A.old = A.P > 0 ? A.rest : A.old + A.rest; A.P = A.rest = 0; } A.P += d; A.old += g; A.sp = sp; } else A.rest += g;
     A.up = Math.abs(s.v) > 10; A.run += dt * Math.max(-0.10, 0.045 - Math.abs(s.v) * 0.0045);

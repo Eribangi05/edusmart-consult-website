@@ -27,13 +27,19 @@
     moto: { L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, max: 40, moto: 1, k: [0, 900, 560, 420, 340, 290], kr: 0, m: 210, T: 13, I: 0.02, idle: 1300, red: 9000, brk: 7.6, low: 1, move: 1 }
   };
   ['jeep', 'hatch', 'pickup'].forEach(function (k) { var a = {}, b = VEH[k]; Object.keys(b).forEach(function (q) { a[q] = b[q]; }); delete a.k; delete a.kr; delete a.I; a.auto = 1; a.low = a.move = 'D'; a.pull = k === 'hatch' ? 1 : 0.88; VEH[k + 'A'] = a; });
+  /* the two buses with a cockpit of their own (docs/amategeko-vehicles-fuel.md): an automatic gearbox with the buttons D, N and R and no P, doors, air for the brakes.
+     busA: city bus, coachA: intercity bus with a retarder. ak: turns of the engine for each metre per second in the gears the box chooses by itself. The bus of the examination (bus) stays as it was */
+  [['busA', 'cockpit-city', 0.33, [0, 560, 330, 205, 140, 105, 85]], ['coachA', 'cockpit-coach', 0.35, [0, 520, 300, 185, 125, 92, 72]]].forEach(function (q) { var a = {}, b = VEH.bus; Object.keys(b).forEach(function (k) { a[k] = b[k]; }); delete a.k; a.auto = a.dnr = 1; a.low = a.move = 'D'; a.cab = q[1]; a.body = 'bus'; a.pull = q[2]; a.ak = q[3]; if (q[0] === 'coachA') { a.ret = 3; a.m = 12500; } VEH[q[0]] = a; });
+  /* air for the brakes and the doors, in bar. Our own round figures for such a system, not those of a make: the pump stops at 10, the lamp lights under 5.5, under 4.5 the spring brakes hold the wheels */
+  var AIR = { full: 10, start: 9, low: 5.5, spring: 4.5, fill: 0.11 };
   Object.keys(VEH).forEach(function (k) { var v = VEH[k]; v.id = k; v.fo = v.L - v.wb - v.ro; v.rmin = v.wb / Math.tan(v.max * PI / 180); });
   var OF = { A: 'moto', B: 'car', BA: 'auto', C: 'truck', D: 'coaster', D1: 'bus' };
 
   /* ---------- the vehicle ---------- */
   function make(type, o) {
-    var v = VEH[type], s = { type: type, v: 0, w: 0, x: 0, y: 0, h: 0, gear: v.auto ? 'P' : 0, clutch: 0, gas: 0, brake: 0, hand: v.moto ? 0 : 1,
+    var v = VEH[type], s = { type: type, v: 0, w: 0, x: 0, y: 0, h: 0, gear: v.dnr ? 'N' : v.auto ? 'P' : 0, clutch: 0, gas: 0, brake: 0, hand: v.moto ? 0 : 1,
       on: false, steer: 0, steerT: 0, left: false, right: false, haz: false, belt: !!v.moto, foot: !!v.moto, footT: 0, ev: [], a: 0, odo: 0, easy: false, slip: 0, front: 0, rear: 0, jolt: 0 };
+    if (v.dnr) { s.air = AIR.start; s.door = s.door2 = s.kneel = s.stopbrake = s.cabinlight = s.retard = 0; }
     for (var k in (o || {})) s[k] = o[k];
     if (s.on) s.w = v.idle / RPM;
     return s;
@@ -54,12 +60,13 @@
     if (!on) { s.on = false; s.w = 0; return true; }
     if (s.on) return true;
     if (s.dry) { s.ev.push(s.dry === 'fill' ? 'filling' : 'nofuel'); return false; }        /* an empty tank, or fuel is flowing in (fuel-view.js) */
-    if (v.auto ? (s.gear !== 'P' && s.gear !== 'N') : (s.gear !== 0 && s.clutch < 0.7 && !s.easy)) { s.ev.push(v.auto ? 'nostartA' : 'nostart'); return false; }
+    if (v.auto ? (s.gear !== 'P' && s.gear !== 'N') : (s.gear !== 0 && s.clutch < 0.7 && !s.easy)) { s.ev.push(v.dnr ? 'nostartN' : v.auto ? 'nostartA' : 'nostart'); return false; }
     s.on = true; s.w = v.idle / RPM; s.ev.push('started'); return true;
   }
   function shift(s, g) {
     var v = VEH[s.type];
     if (g === s.gear) return true;
+    if (v.dnr && g === 'P') return false;
     if (v.auto) {
       if ((s.gear === 'P' || s.gear === 'N') && g !== 'P' && g !== 'N' && s.brake < 0.2) { s.ev.push('needbrake'); return false; }
       if ((g === 'P' || g === 'R' && s.v > 0 || g === 'D' && s.v < 0) && Math.abs(s.v) > 0.4) { s.ev.push('stopfirst'); return false; }
@@ -72,6 +79,19 @@
     s.gear = g; s.ev.push('gear'); return true;
   }
 
+  /* a bus: why it may not move now. 'door' an open door, 'kneel' lowered at the kerb, 'stop' the stop brake is on, 'air' too little air; null when it is free */
+  function held(s) { return !VEH[s.type].dnr ? null : s.door > 0.02 || s.door2 > 0.02 ? 'door' : s.kneel > 0.05 ? 'kneel' : s.stopbrake ? 'stop' : s.spring ? 'air' : null; }
+  function bus(s, dt) {
+    var b = s.brake || 0, was = s.was || [b, s.door, s.door2, s.kneel, s.hand], up = function (a, c) { return Math.max(0, (a || 0) - (c || 0)); };
+    s.air -= 0.30 * up(b, was[0]) + 0.10 * (Math.abs(s.door - was[1]) + Math.abs(s.door2 - was[2])) + 0.35 * up(was[3], s.kneel) + (was[4] && !s.hand ? 0.25 : 0); s.was = [b, s.door, s.door2, s.kneel, s.hand];
+    if (s.on) s.air += AIR.fill * Math.min(2.2, s.w * RPM / VEH[s.type].idle) * dt; s.air = clamp(s.air, 0, AIR.full);
+    if (s.air < AIR.low) { if (!s.aired && s.on) { s.aired = 1; s.ev.push('air.low'); } } else if (s.air > AIR.low + 0.5) s.aired = 0;
+    if (s.air < AIR.spring) s.spring = 1; else if (s.air > AIR.low) s.spring = 0;
+    var h = held(s); if (h && s.gas > 0.25 && s.on && s.gear !== 'N') { if (!s.told) { s.told = 1; s.ev.push('held.' + h); } } else if (s.gas < 0.1) s.told = 0;
+  }
+  /* n people on board. 68 kg each is our own round figure; s.cargo: kilograms of luggage */
+  function people(s, n) { s.aboard = n; s.load = (s.cargo || 0) + 68 * n; return s.load; }
+
   /* s.load: kilograms carried. The same engine has to move more, so it pulls away and climbs more slowly, and the brakes need a longer way. Without a load nothing changes */
   function sub(s, dt, gx, gy) {
     var v = VEH[s.type], dir = s.v >= 0 ? 1 : -1, F, tc = 0, lm = s.load ? v.m / (v.m + s.load) : 1, lb = 0.6 + 0.4 * lm;
@@ -79,8 +99,9 @@
     if (v.auto) {
       var sg = s.gear === 'D' ? 1 : s.gear === 'R' ? -1 : 0, sp = s.v * sg, lo = s.rng && v.low4 || 1;
       F = 0;
-      if (s.on && sg) F = sg * (s.gas * 4.4 * (v.pull || 1) * (lo > 1 ? 1.6 : 1) * clamp(1.25 - sp * lo / 28, lo > 1 ? 0 : 0.2, 1) + clamp((1.75 - sp) * 0.75, -0.5, 0.75) * (s.gas > 0.05 ? 1 : 1));
+      if (s.on && sg && !(v.dnr && held(s))) F = sg * (s.gas * 4.4 * (v.pull || 1) * (lo > 1 ? 1.6 : 1) * clamp(1.25 - sp * lo / 28, lo > 1 ? 0 : 0.2, 1) * (v.ak ? 1 + 0.5 * Math.max(0, 1 - sp / 9) : 1) + clamp((1.75 - sp) * 0.75, v.ak && s.gas > 0.05 ? 0 : -0.5, 0.75) * (s.gas > 0.05 ? 1 : 1));
       var tw = s.on ? (v.idle + s.gas * 2400 + Math.max(0, sp) * 95) / RPM : 0;
+      if (v.ak && s.on) { var ag = s.ag || 1, rv = (sg < 0 ? v.kr : v.ak[ag]) * Math.max(0, sp); if (sg < 1) ag = 1; else if (rv > 1500 + s.gas * 500 && ag < v.ak.length - 1) ag++; else if (rv < 850 && ag > 1) ag--; s.ag = ag; tw = Math.max(v.idle + s.gas * (sg ? 450 : 1300), (sg < 0 ? v.kr : sg ? v.ak[ag] : 0) * Math.max(0, sp)) / RPM; }
       s.w += (tw - s.w) * Math.min(1, dt * 5);
     } else {
       var r = ratio(s), e = r ? bite(s.clutch) : 0, vis = v.I / dt * 0.25;
@@ -98,6 +119,7 @@
     /* a wet road (s.wet, 0 or 1): the tyres hold about 0.6 of what they hold on a dry one, so strong braking and fast bends gain nothing more */
     var grip = s.wet ? 1 - 0.4 * s.wet : 1; if (s.wet) drive = clamp(drive, -5.2 * grip - G, 5.2 * grip + G); s.skid = s.wet && Math.abs(s.v) > 1 && s.brake > grip + 0.02 ? 1 : 0;
     var hold = 0.13 + Math.min(s.brake, grip) * v.brk * lb + (s.hand ? 3.6 * lb : 0) + (v.auto && s.gear === 'P' ? 6 : 0);
+    if (v.dnr) { if (held(s)) hold += 3.6 * lb; s.retOn = s.retard && s.on && s.gas < 0.05 && s.gear === 'D' && s.v > 1.5 ? 1 : 0; if (s.retOn) hold += 0.28 * s.retard * Math.min(1, s.v / 6) * lm * grip; }
     var drag = 0.0009 * s.v * s.v * lm;
     if (Math.abs(s.v) < 0.02 && Math.abs(drive) <= hold) { s.v = 0; s.a = 0; }
     else {
@@ -119,6 +141,7 @@
       s.clutch = want ? 1 : Math.max(0, s.clutch - dt * (s.clutch > 0.72 || s.clutch < 0.3 ? 2.5 : Math.abs(s.slip) < 12 ? 2 : 0.35));
     }
     var n = Math.max(1, Math.round(dt * 240)), g = grade ? grade(s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2) : [0, 0];
+    if (v.dnr) bus(s, dt);
     for (var i = 0; i < n; i++) sub(s, dt / n, g[0], g[1]);
     s.jolt = s.jolt > 0.01 ? s.jolt * Math.exp(-dt * 6) : 0;
     if (v.moto) { s.foot = Math.abs(s.v) < 0.35; s.footT = s.foot ? s.footT + dt : 0; }
@@ -563,6 +586,6 @@
 
   /* a run on a given course with a given vehicle: the yard joins the stages with it */
   function begin(c, s, o) { return Run(c, s, o); }
-  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, shape: shape, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody, hits: hits,
+  return { begin: begin, fits: function (id, cat) { return !!EX && EX.cats[cat].parts.indexOf(id) >= 0; }, brakes: brakes, held: held, people: people, AIR: AIR, VEH: VEH, OF: OF, make: make, step: step, engine: engine, shift: shift, rpm: rpm, kmh: kmh, bite: bite, creep: creep, tyres: tyres, body: body, shape: shape, front: front, at: at, use: use, part: part, course: course, run: run, tick: tick, Pilot: Pilot, npcBody: npcBody, hits: hits,
     parts: Object.keys(PART), train: Object.keys(TRAIN) };
 });
