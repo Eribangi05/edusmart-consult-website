@@ -180,7 +180,7 @@
       if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
       if (c.traf) { c.traf.wet = s.wet; c.traf.step(dt, s, v, m.at, r.t); if (c.traf.honk) { r.honk = c.traf.honk; c.traf.honk = null; } c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at; if (!(r.t - (m.et || -9) < 1)) { m.et = r.t; c.enlist(); }
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
-      var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
+      var wrong = r.pass ? false : q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }
       if (c.cam && c.cam.on) m.ot = 0; else                                       /* near a camera its own words say it */
       if (m.lim && V.kmh(s) > m.lim + 5) { m.ot = (m.ot || 0) + dt; if (m.ot > 1.5) { r.note('note.limit'); m.ot = -6; } } else m.ot = 0;

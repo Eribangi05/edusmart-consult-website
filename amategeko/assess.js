@@ -24,7 +24,7 @@
   function place(S, r, sp, d) {
     var m = r.m, q = m.at, s = r.s, st = sp * d, W = r.c.world; if (!q || !W) return;
     if (m.lim && sp > 1.5) { S.lim[0] += st; if (sp * 3.6 > m.lim + J.assess.over) S.lim[1] += st; if (sp * 3.6 > m.lim) S.fast = Math.max(S.fast, sp * 3.6 - m.lim); }
-    if (!m.off && !q.e.ring && !q.e.ow && q.e.w >= 5.5 && s.v > 2 && Math.abs(Math.sin(norm(s.h - q.h))) < 0.25) { var side = q.d * m.k; S.side[0] += st; if (side < -0.4) S.side[1] += st; }
+    if (!m.off && !r.pass && !q.e.ring && !q.e.ow && q.e.w >= 5.5 && s.v > 2 && Math.abs(Math.sin(norm(s.h - q.h))) < 0.25) { var side = q.d * m.k; S.side[0] += st; if (side < -0.4) S.side[1] += st; }
     /* a turn: another road after a junction, more than 45 degrees from the one before. A road that only bends asks for no signal, and a road counts only after
        eight metres on it: in a junction the nearest road may be another one for a moment */
     if (m.off) return; var z = S.on, h = q.h + (m.k < 0 ? PI : 0); if (!z || z.e !== q.e) { if (z && z === S.stab) z.t = r.t; z = S.on = { e: q.e, m: 0, l: S.sl, r: S.sr, t: r.t }; } z.m += st; if (z !== S.stab && z.m < 8) return;

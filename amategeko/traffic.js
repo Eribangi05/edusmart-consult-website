@@ -241,7 +241,9 @@
       }
     };
     /* a parked car at the edge of a street (mission.js): it stands, others go round it, it can be hit like the rest. k: which way the road runs there */
-    T.park = function (x, y, h, m) { var t = FL.few ? ['suv', 'car'][m % 2] : ['hatch', 'suv', 'car'][m % 3], ty = FL.TYPES[t], a = { id: ++ids, k: 'car', veh: ty, t: t, model: ty.model, c: ['silver', 'white', 'blue'][m % 3], dust: 0.6, park: 1, halt: 1, hs: [], side: 0, o: 0, or: 0, pass: 0, p: [], ev: [], zb: [], j: 0, d: 0, v: 0, a: 0, spin: 0, wait: 0, b: {}, max: 11, x: x, y: y, h: h }; body(a.b, ty, x, y, h, 0); box(a); list.push(a); T.n++; return a; };
+    T.park = function (x, y, h, m, as) { var t = as || (FL.few ? ['suv', 'car'][m % 2] : ['hatch', 'suv', 'car'][m % 3]), ty = FL.TYPES[t], a = { id: ++ids, k: 'car', veh: ty, t: t, model: ty.model, c: ['silver', 'white', 'blue'][m % 3], dust: 0.6, park: 1, halt: 1, hs: [], side: 0, o: 0, or: 0, pass: 0, p: [], ev: [], zb: [], j: 0, d: 0, v: 0, a: 0, spin: 0, wait: 0, b: {}, max: 11, x: x, y: y, h: h }; body(a.b, ty, x, y, h, 0); box(a); list.push(a); T.n++; return a; };
+    /* put it somewhere else (events.js) */
+    T.lay = function (a, x, y, h) { a.x = x; a.y = y; a.h = h; body(a.b, a.veh, x, y, h, 0); box(a); };
     /* a vehicle put at a given place: z: as from Fleet.pick, and police for a patrol; e, k, s: the road, which way, metres along that way */
     T.add = function (z, e, k, s) { var ty = FL.TYPES[z.t], a = { id: ++ids, k: ty.k, veh: ty, t: z.t, model: ty.model, c: z.c, dust: z.dust || 0, pas: z.pas, police: z.police, keep: 1, o: 0, or: 0, pass: 0, over: null, turn: 0, foot_: 0, brisk: 0.95, p: [], ev: [], zb: [], hs: [], side: 0, halt: 0, fr: 0, j: 0, d: 0, spin: 0, a: 0, wait: 0, b: {}, max: 11, box: null }; lane(a, e, k, s); if (a.p.length < 2) return null; a.v = z.v || 0; grow(a); stand(a); list.push(a); return a; };
     /* how far to the right of its lane a vehicle can stand on road e */
