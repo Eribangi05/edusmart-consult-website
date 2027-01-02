@@ -3,19 +3,23 @@
  "stations": [
   {
    "t": "Radio Rwanda",
-   "url": "https://listen.rba.co.rw:8008/rwanda"
+   "url": "https://listen.rba.co.rw:8008/rwanda",
+   "fm": "100.7"
   },
   {
    "t": "KT Radio",
-   "url": "https://stream.zeno.fm/js7we659xtwtv"
+   "url": "https://stream.zeno.fm/js7we659xtwtv",
+   "fm": "96.7"
   },
   {
    "t": "Isango Star",
-   "url": "https://stream.zeno.fm/s2ep4w5ictauv"
+   "url": "https://stream.zeno.fm/s2ep4w5ictauv",
+   "fm": "91.5"
   },
   {
    "t": "Radio Izuba",
-   "url": "https://stream.zeno.fm/vbn7vhzh2v8uv"
+   "url": "https://stream.zeno.fm/vbn7vhzh2v8uv",
+   "fm": "100.0"
   },
   {
    "t": "Heaven FM",
@@ -23,11 +27,13 @@
   },
   {
    "t": "92.8 Radio O",
-   "url": "https://stream.zeno.fm/wek79fxvy7zuv"
+   "url": "https://stream.zeno.fm/wek79fxvy7zuv",
+   "fm": "92.8"
   },
   {
    "t": "KIME East Radio",
    "url": "https://stream.zeno.fm/hjqggrik3iutv"
   }
- ]
+ ],
+ "fm_note": "fm: the frequency in Kigali (Jali), Radio Izuba in Kibungo, from the lists of FM stations of RURA (rura.rw), read 2027-01-02. Stations without fm are not in that list."
 }
