@@ -23,6 +23,7 @@
   }
 
   /* l: [buffer, 0 facades or 100 yards]. A shop is one bay whose opening comes down to the floor; answer [x, y, z, normal x, normal z, width, how bright] */
+  function LT() { return typeof window === 'object' && window.Lots; }
   function shops(l) {
     var o = []; l.forEach(function (e) {
       var v = e[0]; if (!v) return; var f = new Float32Array(v.b), c = new Int8Array(v.b), u = new Uint8Array(v.b), rows = e[1] ? 4 : 8;
@@ -49,7 +50,7 @@
     var M = { pic: null, x: 0, z: 0, y: 0, dark: null, n: 0, gen: 0 }, job = null;
     function begin(x, z, dark, shopsOf) {
       var n = dark ? SIZE : SIZE * 2, l = [], seen = {}, i, j; x = Math.round(x / 8) * 8; z = Math.round(z / 8) * 8; for (i = -1; i <= 1; i++) for (j = -1; j <= 1; j++) { var t = W.at(x + i * HALF, z + j * HALF); if (t >= 0 && !seen[t]) { seen[t] = 1; l.push(t); } }
-      job = { n: n, x: x, z: z, dark: dark, P: dark ? null : new Uint8Array(n * n * 2), F: dark ? new Float32Array(n * n * 2) : null, l: [], k: 0, y: W.H(x, z) }; l.forEach(function (t) { var q = W.tile(t); if (dark) { q.th.forEach(function (e) { if (e.k === 1 || e.k === 2) job.l.push([1, e]); }); (shopsOf && shopsOf(t) || []).forEach(function (e) { job.l.push([2, e]); }); } else { q.b.forEach(function (e) { job.l.push([3, e]); }); q.l.forEach(function (e) { if (e.k === 3 || e.k === 7) job.l.push([4, e]); }); } });
+      job = { n: n, x: x, z: z, dark: dark, P: dark ? null : new Uint8Array(n * n * 2), F: dark ? new Float32Array(n * n * 2) : null, l: [], k: 0, y: W.H(x, z) }; l.forEach(function (t) { var q = W.tile(t); if (dark) { q.th.forEach(function (e) { if (e.k === 1 || e.k === 2) job.l.push([1, e]); }); if (LT()) LT().FUEL.forEach(function (f) { if (W.at(f[0], f[1]) === t) [-3, 3].forEach(function (d) { job.l.push([1, { k: 1, x: f[0] + Math.cos(f[2]) * d, y: f[1] + Math.sin(f[2]) * d, a: f[2] }]); }); });          /* the lamps under the canopy of a petrol station */ (shopsOf && shopsOf(t) || []).forEach(function (e) { job.l.push([2, e]); }); } else { q.b.forEach(function (e) { job.l.push([3, e]); }); q.l.forEach(function (e) { if (e.k === 3 || e.k === 7) job.l.push([4, e]); }); } });
       if (dark) for (i = 0; i < 16; i++) job.l.push([5, i]); else for (i = 0; i < 4; i++) job.l.push([6, i]);
     }
     function lamp(q) { var c = Math.cos(q.a), s = Math.sin(q.a); (q.k === 1 ? [-1, 1] : [-1]).forEach(function (k) { spot(q.x - s * k * 2.2, q.y + c * k * 2.2, 27, function (dx, dz) { var d = (dx * dx + dz * dz) / 90; return d > 8 ? 0 : Math.pow(1 + d, -1.35) * (1 - d / 8); }, 0); }); }

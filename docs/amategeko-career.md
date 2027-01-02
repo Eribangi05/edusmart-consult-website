@@ -37,7 +37,7 @@ Only events are saved (`career.e`). Balance, ledger, fines and vehicles are work
 
 One job stands for 3 days; fuel and wear count 12 times the distance (`work.days`, `work.scale`).
 
-What the career changes on the road: the tank empties and the engine stops; tyres below 40% slip; officers and cameras record fines at once; an officer may check the papers; a vehicle without insurance or inspection, or with a serious defect, is held; an impounded vehicle cannot be driven.
+What the career changes on the road: the tank empties and the engine stops; standing at a real petrol station (`lots.js`) with the engine off fills it and is paid at once; tyres below 40% slip; officers and cameras record fines at once; an officer may check the papers; a vehicle without insurance or inspection, or with a serious defect, is held; an impounded vehicle cannot be driven.
 Nobody gets stuck: relief work uses the employer's vehicle, and each mission passed for the first time is paid.
 
 ### Three kinds of numbers, kept apart

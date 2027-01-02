@@ -122,8 +122,16 @@
   function used(r) { return r.s.odo / 1000 * J.work.scale * J.vehicles[K.j.veh].use / 100 * (1 + 0.02 * RoamView.jerk()); }
   function tick(r) {
     if (!on() || K.end) return; var D = K.D, left = K.stand - used(r); if (!K.j.emp) { if (D.eng) D.eng.fuel = Math.max(0, left / J.vehicles[K.j.veh].tank); if (left < 1.2 && !K.low) { K.low = 1; P.small('note.off', L('Lisansi igiye gushira', 'Fuel is almost gone', 'Presque plus de carburant')); } if (left <= 0) { r.s.on = false; if (!K.dry) { K.dry = 1; P.small('note.off', L('Lisansi yashize: parika iburyo', 'Out of fuel: stop on the right', 'Panne sèche : arrêt à droite')); } if (Math.abs(r.s.v) < 0.1) return fail('dry'); } }
+    if (!K.j.emp) pump(r, K.stand - used(r));
     /* now and then an officer on the way asks for the papers, and more often when they are not in order */
     if (K.go && r.s.odo > K.ask && r.s.v > 2 && !(window.EnforceView.state() || {}).now) { var l = K.v ? CR.cause(K.s0, K.v) : []; if (MV.check(r, [['lic', 1], ['ins', l.indexOf('ins') < 0 ? 1 : 0], ['insp', l.indexOf('insp') < 0 ? 1 : 0]].concat(l.indexOf('defect') < 0 ? [] : [['defect', 0]]), checked)) K.go = 0; else K.ask = r.s.odo + 15; }
+  }
+  /* a real petrol station (lots.js): standing there with the engine off fills the tank, paid from the account at once */
+  function pump(r, left) {
+    var here = Math.abs(r.s.v) < 0.1 && window.Lots && window.Lots.of(r.s.x, r.s.y), cap = J.vehicles[K.j.veh].tank; if (!here || !here.fuel) { K.pump = 0; return; } if (K.pump === 2) return;
+    if (r.s.on) { if (!K.pump) { K.pump = 1; P.small('note.off', L('Zimya moteri unyweshe', 'Engine off to fill up', 'Coupez le moteur : plein')); } return; }
+    var n = Math.floor(Math.min(cap - left, st().cash / J.price.fuel)); K.pump = 2; if (cap - left < 1) return; if (n < 1) return P.small('note.off', L('Nta mafaranga ahagije', 'Not enough money', 'Pas assez d’argent'));
+    var x = put('buy', { w: 'fuel', veh: K.j.veh, n: n, p: n * J.price.fuel }); if (!x.ok) return; K.stand += n; K.low = K.dry = 0; P.E.fx('good'); P.small('note.off', n + ' l: ' + rwf(n * J.price.fuel));
   }
   /* worn tyres hold less: 0 to 0.6, as on a wet road */
   function slip() { return on() && !K.j.emp && K.v.tyres < 40 ? 0.6 * (40 - K.v.tyres) / 40 : 0; }

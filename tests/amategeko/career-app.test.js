@@ -39,3 +39,8 @@ test('a slow or broken connection: no page fails before its data is there, and t
   await go(p, 'academy'); await p.waitForFunction(() => Academy.ready()); for (const n of ['home', 'mis', 'career', 'money', 'fines', 'garage', 'stats', 'world']) { await page(p, n); assert.ok((await p.innerText('#view')).length > 60, n); }
   hold = 0; await page(p, 'mis'); await p.waitForSelector('.mis-next'); const bad = p.problems.filter((x) => !/ERR_FAILED|Failed to (load|fetch)/.test(x)); assert.deepEqual(bad, []); await c.close();
 });
+test('a real petrol station on the way: the engine off, the tank fills and the account pays once', async () => {
+  const { c, p } = await open(); await begin(p, 'hatch'); await ride(p, 1, 'B'); const cash = await st(p, () => CareerView.state().cash);
+  await p.evaluate(() => { const s = Academy.probe().r.s, f = Lots.FUEL[0]; Object.assign(s, { x: f[0], y: f[1], v: 0, on: false }); }); await p.waitForFunction((n) => CareerView.state().cash < n, cash); await p.waitForTimeout(600);
+  const z = await st(p, () => { const s = CareerView.state(), t = s.tx[s.tx.length - 1]; return { cat: t.cat, n: s.tx.filter((x) => x.cat === 'fuel').length, fuel: s.veh.hatch.fuel, tank: Career.data().vehicles.hatch.tank, eng: Academy.probe().d.eng.fuel }; }); assert.equal(z.cat, 'fuel'); assert.equal(z.n, 1); assert.ok(z.fuel > z.tank - 1.01 && z.eng > 0.95, JSON.stringify(z)); assert.deepEqual(p.problems, []); await c.close();
+});

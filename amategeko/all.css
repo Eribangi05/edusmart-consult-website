@@ -933,6 +933,8 @@ label:has(>.asgChk){min-height:44px}
   .fc-card :is(img, svg):not(.amg-art svg) { max-height: calc(100dvh - 218px); } .fc-card.is-back :is(img, svg):not(.amg-art svg) { max-height: 84px; } .fc-btns { margin-top: 8px; }
   #app.exam-active .ex-body { padding-bottom: 76px; } #app.exam-active .q-actions { padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
 }
+/* the smallest phones held sideways: the longest answers still end above the buttons */
+@media (orientation: landscape) and (max-height: 380px) and (min-width: 560px) { .pr .opt, .ex-body .opt { min-height: 44px; padding: 3px 12px; margin-bottom: 5px; font-size: 14px; line-height: 1.25; } }
 /* whatever opens and closes is as tall as a button */
 .card.ac-opt > summary, .lib-more > summary { min-height: 44px; display: flex; align-items: center; padding: 0; }
 .st a[href^="tel:"], .st a[href^="mailto:"], .st a[href^="https://wa.me"], .lib-facts a { display: inline-flex; align-items: center; min-height: 44px; }
@@ -1242,7 +1244,7 @@ label:has(>.asgChk){min-height:44px}
 
 /* three numbers side by side, also on a narrow phone; the start of a mission or a job stays in sight while its text scrolls */
 .cr-top .gm-facts, .card > .gm-facts:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .cr-tx + *, .gm-facts b { overflow-wrap: anywhere; }
-.mis-b .mis-go { position: sticky; bottom: -1px; margin: 12px 0 0; padding: 10px 0; background: var(--surface); border-top: 1px solid var(--border); } .mis-more summary { list-style: none; gap: 10px; } .mis-more summary::-webkit-details-marker { display: none; } .mis-more summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-2px, -2px); } .mis-more[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
+.mis-b .mis-go { box-shadow: 0 28px 0 var(--surface); position: sticky; bottom: -1px; margin: 12px 0 0; padding: 10px 0; background: var(--surface); border-top: 1px solid var(--border); } .mis-more summary { list-style: none; gap: 10px; } .mis-more summary::-webkit-details-marker { display: none; } .mis-more summary::after { content: ""; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg) translate(-2px, -2px); } .mis-more[open] summary::after { transform: rotate(225deg) translate(-2px, -2px); }
 @media (max-width: 620px) { .ac-hero:has(+ .gm-tiles) { min-height: 190px; } .ac-hero:has(+ .gm-tiles) p { display: none; } .gm-facts b { font-size: 18px; } }
 .ac-bars.cr-bars > div { grid-template-columns: minmax(120px, 200px) 1fr 76px; } @media (max-width: 620px) { .ac-bars.cr-bars > div { grid-template-columns: 1fr max-content; } }
 
