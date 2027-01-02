@@ -31,7 +31,9 @@
   }
   function dice(D) { D.wx = D.bus.m.wx || 'day'; D.traf = D.bus.m.traf || 1; D.today = ''; }
   /* where the bus stands, and the way from the gate of its station */
-  function off(W, D) { var q = D.bus, S = q.bay.S, h = S.id === 'nyabugogo' ? Math.atan2(12.9, -32.3) : S.a, g = S.gate; D.way = window.Route.plan(W, { x: S.id === 'nyabugogo' ? g[0] - 4 : q.bay.x, y: S.id === 'nyabugogo' ? g[1] + 1.6 : q.bay.y, h: h }, D.to); return D.from; }
+  function off(W, D) { var q = D.bus, S = q.bay.S, h = S.id === 'nyabugogo' ? Math.atan2(12.9, -32.3) : S.a, g = S.gate; D.way = TM.lead(window.Route.plan(W, { x: S.id === 'nyabugogo' ? g[0] - 4 : q.bay.x, y: S.id === 'nyabugogo' ? g[1] + 1.6 : q.bay.y, h: h }, D.to), q.end); return D.from; }
+  /* a new way after a wrong turn ends in the bay too */
+  function again(D, r) { return D.bus ? TM.lead(r, D.bus.end) : r; }
   /* a stop beside the road the bus really takes: its kerb, its direction, and where people stand */
   function stopAt(W, way, q) {
     var l = way.pts, b = null, bd = 1e9; l.forEach(function (p, i) { var d = hyp(p[0] - q.at[0], p[1] - q.at[1]); if (d < bd) { bd = d; b = i; } }); var a = l[Math.max(0, b - 1)], c = l[Math.min(l.length - 1, b + 1)], h = Math.atan2(c[1] - a[1], c[0] - a[0]), N = W.nearest(l[b][0], l[b][1], h, function (e) { return !e.out; }); if (!N || bd > 60) return null;
@@ -124,5 +126,5 @@
   }
   function press(v) { if (v === 'list') { P.close(); P.page('bus'); } }
 
-  window.TransitView = { wire: function (p) { P = p; }, load: load, tile: tile, page: page, start: start, dice: dice, off: off, begin: begin, tick: tick, nav: nav, label: label, press: press, door: door, announce: announce, fast: fast, trip: function () { return T; }, live: function () { return LIVE; } };
+  window.TransitView = { wire: function (p) { P = p; }, load: load, tile: tile, page: page, start: start, dice: dice, off: off, again: again, begin: begin, tick: tick, nav: nav, label: label, press: press, door: door, announce: announce, fast: fast, trip: function () { return T; }, live: function () { return LIVE; } };
 })();

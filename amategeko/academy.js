@@ -740,7 +740,7 @@
   /* true: the destination is reached and the drive waits */
   function navStep() {
     var r = D.nav, s = D.r.s, hw = D.v.wb / 2, told = $('.ac-say.is-on') && (D.time - D.sayT < 7 || D.r.m.pol); if (!told && D.r.c.world) $('.ac-say').classList.remove('is-on'); if (!r) return false; D.el.classList.toggle('is-told', !!told); if (D.hold) return false; if (TV.nav(D)) return false;
-    var f = RT.follow(r, { x: s.x + Math.cos(s.h) * hw, y: s.y + Math.sin(s.h) * hw, h: s.h, v: s.v, t: D.r.t }); if (f.again) { D.nav = r = f.route; WD.paint.way = r; navSay('nav.again'); }
+    var f = RT.follow(r, { x: s.x + Math.cos(s.h) * hw, y: s.y + Math.sin(s.h) * hw, h: s.h, v: s.v, t: D.r.t }); if (f.again) { D.nav = r = TV.again(D, f.route); WD.paint.way = r; navSay('nav.again'); }
     if (f.arrived && !D.mis && !D.bus) { arrived(); return true; }
     var st = f.step, d = Math.max(0, f.dist - hw - 2), q = RT.metres(d), b = $('.ac-nav'), k = st ? st.kind + st.exit : 'end', w = st ? STEP[st.kind] : null; if (D.navK !== k + r.len || !b.firstChild.firstChild) { D.navK = k + r.len; b.firstChild.innerHTML = RT.arrow(st); }
     var t = d < 12 && st ? L('Hano', 'Now', 'Ici') : q[0] + ' ' + q[1], n = !st ? pname(r.to) : st.kind === 'ring' ? L('Usohokere mu wa ' + st.exit, 'Exit ' + st.exit, 'Sortie ' + st.exit) + (st.name ? ' · ' + st.name : '') : A(w[1]) + (st.name ? ' · ' + st.name : ''); var B = b.querySelector('b'), N = b.querySelector('small'); if (B.textContent !== t) B.textContent = t; if (N.textContent !== n) N.textContent = n;

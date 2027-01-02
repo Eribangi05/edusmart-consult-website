@@ -5304,10 +5304,14 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
     hall: [-33, -15, 34, 0], gap: [0, 4.6], cross: [8, 10.6], rest: [[-48, 61.3], [-38.5, 61.3], [-29, 61.3], [-19.5, 61.3], [-10, 61.3], [-0.5, 61.3]],
     fence: [[[-62.3, 63.4], [-62.3, 13]], [[24.4, 1], [24.4, 75.3], [-54, 75.3]]],
     /* the small road beside the station (9607 of the map), away from the gate: where the buses of the station turn round, out of sight */
-    road: [[-6160.5, -1616.4], [-6187.3, -1609.0], [-6192.3, -1607.2], [-6216.2, -1594.2], [-6219.6, -1590.8], [-6221.8, -1585.7], [-6221.9, -1579.7], [-6212.6, -1548.6]], gate: [-6213.3, -1539.5] };
+    road: [[-6160.5, -1616.4], [-6187.3, -1609.0], [-6192.3, -1607.2], [-6216.2, -1594.2], [-6219.6, -1590.8], [-6221.8, -1585.7], [-6221.9, -1579.7], [-6212.6, -1548.6]], gate: [-6213.3, -1539.5],
+    /* a learner comes from the other end of that road */
+    into: [[-97, 71.4], [-78, 70.4], [-59.6, 67.6, 9], [-58.8, 50], [-58.2, 13.2, 9]], lane: {} };
   var REM = { id: 'remera', o: [2120, 404], a: Math.atan2(41, 16), k: 1, r: 70,
     poly: [[-9, 2.3], [39.5, 2.3], [39.5, 26], [-5, 26]], bare: [], isles: [[1, 5.75, 38, 11.5, 1]], rows: [{ id: 'R', kerb: 5.75, us: [7, 25] }], pass: -4.2, side: -1,
-    to: { R1: 'nyabugogo', R2: 'nyabugogo' }, gone: [[2124.5, 440.4]], rest: [[4, 21.5], [14, 21.5], [24, 21.5]], fence: [], cross: null, gate: [2120, 404] };
+    to: { R1: 'nyabugogo', R2: 'nyabugogo' }, gone: [[2124.5, 440.4]], rest: [[4, 21.5], [14, 21.5], [24, 21.5]], fence: [], cross: null, gate: [2120, 404],
+    /* from the street past the corner of the house into the lane: the middle of a bus that turns in without touching anything */
+    into: [[12.8, -24.7], [5.6, -21.1], [-1.6, -17.2, 7], [-3.7, -11.8, 9], [-3.4, -6.9, 8]], lane: { R1: [[-1.9, -0.6, 8]], R2: [[1.2, -4.9, 9], [13, 0.9, 12]] } };
   var LIST = [NYA, REM], BAYS = {};
   LIST.forEach(function (S) {
     S.c = Math.cos(S.a); S.s = Math.sin(S.a); S.p = S.poly.map(function (q) { return on(S, q[0], q[1]); }); var b = S.b = [1e9, 1e9, -1e9, -1e9]; S.p.forEach(function (p) { b[0] = Math.min(b[0], p[0]); b[1] = Math.min(b[1], p[1]); b[2] = Math.max(b[2], p[0]); b[3] = Math.max(b[3], p[1]); });
@@ -5478,6 +5482,14 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   }
   function shift(l, d) { return l.map(function (p, i) { var a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = hyp(x, y) || 1; return [p[0] - y / m * d, p[1] + x / m * d]; }); }
   function inWay(b) { var S = b.S, k = b.row.kerb + S.pass, P = function (u, n, r) { var p = on(S, u, n); if (r) p[2] = r; return p; }; return way(shift(S.road, 1.5).slice(0, -1).concat([P(-62.9, 75), P(-60.6, 64), P(-60.2, k, 7.5), P(b.u - 9.2, k, 9), P(b.u - 1.6, b.n, 9), P(b.u, b.n)]), 6); }
+  /* the last metres of a learner: from the street into bay b, for the middle of the bus */
+  function intoBay(b) { var S = b.S, P = function (q) { var p = on(S, q[0], q[1]); if (q[2]) p[2] = q[2]; return p; }; return way(S.into.concat(S.lane[b.id] || [[b.u - 10.5, b.row.kerb + S.pass, 9]], [[b.u - 5, b.n, 9], [b.u + 2, b.n]]).map(P), 9); }
+  /* a route of route.js that ends at the gate goes on into the bay; the same route comes back */
+  function lead(r, b) {
+    if (!r || r.bay === b.id) return r; var A = intoBay(b), l = r.pts, k = -1, bd = 12, i; for (i = l.length - 1; i > 0 && r.len - l[i][2] < 260; i--) { var p = l[i - 1], q = l[i], dx = q[0] - p[0], dy = q[1] - p[1], t = clamp(((A[0][0] - p[0]) * dx + (A[0][1] - p[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1), d = hyp(A[0][0] - p[0] - dx * t, A[0][1] - p[1] - dy * t); if (d < bd) { bd = d; k = i; } }
+    if (k < 0) return r; l.length = k; A.forEach(function (q) { var z = l[l.length - 1], d = hyp(q[0] - z[0], q[1] - z[1]); if (d > 0.05) l.push([q[0], q[1], z[2] + d]); });
+    var e = l[l.length - 1]; r.bay = b.id; r.len = e[2]; r.end.x = r.end.mx = e[0]; r.end.y = r.end.my = e[1]; r.end.h = b.h; r.steps = r.steps.filter(function (s) { return s.at < r.len - 15; }); return r;
+  }
   function outWay(b) { var S = b.S, k = b.row.kerb + S.pass, P = function (u, n, r) { var p = on(S, u, n); if (r) p[2] = r; return p; }; return way([P(b.u, b.n), P(b.u + 1.4, b.n, 9), P(b.u + 9, k, 9), P(21, k, 7), P(21, 70.7, 7), P(-52, 70.7, 5), P(-58.9, 75.2, 6)].concat(shift(S.road.slice().reverse(), 1.5).slice(1)), 6); }
 
   /* ---------- life ---------- */
@@ -5532,7 +5544,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
     };
     return L;
   }
-  return { LIST: LIST, STOPS: STOPS, BAYS: BAYS, DEST: DEST, on: on, local: local, of: of, lift: lift, foot: foot, bare: bare, gone: gone, lines: lines, bay: function (i) { return BAYS[i] || null; }, co: co, spots: spots, leave: leave, furnish: furnish, draw: draw, sheet: sheet, solid: solid, inWay: inWay, outWay: outWay, life: life, isle: function (x, y) { var S = of(x, y, 0.3); return S && isle(S, local(S, x, y), 0); } };
+  return { LIST: LIST, STOPS: STOPS, BAYS: BAYS, DEST: DEST, on: on, local: local, of: of, lift: lift, foot: foot, bare: bare, gone: gone, lines: lines, lead: lead, bay: function (i) { return BAYS[i] || null; }, co: co, spots: spots, leave: leave, furnish: furnish, draw: draw, sheet: sheet, solid: solid, inWay: inWay, outWay: outWay, life: life, isle: function (x, y) { var S = of(x, y, 0.3); return S && isle(S, local(S, x, y), 0); } };
 });
 
 ;
@@ -6392,7 +6404,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   function drains(o, t, W, P) {
     var H0 = function (e, a) { var q = W.nearest(a.x, a.y); return q ? W.H(a.x - Math.cos(q.h + PI / 2) * q.d, a.y - Math.sin(q.h + PI / 2) * q.d) : W.H(a.x, a.y); };
     var S = o.props, H = W.H, T = W.J.tile / 2, lip = hex('#a9a498'), deep = hex('#4a463f'), l = P.dr;
-    if (!l) { l = P.dr = []; W.beside(t, 2).forEach(function (e) { if (e.out || e.ring || e.c < 1 || !e.paved || e.c === 6 || e.L < 30) return; var b = e.bb; if (!b || b[0] > t.ox + T || b[2] < t.ox - T || b[1] > t.oy + T || b[3] < t.oy - T) return; var main = e.c < 6, z0, free = function (a, r) { return !(window.Terminal && Terminal.of(a.x, a.y, 2.2)) && a.x > t.ox - T && a.x <= t.ox + T && a.y > t.oy - T && a.y <= t.oy + T && (!(z0 = on(W, a.x, a.y)) || main && z0 === 3) && edge(W, a.x, a.y) > 0.3 && noHouse(t, a.x, a.y, 0.4) && !t.l.some(function (q) { return q.k > 2 && !(q.k > 3 && q.k < 7 && wet(W, q)) && q.p.some(function (p, i) { return i && toLine(a.x, a.y, q.p[i - 1], p) < 0.42; }); }) && (!main || H(a.x, a.y) > H0(e, a) - 2.2 && !P.h.some(function (q) { return q.p.some(function (p, i) { return i && toLine(a.x, a.y, q.p[i - 1], p) < 0.5; }); }) && !P.p.some(function (q) { return hyp(q.x - a.x, q.y - a.y) < 0.75; }) && !P.l.some(function (q) { return hyp(q.x - a.x, q.y - a.y) < q.r + 0.4; }) && !t.th.some(function (q) { return hyp(q.x - a.x, q.y - a.y) < 0.6; })); };
+    if (!l) { l = P.dr = []; W.beside(t, 2).forEach(function (e) { if (e.out || e.ring || e.c < 1 || !e.paved || e.c === 6 || e.L < 30) return; var b = e.bb; if (!b || b[0] > t.ox + T || b[2] < t.ox - T || b[1] > t.oy + T || b[3] < t.oy - T) return; var main = e.c < 6, z0, free = function (a, r) { return !(typeof window === 'object' && window.Terminal && Terminal.of(a.x, a.y, 2.2)) && a.x > t.ox - T && a.x <= t.ox + T && a.y > t.oy - T && a.y <= t.oy + T && (!(z0 = on(W, a.x, a.y)) || main && z0 === 3) && edge(W, a.x, a.y) > 0.3 && noHouse(t, a.x, a.y, 0.4) && !t.l.some(function (q) { return q.k > 2 && !(q.k > 3 && q.k < 7 && wet(W, q)) && q.p.some(function (p, i) { return i && toLine(a.x, a.y, q.p[i - 1], p) < 0.42; }); }) && (!main || H(a.x, a.y) > H0(e, a) - 2.2 && !P.h.some(function (q) { return q.p.some(function (p, i) { return i && toLine(a.x, a.y, q.p[i - 1], p) < 0.5; }); }) && !P.p.some(function (q) { return hyp(q.x - a.x, q.y - a.y) < 0.75; }) && !P.l.some(function (q) { return hyp(q.x - a.x, q.y - a.y) < q.r + 0.4; }) && !t.th.some(function (q) { return hyp(q.x - a.x, q.y - a.y) < 0.6; })); };
       (e.c < 4 ? channel(e) ? [channel(e)] : [] : [e.n % 2 ? 1 : -1]).forEach(function (sd) { var d0 = e.w / 2 + 0.36, L = null;
         /* beside a larger road the channel lies behind the footpath, where most of its way is free */
         if (main) { var best = 0; for (var d = e.w / 2 + (e.c < 4 ? FOOT[e.c] - 0.6 : 0.36); d < e.w / 2 + FOOT[e.c] + 4.6; d += 0.3) { var n = 0; for (var z = 9; z < e.L - 8; z += 9) if (free(W.on(e, z, sd * (d + 0.25)), 1)) n++; if (n > best * 1.25) { best = n; d0 = d; } } if (best < 3) return; }
@@ -12502,7 +12514,9 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   }
   function dice(D) { D.wx = D.bus.m.wx || 'day'; D.traf = D.bus.m.traf || 1; D.today = ''; }
   /* where the bus stands, and the way from the gate of its station */
-  function off(W, D) { var q = D.bus, S = q.bay.S, h = S.id === 'nyabugogo' ? Math.atan2(12.9, -32.3) : S.a, g = S.gate; D.way = window.Route.plan(W, { x: S.id === 'nyabugogo' ? g[0] - 4 : q.bay.x, y: S.id === 'nyabugogo' ? g[1] + 1.6 : q.bay.y, h: h }, D.to); return D.from; }
+  function off(W, D) { var q = D.bus, S = q.bay.S, h = S.id === 'nyabugogo' ? Math.atan2(12.9, -32.3) : S.a, g = S.gate; D.way = TM.lead(window.Route.plan(W, { x: S.id === 'nyabugogo' ? g[0] - 4 : q.bay.x, y: S.id === 'nyabugogo' ? g[1] + 1.6 : q.bay.y, h: h }, D.to), q.end); return D.from; }
+  /* a new way after a wrong turn ends in the bay too */
+  function again(D, r) { return D.bus ? TM.lead(r, D.bus.end) : r; }
   /* a stop beside the road the bus really takes: its kerb, its direction, and where people stand */
   function stopAt(W, way, q) {
     var l = way.pts, b = null, bd = 1e9; l.forEach(function (p, i) { var d = hyp(p[0] - q.at[0], p[1] - q.at[1]); if (d < bd) { bd = d; b = i; } }); var a = l[Math.max(0, b - 1)], c = l[Math.min(l.length - 1, b + 1)], h = Math.atan2(c[1] - a[1], c[0] - a[0]), N = W.nearest(l[b][0], l[b][1], h, function (e) { return !e.out; }); if (!N || bd > 60) return null;
@@ -12595,7 +12609,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   }
   function press(v) { if (v === 'list') { P.close(); P.page('bus'); } }
 
-  window.TransitView = { wire: function (p) { P = p; }, load: load, tile: tile, page: page, start: start, dice: dice, off: off, begin: begin, tick: tick, nav: nav, label: label, press: press, door: door, announce: announce, fast: fast, trip: function () { return T; }, live: function () { return LIVE; } };
+  window.TransitView = { wire: function (p) { P = p; }, load: load, tile: tile, page: page, start: start, dice: dice, off: off, again: again, begin: begin, tick: tick, nav: nav, label: label, press: press, door: door, announce: announce, fast: fast, trip: function () { return T; }, live: function () { return LIVE; } };
 })();
 
 ;
@@ -13523,7 +13537,7 @@ else if (!last) { var se = pick(t, t.ph === 'board', e); if (se >= 0) { e.seat =
   /* true: the destination is reached and the drive waits */
   function navStep() {
     var r = D.nav, s = D.r.s, hw = D.v.wb / 2, told = $('.ac-say.is-on') && (D.time - D.sayT < 7 || D.r.m.pol); if (!told && D.r.c.world) $('.ac-say').classList.remove('is-on'); if (!r) return false; D.el.classList.toggle('is-told', !!told); if (D.hold) return false; if (TV.nav(D)) return false;
-    var f = RT.follow(r, { x: s.x + Math.cos(s.h) * hw, y: s.y + Math.sin(s.h) * hw, h: s.h, v: s.v, t: D.r.t }); if (f.again) { D.nav = r = f.route; WD.paint.way = r; navSay('nav.again'); }
+    var f = RT.follow(r, { x: s.x + Math.cos(s.h) * hw, y: s.y + Math.sin(s.h) * hw, h: s.h, v: s.v, t: D.r.t }); if (f.again) { D.nav = r = TV.again(D, f.route); WD.paint.way = r; navSay('nav.again'); }
     if (f.arrived && !D.mis && !D.bus) { arrived(); return true; }
     var st = f.step, d = Math.max(0, f.dist - hw - 2), q = RT.metres(d), b = $('.ac-nav'), k = st ? st.kind + st.exit : 'end', w = st ? STEP[st.kind] : null; if (D.navK !== k + r.len || !b.firstChild.firstChild) { D.navK = k + r.len; b.firstChild.innerHTML = RT.arrow(st); }
     var t = d < 12 && st ? L('Hano', 'Now', 'Ici') : q[0] + ' ' + q[1], n = !st ? pname(r.to) : st.kind === 'ring' ? L('Usohokere mu wa ' + st.exit, 'Exit ' + st.exit, 'Sortie ' + st.exit) + (st.name ? ' · ' + st.name : '') : A(w[1]) + (st.name ? ' · ' + st.name : ''); var B = b.querySelector('b'), N = b.querySelector('small'); if (B.textContent !== t) B.textContent = t; if (N.textContent !== n) N.textContent = n;
