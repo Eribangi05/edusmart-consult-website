@@ -186,3 +186,44 @@ def umucukuzi():
     at = R(.05, .05)
     for fn, lo, up_, k, col in miner(): solid(m, (fn, lo, up_), .0125 if fn.__name__ not in ('bars', 'ore', 'pan', 'beard') else .009, k, None, col, (at[0], T + 1.30, at[1]), 2.05, turn, max(24, k // 6))
     return m
+
+# ------------------------------------------------------------------------------------------------ the fountain on the main roundabout of the city centre (30.06045, -1.94631)
+def clipped(m, Y, L, w, h, col=(.115, .165, .026), lod='nf'):                       # a clipped hedge along the line L: lit flat top, darker foot
+    L = along(L, 2.2, False, list(range(1, len(L) - 1))); k_ = len(L); N = [nrm(L[max(0, i - 1)], L[min(k_ - 1, i + 1)]) for i in range(k_)]; J = [[(rnd.uniform(-.045, .045), rnd.uniform(-.04, .04)) for _ in range(6)] for _ in L]
+    SEC = [(-.5, -.12, .72), (-.52, h * .55, .92), (-.44, h, 1.1), (.44, h, 1.1), (.52, h * .55, .92), (.5, -.12, .72)]
+    V = lambda i, j: (L[i][0] + N[i][0] * (SEC[j][0] * w + J[i][j][0]), Y(*L[i]) + SEC[j][1] + J[i][j][1], L[i][1] + N[i][1] * (SEC[j][0] * w + J[i][j][0]))
+    for i in range(k_ - 1):
+        for j in range(5): o = (-1, -1, 0, 1, 1)[j]; u = j / 5; m.quad(V(i, j), V(i + 1, j), V(i + 1, j + 1), V(i, j + 1), 'hedge', tuple(v * (SEC[j][2] + SEC[j + 1][2]) / 2 for v in col), out=(N[i][0] * o, .35 if o else 1, N[i][1] * o), lod=lod, fit=(2, 1), uv=[(0, 1 - u), (1, 1 - u), (1, .8 - u), (0, .8 - u)])
+    for i, s_ in ((0, -1), (k_ - 1, 1)):
+        t = (-N[i][1] * s_, N[i][0] * s_)
+        for a, b, c, d in ((0, 5, 4, 1), (1, 4, 3, 2)): m.quad(V(i, a), V(i, b), V(i, c), V(i, d), 'hedge', tuple(v * .7 for v in col), n=(t[0], .15, t[1]), lod='n', fit=(1, 1))
+def isoko():
+    """after Commons: Kigali city roundabout (Doltography, 2019) and KIG-OTH-JCT-002 of the photo library: a low white round basin, jets of water, lawns between clipped hedges, yuccas, white lamps
+    with three globes, round trees. The name of a company on the basin is left out. The plan of the hedges is free: no photograph shows it from above"""
+    X, Z = 200.0, -272.9; m = start('isoko', X, Z, round(M.H(X, Z), 2)); Y = m.D; m.thin = .06; m.alpha = .34; P = lambda r, a, o=0: (r * math.cos(a) - o * math.sin(a), r * math.sin(a) + o * math.cos(a)); WH = (.80, .80, .78); HY = (.190, .215, .028); HG = (.080, .135, .026); arc = lambda r, a, b: [P(r, a + (b - a) * i / max(2, round(abs(b - a) * r / 2.2))) for i in range(max(2, round(abs(b - a) * r / 2.2)) + 1)]; A0 = math.radians(28); Q = math.pi / 2
+    over = lambda up: lambda a, b: Y(a, b) + up
+    around(m, 20.35, 21.95, over(.10), over(.10), 'paving', (.235, .165, .115), 56, up=(0, 1, 0)); around(m, 20.35, 20.35, over(-.05), over(.10), 'plain', (.3, .28, .25), 56, lod='n')
+    for k in range(4):                                                               # four paths; between them hedges that follow the circle and turn in beside the path
+        a = A0 + k * Q; L = [P(r, a) for r in (5.9, 8.5, 11, 13.5, 16, 18.3, 20.4)]
+        for p, q in zip(L, L[1:]):
+            o = (-math.sin(a) * .75, math.cos(a) * .75); c = [(p[0] - o[0], p[1] - o[1]), (q[0] - o[0], q[1] - o[1]), (q[0] + o[0], q[1] + o[1]), (p[0] + o[0], p[1] + o[1])]; m.quad(*[(u, Y(u, v) + .07, v) for u, v in c], 'paving', (.33, .31, .28), out=(0, 1, 0), fit=(2, 1))
+        g = lambda r, d=1.25: math.asin(d / r)
+        clipped(m, Y, arc(19.55, a + g(19.55), a + Q - g(19.55)), .85, .62, HY)
+        for r, c, w, e in ((16.4, HG, .6, 0), (13.3, HY, .55, .0), (10.4, HG, .5, 0)):
+            mid = a + Q / 2 + (.10 if r < 15 else -.06); s_ = .16 if r > 15 else .20; clipped(m, Y, [P(r + 1.9 if r < 16 else r + 1.3, a, 1.35), P(r + .3, a, 1.35), *arc(r, a + g(r, 1.9), mid - s_)], w, .46, c); clipped(m, Y, [*arc(r, mid + s_, a + Q - g(r, 1.9)), P(r + .3, a + Q, -1.35), P(r + 1.9 if r < 16 else r + 1.3, a + Q, -1.35)], w, .46, c)
+        for r, o, s_ in ((18.1, .38, 1.15), (11.9, .80, .95), (14.8, 1.22, .8)): p = P(r, a + o); agave(m, p[0], Y(*p) + .02, p[1], s_, 20)
+        for r, o in ((17.9, .98), (8.2, .36)): p = P(r, a + o); ball(m, p[0], Y(*p) + .38, p[1], .52, HG, 8)
+        for o in (.20, 1.30):                                                        # a white post with three globes
+            p = P(18.2 if o < 1 else 9.0, a + o); y = Y(*p); m.post(*p, y, y + .25, .22, 'plain', WH, n=8, lod='n'); m.post(*p, y + .25, y + 2.05, .085, 'plain', WH, n=8, lod='nf'); ball(m, p[0], y + 2.28, p[1], .17, (.92, .90, .82), 8, 'plain', 1)
+            for s_ in (-1, 1): q = (p[0] + .42 * s_ * math.cos(a), p[1] + .42 * s_ * math.sin(a)); m.beam((p[0], y + 1.62, p[1]), (q[0], y + 1.72, q[1]), .05, .05, 'plain', WH, lod='n', fit=(1, 1)); m.post(*q, y + 1.70, y + 1.92, .05, 'plain', WH, lod='n', n=6, fit=(1, 1)); ball(m, q[0], y + 2.06, q[1], .16, (.92, .90, .82), 8, 'plain', 1)
+    F = max(Y(*P(5, k)) for k in range(7)) + .10; W_ = (.34, .52, .58)                  # the basins
+    around(m, 5.9, 7.0, over(.06), over(.06), 'paving', (.33, .31, .28), 40, up=(0, 1, 0)); around(m, 5.15, 5.15, lambda a, b: Y(a, b) - .2, F + .52, 'plain', WH, 44); around(m, 4.85, 5.24, F + .52, F + .52, 'plain', WH, 44, up=(0, 1, 0)); around(m, 5.24, 5.24, F + .42, F + .52, 'plain', WH, 44, lod='n'); around(m, 4.85, 4.85, F + .30, F + .52, 'plain', (.16, .36, .50), 44, lod='n')
+    around(m, 1.9, 4.85, F + .36, F + .36, 'water', W_, 44, up=(0, 1, 0)); around(m, 2.15, 2.15, F + .2, F + .98, 'plain', WH, 32); around(m, 1.9, 2.22, F + .98, F + .98, 'plain', WH, 32, up=(0, 1, 0)); around(m, 0, 1.9, F + .86, F + .86, 'water', W_, 32, up=(0, 1, 0))
+    def jet(p, d, v, lean, w, n=9, lod='n'):                                         # a strand of water on its way up and down: p foot, d direction, v height, lean how far it lands
+        H = lambda t: (p[0] + d[0] * lean * t, p[1] + v * 4 * t * (1 - t) - (p[1] - F - .36) * t, p[2] + d[1] * lean * t)
+        for i in range(n):
+            t0, t1 = i / n, (i + 1) / n; a, b = H(t0), H(t1); wa, wb = (w * (.35 + 2.2 * t) * (1 + .5 * math.sin(t * 40 + p[0] * 9)) for t in (t0, t1)); c = .96 - .16 * t0
+            for s_ in ((-d[1], d[0]), (d[0] * .8, d[1] * .8)) if t0 < .5 else ((-d[1], d[0]),): m.quad((a[0] - s_[0] * wa, a[1], a[2] - s_[1] * wa), (a[0] + s_[0] * wa, a[1], a[2] + s_[1] * wa), (b[0] + s_[0] * wb, b[1], b[2] + s_[1] * wb), (b[0] - s_[0] * wb, b[1], b[2] - s_[1] * wb), 'plain', (c * .80, c * .87, c * .92), n=(d[0] * .5, .8, d[1] * .5), lod=lod if i % 1 == 0 else 'n', fit=(1, 1), shade=False)
+    for k in range(44): a = k * 2.399963; r = .2 + 1.3 * math.sqrt(k / 44); d = (math.cos(a), math.sin(a)); jet((r * d[0], F + .86, r * d[1]), d, 6.2 - 2.7 * r + .5 * math.sin(k * 5), .30 + .5 * r, .021, 9, 'nf' if k % 3 == 0 else 'n')
+    for k in range(24): a = k * math.pi / 12; d = (-math.cos(a), -math.sin(a)); jet((-4.6 * d[0], F + .36, -4.6 * d[1]), d, 1.25, 2.1, .014, 7)
+    return m

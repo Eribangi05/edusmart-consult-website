@@ -66,6 +66,8 @@ The roundabout before the City Hall of Kigali (30.06098, -1.94839), built 2027-0
 | Muhanga Business City Monument.jpg | Muhirehussein12, CC BY-SA 4.0 | the front | `umucukuzi`: the miner, pan, rocks, wall. The name of a bank on the wall is left out |
 | Monument Muhanga 03.jpg, 05.jpg | IGANZE, CC BY-SA 4.0 | the sides | `umucukuzi`: small pillars with ore (KORUTA, ORUFRAM), helmet |
 | Muhanga monument.jpg; Muhanga round About.jpg | Puerta25; Giseletuy, CC BY-SA 4.0 | the street | `umucukuzi`: black drum, size. Place NOT proven: no photograph names it; put on the small roundabout in the town centre, 29.75078, -2.08404, until the owner confirms |
+| Kigali city roundabout.jpg | Doltography, CC BY-SA 4.0, 2019-06-15 | the south-east, over the road | `isoko` (main roundabout of the city centre, 30.06045, -1.94631): white basin, jets, hedges, yuccas, lamps with three globes. The name of a company on the basin is left out |
+| KIG-OTH-JCT-002 | see the photo library | the south-east | `isoko`: hedges, trees, lamps, an earlier blue basin. The plan of the hedges is our own: no photograph shows it from above |
 
 Found while matching: the roundabout between the Convention Centre and Kigali Heights was demolished (The New Times, 2025-01-08) and is a public square since 2025 (2025-12-25). The app still shows the garden of before; the square needs photographs from several sides. Giticyinyoni is a junction with small traffic islands in the open map data, so it has no monument.
 
