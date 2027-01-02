@@ -1,6 +1,6 @@
 """The surroundings of three junctions for world_landmarks.py, one file for each: gishushu, remera, giporoso.
 REAL: outlines, places and ground, from the map files of the game. Heights, facades and roofs are an approximation after openly published photographs
-that were looked at (never used as a picture); docs/amategeko-kigali.md says for each building what is known. The older office at Gishushu is invented.
+that were looked at (never used as a picture); docs/amategeko-kigali.md says for each building what is known. 
 No names and no logos: only the common words of the sheet stand on the boards."""
 from world_landmarks_lib import *
 from world_landmarks import start, shift, plinth, plant, rail, block, sign, apron, bed, parasol, M, WHITE, OFF, STONE, CONC, DARK, STEEL, ROOF, PAVE
@@ -106,12 +106,9 @@ def gishushu():
     for s in (-1.75, 1.75): p = (x + 5.0 * math.cos(t0 + s * .95), z + 5.0 * math.sin(t0 + s * .95)); m.post(*p, G, top, 1.1, *CR, t=(math.cos(t0), math.sin(t0)))
     for u, v, w, d, h in ((8, 20, 6, 3, 2.2), (20, 28, 5, 4, 1.8), (30, 18, 4, 3, 1.6)): plant(m, *F(u, v), H, w, d, h, tuple(F(1, 0)[i] - F(0, 0)[i] for i in (0, 1)))
     bed(m, [shift(F(30, 0), nrm(F(33, 0), F(0, 0)), 3.6), shift(F(3, 0), nrm(F(33, 0), F(0, 0)), 3.6)], 1.6, tile='leaf', col=(.085, .13, .04))
-    # INVENTED: an ordinary office of its time on the outline of the older one
-    P, G = own(m, 285, -218); B = ('plaster', (.60, .565, .50)); plinth(m, P, G); apron(m, P, 1.6); Q = P
-    for a, b, n in edges(Q):
-        if math.dist(a, b) < 5: ext(m, [a, b], G, G + 17.2, *B, skip=(1,)); continue
-        grid(m, a, b, G, 1, 3.9, 4.2, ('lobby', 'desk'), CLEAR, .7, ('plaster', (.30, .27, .24)), .55); grid(m, a, b, G + 3.9, 4, 3.3, 4.2, ('office', 'office2', 'room2'), CLEAR, 1.35, B, .45, out=.12)
-    roof(m, Q, G + 17.1, 1.0, *B); c = tuple(np.mean(Q, 0)); block(m, c, 9, 6, G + 17.1, 3.2, nrm(*Q[:2]), 'plaster', OFF); plant(m, c[0] + 9, c[1] + 4, G + 17.1, 5, 3, 1.8)
+    # the older glass office over KG 9 Avenue (world_landmarks5.py)
+    from world_landmarks5 import glasshouse
+    glasshouse(m, *own(m, 285, -218))
     return m
 
 # ------------------------------------------------------------------------------------------------ Remera: the corner house, the curved orange house, the court between the two avenues

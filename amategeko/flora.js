@@ -28,7 +28,8 @@
   function pick(q, W, n) {
     var x = q.x, y = q.y, r = hash(x, y, 1), near = W.nearest(x, y), d = near ? near.off - near.e.w / 2 : 99, free = room(W, n, x, y), k, e = near ? near.e.n : 0, big = near && near.e.c <= 3;
     var park = root.Landmarks && Landmarks.LIST.some(function (L) { return L.ring && Math.abs(L.x - x) < 55 && Math.abs(L.z - y) < 55; });
-    if (q.k === 4 || q.k === 7 && d < 9 && big) { k = ROW[Math.floor(hash(e, 3, 2) * 5)]; if (q.k === 7 && k !== 'young') k = r < 0.7 ? 'young' : 'young2'; else if (r > 0.86) k = 'young2'; }
+    if (q.k === 4 || q.k === 7 && d < 9 && big) { k = ROW[Math.floor(hash(e, 3, 2) * 5)]; if (q.k === 4 && /^KN 5 /.test(near.e.name)) k = r < 0.72 ? 'royal2' : 'date';       /* the line of palms in the middle of this avenue: KIG-PAR-ROAD-001 to -003, KIG-PAR-LMK-003 */
+      else if (q.k === 7 && k !== 'young') k = r < 0.7 ? 'young' : 'young2'; else if (r > 0.86) k = 'young2'; }
     else if (q.k === 3) k = of(MIX.low, r);
     else if (q.k === 7) k = r < 0.55 ? 'young' : r < 0.8 ? 'date' : 'royal2';
     else if (park) k = of(MIX.park, r);
