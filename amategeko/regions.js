@@ -29,7 +29,10 @@
   var TALL = {
     umujyi: { marks: [
       { id: 'tower', x: 107, z: -551, y: 33, r: 34, near: 190, see: 1500, own: [[107.4, -551.2]], clear: [[107, -551, 27], [86, -520, 14], [128, -580, 12]], bare: [[107, -551, 34]] },
-      { id: 'plaza', x: 130, z: -212, y: 32, r: 100, near: 130, see: 1400, own: [[171.6, -215], [117.1, -219.7], [105, -196.6]], clear: [[178, -205, 50], [113, -222, 24], [105, -197, 22], [150, -248, 16], [205, -240, 14]], bare: [[178, -215, 60], [112, -210, 34]] }],
+      { id: 'plaza', x: 130, z: -212, y: 32, r: 100, near: 130, see: 1400, own: [[171.6, -215], [117.1, -219.7], [105, -196.6]], clear: [[178, -205, 50], [113, -222, 24], [105, -197, 22], [150, -248, 16], [205, -240, 14]], bare: [[178, -215, 60], [112, -210, 34]] },
+      /* the gorillas on the roundabout before the City Hall (30.06098, -1.94839); models/world_monuments.py */
+      { id: 'ingagi', x: 259.3, z: -7.6, y: 29.62, r: 6, near: 90, see: 500, own: [], clear: [[259.3, -7.6, 14]], bare: [[259.3, -7.6, 16]], isle: 5.3, solid: [[259.3, -7.6, 5.2]], trees: [[2, 269.8, -18.1, 0, -2.36], [2, 269.8, 2.9, 0, -0.79], [2, 248.8, 2.9, 0, 0.79], [2, 248.8, -18.1, 0, 2.36]] },
+      { id: 'cityhall', x: 189, z: -5, y: 31, r: 52, near: 130, see: 900, own: [[189.2, -4.9]], clear: [[222, -8, 22], [212, -32, 12], [214, 20, 12]], bare: [[190, -5, 60]] }],
       seen: [
         ['kct', 107, -551, 160, ['Kigali City Tower', 'Kigali City Tower', 'Kigali City Tower'], ['Ni inyubako ndende y\u2019ibirahuri iri mu mujyi rwagati.', 'This is a tall glass building in the city centre.', 'C\u2019est un haut b\u00e2timent de verre au centre-ville.']],
         ['pension', 176, -203, 130, ['Grand Pension Plaza', 'Grand Pension Plaza', 'Grand Pension Plaza'], ['Iri iruhande rwa rond-point yo mu mujyi rwagati.', 'It stands beside the roundabout of the city centre.', 'Il se trouve au bord du rond-point du centre-ville.']],

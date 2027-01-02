@@ -6,6 +6,7 @@
      cut: circles [x, z, r] of open lawn: no tree of any kind, also none of those that yards.js plants
      bare: circles [x, z, r] without the poles and cables that yards.js invents · solid: circles that a vehicle cannot pass
      wall: open or closed lines [x, z, x, z ...] that a vehicle cannot pass (edges of terraces, fences) · gone: small houses of the map that give way to the model, neither drawn nor solid
+     isle: radius of the island of a roundabout that the model itself carries
      near: up to how many metres from its edge the fine form is drawn (150) */
 (function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Landmarks = T; })(function () {
   'use strict';

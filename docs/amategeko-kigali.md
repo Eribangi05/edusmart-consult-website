@@ -224,7 +224,7 @@ Roads, names and outlines come from the map. Widths, lines, signs, plants, peopl
 | M Peace Plaza, two towers | city centre, 113 E 226 N and 105 E 197 N | Place and outline from the map. Floors and the pointed arch estimated from two photographs that do not name the building |
 | Kigali International Airport, terminal | Kanombe, 805 W 75 S | Place and outline from the map. Fins and roofs after photographs of 2006 to 2012: it may look different today. The exact place of the V-shaped sign is our choice |
 
-The photographs and their licences are listed in `amategeko-references.md`. Make a model again with `python tools/amategeko/models/world_landmarks.py tower` (or `plaza`, `airport`).
+The photographs and their licences are listed in `amategeko-references.md`. Make a model again with `python tools/amategeko/models/world_landmarks.py tower` (or `plaza`, `airport`, and for the roundabout before the City Hall `ingagi`, `cityhall`: world_monuments.py).
 
 Fines: the only amounts shown are those of Article 39 of Law 014/2026 (refusing to stop). The fines of ordinary mistakes are left to an Order of the Minister (Article 33), which was not found on 2027-01-01, so the app names none.
 
