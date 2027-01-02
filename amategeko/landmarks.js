@@ -8,7 +8,7 @@
      wall: open or closed lines [x, z, x, z ...] that a vehicle cannot pass (edges of terraces, fences) · gone: small houses of the map that give way to the model, neither drawn nor solid
      isle: radius of the island of a roundabout that the model itself carries
      near: up to how many metres from its edge the fine form is drawn (150) */
-(function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Landmarks = T; })(function () {
+(function (f) { var N = typeof module === 'object', T = f(N ? require('./lots.js') : window.Lots); if (N) module.exports = T; else window.Landmarks = T; })(function (LT) {
   'use strict';
   var PI = Math.PI, FAR = 700;
   /* wide trees round the parking places west of the stadium */
@@ -64,14 +64,18 @@
   }
   /* clipped hedges (6) and rows of day lilies (4) beside the paths of the garden, drawn like those of the streets (flora.js); the model holds only their dark core */
   var ROWS = []; LIST.forEach(function (L) { if (!L.ring) return; for (var i = 0; i < 6; i++) { var a = (115 + 60 * i) * PI / 180, c = Math.cos(a), s = Math.sin(a), P = function (r, o) { return [L.x + r * c - o * s, L.z + r * s + o * c]; }; [-1, 1].forEach(function (g) { [[13.5, 27.2], [33, 44], [44, 54.4]].forEach(function (r) { ROWS.push({ k: 6, p: [P(r[0], g * 3), P(r[1], g * 3)] }); }); ROWS.push({ k: 6, p: [P(54.6, g * 2.7), P(54.6, g * 5.2)] }, { k: 4, p: [P(15, g * 5.6), P(25, g * 5.6)] }); }); } });
-  function lines(n, l, at) { ROWS.forEach(function (q) { if (at((q.p[0][0] + q.p[1][0]) / 2, (q.p[0][1] + q.p[1][1]) / 2) === n) l.push({ k: q.k, p: q.p }); }); return l; }
-  function cut(x, y) { return LIST.some(function (L) { return (L.cut || []).some(function (c) { return hyp(x - c[0], y - c[1]) < c[2]; }); }); }
+  function lines(n, l, at) {
+    /* no boundary wall across a car park (lots.js) */
+    if (LT && l.some(function (q) { return LT.of(q.p[0][0], q.p[0][1], 40); })) for (var i = l.length - 1; i >= 0; i--) { var q = l[i]; if (q.k > 2 && q.p.some(function (p, j) { if (LT.inside(p[0], p[1], 0.8)) return true; if (!j) return false; var o = q.p[j - 1], m = Math.ceil(hyp(p[0] - o[0], p[1] - o[1]) / 2); for (var z = 1; z < m; z++) if (LT.inside(o[0] + (p[0] - o[0]) * z / m, o[1] + (p[1] - o[1]) * z / m, 0.8)) return true; return false; })) l.splice(i, 1); }
+    ROWS.forEach(function (q) { if (at((q.p[0][0] + q.p[1][0]) / 2, (q.p[0][1] + q.p[1][1]) / 2) === n) l.push({ k: q.k, p: q.p }); }); return l; }
+  function cut(x, y) { return !!LT && LT.inside(x, y, 1.5) || LIST.some(function (L) { return (L.cut || []).some(function (c) { return hyp(x - c[0], y - c[1]) < c[2]; }); }); }
   /* paved by a model: the paths and the terrace of the round garden, the steps of Kigali Heights. No grass grows there (flora.js) */
   function laid(x, y) {
+    if (LT && LT.inside(x, y)) return true;
     var a = x + 850.9, b = y + 135, r = hyp(a, b), t, i, d; if (r > 90) return false; if (r < 13 || Math.abs(r - 30) < 1.8) return true; t = Math.atan2(b, a) * 180 / PI;
     if (r > 70.5) return t > -73 && t < (r > 79 ? -7 : -16); if (r > 55) return false; for (i = 0; i < 6; i++) { d = (t - 115 - 60 * i) * PI / 180; if (Math.cos(d) > 0 && Math.abs(r * Math.sin(d)) < 2.6) return true; } return false;
   }
-  function bare(x, y) { return LIST.some(function (L) { return (L.bare || []).some(function (c) { return hyp(x - c[0], y - c[1]) < c[2]; }); }); }
+  function bare(x, y) { return !!LT && LT.inside(x, y, 0.6) || LIST.some(function (L) { return (L.bare || []).some(function (c) { return hyp(x - c[0], y - c[1]) < c[2]; }); }); }
   function solid(x, y, R) { var o = []; LIST.forEach(function (L) { (L.solid || []).forEach(function (c) { if (hyp(x - c[0], y - c[1]) > R + c[2] + 3) return; for (var p = [], i = 0; i <= 16; i++) p.push([c[0] + c[2] * Math.cos(i * PI / 8), c[1] + c[2] * Math.sin(i * PI / 8)]); o.push(p); }); (L.wall || []).forEach(function (w) { for (var i = 2; i < w.length; i += 2) if (Math.min(w[i - 2], w[i]) < x + R && Math.max(w[i - 2], w[i]) > x - R && Math.min(w[i - 1], w[i + 1]) < y + R && Math.max(w[i - 1], w[i + 1]) > y - R) o.push([[w[i - 2], w[i - 1]], [w[i], w[i + 1]]]); }); }); return o; }
   /* for finding places: name and one sentence in Kinyarwanda, English, French; the point (x, z) and how near one must be, in metres, to have seen it.
      Only what the map or a published source says:

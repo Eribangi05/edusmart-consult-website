@@ -385,7 +385,7 @@
     smallSay($('.ac-say p'), k[1], D.leadT = A(T.tip[k[0]]));
   }
   function street(now) {
-    var m = D.r.m, s = D.r.s; if (!now && D.time - D.map < 0.1) return; D.map = D.time; if (navStep()) return; var b = $('.ac-name b'), t = m.off ? L('Uri hanze y’umuhanda', 'Off the road', 'Hors de la route') : m.name || L('Umuhanda udafite izina ku ikarita', 'No name on the map', 'Sans nom sur la carte'); if (b.textContent !== t) b.textContent = t;
+    var m = D.r.m, s = D.r.s; if (!now && D.time - D.map < 0.1) return; D.map = D.time; if (navStep()) return; var b = $('.ac-name b'), P = m.off && window.Lots && Lots.of(s.x, s.y), t = P ? P.fuel ? L('Sitasiyo ya lisansi', 'Petrol station', 'Station-service') : L('Parikingi', 'Car park', 'Parking') : m.off ? L('Uri hanze y’umuhanda', 'Off the road', 'Hors de la route') : m.name || L('Umuhanda udafite izina ku ikarita', 'No name on the map', 'Sans nom sur la carte'); if (b.textContent !== t) b.textContent = t;
     place(s); var nl = $('.ac-name small'); if (!(D.mis && MV.line(nl))) nl.textContent = (m.km || 0).toFixed(1) + ' km' + (m.lim ? ' · ' + L('umuvuduko', 'limit', 'limite') + ' ' + m.lim : ''); var c = $('.ac-map canvas'), big = D.bigmap, d = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * d) || 260; if (c.width !== w) c.width = c.height = w; if (big) RT.paint(c.getContext('2d'), WD.get(), w / d, w / d, d, { x: s.x + Math.cos(s.h) * w / d * 0.16 / 0.3, y: s.y + Math.sin(s.h) * w / d * 0.16 / 0.3, k: 0.3, turn: -Math.PI / 2 - s.h }, { route: D.nav, done: D.nav && D.nav.f ? D.nav.f.s : 0, to: D.nav && flag(D.nav), car: s, pins: pins(), keep: [[w / d / 2 - 10, w / d - 62, w / d, w / d]] }); else WD.paint(c.getContext('2d'), w, w, s, 1.1 * w / 260, D.v, D.r.npcs);
   }
   /* the same small map on the examination ground: the plan, the way of this category and the vehicle */
@@ -687,7 +687,7 @@
   function dice() {
     var a = WD.is(D.list[0]) ? air_() : 'day', t = traf(), one = function (l) { return l[Math.floor(Math.random() * l.length)]; }, r = [];
     D.wx = a === 'random' ? one(G && G.ok ? Air.KIND.map(function (q) { return q[0]; }) : ['day']) : a; D.traf = t === 'random' ? one(E.opt.q === 'low' ? [1, 2] : [1, 2, 3]) : t;
-    if (a === 'random') r.push({ day: L('ku manywa', 'daylight', 'plein jour'), rain: L('imvura', 'rain', 'pluie'), fog: L('igihu', 'fog', 'brouillard'), night: L('nijoro', 'night', 'nuit'), nightrain: L('imvura nijoro', 'rain at night', 'pluie de nuit') }[D.wx]); if (t === 'random') r.push(['', L('ibinyabiziga bike', 'little traffic', 'peu de circulation'), L('ibinyabiziga bisanzwe', 'normal traffic', 'circulation normale'), L('ibinyabiziga byinshi', 'much traffic', 'beaucoup de circulation')][D.traf]);
+    if (a === 'random') r.push({ day: L('ku manywa', 'daylight', 'plein jour'), rain: L('imvura', 'rain', 'pluie'), fog: L('igihu', 'fog', 'brouillard'), night: L('nijoro', 'night', 'nuit'), nightrain: L('imvura nijoro', 'rain at night', 'pluie de nuit') }[D.wx] || airName(D.wx).toLowerCase()); if (t === 'random') r.push(['', L('ibinyabiziga bike', 'little traffic', 'peu de circulation'), L('ibinyabiziga bisanzwe', 'normal traffic', 'circulation normale'), L('ibinyabiziga byinshi', 'much traffic', 'beaucoup de circulation')][D.traf]);
     D.today = r.length ? L('Uyu munsi', 'Today', 'Aujourd’hui') + ': ' + r.join(', ') + '.' : '';
     if (D.mis) MV.dice(D);
   }
