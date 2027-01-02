@@ -27,6 +27,8 @@
     siren: function () { var g = W('fx') * 0.16; [0, 0.42].forEach(function (t) { sweep(620, 1080, 0.2, g, t); sweep(1080, 640, 0.2, g, t + 0.2); }); },
     shutter: function () { noise(0.03, W('fx') * 0.9, 3400, 3); noise(0.05, W('fx') * 0.7, 1500, 3, 0.07); beep(1320, 0.09, W('fx') * 0.16, 'sine', 0.42); beep(990, 0.16, W('fx') * 0.16, 'sine', 0.52); },
     talk: function () { noise(0.05, W('fx') * 0.5, 2100, 2); noise(0.16, W('fx') * 0.16, 1300, 1.2, 0.05); beep(740, 0.1, W('fx') * 0.16, 'sine', 0.24); },
+    /* the door of a bus: air and a soft stop; the bell of a passenger who wants to get off */
+    door: function () { noise(0.55, W('fx') * 0.5, 2400, 0.7); noise(0.7, W('fx') * 0.35, 500, 0.9, 0.35); noise(0.07, W('fx') * 0.8, 180, 1, 1.25); }, ding: function () { beep(1175, 0.5, W('fx') * 0.3, 'sine'); beep(880, 0.7, W('fx') * 0.25, 'sine', 0.28); },
     chime: function () { beep(784, 0.35, W('voice') * 0.3); beep(988, 0.5, W('voice') * 0.26, 'sine', 0.16); }, alarm: function () { for (var i = 0; i < 3; i++) beep(1050, 0.12, Math.max(W('voice'), W('fx')) * 0.45, 'square', i * 0.16); }
   };
   /* the engine: two tones and a filter that follow the revolutions */

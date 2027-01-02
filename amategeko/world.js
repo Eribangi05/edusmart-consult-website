@@ -6,6 +6,7 @@
      World.load() -> Promise    World.ready()    World.run(id, cat, o) as Road.run    World.SPOTS places to start */
 (function (f) { var V = typeof module === 'object' ? require('./vehicle.js') : window.Vehicle, W = f(V, typeof module === 'object' ? require('./traffic.js') : window.Traffic, typeof module === 'object' ? require('./walkers.js') : window.Walkers, typeof module === 'object' ? require('./landmarks.js') : window.Landmarks, typeof module === 'object' ? require('./cameras.js') : window.Cameras); if (typeof module === 'object') module.exports = W; else window.World = W; })(function (V, TR, WK, LM, CM) {
   'use strict';
+  var TM = typeof module === 'object' ? require('./terminal.js') : window.Terminal;      /* the grounds of the bus stations */
   var OR = typeof module === 'object' ? require('./order.js') : window.Order;
   var IM = typeof module === 'object' ? require('./impact.js') : window.Impact;
   var SP = typeof module === 'object' ? require('./shops.js') : window.Shops;
@@ -51,10 +52,13 @@
         t.th.forEach(function (q) { if (Math.abs(q.x - x) > R || Math.abs(q.y - y) > R || q.k === 3 || q.k === 13 || q.k === 17) return; var z = q.k === 6 ? 0.5 : q.k >= 10 || q.k === 4 || q.k === 7 ? 0.16 : 0.08; var c = [[[q.x - z, q.y - z], [q.x + z, q.y + z]], [[q.x - z, q.y + z], [q.x + z, q.y - z]]]; c[0].k = c[1].k = 'post'; solid.push(c[0], c[1]); });
         t.l.forEach(function (q) { if (q.k === 2 || q.k > 3 && q.k < 7) return; for (var i = 1; i < q.p.length; i++) { var a = q.p[i - 1], b = q.p[i]; if (Math.min(a[0], b[0]) < x + R && Math.max(a[0], b[0]) > x - R && Math.min(a[1], b[1]) < y + R && Math.max(a[1], b[1]) > y - R) (q.k < 2 ? kerbs : solid).push([a, b]); } }); }); });
       M.ends(x, y, R + 9).forEach(function (w) { solid.push([[w[0], w[1]], [w[2], w[3]]]); }); if (LM) solid = solid.concat(LM.solid(x, y, R)); if (CM) solid = solid.concat(CM.solid(M, x, y, R));
+      if (TM) { var tm = TM.solid(x, y, R); solid = solid.concat(tm.solid); kerbs = kerbs.concat(tm.kerbs); }      /* halls, posts, benches and platforms of the bus stations */
       if (YD) solid = solid.concat(YD.solid(M, x, y, R));                /* poles, gate pillars, walls between plots, parked cars: yards.js */
       if (RS && YD) solid = solid.concat(RS.solid(M, x, y, R));      /* guard rails: roadside.js */
       return { solid: solid, kerbs: kerbs };
     };
+    /* the yard of a bus station lies a little higher than the bare ground */
+    if (TM) { var over = M.over; M.over = function (x, y, h) { return over(x, y, h) + TM.lift(x, y); }; }
     return M;
   }
   /* ---------- fetching: the roads of the whole map first, the ground in blocks, as the vehicle comes near ---------- */
@@ -90,7 +94,7 @@
     var p = at || spot(id.slice(5)), v = V.VEH[V.OF[cat]], c = { id: id, cat: cat, free: 1, world: W, train: 1, grade: W.grade, solid: [], kerbs: [], lines: [], bars: [], labels: [], arrows: [], path: [], end: 1e9, view: [p.x - 60, p.y - 60, p.x + 60, p.y + 60],
       start: { x: p.x - Math.cos(p.h) * v.wb / 2, y: p.y - Math.sin(p.h) * v.wb / 2, h: p.h } }, was = null;
     /* the height under the vehicle: on a bridge it is that of the deck (atlas.js) */
-    var lv = c.lv = {}; c.up = function (x, y) { var q = lv.D && W.deck(x, y, 3, null, lv.D); return q ? q.z : W.H(x, y); }; c.grade = function (x, y) { return lv.D ? [(c.up(x + 1.5, y) - c.up(x - 1.5, y)) / 3, (c.up(x, y + 1.5) - c.up(x, y - 1.5)) / 3] : W.grade(x, y); };
+    var lv = c.lv = {}; c.up = function (x, y) { var q = lv.D && W.deck(x, y, 3, null, lv.D); return q ? q.z : W.H(x, y) + (TM ? TM.lift(x, y) : 0); }; c.grade = function (x, y) { return lv.D ? [(c.up(x + 1.5, y) - c.up(x - 1.5, y)) / 3, (c.up(x, y + 1.5) - c.up(x, y - 1.5)) / 3] : W.grade(x, y); };
     function mine(e) { return lv.D ? !!lv.D.es[e.n] : !W.decks.some(function (D) { return D.es[e.n]; }); }
     c.streets = { H: W.H, up: c.up, grade: c.grade, parked: [], q: { legs: [] }, roads: [], box: c.view, free: 1 };
     function near(s, now) { var old = lv.D; if (W.rise(lv, s.x, s.y, s.h) !== old) was = null; if (!now && was && hyp(s.x - was[0], s.y - was[1]) < 6) return; was = [s.x, s.y]; var q = W.around(s.x, s.y, 22); c.solid = lv.D ? [] : q.solid; c.kerbs = lv.D ? [] : q.kerbs; if (W.decks.length) c.solid = c.solid.concat(W.rim(s.x, s.y, 22, lv.D)); c.cops.forEach(function (o) { c.solid = c.solid.concat(o.box); }); c.still = c.solid; }
@@ -178,7 +182,7 @@
     c.check = function (r, dt) {
       var s = r.s, m = r.m, q; duty(r, dt); lit(r, dt); c.guards.forEach(function (q) { var P = q[0], d = hyp(s.x - P.x, s.y - P.y); if (d < 260) watch(P, q[1], q[1], d, r, dt, s.x + Math.cos(s.h) * v.wb / 2, s.y + Math.sin(s.h) * v.wb / 2, r.o.rand || Math.random); }); if (c.after) c.after(r, dt);   /* the officer who stops the learner: mission.js */
       if (c.traf) c.traf.people = c.walk.list; near(s); if (c.cam) { c.cam.step(dt, r, v); if (!c.traf) r.npcs = c.cops.concat(c.cam.people); }
-      if (c.traf) { c.traf.wet = s.wet; c.traf.step(dt, s, v, m.at, r.t); if (c.traf.honk) { r.honk = c.traf.honk; c.traf.honk = null; } c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; touch(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at; if (!(r.t - (m.et || -9) < 1)) { m.et = r.t; c.enlist(); }
+      if (c.traf) { c.traf.wet = s.wet; c.traf.step(dt, s, v, m.at, r.t); if (c.traf.honk) { r.honk = c.traf.honk; c.traf.honk = null; } c.walk.step(dt, r, v, c.traf.list); r.npcs = c.cops.concat(c.traf.list, c.walk.list, c.cam ? c.cam.people : []); c.solid = c.still; if (c.more) c.more(r, dt); touch(r, dt); } else if (c.more) { c.solid = c.still; c.more(r, dt); } m.km = (s.odo - (m.o0 == null ? m.o0 = s.odo : m.o0)) / 1000; if (r.t - (m.lt || 0) < 0.1) return; dt = r.t - (m.lt || 0); m.lt = r.t; c.look(r); q = m.at; if (!(r.t - (m.et || -9) < 1)) { m.et = r.t; c.enlist(); }
       if (m.off || !q || Math.abs(s.v) < 1.4 || s.gear === 'R') { m.wt = 0; return; }
       var wrong = q.e.ow ? m.k < 0 && q.e.L > 25 : q.e.c < 7 && q.e.w > 6 && q.d * m.k < -0.9 && q.s > 14 && q.s < q.e.L - 14, straight = Math.abs(Math.sin(s.h - q.h)) < 0.35;
       m.wt = wrong && straight ? (m.wt || 0) + dt : 0; if (m.wt > (q.e.ow ? 0.8 : 2.2)) { r.note(q.e.ow ? 'note.oneway' : 'note.right'); m.wt = -4; }

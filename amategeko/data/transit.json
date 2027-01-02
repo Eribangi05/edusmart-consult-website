@@ -1,0 +1,28 @@
+{"about":"Public transport (transit.js, terminal.js, transit-view.js). Everything here can be changed without touching the code. src of a stop: map = a bus stop of OpenStreetMap with this name at this place (Overture Maps, December 2026, ODbL); train = made up for training. Operators: INGABIRE TRAVEL and UWIZEYE TOUR are names given by the owner of this app; they stand for no real company. A real company's name or logo may only be added with its permission.",
+"companies":[
+{"id":"ingabire","name":"INGABIRE TRAVEL","short":"IT","main":"#f4f5f2","band":"#0b6b3a","trim":"#f2b705","text":"#ffffff","uniform":"#0b6b3a","fleet":["coaster"],"reg":"RAZ","real":0},
+{"id":"uwizeye","name":"UWIZEYE TOUR","short":"UT","main":"#eef1f6","band":"#1d3f8f","trim":"#e4572e","text":"#ffffff","uniform":"#1d3f8f","fleet":["coaster"],"reg":"RAY","real":0}],
+"stations":[
+{"id":"nyabugogo","t":["Gare ya Nyabugogo","Nyabugogo Bus Station","Gare routière de Nyabugogo"],"place":"p-gare","src":"map"},
+{"id":"remera","t":["Gare ya Remera","Remera Bus Station","Gare routière de Remera"],"place":"p-remgare","src":"map"}],
+"stops":[
+{"id":"gas","t":["Kigali Gas","Kigali Gas","Kigali Gas"],"at":[-3421.4,-1531.1],"src":"map"},
+{"id":"heights","t":["Kigali Heights","Kigali Heights","Kigali Heights"],"at":[-834.4,-276.5],"src":"map"},
+{"id":"simba","t":["MINIJUST / Simba","MINIJUST / Simba","MINIJUST / Simba"],"at":[-305,-122.5],"src":"map"},
+{"id":"gishushu","t":["Gishushu","Gishushu","Gishushu"],"at":[260.6,-109.5],"src":"map"},
+{"id":"beausejour","t":["Beauséjour","Beauséjour","Beauséjour"],"at":[553.8,370.1],"src":"map"},
+{"id":"godiar","t":["Goodyear","Goodyear","Goodyear"],"at":[944.2,920],"src":"map"},
+{"id":"sonatubes","t":["Sonatubes","Sonatubes","Sonatubes"],"at":[184.9,1471.5],"src":"map"},
+{"id":"rwandex","t":["Rwandex","Rwandex","Rwandex"],"at":[-1390.2,1577.6],"src":"map"},
+{"id":"peage","t":["Péage","Péage","Péage"],"at":[-3696.1,-985.9],"src":"map"}],
+"routes":[
+{"id":"nya-rem","t":["Nyabugogo – Remera","Nyabugogo – Remera","Nyabugogo – Remera"],"from":"nyabugogo","to":"remera","stops":["gas","heights","simba","gishushu","beausejour"]},
+{"id":"rem-nya","t":["Remera – Nyabugogo","Remera – Nyabugogo","Remera – Nyabugogo"],"from":"remera","to":"nyabugogo","stops":["godiar","sonatubes","rwandex","peage"]}],
+"missions":[
+{"id":"bus1","n":1,"lv":1,"company":"ingabire","bus":"coaster","route":"nya-rem","bay":"A2","to":"R1","wx":"day","traf":1,"min":28,"late":1,"pick":2,"share":0.55,"t":["Urugendo rwa mbere","First assignment","Première mission"],"d":["Uzuza imodoka i Nyabugogo, ujyane buri mugenzi aho agiye, usoreze i Remera.","Fill the bus at Nyabugogo, take every passenger to their stop, and finish at Remera.","Remplissez le bus à Nyabugogo, déposez chacun à son arrêt et terminez à Remera."]},
+{"id":"bus3","n":3,"lv":2,"company":"uwizeye","bus":"coaster","route":"rem-nya","bay":"R2","to":"A3","wx":"day","traf":2,"min":28,"pick":3,"share":0.5,"t":["Garuka i Nyabugogo","Back to Nyabugogo","Retour à Nyabugogo"],"d":["Abagenzi baruzuye i Remera. Hagarara neza kuri buri gihagararo.","A full bus from Remera. Stop cleanly at every stop.","Un bus plein au départ de Remera. Arrêtez-vous bien à chaque arrêt."]},
+{"id":"bus8","n":8,"lv":3,"company":"ingabire","bus":"coaster","route":"nya-rem","bay":"A3","to":"R2","wx":"night","traf":1,"min":28,"pick":2,"share":0.6,"t":["Urugendo rwa nijoro","Night service","Service de nuit"],"d":["Nijoro: koresha amatara, utware buhoro, abagenzi bahagere amahoro.","At night: use your lights, drive gently, bring everyone there safely.","De nuit : allumez vos feux, conduisez en douceur, amenez chacun à bon port."]}],
+"soon":[{"t":["Minibisi, igitondo gihuze","Minibus, a busy morning","Minibus, matinée chargée"],"d":["Hakenewe minibisi ifite imyanya n’inzugi bikora.","Needs a minibus with working seats and doors.","Il faut un minibus avec sièges et portes."]},
+{"t":["Bisi nini yo mu mujyi","Large city bus","Grand bus urbain"],"d":["Inzugi ebyiri, abicaye n’abahagaze.","Two doors, seated and standing passengers.","Deux portes, passagers assis et debout."]},
+{"t":["Bisi ya kure ijya i Musanze","Coach to Musanze","Autocar vers Musanze"],"d":["Urugendo rurerure, imizigo.","A long route, with luggage.","Un long trajet, avec bagages."]},
+{"t":["Sitasiyo za Kabuga, Nyanza na Kimironko","Stations at Kabuga, Nyanza and Kimironko","Gares de Kabuga, Nyanza et Kimironko"],"d":["Nyabugogo na Remera ni zo zabanje.","Nyabugogo and Remera come first.","Nyabugogo et Remera d’abord."]}]}

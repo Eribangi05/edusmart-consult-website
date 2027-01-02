@@ -15,6 +15,8 @@
     lorry: { k: 'coaster', L: 5.90, W: 2.00, wb: 3.30, ro: 1.45, model: 'traffic-lorry', w: 9 },
     coaster: { k: 'coaster', L: 7.00, W: 2.05, wb: 3.95, ro: 1.80, model: 'coaster', far: 'traffic-far-coaster', w: 0, few: 1 },
     bus: { k: 'bus', L: 9.60, W: 2.45, wb: 5.10, ro: 2.60, model: 'bus', far: 'traffic-far-bus', w: 0 },
+    /* the buses of the stations (terminal.js): the coaster with doors and seats, in the colours of its company */
+    ptcoaster: { k: 'coaster', L: 7.00, W: 2.05, wb: 3.95, ro: 1.80, model: 'pt-coaster', far: 'traffic-far-coaster', w: 0, late: 1 },
     moto: { k: 'moto', L: 2.05, W: 0.75, wb: 1.35, ro: 0.35, model: 'traffic-moto', w: 0, few: 1 },
     bike: { k: 'cycle', L: 1.84, W: 0.62, wb: 1.10, ro: 0.37, model: 'traffic-bike', w: 0, few: 1 },
     /* the patrols of patrol.js: never part of the ordinary traffic. late: fetched only when the first one comes. kit: what makes the saloon a patrol car (vehicles_police.py) */
