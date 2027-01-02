@@ -46,6 +46,18 @@ test('delivery riders and closed lorries: some, never all, and their parts are i
 test('most stalls have somebody who sells, turned to the street, and no stall stands behind a wall', () => {
   const X = (a, b, c, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0; }; let stalls = 0, who = 0; const bad = [];
   for (const t of M.own) { const P = Y.plan(M, t), l = P.l.filter(q => q.k === 'stall'); if (!l.length) continue; stalls += l.length; l.forEach(q => { const e = M.nearest(q.x, q.y); if (!e) return; const f = [q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2]; M.tile(t).l.forEach(w => { if (w.k === 3 || w.k === 7) for (let i = 1; i < w.p.length; i++) if (X([q.x, q.y], f, w.p[i - 1], w.p[i])) bad.push([q.x | 0, q.y | 0]); });
-    Y.sellers(M, q.x, q.y, 60).filter(h => Math.hypot(h.x - q.x, h.y - q.y) < 1.1).forEach(h => { who++; assert.ok(Math.cos(h.h) * -Math.sin(q.a) + Math.sin(h.h) * Math.cos(q.a) > 0.99); assert.ok(['kitenge', 'blouse', 'scarf', 'young'].includes(h.hum.look)); }); }); }
+    Y.sellers(M, q.x, q.y, 60).filter(h => h.seller && Math.hypot(h.x - q.x, h.y - q.y) < 1.1).forEach(h => { who++; assert.ok(Math.cos(h.h) * -Math.sin(q.a) + Math.sin(h.h) * Math.cos(q.a) > 0.99); assert.ok(['kitenge', 'blouse', 'scarf', 'young'].includes(h.hum.look)); }); }); }
   assert.ok(stalls > 40, stalls + ' stalls'); assert.ok(who > stalls * 0.65 && who < stalls, who + ' of ' + stalls); assert.deepEqual(bad, []);
+});
+test('some who sell sit on their chair, and buyers stand before the goods: off the road, inside what a vehicle cannot pass', () => {
+  let sit = 0, stand = 0, buy = 0; const bad = [], hyp = Math.hypot, ins = (l, x, y) => { let c = false; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i]; if (a[1] > y !== b[1] > y && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  for (const t of M.own) { const P = Y.plan(M, t); P.l.filter(q => q.k === 'stall').forEach(q => Y.sellers(M, q.x, q.y, 60).filter(h => hyp(h.x - q.x, h.y - q.y) < 1.4).forEach(h => {
+    if (h.seller) { if (h.hum.sit) { sit++; assert.ok(['young', 'blouse'].includes(h.hum.look), 'no long dress on a chair'); } else stand++; return; }
+    buy++; assert.ok(h.buyer && Math.cos(h.h) * Math.sin(q.a) - Math.sin(h.h) * Math.cos(q.a) > 0.95, 'turned to the goods'); const e = M.nearest(h.x, h.y); if (e && e.off < e.e.w / 2 + 0.5 || !P.s.some(l => ins(l, h.x, h.y))) bad.push([h.x | 0, h.y | 0]); })); }
+  assert.ok(sit > 8 && stand > sit, sit + ' sit, ' + stand + ' stand'); assert.ok(buy > 12 && buy < (sit + stand) * 0.65, buy + ' buy'); assert.deepEqual(bad, []);
+});
+test('sitting down: the feet stay where they are, the hips go back onto the seat, the hands into the lap', () => {
+  const F = require(A + '/figures3d.js'), b = fs.readFileSync(A + '/assets/world/walkers.bin'); F.read(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); const at = (B, i, p) => [0, 1, 2].map(k => B[i * 12 + k * 4] * p[0] + B[i * 12 + k * 4 + 1] * p[1] + B[i * 12 + k * 4 + 2] * p[2] + B[i * 12 + k * 4 + 3]);
+  ['young', 'blouse', 'elder', 'schoolboy'].forEach(look => { const J = F.D.J[F.look(look).sk], seat = look === 'schoolboy' ? 0.36 : 0.45, f = {}; [0, 0.25, 0.5, 0.75, 1].forEach(sk => { const h = { look, id: 7, v: 0, spin: 0, sit: seat, sk }; let B; for (let i = 0; i < 20; i++) B = F.pose(h, 10 + i / 30); f[sk] = [7, 9, 10, 12, 4].map(i => at(B, i, i === 4 ? [J[4][0], J[4][1] - 0.24, J[4][2]] : J[i])); [1, 3].forEach(i => assert.ok(Math.hypot(f[sk][i][0] - f[0][i][0], f[sk][i][1] - f[0][i][1], f[sk][i][2] - f[0][i][2]) < 0.05, look + ' foot at ' + sk)); });
+    const [hip, , , , hand] = f[1]; assert.ok(hip[1] - seat > 0.05 && hip[1] - seat < 0.13 && hip[0] < -0.2, look + ' hips ' + hip); assert.ok(hand[1] > hip[1] && hand[1] < hip[1] + 0.2, look + ' hands ' + hand); });
 });
