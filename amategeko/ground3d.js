@@ -379,7 +379,8 @@
         var ex = n.extras || {}, q = mats[p.material] || { kind: ex.kind || 'lit', col: [0.5, 0.5, 0.5, 1], rough: 0.6, metal: 0, two: true, lamp: 0 }, kd = q.kind, own = kd === 'face' || kd === 'screen' || kd === 'needle' ? (/^(cluster|screen|knob_face|gate_face|moto_face)$/.test(nm) ? nm : /^panel_/.test(nm) ? 'panel' : kd === 'face' ? 'cluster' : 'screen') : kd === 'mirror' ? (/^mirror_(left|right|mid)$/.test(nm) ? nm : 'env') : '', key = [pt.name, kd, q.map || '', own, q.two ? 1 : 0, kd === 'glass' || kd === 'paint' ? q.name.replace(/\.\d+$/, '') : ''].join('|'), G = groups[key] || (groups[key] = { part: pt, kind: kd, map: q.map, own: own, name: q.name, two: q.two, l: [], n: 0 });
         /* where things are, in the space of the part: for fingers and for S.project */
         var nd = m.nodes[nm] || (m.nodes[nm] = { name: nm, part: pt, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], tri: [], ex: n.extras || {}, own: own }), Q = new Float32Array(cnt * 3); for (i = 0; i < cnt; i++) { var x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; for (var c = 0; c < 3; c++) { var v = Q[i * 3 + c] = M[c] * x + M[4 + c] * y + M[8 + c] * z + M[12 + c]; if (v < nd.lo[c]) nd.lo[c] = v; if (v > nd.hi[c]) nd.hi[c] = v; if (v < pt.lo[c]) pt.lo[c] = v; if (v > pt.hi[c]) pt.hi[c] = v; } }
-        nd.tri.push([Q, I]); if (/^plate_[fr]/.test(q.name)) tag(m, pt, Q, q.name.charAt(6) === 'r'); if (ex.bones && a.JOINTS_0 != null) m.rig = { bones: ex.bones, wrist: ex.wrist, elbow: ex.elbow, P: P, N: N, J: acc(a.JOINTS_0), W: acc(a.WEIGHTS_0) }; tris += I.length / 3; G.l.push({ Q: Q, N: N, U: U, C: C, cn: cn, I: I, M: M, q: q, n: cnt }); G.n += cnt;
+        if (m.name === 'cockpit-coach' && nm === 'cabin') aside_(Q, I);
+        nd.tri.push([Q, I]); if (nm === 'screen' && U) (nd.uv || (nd.uv = [])).push(U); if (/^plate_[fr]/.test(q.name)) tag(m, pt, Q, q.name.charAt(6) === 'r'); if (ex.bones && a.JOINTS_0 != null) m.rig = { bones: ex.bones, wrist: ex.wrist, elbow: ex.elbow, P: P, N: N, J: acc(a.JOINTS_0), W: acc(a.WEIGHTS_0) }; tris += I.length / 3; G.l.push({ Q: Q, N: N, U: U, C: C, cn: cn, I: I, M: M, q: q, n: cnt }); G.n += cnt;
       });
       (n.children || []).forEach(function (c) { walk(c, M, pt); });
     }
@@ -396,7 +397,41 @@
         m.batches.push({ part: G.part, kind: G.kind, map: G.map, own: G.own, two: G.two, v: v, I: I, vdown: sy < 0, uleft: su < 0, base: G.kind === 'paint' ? G.l[0].q.col : null, main: /^(paint|livery_p)(\.\d+)?$/.test(G.name), n: ni });
       }
     });
+    if (m.name === 'cockpit-big') unit_(m, root); flat_(m.nodes.screen); faces_(m, root);
     var rank = { baked: 0, lit: 1, paint: 2, chrome: 3, lamp: 4, face: 5, screen: 5, needle: 5, mirror: 6, glass: 9 }; m.batches.sort(function (a, b) { return (rank[a.kind] || 0) - (rank[b.kind] || 0); });
+  }
+
+  /* the middle screen as a flat sheet: o the corner (0, 0) of its picture, u and v along it, n towards the driver. From the largest of its triangles */
+  function flat_(n) {
+    if (!n || !n.uv) return; var best = 0; n.tri.forEach(function (t, k) { var U = n.uv[k]; if (!U) return; for (var i = 0; i < t[1].length; i += 3) {
+      var a = t[1][i], b = t[1][i + 1], c = t[1][i + 2], P = function (j) { return [t[0][j * 3], t[0][j * 3 + 1], t[0][j * 3 + 2]]; }, e = subt(P(b), P(a)), f = subt(P(c), P(a)), s1 = U[b * 2] - U[a * 2], t1 = U[b * 2 + 1] - U[a * 2 + 1], s2 = U[c * 2] - U[a * 2], t2 = U[c * 2 + 1] - U[a * 2 + 1], d = s1 * t2 - s2 * t1; if (Math.abs(d) <= best) continue; best = Math.abs(d);
+      var u = mul(subt(mul(e, t2), mul(f, t1)), 1 / d), v = mul(subt(mul(f, s1), mul(e, s2)), 1 / d), N = unit(cross(u, v)); if (N[0] > 0) N = mul(N, -1); n.flat = { o: subt(subt(P(a), mul(u, U[a * 2])), mul(v, U[a * 2 + 1])), u: u, v: v, n: N };
+    } });
+  }
+  /* the rail, its post and the half door beside the driver of the coach end some 29 cm earlier than in the model, so that they do not stand before the touch screen */
+  function aside_(Q, I) {
+    var n = Q.length / 3, up = new Int32Array(n), lo = new Float32Array(n).fill(9), hi = new Float32Array(n).fill(-9), far = new Float32Array(n).fill(-9), i, r, z; for (i = 0; i < n; i++) up[i] = i; function top(k) { while (up[k] !== k) k = up[k] = up[up[k]]; return k; }
+    for (i = 0; i < I.length; i += 3) { r = top(I[i]); up[top(I[i + 1])] = r; up[top(I[i + 2])] = r; } for (i = 0; i < n; i++) { r = top(i); z = Q[i * 3 + 2]; if (z < lo[r]) lo[r] = z; if (z > hi[r]) hi[r] = z; far[r] = Math.max(far[r], Q[i * 3]); }
+    for (i = 0; i < n; i++) { r = top(i); var x = Q[i * 3]; if (lo[r] > 0.74 && hi[r] < 0.82 && far[r] > 0.36 && far[r] < 0.48 && x > 0.1) Q[i * 3] = x > 0.43 ? x - 0.29 : 0.1 + (x - 0.1) * 0.2; }
+  }
+  /* small displays that were only painted on: the climate display of the saloon and the radio of the big cab get a live sheet over them (S.panel 'clim_face', 'radio_face') */
+  function sheet_(m, root, name, o, R, T, w, h) {
+    var P = function (a, b) { return add(add(o, mul(R, a * w / 2)), mul(T, b * h / 2)); }, N = unit(cross(R, T)), q = [P(-1, -1), P(1, -1), P(1, 1), P(-1, 1)], v = vbuf(4), I = new Uint16Array([0, 1, 2, 0, 2, 3]); if (N[0] > 0) N = mul(N, -1); q.forEach(function (p, j) { var u = [[0, 1], [1, 1], [1, 0], [0, 0]][j]; v.put(j, p[0], p[1], p[2], N[0], N[1], N[2], 0.3, u[0], u[1], 1, 1, 1, 0); }); m.batches.push({ part: root, kind: 'screen', own: name, two: true, v: v, I: I, vdown: true, uleft: false, base: null, main: false, n: 6 });
+  }
+  function faces_(m, root) {
+    var f = m.nodes.screen && m.nodes.screen.flat; if (m.name === 'cockpit-big') return sheet_(m, root, 'radio_face', [0.6893, -0.7406, 0.4], [0, 0, 1], [0.2149, 0.9766, 0], 0.114, 0.025); if (m.name !== 'cockpit' || !f) return;
+    var R = unit(f.u), T = mul(unit(f.v), -1); sheet_(m, root, 'clim_face', add(add(f.o, mul(f.u, 0.5)), add(mul(f.v, 0.5 + 0.105 / 0.110), mul(f.n, -0.0012))), R, T, 0.120, 0.028);
+  }
+  /* the cab of the lorry, the minibus and the bus with gears has no screen of its own: it gets one that is fitted afterwards, on a foot on the dashboard. Our own drawing */
+  var UNIT = { at: [0.72, -0.40, 0.46], w: 0.236, h: 0.132, d: 0.03, turn: 0.50, lean: 0.16 };
+  function unit_(m, root) {
+    var q = UNIT, c = Math.cos(q.turn), s = Math.sin(q.turn), N = unit([-c, Math.tan(q.lean), -s]), R = unit([-s, 0, c]), T = unit(cross(R, N)); if (T[1] < 0) T = mul(T, -1);
+    var P = function (r, t, n) { return add(add(add(q.at, mul(R, r)), mul(T, t)), mul(N, n)); }, l = [], f = function (a, b, e, g, col, rough) { var n = unit(cross(subt(b, a), subt(e, a))), mid = mul(add(a, e), 0.5); if (dot(n, subt(mid, q.at)) < 0) n = mul(n, -1); l.push([[a, b, e, g], n, col, rough]); };
+    var box = function (w, h, n0, n1, o, k, col, r) { var z = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(function (e) { return [P(o[0] + e[0] * w / 2, o[1] + e[1] * h / 2, n1), P(o[0] + e[0] * w / 2 * k, o[1] + e[1] * h / 2 * k, n0)]; }); f(z[0][0], z[1][0], z[2][0], z[3][0], col, r); for (var i = 0; i < 4; i++) { var j = (i + 1) % 4; f(z[i][0], z[j][0], z[j][1], z[i][1], col, r); } };
+    box(q.w + 0.022, q.h + 0.022, -q.d, -0.0012, [0, 0], 0.9, [0.045, 0.048, 0.055], 0.5); box(0.05, 0.10, -q.d - 0.02, -q.d + 0.006, [0, -q.h / 2 - 0.02], 1, [0.035, 0.037, 0.042], 0.7);
+    var batch = function (kind, own, l) { var v = vbuf(l.length * 4), I = new Uint16Array(l.length * 6), nd = { lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9], Q: new Float32Array(l.length * 12), U: new Float32Array(l.length * 8) }; l.forEach(function (e, i) { e[0].forEach(function (p, j) { var k = i * 4 + j, u = [[0, 1], [1, 1], [1, 0], [0, 0]][j]; v.put(k, p[0], p[1], p[2], e[1][0], e[1][1], e[1][2], e[3], u[0], u[1], e[2][0], e[2][1], e[2][2], 0); nd.U[k * 2] = u[0]; nd.U[k * 2 + 1] = u[1]; for (var c = 0; c < 3; c++) { nd.Q[k * 3 + c] = p[c]; nd.lo[c] = Math.min(nd.lo[c], p[c]); nd.hi[c] = Math.max(nd.hi[c], p[c]); } }); [0, 1, 2, 0, 2, 3].forEach(function (z, j) { I[i * 6 + j] = i * 4 + z; }); });
+      m.batches.push({ part: root, kind: kind, own: own, two: true, v: v, I: I, vdown: true, uleft: false, base: null, main: false, n: I.length }); return { name: '', part: root, lo: nd.lo, hi: nd.hi, tri: [[nd.Q, I]], ex: {}, own: own, uv: [nd.U] }; };
+    m.nodes.unit_case = batch('lit', '', l); m.nodes.unit_case.name = 'unit_case'; m.nodes.screen = batch('screen', 'screen', [[[P(-q.w / 2, -q.h / 2, 0), P(q.w / 2, -q.h / 2, 0), P(q.w / 2, q.h / 2, 0), P(-q.w / 2, q.h / 2, 0)], N, [1, 1, 1], 0.3]]); m.nodes.screen.name = 'screen';
   }
 
   /* ---------- matrices (column major) ---------- */
@@ -1038,11 +1073,18 @@
       var p = pane(), U = p.U, N = p.N, k = p.len / 0.56; use('MESH');
       p.z.forEach(function (z, i) { var a = p.sw[i] * (S.cab && S.cab.sw || 0), c = Math.cos(a), n = Math.sin(a), d = [U[0] * n, U[1] * n, c], b = cross(d, N); dr('wipe', mm(IM, basis([p.o[0] + N[0] * 0.02, p.o[1] + N[1] * 0.02, z], mul(d, k), N, b))); });
     }
+    /* the panes: one sheet over the windscreen and one at each side window */
+    function glassy(p, k) {
+      var v, q = 0, put = function (P, s, h, a) { v.put(q++, P[0], P[1], P[2], 0, 1, 0, 0, s, h, 1, 1, 1, a); };
+      var four = function (f, s1, s2, h1, h2) { [[s1, h1], [s2, h1], [s2, h2], [s1, h1], [s2, h2], [s1, h2]].forEach(function (e) { put(f(e[0], e[1]), e[0], e[1], 1); }); };
+      if (B[k]) return; v = vbuf(6); four(function (s, h) { return [p.o[0] + p.U[0] * h + p.N[0] * 0.008, p.o[1] + p.U[1] * h + p.N[1] * 0.008, s]; }, p.w[0], p.w[1], -0.03, p.h); up(k, v); p.side.forEach(function (e, i) { v = vbuf(6); q = 0; four(function (s, h) { return [s, h, e[0]]; }, e[1], e[2], e[3], e[4]); up(k + i, v); });
+    }
+    /* breath on the inside of the glass (S.cab.haze, 0 to 1): the air of the climate control clears it */
+    function haze() { var h = S.cab && S.cab.haze || 0; if (h < 0.02 || K.moto) return; var p = pane(), k = 'rain-' + inside_(), c = S.wx ? S.wx.fogc : [0.80, 0.84, 0.87], u; glassy(p, k); u = use('TINT'); gl.uniform4f(u.tint, c[0] * 0.9 + 0.06, c[1] * 0.9 + 0.06, c[2] * 0.9 + 0.06, h * 0.74); dr(k, IM); gl.uniform4f(u.tint, c[0] * 0.9 + 0.06, c[1] * 0.9 + 0.06, c[2] * 0.9 + 0.06, h * 0.5); dr(k + 0, IM); dr(k + 1, IM); }
     /* rain on the panes, just outside the glass: the frame, the dashboard and the hands hide it as they hide the street */
     function water(o) {
-      var A = S.wetness; if (!A || A.old == null) return; var p = pane(), k = 'rain-' + inside_(), v, q = 0, put = function (P, s, h, a) { v.put(q++, P[0], P[1], P[2], 0, 1, 0, 0, s, h, 1, 1, 1, a); };
-      var four = function (f, s1, s2, h1, h2) { [[s1, h1], [s2, h1], [s2, h2], [s1, h1], [s2, h2], [s1, h2]].forEach(function (e) { put(f(e[0], e[1]), e[0], e[1], 1); }); };
-      if (!B[k]) { v = vbuf(6); four(function (s, h) { return [p.o[0] + p.U[0] * h + p.N[0] * 0.008, p.o[1] + p.U[1] * h + p.N[1] * 0.008, s]; }, p.w[0], p.w[1], -0.03, p.h); up(k, v); p.side.forEach(function (e, i) { v = vbuf(6); q = 0; four(function (s, h) { return [s, h, e[0]]; }, e[1], e[2], e[3], e[4]); up(k + i, v); }); }
+      var A = S.wetness; if (!A || A.old == null) return; var p = pane(), k = 'rain-' + inside_();
+      glassy(p, k);
       var u = use('RAIN'), cab = S.cab && S.cab.m || {}; gl.uniform4f(u.rg0, CALM ? 1 : A.t % 5040, A.P, A.sp || 0.75, A.run); gl.uniform4f(u.rg1, A.up ? -1 : 1, p.z[0], p.z[1], p.len); gl.uniform4f(u.rg2, Math.min(99, A.old), Math.min(99, A.rest), p.sw[0], p.sw[1]); dr(k, IM);
       gl.uniform4f(u.rg2, 99, 0, 1, 0); [cab.winL, cab.winR].forEach(function (w, i) { if (!(w > 0.95)) dr(k + i, mm(IM, tr(0, -0.42 * (w || 0), 0))); });
     }
@@ -1069,7 +1111,7 @@
     function scene(s, o, V0, inside, side) {
       pass++; VIEW = V0; var t2, tl = TOWN ? insight() : null, rc = REACH[S.level] || REACH.low, nr = inside === 2 ? Math.min(160, rc[0]) : V0.steep ? 200 : rc[0], fr = inside === 2 ? 320 : rc[1], M = o.M, G = o.G, sw = SM_ ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : '', t, u, ms = 'MESH LIGHTS' + sw; gl.disable(gl.BLEND); gl.depthMask(true);
       bind(1, world('macro') || X.white); bind(2, world('env') || X.env0); if (SM_) bind(3, SM_.t); if (ABOVE && ABOVE.t) bind(5, ABOVE.t);
-      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; INN.coat = S.coat || null; dm(G.inn, INN); if (!K.moto) wipe_(); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
+      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; INN.coat = S.coat || null; dm(G.inn, INN); if (S.rear) rearshow(G.inn.m); if (!K.moto) wipe_(); gloves(); glow(G.inn.m, o.time); gl.depthRange(0.05, 1); VIEW = V0; pass++; }
       if (inside === 1 && !G.inn && G.ext && K.moto) dm(G.ext, NORIDER); else if (inside === 1 && !G.inn && !K.moto && !o.walker) { VIEW.lp = LP; use(ms); if (!G.ext) { dr('body', M); } dr('dash', M); dr('sw', mm(M, mm(tr(K.sw[0], K.sw[1], K.sw[2]), mm(rz(veh.wb > 3.8 ? -0.75 : -0.42), rx(wheelAngle(s)))))); }
       if (!o.ghost && (!inside || inside === 2 && side || inside === 1 && K.moto && !G.ext)) { VIEW.lp = LP; pass++; if (G.ext) { OUTS.coat = S.coat || null; dm(G.ext, inside === 2 && K.moto ? NORIDER : S.plain ? BARE : OUTS); plates(G.ext, 0, SM_ ? ' SHADOW' + (lvl.soft ? ' SOFT' : '') : ''); } else { use(ms); dr('body', M); wheels(s, M); if (inside !== 1) { dr('ext', M); if (K.moto) dr('rider', M); } } }
       if (o.npc) { VIEW.lp = NL; pass++; if (G.car) { pose3d(G.car.m, o.Mn, s, o.time * 14); OUTS.coat = OTHER; dm(G.car, OUTS); plates(G.car, 2, ''); if (G.car !== G.ext) { gl.enable(gl.BLEND); dm(G.car, GLS); gl.disable(gl.BLEND); } if (G.car === G.ext) pose3d(G.ext.m, M, s); } else { use(ms); dr('npc', o.Mn); dr('npce', o.Mn); wheels(null, o.Mn, o.time * 14); } }
@@ -1099,7 +1141,7 @@
       if (tl && inside !== 2) flash_(V0.eye);
       if (tl) lit_(V0.eye, inside === 2);
       if (o.halos) halos(o, V0.eye); if (o.rain && B.rain && inside !== 2) { var thin = S.wx && S.wx.rain < 1 && B.drizzle; u = use('TINT'); gl.uniform4f(u.tint, 0.80, 0.85, 0.92, (inside ? 0.20 : 0.30) * (thin ? 0.8 : 1)); [0, 1].forEach(function (j) { var fy = (o.time * 9 + j * 8) % 16; var kx = Math.cos(s.h) * s.v / 9, kz = Math.sin(s.h) * s.v / 9, q = tr(V0.eye[0] + o.rain * 0.4 * (fy / 8 - 1) - kx * (fy - 4), V0.eye[1] + 4 - fy, V0.eye[2] - kz * (fy - 4)); q[4] = kx; q[6] = kz; dr(thin ? 'drizzle' : 'rain', q); }); } if (!o.ghost && (!inside || inside === 2 && side)) { if (G.ext) dm(G.ext, GLS); else { use(ms); dr('glass', M); } } if (o.npc && !G.car) { use(ms); dr('npcg', o.Mn); }
-      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, GLS); if (o.rain && !K.moto) water(o); gl.depthRange(0, 1); VIEW = V0; pass++; }
+      if (inside === 1 && G.inn) { gl.depthRange(0, 0.05); VIEW = o.VI; pass++; dm(G.inn, GLS); if (o.rain && !K.moto) water(o); haze(); gl.depthRange(0, 1); VIEW = V0; pass++; }
       /* what touched the line, or the wrong place, shown in red */
       if (o.hot && !inside) { u = use('TINT'); gl.uniform4f(u.tint, 1, 0.1, 0.1, 0.35 + 0.3 * Math.sin(o.time * 9)); if (G.ext) dm(G.ext, FLATD); else dr('body', M); } gl.disable(gl.BLEND); gl.depthRange(0, 1);
     }
@@ -1125,6 +1167,7 @@
       var L = veh.L, f = [Math.cos(s.h), 0, Math.sin(s.h)], mid = add(p.p, mul(f, veh.wb / 2)), z = S.zoom, port = as < 1 ? Math.min(1.5, 1 / as) : 1;
       if (name === 'driver') {
         var E = course.set && course.set.eyes || EYES[K.moto ? 'moto' : veh.dnr ? 'desk' : veh.wb > 3.8 ? 'cab' : 'car'], k = Math.max(0, Math.min(1, (as - 0.8) / 0.75)), y = S.yawNow || 0, M = basis(p.p, p.f, p.u, p.r), eye = eyeAt(), fov = Math.min(1.5, mix(E.t[0], E.w[0], k) * S.near), turn_ = mix(E.t[1], E.w[1], k) * Math.max(0, 1 - Math.abs(y) / 0.6), tilt = mix(E.t[2], E.w[2], k) * Math.max(0.45, 1 - Math.abs(y) / 1.6) + (S.pitchNow || 0), back = Math.abs(y) > 2;
+        if (S.focus || S.fz) { var z_ = closer(p, M, E, k, eye, fov, turn_, tilt, as, fdt); if (z_) return z_; }
         var e = xf(M, [eye[0] + (back ? (veh.wb > 3 ? 0 : -0.1) : mix(E.t[3], E.w[3], k)), eye[1] + (back ? 0.05 : 0), back ? eye[2] * 0.2 : eye[2]]), a = y + turn_, d = add(add(mul(p.f, Math.cos(a) * Math.cos(tilt)), mul(p.r, Math.sin(a) * Math.cos(tilt))), mul(p.u, Math.sin(tilt)));
         return { e: e, t: add(e, d), u: p.u, fov: fov };
       }
@@ -1143,15 +1186,55 @@
       return { e: add(add(mid, mul(g, -bk)), [0, hy, 0]), t: add(add(mid, mul(name === 'chase' ? g : f, L * (name === 'chase' ? 0.35 : name === 'high' ? 0.3 : 0))), [0, 0.7, 0]), u: [0, 1, 0], fov: as < 1.2 ? 1.0 : 0.85 };
     }
     function eyeAt() { return K.eye; }
+    /* ---- the close-up of a part of the dashboard ---- S.focus: a name, or names, of the cockpit; null: back to the road. The driver leans towards the part (never more than 0.42 m,
+       and never past the steering wheel) and the picture narrows round it, so that nothing is cut by the wheel or the body. S.room {l, r, t, b}: CSS pixels at the edges that are covered by buttons */
+    var fdt = 0;
+    function corners(M) { var l = [], m = S.G && S.G.inn && S.G.inn.m; if (!m) return l; [].concat(S.focus).forEach(function (k) { var n = m.nodes[k] || m.parts[k]; if (!n || n.lo[0] > n.hi[0]) return; var pt = n.part || n; for (var i = 0; i < 8; i++) { var q = [i & 1 ? n.hi[0] : n.lo[0], i & 2 ? n.hi[1] : n.lo[1], i & 4 ? n.hi[2] : n.lo[2]]; l.push(inv(M, xf(pt.M && pt.M[15] ? pt.M : IM, q))); } }); return l; }
+    function closer(p, M, E, k, eye, fov, turn_, tilt, as, dt) {
+      var base = [eye[0] + mix(E.t[3], E.w[3], k), eye[1] + (S.focus && S.focus[0] === 'cluster' ? 0.07 : 0), eye[2]], dir = function (a, b) { return [Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)]; }, far = { e: base, a: S.focus ? 0 : (S.yawNow || 0) + turn_, b: tilt, f: fov }, to = far, now = S.fz; if (S.focus) {
+        var N_ = S.M || M, c = corners(N_); if (!c.length) { S.focus = null; } else {
+          var mid = mul(c.reduce(function (o, q) { return add(o, q); }, [0, 0, 0]), 1 / c.length), d = subt(mid, base), L = len(d), go = Math.max(0, Math.min(0.42, L - 0.40, L * 0.5)), st = S.G.inn.m.parts.steering, lim = st && d[0] > 0 ? inv(N_, xf(st.M && st.M[15] ? st.M : IM, [0, 0, 0]))[0] - 0.24 - base[0] : 9, e = add(base, mul(unit(d), go)); if (e[0] - base[0] > lim) e = add(base, mul(unit(d), Math.max(0, go * lim / Math.max(0.01, e[0] - base[0]))));
+          /* before the screen the driver leans also to the middle of the vehicle, so that it is read from the front and no handrail stands before it */
+          var sn = S.focus[0] === 'screen' && S.G.inn.m.nodes.screen, sf = sn && sn.flat; if (sf) { var P0 = IM && sn.part.M && sn.part.M[15] ? sn.part.M : IM, q0 = xf(P0, add(add(sf.o, mul(sf.u, 0.5)), mul(sf.v, 0.5))), q1 = xf(P0, add(add(add(sf.o, mul(sf.u, 0.5)), mul(sf.v, 0.5)), mul(sf.n, 0.40))); var ln = S.G.inn.m.nodes.clim_face || !sn.part.M ? 0.58 : 0.9; e = add(mul(e, 1 - ln), mul(inv(N_, q1), ln)); }
+          d = subt(mid, e); var a = Math.atan2(d[2], d[0]), b = Math.atan2(d[1], Math.hypot(d[0], d[2])), F = dir(a, b), R = [-Math.sin(a), 0, Math.cos(a)], U = [-Math.cos(a) * Math.sin(b), Math.cos(b), -Math.sin(a) * Math.sin(b)], tx = 0, ty = 0; c.forEach(function (q) { q = subt(q, e); var w = Math.max(0.05, dot(q, F)); tx = Math.max(tx, Math.abs(dot(q, R)) / w); ty = Math.max(ty, Math.abs(dot(q, U)) / w); });
+          var fr = S.room || { l: 0, r: 0, t: 0, b: 0 }, W = S.r.width, H = S.r.height, pt = (S.pad && S.pad.t) || 0, pb = (S.pad && S.pad.b) || 0, Hv = H - pt - pb, x0 = fr.l, x1 = W - fr.r, y0 = Math.max(pt, fr.t), y1 = H - Math.max(pb, fr.b), fx = Math.max(0.2, (x1 - x0) / W), fy = Math.max(0.2, (y1 - y0) / Hv), t = Math.max(0.05, ty * 1.10 / fy, tx * 1.06 / (fx * as)), nx = (x0 + x1) / W - 1, ny = 1 - (y0 + y1 - 2 * pt) / Hv;
+          t *= S.near; to = { e: e, a: a - Math.atan(nx * t * as) + S.yawNow * Math.min(1, t * 2), b: b - Math.atan(ny * t) + S.pitchNow * Math.min(1, t * 2), f: Math.min(1.5, 2 * Math.atan(t)) };
+        } }
+      if (!now) now = S.fz = Object.assign({}, far, { a: (S.yawNow || 0) + turn_ }); var q = S.now || CALM ? 1 : 1 - Math.exp(-dt * 7); now.e = add(mul(now.e, 1 - q), mul(to.e, q)); ['a', 'b', 'f'].forEach(function (x) { now[x] += (to[x] - now[x]) * q; });
+      if (!S.focus && Math.abs(now.a - to.a) + Math.abs(now.b - to.b) + Math.abs(now.f - to.f) + len(subt(now.e, to.e)) < 0.012) { S.fz = null; return null; }
+      var w = dir(now.a, now.b), ew = xf(M, now.e); return { e: ew, t: add(ew, add(add(mul(p.f, w[0]), mul(p.u, w[1])), mul(p.r, w[2]))), u: p.u, fov: now.f };
+    }
     S.set = function (n) { if (S.cam === n) return; cams.from = cams.now; cams.t = 0; S.cam = n; };
     S.size = function (box) { if (gl && !lost) level(); var r = box || cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, gl ? lvl.d : S.low ? 1 : 2); if (gl) d = Math.min(d, Math.sqrt(lvl.px / Math.max(1, r.width * r.height))); var w = Math.max(2, Math.round(r.width * d)), h = Math.max(2, Math.round(r.height * d)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } S.r = r; S.d = d; };
     /* auto: light.js (pacer) says when to go down, never up during a visit. What was found out is kept for three days, so the next drive begins with it */
     var PACE = window.Light ? Light.pacer() : null; function pace() { var t = window.performance ? performance.now() : Date.now(), d = t - (S.pt || t), q; S.pt = t; if (mode !== 'auto' || S.now || !PACE || document.hidden) return; q = PACE(S.level, d, S.budget < 3 || S.wait > 0 && TOWN && TOWN.t && S.towns < 9); if (q && !S.low) { AUTO = q; keep_(q); level(); } }
     function rt(i, w, h) { var r = RT[i]; if (r) return r; r = RT[i] = { w: w, h: h, t: gl.createTexture(), f: gl.createFramebuffer(), z: gl.createRenderbuffer(), ok: false }; bind(0, r.t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); }); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); }); gl.bindRenderbuffer(gl.RENDERBUFFER, r.z); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h); gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, r.t, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, r.z); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return r; }
+    /* ---- the reversing camera ---- S.rear = {box: [u0, v0, u1, v1] on the picture of the middle screen, lines: 0 none, 1 fixed, 2 also the way of the wheels}, or null.
+       A real picture of the place behind the vehicle, mirrored as in such a camera. It is made only while it is shown. The lines lie on the ground behind the bumper */
+    var NOSET = [0, 0], CAMH = { car: 0.96, auto: 0.96, hatch: 0.94, jeep: 1.02, pickup: 0.92, coaster: 2.25, truck: 1.35, bus: 2.5, busA: 2.5, coachA: 2.5 };
+    function rearcam(s, o) {
+      var r = rt(3, Math.round(528 * Math.max(0.7, lvl.mk)), Math.round(360 * Math.max(0.7, lvl.mk))), big = veh.wb > 3.3, hh = CAMH[veh.id] || CAMH[String(veh.id).replace(/A$/, '')] || 1, p = o.pose, M = o.M; S.rn = (S.rn || 0) + 1; if (r.ok && !S.now && lvl.mir < 1 && S.rn % 2) return;
+      var e = xf(M, [-veh.ro - 0.10, hh, 0]), tl = hh > 1.6 ? 0.74 : 0.50, d = add(mul(p.f, -Math.cos(tl)), mul(p.u, -Math.sin(tl))), pr = persp(1.42, r.w / r.h, 0.08, 400), V0; pr[0] = -pr[0]; V0 = { VP: mm(pr, look(e, add(e, d), p.u)), eye: e, flip: true, msaa: false };
+      gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.viewport(0, 0, r.w, r.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); scene(s, o, V0, 2, 0);
+      if (S.rear.lines) { pass++; VIEW = V0; gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.BLEND); guides(s, big); var u = use('TINT'); [['rg_g', 0.10, 0.82, 0.32], ['rg_a', 1, 0.70, 0.05], ['rg_r', 0.95, 0.12, 0.10]].concat(S.rear.lines > 1 ? [['rg_y', 1, 0.92, 0.25]] : []).forEach(function (q) { gl.uniform4f(u.tint, q[1], q[2], q[3], 0.92); dr(q[0], M); }); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.ok = true;
+    }
+    /* stripes on the ground, in metres behind the bumper. Red: stop, 0.5 m. Amber to 1.5 m. Green to 3 m (long vehicles: twice that). Yellow: where the corners go with the wheel as it is turned now */
+    function guides(s, big) {
+      var w = veh.W / 2 + 0.05, x0 = -veh.ro, n = big ? 2 : 1, t = big ? 0.06 : 0.035, k = Math.tan(s.steer * veh.max * PI / 180) / veh.wb, key = veh.id; var strip = function (v, q, a, b, c, d) { [a, b, c, a, c, d].forEach(function (e, i) { v.put(q + i, e[0], 0.03, e[1], 0, 1, 0, 0, 0, 0, 1, 1, 1, 1); }); return q + 6; };
+      if (S.rgk !== key || !B.rg_g) { S.rgk = key; [['rg_r', 0.25, 0.5], ['rg_a', 0.5, 1.5], ['rg_g', 1.5, 3]].forEach(function (z) { var v = vbuf(18), q = 0, a = x0 - z[1] * n, b = x0 - z[2] * n; [-1, 1].forEach(function (e) { q = strip(v, q, [a, e * w - t], [a, e * w + t], [b, e * w + t], [b, e * w - t]); }); strip(v, q, [b - t, -w], [b + t, -w], [b + t, w], [b - t, w]); up(z[0], v); }); }
+      if (S.rear.lines < 2 || S.rgs === k && B.rg_y) return; S.rgs = k; var N = 14, far = 4 * n, v = vbuf(N * 12), q = 0, at = function (d, z) { var a = k * d, x = Math.abs(k) < 1e-4 ? -d : -Math.sin(a) / k, y = Math.abs(k) < 1e-4 ? 0 : (1 - Math.cos(a)) / k, h = -a; return [x + Math.cos(h) * x0 - Math.sin(h) * z, y + Math.sin(h) * x0 + Math.cos(h) * z]; };
+      [-1, 1].forEach(function (e) { for (var i = 0; i < N; i++) { var a = far * i / N, b = far * (i + 0.72) / N; q = strip(v, q, at(a, e * w - t), at(a, e * w + t), at(b, e * w + t), at(b, e * w - t)); } }); up('rg_y', v);
+    }
+    /* the picture on its place on the screen, a little bent as by a wide lens */
+    function rearshow(m) {
+      var n = m.nodes.screen, f = n && n.flat, r = RT[3], b = S.rear && S.rear.box; if (!f || !b || !r || !r.ok) return; var key = m.name + b.join(); if (S.rck !== key || !B.rcam) { S.rck = key; var X_ = 12, Y_ = 8, v = vbuf(X_ * Y_ * 6), q = 0, put_ = function (i, j) { var s = i / X_, t = j / Y_, x = s * 2 - 1, y = 1 - t * 2, k = 0.80 + 0.10 * (x * x + y * y), P = add(add(add(f.o, mul(f.u, b[0] + (b[2] - b[0]) * s)), mul(f.v, b[1] + (b[3] - b[1]) * t)), mul(f.n, 0.0006)); v.put(q++, P[0], P[1], P[2], 0, 1, 0, 0, x * k * 0.5 + 0.5, y * k * 0.5 + 0.5, 1, 1, 1, 1); }; for (var i = 0; i < X_; i++) for (var j = 0; j < Y_; j++) [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]].forEach(function (e) { put_(i + e[0], j + e[1]); }); up('rcam', v); }
+      bind(0, r.t); use('PLAIN'); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -16); dr('rcam', n.part.M); gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
     /* the real view back, into a small picture. 0 left, 1 right, 2 inside mirror */
     function mirror(i, s, o) {
       var side = i === 0 ? -1 : i === 1 ? 1 : 0, big = veh.wb > 3.8, tall = side && big, r = rt(i, Math.round((side ? tall ? 192 : 320 : 512) * lvl.mk), Math.round((side ? tall ? 320 : 208 : 144) * lvl.mk)), p = o.pose, M = o.M, E = eyeAt();
-      var e = side ? xf(M, K.moto ? [0.75, 1.3, side * 0.42] : [E[0] + (big ? 0.72 : 0.9), E[1] - (big ? 0 : 0.10), side * (veh.W / 2 + (big ? 0.3 : veh.body ? 0.34 : 0.16))]) : xf(M, [K.moto ? 0.2 : big ? E[0] : 0.6, K.moto ? 1.5 : E[1] + 0.12, 0]), d = add(mul(p.f, -1), add(mul(p.r, side * 0.16), mul(p.u, side ? big ? -0.28 : -0.14 : -0.10)));
+      var e = side ? xf(M, K.moto ? [0.75, 1.3, side * 0.42] : [E[0] + (big ? 0.72 : 0.9), E[1] - (big ? 0 : 0.10), side * (veh.W / 2 + (big ? 0.3 : veh.body ? 0.34 : 0.16))]) : xf(M, [K.moto ? 0.2 : big ? E[0] : 0.6, K.moto ? 1.5 : E[1] + 0.12, 0]), J = S.set_ && S.set_[i] || NOSET, d = add(mul(p.f, -1), add(mul(p.r, side * 0.16 + J[0]), mul(p.u, (side ? big ? -0.28 : -0.14 : -0.10) + J[1])));
       var pr = persp(side ? big ? 0.95 : 0.50 : 0.32, r.w / r.h, 0.1, 700); pr[0] = -pr[0]; gl.bindFramebuffer(gl.FRAMEBUFFER, r.f); gl.viewport(0, 0, r.w, r.h); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); scene(s, o, { VP: mm(pr, look(e, add(e, d), p.u)), eye: e, flip: true, msaa: false }, 2, side); gl.bindFramebuffer(gl.FRAMEBUFFER, null); r.ok = true;
     }
     S.draw = function (s, o) {
@@ -1159,7 +1242,7 @@
       if (S.T) { s = moved_(s); if (o.npc) { o.npc = moved_(o.npc); } if (o.cones) o.cones = o.cones.map(moved_); }
       if (!gl) return flat(s, o);
       S.quiet = S.budget == null || S.budget < (S.was || 3) ? 0 : (S.quiet || 0) + 1; S.budget = S.was = S.rush ? 9 : 3; if (!S.level) level(); dc = 0; var W = cv.width, H = cv.height, D = S.d || 1, pb = Math.min(H * 0.6, ((S.pad && S.pad.b) || 0) * D), pt = Math.min(H * 0.3, ((S.pad && S.pad.t) || 0) * D), Hv = H - pb - pt, cy = (pb - pt) / H, as = W / Hv, dt = Math.min(0.1, o.dt || 0.016); spin = (spin + s.v * dt / K.wr) % (2 * PI * 1000); S.yawNow = (S.yawNow || 0) + (S.yaw - (S.yawNow || 0)) * (S.now ? 1 : Math.min(1, dt * 7)); S.pitchNow = (S.pitchNow || 0) + (S.pitch - (S.pitchNow || 0)) * (S.now ? 1 : Math.min(1, dt * 7));
-      S.wheel = wheelAngle(s); var p = o.pose = pose(s), c = cam(S.cam, s, p, as), inside = S.cam === 'driver', M = o.M = basis(p.p, p.f, p.u, p.r);
+      fdt = dt; S.wheel = wheelAngle(s); var p = o.pose = pose(s), c = cam(S.cam, s, p, as), inside = S.cam === 'driver', M = o.M = basis(p.p, p.f, p.u, p.r);
       if (cams.from && cams.t < 1) { cams.t = Math.min(1, cams.t + dt / 0.55); var k = cams.t * cams.t * (3 - 2 * cams.t), a = cams.from, mx = function (x, y) { return add(mul(x, 1 - k), mul(y, k)); }; if (k < 0.96) { c = { e: mx(a.e, c.e), t: mx(a.t, c.t), u: unit(mx(a.u, c.u)), fov: a.fov + (c.fov - a.fov) * k, steep: k > 0.6 ? c.steep : a.steep }; inside = false; } }
       anchor(c.e); if (TOWN) { grow(c.e, TOWN.on ? 0 : 1); TOWN.on = 1; marks_(c.e); gardener(c.e, dt); } cams.now = c; var backw = inside && Math.abs(S.yawNow) > 2;
       /* which models have come */
@@ -1170,7 +1253,7 @@
       if (course.streets || course.set) gather(o, c.e);
       var fc = S.wx ? S.wx.fogc : [0.737, 0.839, 0.925]; gl.clearColor(fc[0], fc[1], fc[2], 1); gl.clearStencil(0); gl.disable(gl.SCISSOR_TEST); SHOW = !S.wx || S.wx.sun[0] > 0.3; above(s); shadows(s, o, M, G);
       /* mirrors first: all of them, or one at a time on slower devices */
-      if (inside && !backw && (G.inn || o.mirrors)) { S.fr = (S.fr || 0) + 1; var ms = K.moto ? [0, 1] : [0, 1, 2]; if (lvl.mir >= 3 || S.now) ms.forEach(function (i) { mirror(i, s, o); }); else { if (S.fr % Math.round(1 / Math.min(1, lvl.mir)) === 0 || S.fr < 4) { S.mi = ((S.mi || 0) + 1) % ms.length; mirror(ms[S.mi], s, o); } } }
+      if (inside && G.inn && S.rear) rearcam(s, o); if (inside && !backw && (G.inn || o.mirrors)) { S.fr = (S.fr || 0) + 1; var ms = K.moto ? [0, 1] : [0, 1, 2]; if (lvl.mir >= 3 || S.now) ms.forEach(function (i) { mirror(i, s, o); }); else { if (S.fr % Math.round(1 / Math.min(1, lvl.mir)) === 0 || S.fr < 4) { S.mi = ((S.mi || 0) + 1) % ms.length; mirror(ms[S.mi], s, o); } } }
       gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
       var Lk = look(c.e, c.t, c.u), VP = mm(persp(c.fov, as, inside ? 0.25 : 0.3, TOWN ? 3200 : 1200, cy, Hv / H), Lk), VI = mm(persp(c.fov, as, 0.03, 12, cy, Hv / H), Lk); S.vp = VP; S.vi = VI; S.eye = c.e; S.fv = [Math.tan(c.fov / 2), as, cy, Hv / H, Lk]; S.M = M; o.VI = { VP: VI, eye: c.e, inn: 1, lp: LP, flip: false }; S.inside = inside && !!G.inn;
       scene(s, o, { VP: VP, eye: c.e, lp: OFF5, flip: false, msaa: true, steep: c.steep, man: c.man }, inside ? 1 : 0, 0);
@@ -1203,6 +1286,15 @@
     S.pick = function (x, y) {
       var G = S.G, m = S.inside && G && G.inn; if (!m) return null; m = m.m; var r = ray(x, y), best = 1e9, near = 1e9, name = null, k; for (k in m.nodes) { var n = m.nodes[k]; if (!n.part.on || /lens|glass|windscreen|block/.test(k)) continue; var o = toPart(n.part, m, r[0]), d = toPart(n.part, m, r[1], 1), sm = Math.max(n.hi[0] - n.lo[0], n.hi[1] - n.lo[1], n.hi[2] - n.lo[2]) < 0.09, t = boxHit(o, d, n.lo, n.hi, sm ? 0.012 : 0.004); if (t < 0 || t > best + (sm ? 0.06 : 0.02)) continue; if (sm) { t = Math.max(0.02, t - 0.02); var far = off(o, d, n.lo, n.hi); if (near < 1e9 && Math.abs(t - best) < 0.06 ? far < near : t < best) { best = t; near = far; name = k; } continue; } { t = 1e9; for (var i = 0; i < n.tri.length; i++) t = triHit(o, d, n.tri[i][0], n.tri[i][1], t); } if (t < best) { best = t; near = 1e9; name = k; } } return name;
     };
+    /* the place on the picture of the middle screen under the finger: [across, down], 0 to 1, or null */
+    S.touch = function (x, y, all) {
+      var G = S.G, m = S.inside && G && G.inn, n = m && m.m.nodes.screen, f = n && n.flat; if (!f) return null; var r = ray(x, y), o = toPart(n.part, m.m, r[0]), d = toPart(n.part, m.m, r[1], 1), w = dot(d, f.n); if (Math.abs(w) < 1e-6) return null; var t = dot(subt(f.o, o), f.n) / w; if (t <= 0) return null;
+      var q = subt(add(o, mul(d, t)), f.o), a = dot(f.u, f.u), b = dot(f.u, f.v), c = dot(f.v, f.v), e = dot(q, f.u), g = dot(q, f.v), z = a * c - b * b, u = (c * e - b * g) / z, v = (a * g - b * e) / z; return !all && (u < -0.02 || v < -0.03 || u > 1.02 || v > 1.03) ? null : [u, v];
+    };
+    /* which of these places lies under the finger. l: [x, y, z, radius, name] in the measures of the part (a name of the model) */
+    S.spot = function (x, y, part, l) { var G = S.G, m = S.inside && G && G.inn, n = m && m.m.nodes[part]; if (!n) return null; var r = ray(x, y), o = toPart(n.part, m.m, r[0]), d = unit(toPart(n.part, m.m, r[1], 1)), best = 1, k = null; l.forEach(function (q) { var e = subt(q, o), t = dot(e, d), a = len(subt(e, mul(d, t))) / q[3]; if (t > 0 && a < best) { best = a; k = q[4]; } }); return k; };
+    /* the other way round: where a place of that picture is, CSS pixels */
+    S.screenAt = function (u, v) { var G = S.G, m = S.inside && G && G.inn, n = m && m.m.nodes.screen, f = n && n.flat, z = S.vi; if (!f) return null; var q = xf(n.part.M && n.part.M[15] ? n.part.M : IM, add(add(f.o, mul(f.u, u)), mul(f.v, v))), w = z[3] * q[0] + z[7] * q[1] + z[11] * q[2] + z[15]; return w < 0.03 ? null : [((z[0] * q[0] + z[4] * q[1] + z[8] * q[2] + z[12]) / w * 0.5 + 0.5) * S.r.width, (0.5 - (z[1] * q[0] + z[5] * q[1] + z[9] * q[2] + z[13]) / w * 0.5) * S.r.height]; };
     /* where a part is on the screen now: {x, y, w, h} in CSS pixels, or null when it is not in sight */
     S.project = function (name) {
       var G = S.G, m = S.inside && G && G.inn, n = m && (m.m.nodes[name] || m.m.parts[name]); if (!n || n.lo[0] > n.hi[0]) return null; var pt = n.part || n, M = pt.M && pt.M[15] ? pt.M : S.M, x1 = 1e9, y1 = 1e9, x2 = -1e9, y2 = -1e9, v = S.vi; for (var i = 0; i < 8; i++) { var q = xf(M, [i & 1 ? n.hi[0] : n.lo[0], i & 2 ? n.hi[1] : n.lo[1], i & 4 ? n.hi[2] : n.lo[2]]), w = v[3] * q[0] + v[7] * q[1] + v[11] * q[2] + v[15]; if (w < 0.03) return null; var x = ((v[0] * q[0] + v[4] * q[1] + v[8] * q[2] + v[12]) / w * 0.5 + 0.5) * S.r.width, y = (0.5 - (v[1] * q[0] + v[5] * q[1] + v[9] * q[2] + v[13]) / w * 0.5) * S.r.height; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); }

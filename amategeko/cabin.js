@@ -55,9 +55,9 @@
   function has(v, k) { if (v.dnr) { var n = S[k] && (S[k].bus || BUS[k]); return !!n && (n === 1 || !!v.ret); } return !(S[k] && S[k].bus) && !v.moto && !!S[k] && (k === 'wiper' ? true : S[k].all ? v.wb <= 3 : !!v.cab && (k !== 'range' || !!v.low4)); }
   var FIRSTB = ['door', 'door2', 'stop', 'kneel', 'lock', 'announce', 'inlight', 'light', 'high', 'fog', 'wiper', 'wash', 'mheat', 'retard', 'fan', 'temp', 'ac', 'column'];        /* in a bus: what a stop needs comes first */
   function list(v) { return (v.dnr ? FIRSTB : Object.keys(S)).filter(function (k) { return has(v, k); }); }
-  function make() { return { light: 0, wiper: 0, fog: 0, fan: 0, temp: 1, ac: 0, defrost: 0, lock: 0, winL: 0, winR: 0, visL: 0, visR: 0, glove: 0, range: 0, high: 0, wash: 0, door: 0, door2: 0, kneel: 0, stop: 0, inlight: 0, announce: 0, mheat: 0, column: 0, retard: 0, mist: 0, m: {} }; }
+  function make() { return { light: 0, wiper: 0, fog: 0, fan: 0, temp: 1, ac: 0, defrost: 0, lock: 0, winL: 0, winR: 0, visL: 0, visR: 0, glove: 0, range: 0, high: 0, wash: 0, door: 0, door2: 0, kneel: 0, stop: 0, inlight: 0, announce: 0, mheat: 0, column: 0, retard: 0, mist: 0, haze: 0, deg: 22, dir: 0, rec: 0, auto: 0, rdef: 0, unit: 0, m: {} }; }
   function size(k) { return S[k].v ? S[k].v.length : 2; }
-  function word(C, k) { var q = S[k], i = C[k]; if (k === 'wash' || k === 'announce') return (k === 'wash' ? C.wash : C.told) > 0 ? ON : ['Kanda', 'Press', 'Appuyez']; return q.v ? q.v[i] : q.open === 1 ? OP[i] : q.open === 2 ? VIS[i] : i ? ON : OFF; }
+  function word(C, k) { var q = S[k], i = C[k]; if (k === 'wash' || k === 'announce') return (k === 'wash' ? C.wash : C.told) > 0 ? ON : ['Kanda', 'Press', 'Appuyez']; if (k === 'temp') { var d = C.deg + ' °C'; return [d, d, d]; } return q.v ? q.v[i] : q.open === 1 ? OP[i] : q.open === 2 ? VIS[i] : i ? ON : OFF; }
   /* the switches of a bus, with what keeps them from doing harm. They change s, which vehicle.js obeys: the doors, the lowered side and the stop brake hold the bus. Returns also
      'locked', 'open' (close the doors first), 'air' (too little air) and 'lamps' (the headlamps are off) */
   function bus(C, k, s, to) {
@@ -73,7 +73,25 @@
     if (/^(wiper|fan|ac|defrost|winL|winR)$/.test(k) && !s.on && to) return 'power';
     if (k === 'lock' && to && v.dnr && (C.door || C.door2)) return 'open'; if (k === 'range') { if (Math.abs(s.v) > 0.4) return 'moving'; if (v.auto ? s.gear !== 'N' : s.gear !== 0 && s.clutch < 0.7) return 'gear'; s.rng = to; }
     if (k === 'ac' && to && !C.fan) C.fan = 1; if (k === 'fan' && !to) C.ac = 0; if (k === 'light' && to !== 2) C.high = 0;
+    if (k === 'temp') C.deg = STEP[to]; if (/^(fan|temp|ac|defrost)$/.test(k)) C.auto = 0;
     C[k] = to; return 'ok';
+  }
+  /* ---- what the touch screen and the close-up of the dashboard set ---- the same rules as the knobs, and the knobs follow: a vehicle whose fan has no knob of its own has it on the screen.
+     deg: 16 to 28 in halves; dir: 0 face, 1 feet, 2 windscreen and feet; rec: the air of the cabin goes round; auto: the climate control works by itself; rdef: wires in the rear window */
+  var STEP = [18, 22, 26], CLIM = { fan: 4, ac: 1, defrost: 1, dir: 2, rec: 1, auto: 1, rdef: 1 };
+  function set(C, k, s, v, to) {
+    if (v.moto) return 'none'; if (k === 'wash' || k === 'high') { if (v.dnr) return turn(C, k, s, v); if (k === 'wash') { if (!s.on) return 'power'; C.wash = 3; return 'ok'; } if (to == null) to = C.high ? 0 : 1; if (to && C.light !== 2) return 'lamps'; C.high = to; return 'ok'; }
+    if (k === 'deg') { C.deg = Math.max(16, Math.min(28, Math.round(to * 2) / 2)); C.temp = C.deg < 20 ? 0 : C.deg < 24 ? 1 : 2; return 'ok'; }
+    if (CLIM[k] == null) return 'none'; if (to == null) to = C[k] ? 0 : 1; to = Math.max(0, Math.min(CLIM[k], to)); if (to && !s.on && k !== 'dir' && k !== 'rec') return 'power';
+    if (k === 'auto') { C.auto = to; if (to) { C.fan = Math.max(C.fan, 2); C.rec = 0; } return 'ok'; } if (/^(fan|ac|defrost|dir)$/.test(k)) C.auto = 0;
+    if (/^(ac|defrost)$/.test(k) && to && !C.fan) C.fan = k === 'ac' ? 1 : 2; if (k === 'fan' && !to) C.ac = C.defrost = 0; if (k === 'defrost' && to) C.rec = 0; if (k === 'rec' && to) C.defrost = 0; C[k] = to; return 'ok';
+  }
+  /* breath on the glass in the rain, and the air of the cabin. Only where there is a climate control to clear it (C.unit). Our own round times: about a minute to mist over, a few seconds to clear with air on the windscreen */
+  function breathe(C, s, dt) {
+    if (!C.unit) return; if (!s.on) C.auto = C.rdef = 0; var fan = s.on ? C.fan : 0, open = (C.m.winL || 0) + (C.m.winR || 0) > 0.3, out = C.out == null ? 24 : C.out, r;
+    if (C.auto && s.on) { var far = Math.abs((C.inn == null ? out : C.inn) - C.deg); C.defrost = C.haze > 0.12 || C.defrost && C.haze > 0.01 ? 1 : 0; C.fan = C.defrost ? 4 : far > 4 ? 3 : far > 1.5 ? 2 : 1; C.ac = C.defrost || out > C.deg - 1 ? 1 : 0; fan = C.fan; }
+    if (C.defrost && fan) r = -(0.06 + 0.04 * fan); else if (C.ac && fan) r = -0.08; else if (C.dir === 2 && fan) r = -0.03 * fan; else if (fan && !C.rec) r = -0.012 * fan; else if (open) r = -0.03; else if (C.rain) r = C.rec ? 1 / 45 : 1 / 75; else r = -0.02;
+    C.haze = Math.max(0, Math.min(0.62, C.haze + r * dt)); if (C.inn == null) C.inn = out; var to = C.ac && fan ? C.deg : fan ? Math.max(out, C.deg) : open ? out : out + 3; C.inn += (to - C.inn) * Math.min(1, dt * (fan ? 0.01 + 0.012 * fan : 0.006));
   }
   /* once a picture: windows and wipers take their time. C.m: where the things are now, 0 to 1; C.sw: the angle of the wipers */
   function step(C, s, dt) {
@@ -82,8 +100,9 @@
     if (!s.on) C.fan = C.ac = C.defrost = 0;
     if (s.air != null) {                                                            /* a bus: doors, the lowered side, the steering wheel and the mirrors take their time */
       var mv = function (k, to, sp) { var d = to - (s[k] || 0); s[k] = Math.abs(d) <= sp * dt ? to : s[k] + (d > 0 ? sp : -sp) * dt; }; mv('door', C.door, 0.55); mv('door2', C.door2, 0.55); mv('kneel', C.kneel, 0.4); go('column', [0, 1, -1][C.column], 1.2);
-      if (!s.on) C.mheat = 0; C.mist = Math.max(0, Math.min(1, C.mist + dt * (C.mheat ? -1 / 25 : C.rain ? 1 / 40 : -1 / 90))); C.told = Math.max(0, (C.told || 0) - dt); if (C.wash) C.wash = s.on ? Math.max(0, C.wash - dt * (C.wiper === 2 ? 1.25 : 0.75)) : 0;
+      if (!s.on) C.mheat = 0; C.mist = Math.max(0, Math.min(1, C.mist + dt * (C.mheat ? -1 / 25 : C.rain ? 1 / 40 : -1 / 90))); C.told = Math.max(0, (C.told || 0) - dt);
     }
+    if (C.wash) C.wash = s.on ? Math.max(0, C.wash - dt * (C.wiper === 2 ? 1.25 : 0.75)) : 0; breathe(C, s, dt);
     var on = (C.wiper || C.wash) && s.on, sp = C.wiper === 2 ? 1.25 : 0.75; if (on || m.w > 0) { m.w = (m.w || 0) + dt * sp; if (m.w >= 1) m.w = on ? m.w - 1 : 0; if (!on && !s.on) m.w = m.w || 0; } else m.w = 0; C.sw = (1 - Math.cos((m.w || 0) * 2 * Math.PI)) / 2;
     if (!s.on && C.wiper) C.wiper = 0;
   }
@@ -104,6 +123,6 @@
   }
   var S_ = {}; Object.keys(S).forEach(function (k) { S_[S[k].p] = k; });
   function touched(part) { if (/^panel_/.test(part)) part = part.replace('panel_', 'switch_'); var k = Object.keys(S).find(function (e) { return S[e].p === part; }); return k || (/^window_l/.test(part) ? 'winL' : /^window_r/.test(part) ? 'winR' : null); }
-  var api = { GEAR: GEAR, kind: kind, USE: USE, KINDS: KINDS, LIST: LIST, S: S, base: base, choose: choose, onGround: onGround, has: has, list: list, make: make, turn: turn, step: step, pose: pose, word: word, size: size, touched: touched };
+  var api = { GEAR: GEAR, kind: kind, USE: USE, KINDS: KINDS, LIST: LIST, S: S, base: base, choose: choose, onGround: onGround, has: has, list: list, make: make, turn: turn, set: set, step: step, pose: pose, word: word, size: size, touched: touched };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; if (typeof window !== 'undefined') window.Cabin = api;
 })();

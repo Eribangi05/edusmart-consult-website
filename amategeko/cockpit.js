@@ -44,8 +44,9 @@
     var g = s.gear === 0 ? 'N' : String(s.gear); font(c, 54, 800); c.fillStyle = s.gear === 'R' ? '#ffb703' : '#6fb1ff'; c.fillText(g, 512, 246); if (s.rng) { font(c, 26, 800); c.fillStyle = '#ffb703'; c.fillText('4L', 590, 246); } font(c, 18, 600); c.fillStyle = '#8f9cb2'; c.fillText((s.odo || 0).toFixed(0) + ' m', 512, 290);
     if ((s.left || s.haz) && o.blink) path(c, P.left, 452, 60, 2, '#25d366'); if ((s.right || s.haz) && o.blink) path(c, P.right, 572, 60, 2, '#25d366');
     /* a lamp is lit only while its reason is true */
-    var L = []; if (s.hand) L.push(['hand', '#ff4438']); if (!v.moto && !s.belt) L.push(['belt', '#ff4438']); if (!s.on) L.push(['battery', '#ff4438'], ['oil', '#ff4438']); if (o.lights) L.push(['lights', '#25d366']); if (o.cab && o.cab.fog) L.push(['fog', '#25d366']); if (e.real ? e.low : e.fuel < 0.1) L.push(['fuel', '#ffb703']);
-    L.forEach(function (l, i) { path(c, P[l[0]], 512 + (i - (L.length - 1) / 2) * 37, 336, 1.35, l[1]); });
+    var L = []; if (s.hand) L.push(['hand', '#ff4438']); if (!v.moto && !s.belt) L.push(['belt', '#ff4438']); if (!s.on) L.push(['battery', '#ff4438'], ['oil', '#ff4438']); if (o.lights) L.push(['lights', '#25d366']); if (o.cab && o.cab.high && o.cab.light === 2) L.push(['high', '#4aa3ff']); if (o.cab && o.cab.fog) L.push(['fog', '#25d366']); if (e.real ? e.low : e.fuel < 0.1) L.push(['fuel', '#ffb703']);
+    if (e.temp > 110) L.push(['temp', '#ff4438']); if (e.air != null && e.air < V().AIR.low) L.push(['air', '#ff4438']); if (s.skid === 1) L.push(['ABS', '#ffb703']); if (s.skid === 2) L.push(['ESC', '#ffb703']); if (o.cond != null && o.cond < 40) L.push(['engine', '#ffb703']);
+    L.forEach(function (l, i) { var x = 512 + (i - (L.length - 1) / 2) * 37; if (P[l[0]]) path(c, P[l[0]], x, 336, 1.35, l[1]); else { font(c, 17, 800); c.fillStyle = l[1]; c.fillText(l[0], x, 337); } });
     [[266, 'fuel', e.fuel, 0, 0.1], [758, 'temp', (e.temp - 24) / 100, 0.86, 2]].forEach(function (q) { var x = q[0]; c.fillStyle = '#2a3342'; c.fillRect(x - 34, 316, 68, 7); c.fillStyle = q[1] === 'fuel' && q[2] < q[4] || q[1] === 'temp' && q[2] > q[3] ? '#ff4438' : '#dfe8f7'; c.fillRect(x - 34, 316, 68 * Math.max(0.03, Math.min(1, q[2])), 7); path(c, P[q[1]], x - 52, 319, 1.05, '#c4cfe0'); });
   }
   /* ---- the two bus cockpits ---- the signs on the buttons: one sheet of 8 by 4 cells, in the order of CELLS in tools/amategeko/models/cockpit_bus_parts.py.
@@ -61,7 +62,7 @@
     haz: 'M12 3 2 20.500h20zm0 4.500 6.300 11H5.700zm0 3.500 3.300 6H8.700z', ac: 'M11 2h2v4l2.500-1.500 1 1.700L13 8.300v2l1.800-1 3.500-2V4.500h2v2.900l2.300 1.300-1 1.700-3.300.2-1.800 1.400 1.800 1.400 3.300.2 1 1.700-2.300 1.300v2.900h-2v-2.800l-3.500-2-1.800-1v2l3.500 2.100-1 1.700L13 18v4h-2v-4l-2.500 1.500-1-1.700 3.500-2.100v-2l-1.800 1-3.500 2v2.800h-2v-2.900L1.400 15.300l1-1.700 3.300-.2L7.500 12 5.700 10.600l-3.300-.2-1-1.700 2.300-1.300V4.500h2v2.800l3.500 2 1.800 1v-2L7.500 6.200l1-1.700L11 6z',
     retard: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16m0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12M1 6l1.700 1a10.500 10.500 0 0 0 0 10L1 18a12.500 12.500 0 0 1 0-12m22 0-1.700 1a10.500 10.500 0 0 1 0 10l1.700 1a12.500 12.500 0 0 0 0-12M11 8h2v5h-2zm0 6h2v2h-2z'
   };
-  SIGN.fog = P.fog;
+  SIGN.fog = P.fog; P.high = SIGN.high; P.engine = 'M8 5h6v2h-2v1.500h3l2 2.500h1.500V9H21v8h-2.500v-2H17v3.500H8.500L6 16H4.500v2H3V9.500h1.500V12H6V9.500l2-1h2V7H8zm1 5.500-1 .8v4l1.500 1.200H15v-3.700l-1.500-2.300z';
   function panel(K, s, C, blink) {
     var c = K.getContext('2d'); c.fillStyle = '#16181c'; c.fillRect(0, 0, K.width, K.height);
     CELLS.forEach(function (k, i) {
@@ -79,6 +80,7 @@
     c.restore(); [0.2, 0.74].forEach(function (k) { c.fillStyle = '#0b0e13'; c.beginPath(); c.arc(x - w / 2 + w * k, y + h / 2 + 2, h * 0.19, 0, 7); c.fill(); c.strokeStyle = '#aeb8c8'; c.lineWidth = 2; c.stroke(); });
     if (s.kneel > 0.02) { c.fillStyle = '#ffb703'; c.beginPath(); c.moveTo(x - 9, y - h / 2 - 16); c.lineTo(x + 9, y - h / 2 - 16); c.lineTo(x, y - h / 2 - 3); c.fill(); }
   }
+  P.air = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14M11 7h2v6h-2zm0 7.500h2v2h-2z';
   var ICB = { air: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18m0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14M11 7h2v6h-2zm0 7.500h2v2h-2z', bell: 'M12 2a6 6 0 0 1 6 6v6l2 3H4l2-3V8a6 6 0 0 1 6-6M9.500 18.500h5a2.500 2.500 0 0 1-5 0' };
   function lamps(s, v, o) {
     var C = o.cab, e = o.eng, L = []; if (s.hand) L.push([P.hand, '#ff4438']); if (s.air < V().AIR.low) L.push([ICB.air, '#ff4438']); if (s.stopbrake) L.push([SIGN.stop, '#ffb703']); if (!s.belt) L.push([P.belt, '#ff4438']); if (!s.on) L.push([P.battery, '#ff4438'], [P.oil, '#ff4438']);
