@@ -37,9 +37,9 @@
   }
   /* somebody unhurried ahead on the first road, so that there is a distance to keep. An ordinary vehicle of the traffic: it finds its own way */
   function lead(T, o) {
-    var all = T.core.slice(), l = o.way.legs, n = l.findIndex(function (g) { return g.at > 20 && !g.e.ring; }), a, i; if (n < 0) return; T.core.length = 0; T.core.push(l[n].e);
+    var l = o.way.legs, n = l.findIndex(function (g) { return g.at > 20 && !g.e.ring; }), a, i; if (n < 0) return; T.only = l[n].e;
     for (i = 0; i < 12; i++) { a = T.spawn(24); if (a && /cycle|moto|bus/.test(a.k)) { T.list.splice(T.list.indexOf(a), 1); a = null; } if (a) { a.brisk = 0.6; a.v = Math.min(a.v, 4); T.n++; break; } }
-    T.core.length = 0; all.forEach(function (e) { T.core.push(e); }); return a;
+    T.only = null; return a;
   }
   function has(M, id) { return M.st[id] != null; }
   /* a step is over: ok, no (to repeat) or none (it did not come up) */

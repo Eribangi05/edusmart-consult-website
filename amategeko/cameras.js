@@ -1,11 +1,12 @@
 /* cameras.js: speed cameras in the Kigali drive (world.js): where they stand, what they measure, what is said. No drawing here (ground3d.js, cams_).
-   The PLACES ARE INVENTED FOR TRAINING: a rule picks straight stretches of the main roads. They are not the places of real cameras. No fine,
+   The PLACES ARE INVENTED FOR TRAINING: a rule (find) picks straight stretches of the main roads in each town, once, when the map is made (tools/amategeko/world/finish.js);
+   the map keeps what it chose. They are not the places of real cameras. No fine,
    no tolerance and no amount is shown, because we do not know them. The speed measured is the speed of the vehicle engine (vehicle.js).
      Cameras.places(world) -> [{ i, kind sophia|tripod|hand, e, k, lim, x, y, h, ... }]     Cameras.solid(world, x, y, R) for collisions
      var T = Cameras.make(world, kmh);  T.step(dt, run, vehicle)  T.people (the officer with the hand radar)     Cameras.tell(id, m) texts */
 (function (f) { var T = f(); if (typeof module === 'object') module.exports = T; else window.Cameras = T; })(function () {
   'use strict';
-  var PI = Math.PI, WANT = ['sophia', 'sophia', 'tripod', 'sophia', 'sophia', 'hand', 'sophia', 'sophia', 'tripod', 'sophia', 'sophia'], APART = 235, USUAL = 60, LIMS = [40, 60], SEEDS = [154, 534, 5, 120, 363, 498, 54, 582, 43, 284, 302];   /* SEEDS: the roads that the rule found on this map, looked at first; when they no longer fit, all roads are looked at */
+  var PI = Math.PI, WANT = ['sophia', 'sophia', 'tripod', 'sophia', 'sophia', 'hand', 'sophia', 'sophia', 'tripod', 'sophia', 'sophia'], APART = 235, USUAL = 60, LIMS = [40, 60];
   function hyp(a, b) { return Math.sqrt(a * a + b * b); }
   function norm(a) { while (a > PI) a -= 2 * PI; while (a < -PI) a += 2 * PI; return a; }
 
@@ -18,7 +19,7 @@
   function inside(x, y, p) { for (var i = 0, j = p.length - 1, c = false; i < p.length; j = i++) if (p[i][1] > y !== p[j][1] > y && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c; return c; }
   /* nothing solid within r metres, no road, no plant: room to stand */
   function room(M, x, y, r) {
-    if (Math.abs(x) > M.half[0] - 30 || Math.abs(y) > M.half[1] - 30) return false; var q = M.nearest(x, y); if (q && q.off < q.e.w / 2 + r + 0.15) return false;
+    var q = M.nearest(x, y); if (M.at(x, y) < 0) return false; if (q && q.off < q.e.w / 2 + r + 0.15) return false;
     if (M.around(x, y, r + 4).solid.some(function (l) { if (l.length > 3 && inside(x, y, l)) return true; for (var i = 1; i < l.length; i++) if (toLine(x, y, l[i - 1], l[i]) < r) return true; return false; })) return false;
     return plants(M, x, y, r + 0.55, 0).length === 0;
   }
@@ -35,7 +36,7 @@
     for (var t = L - 24; t > 84; t -= 7) {
       var c = at(M, e, k, t); if (posts(M).some(function (P) { return hyp(P.x - c.x, P.y - c.y) < 60; })) continue;
       for (var D = Math.min(100, t - 17); D >= 62; D -= 7) {
-        var z = t - D, bend = straight(M, e, k, Math.max(4, z - 8), Math.min(L, t + 4)); if (bend > 0.14) continue; if (M.J.zebra.some(function (q) { var p = M.on(M.edges[q[0]], q[1]); return hyp(p.x - c.x, p.y - c.y) < 28 || hyp(p.x - at(M, e, k, z).x, p.y - at(M, e, k, z).y) < 24; })) continue;
+        var z = t - D, bend = straight(M, e, k, Math.max(4, z - 8), Math.min(L, t + 4)); if (bend > 0.14) continue; if (M.zpos.some(function (p) { return hyp(p.x - c.x, p.y - c.y) < 28 || hyp(p.x - at(M, e, k, z).x, p.y - at(M, e, k, z).y) < 24; })) continue;
         var sg = null; [1.0, 1.4, 2.9, 3.3].some(function (d) { var p = at(M, e, k, z, e.w / 2 + d); if (!room(M, p.x, p.y, 0.42)) return false; return sg = p; }); if (!sg) continue; var sees = plants(M, sg.x - Math.cos(sg.h) * 30, sg.y - Math.sin(sg.h) * 30, 1.0, 29, sg.h).filter(tall).length; if (sees > 1) continue;
         var cam = null, side = 1, mid = middle(M, e, k, t); [3.7, 4.1, 4.6].some(function (d) { var p = at(M, e, k, t, e.w / 2 + d); if (!room(M, p.x, p.y, 0.95)) return false; return cam = p; });
         if (!cam && mid > 2.7) { cam = at(M, e, k, t, -(e.w / 2 + mid / 2)); side = -1; if (!room(M, cam.x, cam.y, 0.8)) cam = null; } if (!cam) continue;
@@ -45,22 +46,24 @@
     } return best;
   }
   function tall(q) { return q.k === 3 || q.k === 4 || q.k === 7 || q.k >= 10; }
-  function places(M, all) {
-    if (M.cams) return M.cams; if (M.camwait) return []; M.camwait = 1; var l = [], o = [];
-    try {
-      [SEEDS.map(function (n) { return M.edges[n]; }), M.edges].some(function (roads, j) { l = []; o = []; if (all && !j) return false; roads.forEach(function (e) { if (!e || e.c > 2 || !e.paved || e.ring || e.out || e.L < 105) return; (e.ow ? [1] : [1, -1]).forEach(function (k) { var c = candidate(M, e, k); if (c) l.push(c); }); });
-      l.sort(function (a, b) { return b.v - a.v || a.e.n - b.e.n; });
-      while (l.length && o.length < WANT.length) {                       /* the best first, then away from those already chosen; 60 and 40 in turn as far as there are both */
-        var n60 = o.filter(function (q) { return q.lim === 60; }).length, w = l.filter(function (q) { return n60 * 2 <= o.length ? q.lim === 60 : q.lim !== 60; })[0] || l[0], far = o.every(function (q) { return hyp(q.x - w.x, q.y - w.y) > APART; }); l.splice(l.indexOf(w), 1); if (far) o.push(w);
-      } return o.length === WANT.length; });
-    } catch (e) { if (typeof console !== 'undefined') console.warn('cameras', e); o = []; }
+  /* the rule, for one town: box [x0, y0, x1, y1] with all its ground here -> what the map keeps: [kind, edge, k, t, ts, lim, given, side, x, y, h, sx, sy, sh] */
+  function find(M, box) {
+    var l = [], o = [], was = M.cams; M.cams = []; M.zpos = M.zpos || M.J.zebra.map(function (q) { return M.on(M.edges[q[0]], q[1]); });
+    M.within(box[0], box[1], box[2], box[3]).forEach(function (e) { var m = M.on(e, e.L / 2); if (e.c > 2 || !e.paved || e.ring || e.out || e.L < 105 || m.x < box[0] || m.x > box[2] || m.y < box[1] || m.y > box[3]) return; (e.ow ? [1] : [1, -1]).forEach(function (k) { var c = candidate(M, e, k); if (c && c.x > box[0] + 30 && c.x < box[2] - 30 && c.y > box[1] + 30 && c.y < box[3] - 30) l.push(c); }); });
+    l.sort(function (a, b) { return b.v - a.v || a.e.n - b.e.n; });
+    while (l.length && o.length < WANT.length) {                       /* the best first, then away from those already chosen; 60 and 40 in turn as far as there are both */
+      var n60 = o.filter(function (q) { return q.lim === 60; }).length, w = l.filter(function (q) { return n60 * 2 <= o.length ? q.lim === 60 : q.lim !== 60; })[0] || l[0], far = o.every(function (q) { return hyp(q.x - w.x, q.y - w.y) > APART; }); l.splice(l.indexOf(w), 1); if (far) o.push(w);
+    }
     /* a tripod and an officer stand on the right, on the grass behind the footpath; the column also in the middle strip */
     var kinds = WANT.slice(0, o.length); o.forEach(function (q, i) { if (q.side < 0 && kinds[i] !== 'sophia') for (var j = 1; j < o.length; j++) if (kinds[j] === 'sophia' && o[j].side > 0) { kinds[j] = kinds[i]; kinds[i] = 'sophia'; break; } });
-    o.forEach(function (q, i) {
-      q.i = i; q.kind = kinds[i]; var line = q.kind === 'hand' ? 32 : 13, p = at(M, q.e, q.k, q.t - line), c = Math.cos(q.h), s = Math.sin(q.h), r = q.kind === 'sophia' ? 0.6 : 0.5; q.line = line; q.lx = p.x; q.ly = p.y; q.lh = p.h; q.zone = q.t - line - q.ts;
+    M.cams = was; function r(v) { return Math.round(v * 1000) / 1000; } return o.map(function (q, i) { return [kinds[i], q.e.n, q.k, r(q.t), r(q.ts), q.lim, q.given ? 1 : 0, q.side, r(q.x), r(q.y), r(q.h), r(q.sx), r(q.sy), r(q.sh)]; });
+  }
+  function places(M) {
+    return M.cams || (M.cams = (M.J.cams || []).map(function (a, i) {
+      var q = { i: i, kind: a[0], e: M.edges[a[1]], k: a[2], t: a[3], ts: a[4], lim: a[5], given: !!a[6], side: a[7], x: a[8], y: a[9], h: a[10], sx: a[11], sy: a[12], sh: a[13] }, line = q.kind === 'hand' ? 32 : 13, p = at(M, q.e, q.k, q.t - line), c = Math.cos(q.h), s = Math.sin(q.h), r = q.kind === 'sophia' ? 0.6 : 0.5; q.near = hyp(q.sx - q.x, q.sy - q.y); q.line = line; q.lx = p.x; q.ly = p.y; q.lh = p.h; q.zone = q.t - line - q.ts;
       q.box = q.kind === 'hand' ? [[[q.x - 0.22, q.y - 0.22], [q.x + 0.22, q.y + 0.22]], [[q.x - 0.22, q.y + 0.22], [q.x + 0.22, q.y - 0.22]]] : [[[1, 1], [1, -1], [-1, -1], [-1, 1], [1, 1]].map(function (z) { return [q.x + c * r * z[0] - s * r * z[1], q.y + s * r * z[0] + c * r * z[1]]; })];
-      q.box.push([[q.sx - 0.07, q.sy - 0.07], [q.sx + 0.07, q.sy + 0.07]], [[q.sx - 0.07, q.sy + 0.07], [q.sx + 0.07, q.sy - 0.07]]); q.box.forEach(function (l, i) { l.k = q.kind === 'hand' && i < 2 ? 'man' : 'post'; }); q.e.cam = q.lim;
-    }); M.camwait = 0; return M.cams = o;
+      q.box.push([[q.sx - 0.07, q.sy - 0.07], [q.sx + 0.07, q.sy + 0.07]], [[q.sx - 0.07, q.sy + 0.07], [q.sx + 0.07, q.sy - 0.07]]); q.box.forEach(function (l, i) { l.k = q.kind === 'hand' && i < 2 ? 'man' : 'post'; }); q.e.cam = q.lim; return q;
+    }));
   }
   function solid(M, x, y, R) { var o = []; (M.cams || []).forEach(function (q) { if (hyp(q.x - x, q.y - y) < R + 3 || hyp(q.sx - x, q.sy - y) < R + 2) o = o.concat(q.box); }); return o; }
   /* the place to start: some way before the first sign */
@@ -121,6 +124,6 @@
     return '<section class="card ac-cams" id="ac-cams"><h2>' + A(ABOUT.h) + '</h2><p class="muted">' + A(ABOUT.q) + '</p><div class="ac-camt" role="group">' + K.map(function (e) { return '<button type="button" class="chip' + (e === q ? ' active' : '') + '" aria-pressed="' + (e === q) + '" ' + open(e) + '>' + A(KINDS[e].t) + '</button>'; }).join('') + '</div>' +
       '<figure><img alt="' + A(k.t) + '" width="480" height="360" src="assets/world/cam-' + q + '.webp"/><figcaption><b>' + A(k.t) + '</b><span>' + A(k.d) + '</span></figcaption></figure><p>' + A(ABOUT.why) + '</p>' + (best || '') + '<p class="ac-safe">' + A(ABOUT.note) + '</p></section>';
   }
-  var api = { places: places, solid: solid, start: start, make: make, glow: glow, stopping: stopping, tell: tell, card: card, KINDS: KINDS, ABOUT: ABOUT, limit: limit, now: null };
+  var api = { places: places, find: find, solid: solid, start: start, make: make, glow: glow, stopping: stopping, tell: tell, card: card, KINDS: KINDS, ABOUT: ABOUT, limit: limit, now: null };
   return api;
 });

@@ -3,9 +3,9 @@
 'use strict';
 const fs = require('fs'), path = require('path'), A = path.join(__dirname, '../../amategeko/');
 const V = require(A + 'vehicle.js'), W = require(A + 'world.js'), MS = require(A + 'mission.js'), WK = require(A + 'walkers.js');
-const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), RG = require(A + 'regions.js'), MAPS = {}; let M = null;
+const J = JSON.parse(fs.readFileSync(A + 'data/missions.json')), RG = require(A + 'regions.js'), TM = require('./_map.js'), MAPS = {}; let M = null;
 /* the part of the map a mission belongs to: each is made once */
-function part(id) { id = id || 'kigali'; RG.use(id); if (!MAPS[id]) { const f = A + 'assets/world/' + RG.get(id).file, b = fs.readFileSync(f + '.bin'); MAPS[id] = W.make(JSON.parse(fs.readFileSync(f + '.json')), b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); } M = MAPS[id]; W.set(M); return M; }
+function part(id) { id = id || 'kigali'; RG.use(id); M = MAPS[id] || (MAPS[id] = TM.town(id)); W.set(M); return M; }
 part(); MS.use(J);
 V.use(JSON.parse(fs.readFileSync(A + 'data/practical-exam.json')));
 const hyp = Math.hypot, norm = a => Math.atan2(Math.sin(a), Math.cos(a));

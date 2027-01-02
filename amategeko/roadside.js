@@ -3,7 +3,8 @@
    Seen on photographs of KN 5 Road (yellow line, rail of steel on concrete posts between the road and the paved footpath). WHERE each of them stands
    here is chosen by rule from the real bends, slopes and junctions. It is an approximation, and the app says so (docs/amategeko-kigali.md).
      Roadside.yellow(e)            is the line in the middle of this road yellow
-     Roadside.plan(W)              { rails: [{e, sd, a, b, p}], arrows: [{x, y, h, to}] }; made once
+     Roadside.find(W, e, M)        the rule for the rails of one road, used when the map is made; the map keeps them (net.json, rails)
+     Roadside.rails(W, x, y, R)    the rails near a place: [{e, sd, a, b, p}]      Roadside.arrows(W, e)  the arrows of a road: [{x, y, h, to}]
      Roadside.solid(W, x, y, R)    lines one cannot drive through
      Roadside.draw(T, o, t, W)     the rails and arrows of a tile into its layers; T: the tools of yards.js */
 (function (f) { var R = f(); if (typeof module === 'object') module.exports = R; else window.Roadside = R; })(function () {
@@ -19,36 +20,37 @@
     var n = k > 0 ? e.b : e.a, p = W.on(e, k > 0 ? e.L - 1 : 1, 0), h = norm(p.h + (k > 0 ? 0 : PI)), o = {}; W.nodes[n].e.forEach(function (x) {
       if (x === e || x.c > 6) return; var out = x.a === n; if (x.ow && !out) return; var q = W.on(x, out ? Math.min(8, x.L / 2) : Math.max(x.L - 8, x.L / 2), 0), d = norm(q.h + (out ? 0 : PI) - h); if (x.ring) o.ring = 1; if (Math.abs(d) < 0.55) o.s = 1; else if (Math.abs(d) < 2.5) { o[d > 0 ? 'r' : 'l'] = 1; if (x.c < 4) o.big = 1; } }); return o;
   }
-  function arrows(W) {
-    var l = [], Z = W.J.zebra || []; W.edges.forEach(function (e) {
-      if (!e.paved || e.ring || e.out || e.c > 3 || e.w < 6.4 || e.L < 52) return;
-      (e.ow ? [1] : [1, -1]).forEach(function (k) {
-        var n = k > 0 ? e.b : e.a; if (W.nodes[n].e.length < 3) return; var o = ways(W, e, k), g = gap(W, e, n); if (o.ring || !o.big || (o.s ? 1 : 0) + (o.l ? 1 : 0) + (o.r ? 1 : 0) < 2) return; if (e.ow && o.l) return;      /* two lanes and a way to the left: nobody knows who may turn, so nothing is painted */
-        var all = (o.l ? 'l' : '') + (o.s ? 's' : '') + (o.r ? 'r' : ''), lanes = e.ow ? [[-e.w / 4, 's'], [e.w / 4, all]] : [[k * e.w / 4, all]];
-        [13, 36].forEach(function (d) { var s = k > 0 ? e.L - g - d : g + d; if (s < 12 || s > e.L - 12 || Z.some(function (z) { return z[0] === e.n && Math.abs(z[1] - s) < 6.5; })) return; lanes.forEach(function (q) { var p = W.on(e, s, q[0]); l.push({ x: p.x, y: p.y, h: norm(p.h + (k > 0 ? 0 : PI)), to: q[1], e: e }); }); });
-      });
+  function arrows(W, e) {
+    if (e.arrows) return e.arrows; var l = e.arrows = [], Z = zeb(W, e); if (!e.paved || e.ring || e.out || e.c > 3 || e.w < 6.4 || e.L < 52) return l;
+    (e.ow ? [1] : [1, -1]).forEach(function (k) {
+      var n = k > 0 ? e.b : e.a; if (W.nodes[n].e.length < 3) return; var o = ways(W, e, k), g = gap(W, e, n); if (o.ring || !o.big || (o.s ? 1 : 0) + (o.l ? 1 : 0) + (o.r ? 1 : 0) < 2) return; if (e.ow && o.l) return;      /* two lanes and a way to the left: nobody knows who may turn, so nothing is painted */
+      var all = (o.l ? 'l' : '') + (o.s ? 's' : '') + (o.r ? 'r' : ''), lanes = e.ow ? [[-e.w / 4, 's'], [e.w / 4, all]] : [[k * e.w / 4, all]];
+      [13, 36].forEach(function (d) { var s = k > 0 ? e.L - g - d : g + d; if (s < 12 || s > e.L - 12 || Z.some(function (z) { return Math.abs(z - s) < 6.5; })) return; lanes.forEach(function (q) { var p = W.on(e, s, q[0]); l.push({ x: p.x, y: p.y, h: norm(p.h + (k > 0 ? 0 : PI)), to: q[1], e: e }); }); });
     }); return l;
   }
-  /* guard rails */
-  function rails(W, M) {
-    var l = [], Z = W.J.zebra || [], halts = M.halts || [], cams = M.cams || [];
-    W.edges.forEach(function (e) {
-      if (!e.paved || e.ring || e.out || e.c > 2 || e.L < 26) return; var ga = Math.max(3, gap(W, e, e.a) + 9), gb = Math.max(3, gap(W, e, e.b) + 9);
-      (e.ow ? [1] : [1, -1]).forEach(function (sd) {
-        var run = null, d = sd * (e.w / 2 + OFF), end = function () { if (run && run.b - run.a >= 16) l.push(run); run = null; };
-        for (var s = ga; s <= e.L - gb; s += STEP) {
-          var p = W.on(e, s, d), q = W.on(e, s, sd * (e.w / 2 + 8)), t = W.on(e, s, 0), h1 = W.on(e, Math.max(0, s - 14), 0).h, h2 = W.on(e, Math.min(e.L, s + 14), 0).h, bend = norm(h2 - h1) / (Math.min(e.L, s + 14) - Math.max(0, s - 14)) * -sd, fall = W.H(t.x, t.y) - W.H(q.x, q.y);
-          var ok = (bend > 1 / 240 || fall > 1.5) && !Z.some(function (z) { return z[0] === e.n && Math.abs(z[1] - s) < 6; }) && !halts.some(function (z) { return z.e === e && Math.abs(z.s - s) < 17 && (e.ow || z.k === sd); }) && !cams.some(function (z) { return hyp(z.x - p.x, z.y - p.y) < 7; }) && M.free(p.x, p.y) && M.free(W.on(e, s, d + sd * 1.1).x, W.on(e, s, d + sd * 1.1).y);
-          if (ok) { if (!run) run = { e: e, sd: sd, a: s, b: s, p: [] }; run.b = s; run.p.push([p.x, p.y, t.x, t.y]); } else end();
-        } end();
-      });
+  function zeb(W, e) { if (!W.zebof) { W.zebof = {}; (W.J.zebra || []).forEach(function (z) { (W.zebof[z[0]] = W.zebof[z[0]] || []).push(z[1]); }); } return W.zebof[e.n] || []; }
+  /* guard rails: looked for once for the whole map, when it is made (tools/amategeko/world/finish.js) -> [edge, side, from, to] in metres along the edge */
+  function find(W, e, M) {
+    var l = [], Z = zeb(W, e), halts = M.halts || [], cams = M.cams || [];
+    if (!e.paved || e.ring || e.out || e.c > 2 || e.L < 26) return l; var ga = Math.max(3, gap(W, e, e.a) + 9), gb = Math.max(3, gap(W, e, e.b) + 9);
+    halts = halts.filter(function (z) { return z.e === e; }); cams = cams.filter(function (z) { return z.x > e.bb[0] - 20 && z.x < e.bb[2] + 20 && z.y > e.bb[1] - 20 && z.y < e.bb[3] + 20; });
+    (e.ow ? [1] : [1, -1]).forEach(function (sd) {
+      var run = null, d = sd * (e.w / 2 + OFF), end = function () { if (run && run[3] - run[2] >= 16) l.push(run); run = null; };
+      for (var s = Math.ceil(ga); s <= e.L - gb; s += STEP) {
+        var p = W.on(e, s, d), q = W.on(e, s, sd * (e.w / 2 + 8)), t = W.on(e, s, 0), h1 = W.on(e, Math.max(0, s - 14), 0).h, h2 = W.on(e, Math.min(e.L, s + 14), 0).h, bend = norm(h2 - h1) / (Math.min(e.L, s + 14) - Math.max(0, s - 14)) * -sd, fall = W.H(t.x, t.y) - W.H(q.x, q.y), u = W.on(e, s, d + sd * 1.1);
+        var ok = (bend > 1 / 240 || fall > 1.5) && !Z.some(function (z) { return Math.abs(z - s) < 6; }) && !halts.some(function (z) { return Math.abs(z.s - s) < 17 && (e.ow || z.k === sd); }) && !cams.some(function (z) { return hyp(z.x - p.x, z.y - p.y) < 7; }) && M.free(p.x, p.y) && M.free(u.x, u.y);
+        if (ok) { if (!run) run = [e.n, sd, s, s]; run[3] = s; } else end();
+      } end();
     }); return l;
   }
-  function plan(W, M) {
-    if (W.side) return W.side; M = M || {}; M.free = M.free || function () { return true; }; var P = W.side = { rails: rails(W, M), arrows: arrows(W), net: {}, len: 0 };
-    P.rails.forEach(function (r) { P.len += r.b - r.a; for (var i = 1; i < r.p.length; i++) { var a = r.p[i - 1], b = r.p[i], g = [[a[0], a[1]], [b[0], b[1]]], k = Math.floor((a[0] + b[0]) / 80) + ',' + Math.floor((a[1] + b[1]) / 80); g.k = 'rail'; (P.net[k] = P.net[k] || []).push(g); } }); return P;
+  function plan(W) {
+    if (W.side) return W.side; var P = W.side = { on: {}, len: 0, n: 0 };
+    (W.J.rails || []).forEach(function (r) { (P.on[r[0]] = P.on[r[0]] || []).push({ e: W.edges[r[0]], sd: r[1], a: r[2], b: r[3], p: null }); P.len += r[3] - r[2]; P.n++; }); return P;
   }
-  function solid(W, x, y, R) { var P = W.side, o = []; if (!P) return o; var i = Math.floor(x / 40), j = Math.floor(y / 40), n = Math.ceil((R + 4) / 40); for (var a = -n; a <= n; a++) for (var b = -n; b <= n; b++) (P.net[(i + a) + ',' + (j + b)] || []).forEach(function (g) { if (Math.abs(g[0][0] - x) < R + 4 && Math.abs(g[0][1] - y) < R + 4) o.push(g); }); return o; }
+  function points(W, r) { if (!r.p) { r.p = []; for (var s = r.a; s <= r.b + 0.01; s += STEP) { var p = W.on(r.e, s, r.sd * (r.e.w / 2 + OFF)), t = W.on(r.e, s, 0); r.p.push([p.x, p.y, t.x, t.y]); } } return r.p; }
+  /* the rails of the roads near a place, with their points */
+  function rails(W, x, y, R) { var P = plan(W), o = []; W.near(x, y, R + 12).forEach(function (e) { (P.on[e.n] || []).forEach(function (r) { points(W, r); o.push(r); }); }); return o; }
+  function solid(W, x, y, R) { var o = []; rails(W, x, y, R).forEach(function (r) { for (var i = 1; i < r.p.length; i++) { var a = r.p[i - 1], b = r.p[i]; if (Math.abs(a[0] - x) < R + 4 && Math.abs(a[1] - y) < R + 4) { var g = [[a[0], a[1]], [b[0], b[1]]]; g.k = 'rail'; o.push(g); } } }); return o; }
 
   /* ---- drawing ---- */
   function arrow(o, q, H) {
@@ -69,8 +71,8 @@
   }
   function stand(T, S, p, n, y, rich, mark) { T.post(S, p[0] - n[0] * 0.12, p[1] - n[1] * 0.12, n[1], -n[0], 0.08, 0.1, y - 0.3, y + 0.74, 8, POST); if (rich && mark) { var x = p[0] + n[0] * 0.085, z = p[1] + n[1] * 0.085, c = n[1] * 0.05, s = -n[0] * 0.05; T.face(S, [x - c, y + 0.6, z - s], [x + c, y + 0.6, z + s], [x + c, y + 0.67, z + s], [x - c, y + 0.67, z - s], [n[0], 0, n[1]], 0, RED, [0, 0, 1, 1]); } }
   function draw(T, o, t, W, level) {
-    var P = W.side; if (!P) return; var Z = W.J.tile / 2, H = W.H, inT = function (x, y) { return x > t.ox - Z && x <= t.ox + Z && y > t.oy - Z && y <= t.oy + Z; }, rich = level !== 'low' && level !== 'least';
-    P.arrows.forEach(function (q) { if (inT(q.x, q.y)) arrow(o.tar, q, H); }); P.rails.forEach(function (r) { var a = r.p[0], b = r.p[r.p.length - 1], m = hyp(a[0] - b[0], a[1] - b[1]) + 2; if (Math.abs(a[0] - t.ox) < Z + m && Math.abs(a[1] - t.oy) < Z + m) rail(T, o.goods || o.props, r, H, inT, rich); });
+    var Z = W.J.tile / 2, H = W.H, inT = function (x, y) { return x > t.ox - Z && x <= t.ox + Z && y > t.oy - Z && y <= t.oy + Z; }, rich = level !== 'low' && level !== 'least';
+    W.beside(t, 2).forEach(function (e) { arrows(W, e).forEach(function (q) { if (inT(q.x, q.y)) arrow(o.tar, q, H); }); }); rails(W, t.ox, t.oy, Z).forEach(function (r) { rail(T, o.goods || o.props, r, H, inT, rich); });
   }
-  return { yellow: yellow, plan: plan, solid: solid, draw: draw, ways: ways };
+  return { yellow: yellow, plan: plan, find: find, rails: rails, arrows: arrows, solid: solid, draw: draw, ways: ways };
 });

@@ -30,14 +30,14 @@ test('what is forgotten is told: belt, mirrors, signals', () => {
   const a = drive('mis1', { belt: 0, mirror: 0, left: 0, right: 0, seed: 7 }); assert.equal(a.st.belt, 'no'); assert.equal(a.st.mirror, 'no'); assert.equal(a.st.off, 'no'); assert.equal(a.st.stop, 'no'); assert.equal(MS.score(a.M).stars, 1);
   const b = drive('mis2', { right: 0, seed: 21 }); assert.equal(b.st.sig, 'no'); assert.equal(b.st.exit, 'ok'); assert.equal(MS.score(b.M).stars, 2);
 });
-test('the roundabout: going in close before somebody is a serious mistake', () => { const a = drive('mis2', { obey: 0, seed: 44 }); assert.equal(a.st.ring, 'no'); assert.ok(a.M.bad.some(x => x.id === 'mis.ring')); assert.ok(MS.score(a.M).stars < 3); });
+test('the roundabout: going in close before somebody is a serious mistake', () => { const a = drive('mis2', { obey: 0, seed: 50 }); assert.equal(a.st.ring, 'no'); assert.ok(a.M.bad.some(x => x.id === 'mis.ring')); assert.ok(MS.score(a.M).stars < 3); });
 test('an officer directs above the lights at Gishushu, and only in that mission', () => {
   const o = MS.plan(M, 'mis3'); let up = 0, lit = 0; const a = drive('mis3', { seed: 21, watch: r => { const P = r.c.lights.find(x => x.id === 'gishushu'); assert.equal(P.boss, 1); assert.equal(W.signal(P, 0), P.now); assert.ok(r.c.duty.includes(P)); const l = P.legs.find(e => e.e.name === 'KG 6 Avenue'), g = M.on(l.e, l.k > 0 ? l.e.L - l.line - 6 : l.line + 6, l.k * 2), t = Math.atan2(P.y - g.y, P.x - g.x) - l.h; assert.ok(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))) < 0.2, 'seen through the windscreen from the stop line, not hidden by its frame: ' + t); }, stop: r => { if (r.m.lamp && r.m.lamp.P.boss) lit++; if (r.c.duty.some(P => P.boss && P.men[0].act !== 'stand')) up++; return false; } });
   assert.ok(up > 60, 'he gives signals'); assert.equal(lit, 0, 'the lamps are not judged there'); assert.equal(a.st.boss, 'ok');
   const r = W.run('free-map', 'BA', { at: o.at, traffic: 1, ready: true, rand: () => 0.5 }), P = r.c.lights.find(x => x.id === 'gishushu'); assert.ok(!P.boss); assert.ok(!r.c.duty.includes(P)); assert.ok('to' in W.signal(P, 0)); assert.ok(Math.hypot(P.x - 212.6, P.y + 154.9) < 1, 'the junction is where it was');
 });
 test('driving past the officer: he raises an arm, everybody waits, the learner parks at the edge and may go on', () => {
-  let act = null, stood = null; const a = drive('mis3', { obey: 0, hail: 1, seed: 26, after: (r, m, H) => { if (H && H.st === 'hail' && r.t - H.t > 0.5 && r.t - H.t < 3) act = H.o.act; if (H && H.ev.splice(0).includes('stand')) stood = MS.edge(r, V.VEH[r.s.type]); } });
+  let act = null, stood = null; const a = drive('mis3', { obey: 0, hail: 1, seed: 8, after: (r, m, H) => { if (H && H.st === 'hail' && r.t - H.t > 0.5 && r.t - H.t < 3) act = H.o.act; if (H && H.ev.splice(0).includes('stand')) stood = MS.edge(r, V.VEH[r.s.type]); } });
   assert.equal(a.H.id, 'note.cop_bad'); assert.equal(act, 'up'); assert.ok(stood != null && stood < 1.3); assert.equal(a.H.st, 'stand'); assert.equal(a.r.c.after, null); assert.equal(a.st.boss, 'no');
 });
 test('who drives on after the officer is told so, and the amounts on that card are those of the law quoted beside them', () => {

@@ -49,7 +49,7 @@
     return t.lawn = function (x, y) { x -= t.ox; y -= t.oy; if (Math.abs(x) > 100 || Math.abs(y) > 100) return 0; var l = net[at(x) * N + at(y)] || []; for (var i = 0; i < l.length; i++) { var p = l[i], a = (p[2] - p[0]) * (y - p[1]) - (p[3] - p[1]) * (x - p[0]), b = (p[4] - p[2]) * (y - p[3]) - (p[5] - p[3]) * (x - p[2]), c = (p[0] - p[4]) * (y - p[5]) - (p[1] - p[5]) * (x - p[4]); if (a >= 0 && b >= 0 && c >= 0 || a <= 0 && b <= 0 && c <= 0) return p[6]; } return 0; };
   }
   /* pieces of road per tile: [edge, s from, s to] */
-  function pieces(W, n) { if (!W.pcs) { W.pcs = {}; W.edges.forEach(function (e) { if (!e.paved) return; var m = Math.max(1, Math.round(e.L / 5)); for (var i = 0; i < m; i++) { var c = W.on(e, (i + 0.5) / m * e.L, 0), k = W.at(c.x, c.y); if (k >= 0) (W.pcs[k] = W.pcs[k] || []).push([e, i / m * e.L, (i + 1) / m * e.L]); } }); } return W.pcs[n] || []; }
+  function pieces(W, n) { W.pcs = W.pcs || {}; if (W.pcs[n]) return W.pcs[n]; var t = W.tile(n), l = W.pcs[n] = []; W.beside(t, 0).forEach(function (e) { if (!e.paved) return; var m = Math.max(1, Math.round(e.L / 5)); for (var i = 0; i < m; i++) { var c = W.on(e, (i + 0.5) / m * e.L, 0); if (Math.abs(c.x - t.ox) <= 100 && Math.abs(c.y - t.oy) <= 100 && W.at(c.x, c.y) === n) l.push([e, i / m * e.L, (i + 1) / m * e.L]); } }); return l; }
   function uv(c, i) { i = i || 0; return [(c[0] + i) / S, (c[1] + i) / S, (c[0] + c[2] - i) / S, (c[1] + c[3] - i) / S]; }
   function ground(W, n, o) {
     var H = W.H, green = lawn(W, n), M = T.mark, TR = uv(M.track, 4), DUST = [0.42, 0.29, 0.18], EARTH = [0.5, 0.5, 0.5];
@@ -66,7 +66,7 @@
   }
   function strip(b, W, e, s0, s1, d, wd, u, v, al, up) { var P = W.on(e, s0, d - wd / 2), Q = W.on(e, s1, d - wd / 2), R_ = W.on(e, s1, d + wd / 2), Z = W.on(e, s0, d + wd / 2), y = function (p) { return [p.x, W.H(p.x, p.y) + up, p.y]; }; b.quad(y(P), y(Q), y(R_), y(Z), 0, [0, 0, 0], [[u[0], v[0]], [u[0], v[0] + v[1] * (T.mark.track[3] / S)], [u[1], v[0] + v[1] * (T.mark.track[3] / S)], [u[1], v[0]]], al); }
 
-  function verge(b, W, e, s0, s1, d0, d1) { var c = [0.467, 0.502, 0.247], p = [[s0, d0, 0], [s1, d0, 0], [s1, d1, 1], [s0, d0, 0], [s1, d1, 1], [s0, d1, 1]].map(function (q) { var z = W.on(e, q[0], q[1]), g = W.grade(z.x, z.y), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); return [z.x, W.H(z.x, z.y) + 0.112, z.y, [-g[0] / l, 1 / l, -g[1] / l], q[2]]; }); p.forEach(function (v) { b.v(v[0], v[1], v[2], v[3], 5, v[0], v[2], c, v[4]); }); }
+  function verge(b, W, e, s0, s1, d0, d1) { var c = [0.467, 0.502, 0.247], m = W.on(e, (s0 + s1) / 2), ax = Math.round(m.x / 1e4) * 1e4, az = Math.round(m.y / 1e4) * 1e4, p = [[s0, d0, 0], [s1, d0, 0], [s1, d1, 1], [s0, d0, 0], [s1, d1, 1], [s0, d1, 1]].map(function (q) { var z = W.on(e, q[0], q[1]), g = W.grade(z.x, z.y), l = Math.sqrt(1 + g[0] * g[0] + g[1] * g[1]); return [z.x, W.H(z.x, z.y) + 0.112, z.y, [-g[0] / l, 1 / l, -g[1] / l], q[2]]; }); p.forEach(function (v) { b.v(v[0], v[1], v[2], v[3], 5, v[0] - ax, v[2] - az, c, v[4]); }); }
 
   /* ---- a tile ---- */
   var PLANT = { 3: 1, 4: 1, 7: 1, 10: 1, 11: 1, 12: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1 };

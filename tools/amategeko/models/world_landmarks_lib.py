@@ -15,7 +15,7 @@ rnd = np.random.default_rng(7)
 
 class Map:                                                                          # kigali2.json + kigali2.bin, as in world.js; LM_MAP names another part of the larger map
     def __init__(s, file=None):
-        file = file or os.environ.get('LM_MAP', 'kigali2'); s.J = json.load(open(OUT + f'/{file}.json')); b = open(OUT + f'/{file}.bin', 'rb').read(); s.U = np.frombuffer(b[:len(b) // 2 * 2], '<u2'); s.I = np.frombuffer(b[:len(b) // 2 * 2], '<i2'); h = s.J['h']; s.G = s.U[:h['n'][0] * h['n'][1]].reshape(h['n'][1], h['n'][0]) / 100.; s.half, s.step = h['half'], h['step']; f = s.J['far']; a = h['n'][0] * h['n'][1]; s.F = s.U[a:a + f['n'][0] * f['n'][1]].reshape(f['n'][1], f['n'][0]) / 100.; s.f = f
+        file = file or os.environ.get('LM_MAP', 'kigali2'); P = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../world/parts'); s.J = json.load(open(P + f'/{file}.json')); b = open(P + f'/{file}.bin', 'rb').read(); s.U = np.frombuffer(b[:len(b) // 2 * 2], '<u2'); s.I = np.frombuffer(b[:len(b) // 2 * 2], '<i2'); h = s.J['h']; s.G = s.U[:h['n'][0] * h['n'][1]].reshape(h['n'][1], h['n'][0]) / 100.; s.half, s.step = h['half'], h['step']; f = s.J['far']; a = h['n'][0] * h['n'][1]; s.F = s.U[a:a + f['n'][0] * f['n'][1]].reshape(f['n'][1], f['n'][0]) / 100.; s.f = f
     def H(s, x, y):
         if abs(x) >= s.half[0] - 4 or abs(y) >= s.half[1] - 4: f = s.f; return s.grid(s.F, f['half'], f['step'], min(max(x, -f['half'][0]), f['half'][0] - 1), min(max(y, -f['half'][1]), f['half'][1] - 1))
         return s.grid(s.G, s.half, s.step, x, y)
